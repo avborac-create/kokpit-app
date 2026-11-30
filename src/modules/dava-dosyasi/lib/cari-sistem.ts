@@ -440,9 +440,9 @@ export async function hesapDefteri(kapsam: Kapsam, hesap: { id: string; paraHesa
   if (hesap.paraHesabiMi) {
     const gelenler = satirlar.filter((s) => s.alacak > 0.001 && !s.turetilmis).map((s) => ({ s, kalan: s.alacak }));
     for (const s of satirlar) {
-      if (s.borc <= 0.001 || s.turetilmis) continue;
-      const satirlari = s.aciklama.split("\n");
-      const hedef = (satirlari[1] ?? satirlari[0]).replace(/^(→|Borçlandırma:)\s*/, "").replace(/^\d+\s*-\s*/, "").trim();
+      // Yalniz borclandirici cariye yapilan mahsuplar eslestirilir; diger borc satirlari (adliye, iade...) olduğu gibi kalir.
+      if (s.borc <= 0.001 || s.turetilmis || !s.aciklama.startsWith("Borçlandırma:")) continue;
+      const hedef = s.aciklama.replace(/^Borçlandırma:\s*/, "").replace(/^\d+\s*-\s*/, "").trim();
       let ihtiyac = s.borc;
       for (const g of gelenler) {
         if (ihtiyac <= 0.001) break;

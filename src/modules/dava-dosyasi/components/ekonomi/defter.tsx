@@ -65,7 +65,7 @@ function SilButonu({ satir }: { satir: DefterSatiri }) {
 // Bakiye KAYITLARDAN hesaplanir: birikimli (running) ve toplam satiri her
 // zaman satirlarin toplamidir - elle formul / satir siniri yoktur.
 export function Defter({
-  satirlar,
+  satirlar: tumSatirlar,
   paraHesabiMi,
   tutulanHesapMi = false,
   dosyaSutunu,
@@ -91,7 +91,19 @@ export function Defter({
   silmeYetkisiVar: boolean;
   bosMesaj: string;
 }) {
-  if (satirlar.length === 0) return <p className="text-sm text-white/40">{bosMesaj}</p>;
+  if (tumSatirlar.length === 0) return <p className="text-sm text-white/40">{bosMesaj}</p>;
+
+  // Para trafiği sade görünüm: "gelen para → neye mahsup edildi" tek satırda okunur; ayrı "Borçlandırma:" satırları
+  // (mahsup kayıtları) tekrar yazılmaz, altta "Mahsup kayıtları" bölümünde düzenle/sil için durur. Toplam ve bakiye değişmez.
+  const mahsupKaydiMi = (s: DefterSatiri) => s.borc > 0 && /^Borçlandırma:/.test(s.aciklama);
+  const mahsupAdaylari = paraHesabiMi ? tumSatirlar.filter(mahsupKaydiMi) : [];
+  const mahsupToplami = tumSatirlar.reduce((t, s) => t + (s.mahsup?.reduce((a, m) => a + m.tutar, 0) ?? 0), 0);
+  const gizle = mahsupAdaylari.length > 0 && Math.abs(mahsupToplami - mahsupAdaylari.reduce((t, s) => t + s.borc, 0)) < 0.005;
+  const satirlar = gizle
+    ? tumSatirlar
+        .filter((s) => !mahsupKaydiMi(s))
+        .map((s) => (s.mahsup?.length ? { ...s, borc: s.borc + Math.round(s.mahsup.reduce((a, m) => a + m.tutar, 0) * 100) / 100 } : s))
+    : tumSatirlar;
 
   const tersBakiye = paraHesabiMi || tutulanHesapMi;
   const isaret = tersBakiye ? -1 : 1;
@@ -128,6 +140,10 @@ export function Defter({
   const kalanBySira = new Map<number, number>();
   hesaplanan.forEach((s, i) => {
     if (!paraHesabiMi || s.alacak <= 0 || virmanMi(s) || s.turetilmis || s.duzenle?.tip !== "hareket") return;
+    if (gizle) {
+      if (s.mahsup?.length && (s.mahsupKalan ?? 0) > 0.001) kalanBySira.set(s.sira, s.mahsupKalan ?? 0);
+      return;
+    }
     let virmanToplam = 0;
     for (let j = i + 1; j < hesaplanan.length && virmanMi(hesaplanan[j]); j++) virmanToplam += hesaplanan[j].borc;
     const kalan = Math.round((s.alacak - virmanToplam) * 100) / 100;
@@ -427,6 +443,24 @@ export function Defter({
           <DefterGorunumSecici akis={eski.akis} gosterge={eski.gosterge} tablo={eski.tablo} tersAkis={ters.akis} tersGosterge={ters.gosterge} tersTablo={ters.tablo} />
         )}
         </>
+      )}
+      {gizle && (
+        <details className="mt-3 rounded-xl border border-white/10 px-3 py-2 text-sm">
+          <summary className="cursor-pointer text-white/70">Mahsup kayıtları ({mahsupAdaylari.length}) — düzenle / sil</summary>
+          <ul className="mt-2 divide-y divide-white/[0.07]">
+            {mahsupAdaylari.map((s) => (
+              <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
+                <span className="text-white/80">
+                  {tarihBicimi.format(s.tarih)} · {s.aciklama.replace(/^Borçlandırma:\s*/, "")}
+                </span>
+                <span className="flex items-center gap-3">
+                  <span className="tabular-nums text-white/85">{para.format(s.borc)}</span>
+                  {islemler({ ...s, bakiye: 0, sira: 0 })}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
       <p className="mt-2 text-xs text-white/35">
         {tutulanHesapMi
