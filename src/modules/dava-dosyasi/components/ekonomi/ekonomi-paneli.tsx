@@ -10,6 +10,7 @@ import { MasrafListesi } from "@/modules/dava-dosyasi/components/masraf-listesi"
 import { AdliBirimHareketFormu } from "@/modules/dava-dosyasi/components/adli-birim-hareket-formu";
 import { KarsiTarafAlacagiFormu } from "@/modules/dava-dosyasi/components/karsi-taraf-alacagi-formu";
 import { Defter } from "@/modules/dava-dosyasi/components/ekonomi/defter";
+import { GenelHesapOzeti } from "@/modules/dava-dosyasi/components/ekonomi/genel-hesap-ozeti";
 import { DosyaNotlari } from "@/modules/dava-dosyasi/components/ekonomi/dosya-notlari";
 import { AcilirHesapSatiri } from "@/modules/dava-dosyasi/components/ekonomi/acilir-hesap-satiri";
 import {
@@ -518,8 +519,8 @@ async function OzetSekmesi({
 
   return (
     <div>
+      <GenelHesapOzeti ozet={ozet} hrefYaz={hrefYaz} />
       <details
-        open
         className={`mb-4 rounded-2xl border px-4 py-3 ${
           netBakiye < -0.001 ? "border-[#ff7a70]/40 bg-[#ff7a70]/[0.07]" : netBakiye > 0.001 ? "border-[#32d74b]/40 bg-[#32d74b]/[0.07]" : "border-white/10 bg-white/[0.03]"
         }`}
