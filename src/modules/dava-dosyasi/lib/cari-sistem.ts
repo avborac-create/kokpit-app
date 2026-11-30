@@ -48,6 +48,9 @@ export type DefterSatiri = {
   // Defterde sayfa acmadan (yerinde) duzenleme icin; virmanda yalniz tarih + tutar
   duzenle?: SatirDuzenleme;
   turetilmis?: boolean;
+  // Para Trafigi'nde gelen para satiri: bu paradan mahsup/virmanla ayrilan tutar ve kalan (yalniz 'hangi gelen paradan' secilerek yapilan islemler).
+  mahsupEdilen?: number;
+  mahsupKalan?: number;
   // Kaydin girildigi an: ayni tarihli satirlar girilme sirasina gore dizilir (yeni kayit en altta).
   olusturma?: Date;
 };
@@ -323,8 +326,16 @@ export async function hesapDefteri(kapsam: Kapsam, hesap: { id: string; paraHesa
   const turetilenler = kapsam.dosyaId && hesap.paraHesabiMi ? havuzTuretimleri(hareketler) : new Map<string, number>();
   const etiket = (d: Parameters<typeof dosyaEtiketiYaz>[0] | null | undefined) => (d ? dosyaEtiketiYaz(d) : null);
 
+  // Kismi mahsup takibi: gelen paradan hangi tutarlar ayrildi.
+  const ayrilanlar = new Map<string, number>();
+  const gelenOdemeler = new Map(hareketler.filter((x) => x.yon === "ALACAK").map((x) => [x.id, x]));
+  for (const x of hareketler) {
+    if (x.yon === "BORC" && x.kaynakHareketId) ayrilanlar.set(x.kaynakHareketId, (ayrilanlar.get(x.kaynakHareketId) ?? 0) + sayi(x.tutar));
+  }
   for (const h of hareketler) {
     const virmanMi = Boolean(h.virmanId);
+    const kaynakOdeme = h.kaynakHareketId ? gelenOdemeler.get(h.kaynakHareketId) : undefined;
+    const ayrilan = hesap.paraHesabiMi && h.yon === "ALACAK" ? ayrilanlar.get(h.id) : undefined;
     // Havuzdan aktarim ALACAGI, ayni tarihli BORC virman satirindan once gelir (bakiye eksiye dusmesin).
     const turetilen = turetilenler.get(h.id);
     if (turetilen) {
@@ -345,7 +356,13 @@ export async function hesapDefteri(kapsam: Kapsam, hesap: { id: string; paraHesa
       tarih: h.tarih,
       dosyaId: h.dosyaId,
       dosyaEtiketi: etiket(h.dosya),
-      aciklama: virmanMi ? virmanAciklamasi(h.aciklama ?? "", h.yon, hesapTurleri, /avans/i.test(hesap.ad ?? "")).metin : (h.aciklama ?? ""),
+      aciklama: virmanMi
+        ? virmanAciklamasi(h.aciklama ?? "", h.yon, hesapTurleri, /avans/i.test(hesap.ad ?? "")).metin +
+          (kaynakOdeme ? `
+← ${kaynakOdeme.tarih.toLocaleDateString("tr-TR")} tarihli gelen para` : "")
+        : (h.aciklama ?? ""),
+      mahsupEdilen: ayrilan !== undefined ? Math.round(ayrilan * 100) / 100 : undefined,
+      mahsupKalan: ayrilan !== undefined ? Math.round((sayi(h.tutar) - ayrilan) * 100) / 100 : undefined,
       detayNotu: virmanMi ? virmanAciklamasi(h.aciklama ?? "", h.yon, hesapTurleri, /avans/i.test(hesap.ad ?? "")).not : undefined,
       odemeYontemi: h.odemeYontemi?.etiket,
       borcludan: h.borcludanMi,

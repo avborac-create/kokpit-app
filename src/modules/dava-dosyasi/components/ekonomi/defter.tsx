@@ -128,6 +128,10 @@ export function Defter({
   const kalanBySira = new Map<number, number>();
   hesaplanan.forEach((s, i) => {
     if (!paraHesabiMi || s.alacak <= 0 || virmanMi(s) || s.turetilmis || s.duzenle?.tip !== "hareket") return;
+    if (s.mahsupKalan !== undefined) {
+      if (s.mahsupKalan > 0.001) kalanBySira.set(s.sira, s.mahsupKalan);
+      return;
+    }
     let virmanToplam = 0;
     for (let j = i + 1; j < hesaplanan.length && virmanMi(hesaplanan[j]); j++) virmanToplam += hesaplanan[j].borc;
     const kalan = Math.round((s.alacak - virmanToplam) * 100) / 100;
@@ -171,9 +175,18 @@ export function Defter({
     ) : null;
   // Sade satir: ödeme şekli (ör. Mokka United), "karşı taraftan" ve virman notu satırda görünmez;
   // yalnızca o kaydın detayını isteyen "Detay" düğmesine basınca açılır.
+  const mahsupDurumu = (s: Satir) =>
+    s.mahsupEdilen !== undefined ? (
+      <span className="mt-0.5 block text-[11px] text-violet-300/80">
+        Mahsup edilen {para.format(s.mahsupEdilen)}
+        {(s.mahsupKalan ?? 0) > 0.001 ? <span className="ml-1 text-[#ffd08a]">· kalan {para.format(s.mahsupKalan ?? 0)}</span> : <span className="ml-1 text-[#32d74b]">· tamamı mahsup edildi</span>}
+      </span>
+    ) : null;
   const etiketler = (s: Satir) => {
-    if (!s.odemeYontemi && !s.borcludan && !s.detayNotu) return null;
+    if (!s.odemeYontemi && !s.borcludan && !s.detayNotu) return mahsupDurumu(s);
     return (
+      <>
+      {mahsupDurumu(s)}
       <details className="mt-1 text-[12px] [&_summary::-webkit-details-marker]:hidden">
         <summary className="inline-block cursor-pointer select-none rounded-md border border-white/15 px-1.5 py-0.5 text-[11px] text-white/55 hover:text-white/85">Detay</summary>
         <div className="mt-1 flex flex-wrap items-center gap-1.5">
@@ -182,6 +195,7 @@ export function Defter({
           {s.detayNotu && <span className="text-white/70">{s.detayNotu}</span>}
         </div>
       </details>
+      </>
     );
   };
   const altBilgi = (s: Satir) => `${gunAy.format(s.tarih)}${dosyaSutunu ? ` · ${s.dosyaEtiketi ?? "havuz"}` : ""}`;

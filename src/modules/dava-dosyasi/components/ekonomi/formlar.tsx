@@ -183,9 +183,9 @@ export function VirmanFormu({
         <div className="min-w-0 sm:col-span-2 md:col-span-4">
           <Alan>
             <Etiket htmlFor="vf-tahsilat">
-              Tahsilat seç <span className="text-xs text-white/40">(isteğe bağlı — tutar ve açıklama otomatik dolar)</span>
+              Hangi gelen paradan? <span className="text-xs text-white/40">(isteğe bağlı — tutar otomatik dolar; kısmi mahsup için tutarı küçültün, kalanı sonra başka yere ayırırsınız)</span>
             </Etiket>
-            <Secim id="vf-tahsilat" value={tahsilat?.id ?? ""} onChange={(e) => tahsilatSec(e.target.value)}>
+            <Secim id="vf-tahsilat" name="tahsilatId" value={tahsilat?.id ?? ""} onChange={(e) => tahsilatSec(e.target.value)}>
               <option value="">Seçmeden elle gireceğim</option>
               {tahsilatlar.map((t) => (
                 <option key={t.id} value={t.id}>

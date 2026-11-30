@@ -1574,6 +1574,8 @@ model CariHareketi {
   odemeYontemi   SecenekDegeri? @relation("CariHareketiOdemeYontemi", fields: [odemeYontemiId], references: [id])
 
   virmanId      String?
+  // Mahsup/virman satirlarinda: hangi gelen paradan (Para Trafigi ALACAK satiri) ayrildigi. Kismi mahsupta kalan tutar buradan bulunur.
+  kaynakHareketId String?
   // Muvekkil duzeyinden (havuzdan) yapilan virman: dosya gorunumunde Para
   // Trafigi'ne "havuzdan aktarim" ALACAGI turetilir.
   havuzKaynakli Boolean @default(false)
@@ -1584,6 +1586,7 @@ model CariHareketi {
   @@index([dosyaId])
   @@index([hesapId])
   @@index([virmanId])
+  @@index([kaynakHareketId])
   @@index([odemeYontemiId])
   @@map("cari_hareketleri")
 }

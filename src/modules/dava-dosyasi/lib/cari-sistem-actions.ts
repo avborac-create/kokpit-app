@@ -208,6 +208,8 @@ async function virmanYap_(musteriId: string, kapsamDosyaId: string, formData: Fo
   // Kullanicinin notu varsa otomatik virman metninin sonuna eklenir.
   const not = metin(formData, "aciklama");
   const acik = (oto: string) => (not ? `${oto} — ${not}` : oto);
+  // Hangi gelen paradan mahsup edildigi (istege bagli "Tahsilat sec"): kismi mahsupta kalan tutar buradan izlenir.
+  const kaynakHareketId = metin(formData, "tahsilatId").replace(/^hareket-/, "") || null;
   // Dagitim sirasinda hedef hesabi ayni anda borclandirma (istege bagli): virmandan AYRI bir BORC kaydi yazilir.
   // Kullanici borclandirma aciklamasini ayri yazdiysa o kullanilir (bos birakilirsa yalniz "BORÇLANDIRMA").
   const borcAciklamaVar = formData.has("borcAciklama");
@@ -268,17 +270,24 @@ async function virmanYap_(musteriId: string, kapsamDosyaId: string, formData: Fo
         `${havuzdan ? "Müvekkil havuzunda" : "Bu dosyanın para trafiğinde"} ${kaynak.toLocaleString("tr-TR")} TL var; daha fazlası aktarılamaz.`,
       );
     }
+    if (kaynakHareketId) {
+      const tahsilat = await tx.cariHareketi.findUnique({ where: { id: kaynakHareketId } });
+      if (!tahsilat || tahsilat.musteriId !== musteriId || tahsilat.hesapId !== para.id || tahsilat.yon !== "ALACAK") throw new Error("Seçilen tahsilat geçerli değil.");
+      const ayrilan = await tx.cariHareketi.aggregate({ where: { kaynakHareketId, hesapId: para.id, yon: "BORC" }, _sum: { tutar: true } });
+      const kalanTahsilat = Number(tahsilat.tutar) - Number(ayrilan._sum.tutar ?? 0);
+      if (tutar > kalanTahsilat + 0.001) throw new Error(`Seçilen tahsilatın mahsup edilmemiş kısmı ${kalanTahsilat.toLocaleString("tr-TR")} TL; daha fazlası ayrılamaz.`);
+    }
     const virmanId = randomUUID();
     await tx.cariHareketi.create({
       data: {
-        musteriId, dosyaId, hesapId: para.id, yon: "BORC", tarih, tutar, virmanId,
+        musteriId, dosyaId, hesapId: para.id, yon: "BORC", tarih, tutar, virmanId, kaynakHareketId,
         havuzKaynakli: havuzdan,
         aciklama: acik(`${hedef.no}-${hedef.ad.toLocaleUpperCase("tr-TR")} VİRMAN`),
       },
     });
     await tx.cariHareketi.create({
       data: {
-        musteriId, dosyaId, hesapId: hedef.id, yon: "ALACAK", tarih, tutar, virmanId,
+        musteriId, dosyaId, hesapId: hedef.id, yon: "ALACAK", tarih, tutar, virmanId, kaynakHareketId,
         aciklama: acik(`${para.no}-${para.ad.toLocaleUpperCase("tr-TR")} VİRMAN`),
       },
     });

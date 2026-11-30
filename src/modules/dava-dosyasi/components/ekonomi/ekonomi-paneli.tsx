@@ -860,15 +860,15 @@ async function HesapSekmesi({
   const paraHesabiNesnesi = hesap.paraHesabiMi ? hesap : aktifHesaplar.find((h) => h.paraHesabiMi && h.grup === hesap.grup);
   const paraDefteri = hesap.paraHesabiMi ? satirlar : paraHesabiNesnesi ? await hesapDefteri(kapsam, { ...paraHesabiNesnesi, no: paraHesabiNesnesi.no, ad: paraHesabiNesnesi.ad }) : [];
   const tahsilatlar = paraDefteri
-    .filter((x) => x.alacak > 0 && !x.turetilmis && x.duzenle?.tip === "hareket")
+    .filter((x) => x.alacak > 0 && !x.turetilmis && x.duzenle?.tip === "hareket" && (x.mahsupKalan === undefined || x.mahsupKalan > 0.001))
     .sort((a, b) => b.tarih.getTime() - a.tarih.getTime())
     .map((x) => {
       const ac = x.aciklama.length > 48 ? `${x.aciklama.slice(0, 47)}…` : x.aciklama;
       return {
         id: x.id,
-        tutar: x.alacak,
+        tutar: x.mahsupKalan ?? x.alacak,
         aciklama: x.aciklama,
-        etiket: `${x.tarih.toLocaleDateString("tr-TR")} · ${para.format(x.alacak)}${x.odemeYontemi ? ` · ${x.odemeYontemi}` : ""}${x.dosyaEtiketi && !kapsam.dosyaId ? ` · ${x.dosyaEtiketi}` : ""}${ac ? ` · ${ac}` : ""}`,
+        etiket: `${x.tarih.toLocaleDateString("tr-TR")} · ${para.format(x.mahsupKalan ?? x.alacak)}${x.mahsupKalan !== undefined && x.mahsupKalan < x.alacak ? ` (kalan; ${para.format(x.alacak)} gelmişti)` : ""}${x.odemeYontemi ? ` · ${x.odemeYontemi}` : ""}${x.dosyaEtiketi && !kapsam.dosyaId ? ` · ${x.dosyaEtiketi}` : ""}${ac ? ` · ${ac}` : ""}`,
       };
     });
 
