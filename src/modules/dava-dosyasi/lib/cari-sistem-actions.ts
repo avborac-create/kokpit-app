@@ -89,7 +89,7 @@ async function odemeEkle_(musteriId: string, formData: FormData) {
   if (tutarlar.length === 0 || tutarlar.some((t) => !Number.isFinite(t) || t <= 0)) {
     throw new Error("Her satırın tutarı sıfırdan büyük bir sayı olmalıdır.");
   }
-  // "Ayni anda virman yap": odeme kaydedildikten hemen sonra, ayni tarihle, secilen hesaba aktarilir.
+  // "Ayni anda mahsup yap": odeme kaydedildikten hemen sonra, ayni tarihle, secilen hesaba aktarilir.
   const virmanIstendi = metin(formData, "virman") === "1";
   const hedefIdleri = formData.getAll("virmanHedefId").map((x) => String(x).trim());
   const hamTutarlar = formData.getAll("virmanTutari").map((x) => String(x).trim());
@@ -98,18 +98,18 @@ async function odemeEkle_(musteriId: string, formData: FormData) {
   // Her virman satiri: hedef hesap + tutar (+ istege bagli borclandirma). Tek satirda tutar bos ise odemenin tamami aktarilir.
   const virmanSatirlari: { hedefId: string; tutar: number; borc: string }[] = [];
   if (virmanIstendi) {
-    if (!dosyaId) throw new Error("Aynı anda virman için bir dosya seçilmelidir.");
-    if (hedefIdleri.length === 0 || hedefIdleri.some((h) => !h)) throw new Error("Virman için hedef hesap seçilmelidir.");
+    if (!dosyaId) throw new Error("Aynı anda mahsup için bir dosya seçilmelidir.");
+    if (hedefIdleri.length === 0 || hedefIdleri.some((h) => !h)) throw new Error("Mahsup için hedef hesap seçilmelidir.");
     hedefIdleri.forEach((hedefId, i) => {
       const ham = hamTutarlar[i] ?? "";
-      if (!ham && hedefIdleri.length > 1) throw new Error("Birden fazla virman varsa her satırın tutarı yazılmalıdır.");
+      if (!ham && hedefIdleri.length > 1) throw new Error("Birden fazla mahsup varsa her satırın tutarı yazılmalıdır.");
       const t = ham ? Math.round(Number(ham.replace(",", ".")) * 100) / 100 : toplam;
-      if (!Number.isFinite(t) || t <= 0) throw new Error("Virman tutarı sıfırdan büyük olmalıdır.");
+      if (!Number.isFinite(t) || t <= 0) throw new Error("Mahsup tutarı sıfırdan büyük olmalıdır.");
       virmanSatirlari.push({ hedefId, tutar: t, borc: hamBorclar[i] ?? "" });
     });
     const virmanToplami = Math.round(virmanSatirlari.reduce((x, y) => x + y.tutar, 0) * 100) / 100;
     if (virmanToplami > toplam + 0.001) {
-      throw new Error(`Virman toplamı (${virmanToplami.toLocaleString("tr-TR")} TL), girilen ödemeden (${toplam.toLocaleString("tr-TR")} TL) fazla olamaz.`);
+      throw new Error(`Mahsup toplamı (${virmanToplami.toLocaleString("tr-TR")} TL), girilen ödemeden (${toplam.toLocaleString("tr-TR")} TL) fazla olamaz.`);
     }
   }
   await prisma.cariHareketi.createMany({
@@ -139,7 +139,7 @@ async function odemeEkle_(musteriId: string, formData: FormData) {
       try {
         await virmanYap(musteriId, dosyaId, vf);
       } catch (hata) {
-        throw new Error(`Ödeme kaydedildi ancak ${i + 1}. virman yapılamadı: ${hata instanceof Error ? hata.message : "bilinmeyen hata"}`);
+        throw new Error(`Ödeme kaydedildi ancak ${i + 1}. mahsup yapılamadı: ${hata instanceof Error ? hata.message : "bilinmeyen hata"}`);
       }
     }
   }
@@ -342,7 +342,7 @@ async function hareketGuncelle_(id: string, formData: FormData) {
   const donus = await prisma.$transaction(async (tx) => {
     const h = await tx.cariHareketi.findUnique({ where: { id }, include: { hesap: true } });
     if (!h) throw new Error("Kayıt bulunamadı.");
-    if (h.virmanId) throw new Error("Virman kayıtları düzenlenemez; silip yeniden yapın.");
+    if (h.virmanId) throw new Error("Mahsup kayıtları düzenlenemez; silip yeniden yapın.");
     await tx.cariHareketi.update({
       where: { id },
       data: { tarih, tutar, aciklama, ...(yontemId !== undefined ? { odemeYontemiId: yontemId } : {}) },
@@ -369,7 +369,7 @@ async function satirGuncelle_(tip: "hareket" | "virman", id: string, formData: F
       await yoneticiyiDogrula();
       await prisma.$transaction(async (tx) => {
         let satirlar = await tx.cariHareketi.findMany({ where: { virmanId: id } });
-        if (satirlar.length === 0) throw new Error("Virman bulunamadı.");
+        if (satirlar.length === 0) throw new Error("Mahsup bulunamadı.");
         await tx.cariHareketi.updateMany({ where: { virmanId: id }, data: { tarih, tutar } });
         // Hedef hesap yerinde degistirilebilir: ALACAK satiri yeni hesaba tasinir, BORC satirinin metni yeni hesabi gosterir.
         const yeniHedefId = metin(formData, "hedefHesapId");
@@ -407,7 +407,7 @@ async function satirGuncelle_(tip: "hareket" | "virman", id: string, formData: F
       await prisma.$transaction(async (tx) => {
         const h = await tx.cariHareketi.findUnique({ where: { id } });
         if (!h) throw new Error("Kayıt bulunamadı.");
-        if (h.virmanId) throw new Error("Virman kayıtları bu yoldan düzenlenemez.");
+        if (h.virmanId) throw new Error("Mahsup kayıtları bu yoldan düzenlenemez.");
         await tx.cariHareketi.update({
           where: { id },
           data: {
@@ -480,7 +480,7 @@ export type OncekiTarih = { id: string; tarih: string };
 async function topluVirman_(ogeler: TopluOge[], hedefHesapId: string): Promise<{ hata?: string; sayi?: number }> {
   try {
     const { hareketIdleri } = topluAyir(ogeler);
-    if (hareketIdleri.length === 0) throw new Error("Virman yapılacak ödeme kaydı seçilmedi (yalnızca ödeme satırları aktarılabilir).");
+    if (hareketIdleri.length === 0) throw new Error("Mahsup yapılacak ödeme kaydı seçilmedi (yalnızca ödeme satırları aktarılabilir).");
     if (!hedefHesapId) throw new Error("Hedef hesap seçilmelidir.");
     const dosyalar = new Set<string>();
     let sayi = 0;
@@ -491,7 +491,7 @@ async function topluVirman_(ogeler: TopluOge[], hedefHesapId: string): Promise<{
       const gorulen = new Set<string>();
       for (const h of satirlar) {
         if (!h.hesap.paraHesabiMi || h.yon !== "ALACAK" || h.virmanId) continue;
-        if (!h.dosyaId) throw new Error("Dosyası olmayan ödeme kaydı virmanlanamaz; kaydı dosyaya bağlayın.");
+        if (!h.dosyaId) throw new Error("Dosyası olmayan ödeme kaydı mahsuplanamaz; kaydı dosyaya bağlayın.");
         if (hedef.tutulanHesapMi) throw new Error("Bu işlem için adliyede tutulan hesaplar seçilemez.");
         const tutar = Number(h.tutar);
         const virmanId = randomUUID();
@@ -744,7 +744,7 @@ async function dosyalarArasiVirman_(musteriId: string, formData: FormData) {
   const kaynakHesapId = metin(formData, "kaynakHesapId");
   const hedefHesapId = metin(formData, "hedefHesapId") || kaynakHesapId;
   if (!kaynakDosyaId || !hedefDosyaId || !kaynakHesapId) throw new Error("Kaynak dosya, hedef dosya ve hesap seçilmelidir.");
-  if (kaynakDosyaId === hedefDosyaId) throw new Error("Kaynak ve hedef dosya aynı olamaz; aynı dosyada hesaplar arası virman kullanın.");
+  if (kaynakDosyaId === hedefDosyaId) throw new Error("Kaynak ve hedef dosya aynı olamaz; aynı dosyada hesaplar arası mahsup kullanın.");
   await Promise.all([dosyaMuvekkilinMi(musteriId, kaynakDosyaId), dosyaMuvekkilinMi(musteriId, hedefDosyaId)]);
   const tutar = tutarAl(formData);
   const tarih = tarihAl(formData);
@@ -825,13 +825,13 @@ export async function masrafEkle(...a: Parameters<typeof masrafEkle_>): ReturnTy
   return cariGunlukle("Masraf kaydı eklendi", [a[0]], () => masrafEkle_(...a));
 }
 export async function virmanYap(...a: Parameters<typeof virmanYap_>): ReturnType<typeof virmanYap_> {
-  return cariGunlukle("Virman yapıldı", [a[0]], () => virmanYap_(...a));
+  return cariGunlukle("Mahsup yapıldı", [a[0]], () => virmanYap_(...a));
 }
 export async function hareketSil(...a: Parameters<typeof hareketSil_>): ReturnType<typeof hareketSil_> {
   return cariGunlukle("Defter satırı silindi", async () => (await prisma.cariHareketi.findMany({ where: { id: a[0] }, select: { musteriId: true } })).map((x) => x.musteriId), () => hareketSil_(...a));
 }
 export async function virmanSil(...a: Parameters<typeof virmanSil_>): ReturnType<typeof virmanSil_> {
-  return cariGunlukle("Virman silindi", async () => (await prisma.cariHareketi.findMany({ where: { virmanId: a[0] }, select: { musteriId: true } })).map((x) => x.musteriId), () => virmanSil_(...a));
+  return cariGunlukle("Mahsup silindi", async () => (await prisma.cariHareketi.findMany({ where: { virmanId: a[0] }, select: { musteriId: true } })).map((x) => x.musteriId), () => virmanSil_(...a));
 }
 export async function hareketGuncelle(...a: Parameters<typeof hareketGuncelle_>): ReturnType<typeof hareketGuncelle_> {
   return cariGunlukle("Defter satırı düzenlendi", async () => (await prisma.cariHareketi.findMany({ where: { id: a[0] }, select: { musteriId: true } })).map((x) => x.musteriId), () => hareketGuncelle_(...a));
@@ -846,11 +846,11 @@ export async function topluTarihDegistir(...a: Parameters<typeof topluTarihDegis
   return cariGunlukle("Defter kayıtlarının tarihi değiştirildi", async () => (await prisma.cariHareketi.findMany({ where: { OR: [{ id: { in: a[0].filter((o) => o.tip === "hareket").map((o) => o.id) } }, { virmanId: { in: a[0].filter((o) => o.tip === "virman").map((o) => o.id) } }] }, select: { musteriId: true } })).map((x) => x.musteriId), () => topluTarihDegistir_(...a));
 }
 export async function topluVirman(...a: Parameters<typeof topluVirman_>): ReturnType<typeof topluVirman_> {
-  return cariGunlukle("Seçili ödemeler virmanlandı", async () => (await prisma.cariHareketi.findMany({ where: { id: { in: a[0].filter((o) => o.tip === "hareket").map((o) => o.id) } }, select: { musteriId: true } })).map((x) => x.musteriId), () => topluVirman_(...a));
+  return cariGunlukle("Seçili ödemeler mahsuplandı", async () => (await prisma.cariHareketi.findMany({ where: { id: { in: a[0].filter((o) => o.tip === "hareket").map((o) => o.id) } }, select: { musteriId: true } })).map((x) => x.musteriId), () => topluVirman_(...a));
 }
 export async function topluTasnif(...a: Parameters<typeof topluTasnif_>): ReturnType<typeof topluTasnif_> {
   return cariGunlukle("Toplu tasnif yapıldı", [a[0]], () => topluTasnif_(...a));
 }
 export async function dosyalarArasiVirman(...a: Parameters<typeof dosyalarArasiVirman_>): ReturnType<typeof dosyalarArasiVirman_> {
-  return cariGunlukle("Dosyalar arası virman yapıldı", [a[0]], () => dosyalarArasiVirman_(...a));
+  return cariGunlukle("Dosyalar arası mahsup yapıldı", [a[0]], () => dosyalarArasiVirman_(...a));
 }

@@ -36,7 +36,7 @@ export default async function HareketDuzenlemeSayfasi({
         <h1 className="mt-1 text-2xl font-semibold tracking-tight text-white">Kaydı Düzenle</h1>
         <p className="mt-1 text-sm text-white/45">
           {hareket.dosya ? `Dosya: ${hareket.dosya.dosyaNo ?? hareket.dosya.konu} · ` : "Dosyasız (müvekkil havuzu) · "}
-          Tarih, tutar ve açıklama düzeltilebilir. Para Trafiği, virmanla kullanılmış tutarın altına indirilemez.
+          Tarih, tutar ve açıklama düzeltilebilir. Para Trafiği, mahsupla kullanılmış tutarın altına indirilemez.
         </p>
       </div>
       <HareketDuzenlemeFormu

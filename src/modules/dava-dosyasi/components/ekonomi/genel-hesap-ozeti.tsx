@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { KapsamOzeti } from "@/modules/dava-dosyasi/lib/cari-sistem";
 
 // GENEL HESAP ÖZETİ — temel ilke: GELEN PARALAR − BORÇLANDIRICI İŞLEMLER = KALAN.
-// Gelen paralar: müvekkilden gelen toplam tutar (hangi hesaba virman yapıldığı önemsiz).
+// Gelen paralar: müvekkilden gelen toplam tutar (hangi hesaba mahsup yapıldığı önemsiz).
 // Borçlandırıcı işlemler: müvekkili borçlandıran kalemler (akdi vekalet, harcama/masraf vb.).
 // Virman yalnız dağıtım kaydıdır; toplamı değiştirmez, bu yüzden burada ayrıca gösterilmez.
 // İşaret: EKSİ (−) = müvekkil bize borçlu, ARTI (+) = müvekkil bizden alacaklı / bizde duran parası var.
@@ -103,7 +103,7 @@ export function GenelHesapOzeti({
         </p>
       )}
       <p className="mt-2 text-[11px] text-white/40">
-        Gelen paraların hangi hesaba virman yapıldığı kalanı değiştirmez; önemli olan müvekkili hangi kalemlerle ne kadar borçlandırdığımızdır.
+        Gelen paraların hangi hesaba mahsup yapıldığı kalanı değiştirmez; önemli olan müvekkili hangi kalemlerle ne kadar borçlandırdığımızdır.
       </p>
     </section>
   );

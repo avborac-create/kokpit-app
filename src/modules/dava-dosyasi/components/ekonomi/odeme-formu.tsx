@@ -193,7 +193,7 @@ export function OdemeFormu({
           <input type="hidden" name="virman" value="1" />
           <input type="hidden" name="virmanHedefId" value={sabitVirmanHedefi.id} />
           <p className="col-span-1 text-xs text-white/50 sm:col-span-2 md:col-span-4">
-            Gelen para önce Para Trafiği’ne alacak olarak işlenir, ardından aynı tarihle {sabitVirmanHedefi.etiket} hesabına aktarılır (virman).
+            Gelen para önce Para Trafiği’ne alacak olarak işlenir, ardından aynı tarihle {sabitVirmanHedefi.etiket} hesabına aktarılır (mahsup).
           </p>
         </>
       )}
@@ -202,17 +202,17 @@ export function OdemeFormu({
         <div className="col-span-1 border-t border-white/10 pt-3 sm:col-span-2 md:col-span-4">
           <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-white">
             <input type="checkbox" name="virman" value="1" checked={virman} onChange={(e) => setVirman(e.target.checked)} className="onay-kutusu" />
-            Anında virman yap
+            Anında mahsup yap
           </label>
           {virman && (
             <div className="mt-3 space-y-3">
               <p className="text-xs text-white/50">
-                Gelen parayı kuruşu kuruşuna birden fazla hesaba bölebilirsiniz (ör. bir kısmı Akdi Vekalet, bir kısmı Harcama). Virman, ödemeyle aynı tarihte yapılır; dosya seçili olmalıdır. Para önce Para Trafiği’ne girer, sonra seçilen hesaplara geçer.
+                Gelen parayı kuruşu kuruşuna birden fazla hesaba bölebilirsiniz (ör. bir kısmı Akdi Vekalet, bir kısmı Harcama). Mahsup, ödemeyle aynı tarihte yapılır; dosya seçili olmalıdır. Para önce Para Trafiği’ne girer, sonra seçilen hesaplara geçer.
               </p>
               {virmanlar.map((v, i) => (
                 <div key={v.anahtar} className="rounded-xl border border-white/10 p-3">
                   <div className="mb-2 flex items-center justify-between text-xs text-white/60">
-                    <span>{virmanlar.length > 1 ? `${i + 1}. virman` : "Virman"}</span>
+                    <span>{virmanlar.length > 1 ? `${i + 1}. mahsup` : "Mahsup"}</span>
                     {virmanlar.length > 1 && (
                       <button type="button" onClick={() => setVirmanlar((o) => o.filter((x) => x.anahtar !== v.anahtar))} className="rounded-full px-2 text-lg text-[#ff7a70] hover:bg-white/10" title="Satırı kaldır">
                         ×
@@ -231,7 +231,7 @@ export function OdemeFormu({
                       </Secim>
                     </Alan>
                     <Alan>
-                      <Etiket>Virman Tutarı</Etiket>
+                      <Etiket>Mahsup Tutarı</Etiket>
                       <ParaGirdisi
                         name="virmanTutari"
                         defaultValue={v.tutar}
@@ -255,17 +255,17 @@ export function OdemeFormu({
                   }`}
                 >
                   <p>
-                    Gelen ödeme <b>{para.format(toplam)}</b> · virmana ayrılan <b>{para.format(ayrilan)}</b>
+                    Gelen ödeme <b>{para.format(toplam)}</b> · mahsuba ayrılan <b>{para.format(ayrilan)}</b>
                   </p>
                   {kalan > 0.005 && (
                     <p className="mt-1">
-                      Virman yapabileceğiniz <b>{para.format(kalan)}</b> kaldı. Ayırmazsanız bu tutar Para Trafiği’nde durur.
+                      Mahsup yapabileceğiniz <b>{para.format(kalan)}</b> kaldı. Ayırmazsanız bu tutar Para Trafiği’nde durur.
                       <button type="button" onClick={kalaniEkle} className="ml-2 font-medium underline">
                         Kalanı başka hesaba ayır
                       </button>
                     </p>
                   )}
-                  {kalan < -0.005 && <p className="mt-1">Virman toplamı gelen ödemeden {para.format(-kalan)} fazla; kaydedilemez.</p>}
+                  {kalan < -0.005 && <p className="mt-1">Mahsup toplamı gelen ödemeden {para.format(-kalan)} fazla; kaydedilemez.</p>}
                   {Math.abs(kalan) <= 0.005 && <p className="mt-1">Ödemenin tamamı dağıtıldı.</p>}
                 </div>
               )}
@@ -278,7 +278,7 @@ export function OdemeFormu({
       )}
 
       <div className="flex items-end">
-        <GonderButonu>{sabitVirmanHedefi ? "Para Girişini Kaydet" : virman ? "Ödemeyi Ekle ve Virman Yap" : "Ödemeyi Ekle"}</GonderButonu>
+        <GonderButonu>{sabitVirmanHedefi ? "Para Girişini Kaydet" : virman ? "Ödemeyi Ekle ve Mahsup Yap" : "Ödemeyi Ekle"}</GonderButonu>
       </div>
     </form>
   );

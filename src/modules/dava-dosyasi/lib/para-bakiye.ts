@@ -27,7 +27,7 @@ export async function paraBakiyesi(tx: Tx, musteriId: string, dosyaId?: string, 
 export async function eksiyeDusmeKontrolu(tx: Tx, musteriId: string, dosyaId: string | null) {
   for (const grup of ["MUVEKKIL", "BORCLU"] as const) {
     if ((await paraBakiyesi(tx, musteriId, undefined, grup)) < -0.001 || (dosyaId && (await paraBakiyesi(tx, musteriId, dosyaId, grup)) < -0.001)) {
-      throw new Error("Bu işlem, virmanla kullanılmış parayı eksiye düşürür. Önce ilgili virmanı düzeltin ya da silin.");
+      throw new Error("Bu işlem, mahsupla kullanılmış parayı eksiye düşürür. Önce ilgili mahsubu düzeltin ya da silin.");
     }
   }
 }

@@ -64,7 +64,7 @@ export function YerindeDuzenle({
       try {
         await virman?.eylem(formData);
       } catch (e) {
-        setHata(e instanceof Error ? e.message : "Virman yapılamadı.");
+        setHata(e instanceof Error ? e.message : "Mahsup yapılamadı.");
         return;
       }
       setVirmanModu(false);
@@ -86,7 +86,7 @@ export function YerindeDuzenle({
         <button
           type="button"
           onClick={() => { setHedefOdak(true); ac(); }}
-          title="Para yanlış hesaba virman edildiyse hedef hesabı değiştirir (silmeden)"
+          title="Para yanlış hesaba mahsup edildiyse hedef hesabı değiştirir (silmeden)"
           className="whitespace-nowrap rounded-md bg-[#8b5cf6]/20 px-1.5 py-0.5 text-[11px] text-[#c4b5fd] hover:bg-[#8b5cf6]/30"
         >
           ⇄ Hedefi değiştir
@@ -101,7 +101,7 @@ export function YerindeDuzenle({
             setVirmanModu(true);
             setAcik(true);
           }}
-          title="Bu ödemeden virman yapılmış; kalan tutarı bir hesaba aktar"
+          title="Bu ödemeden mahsup yapılmış; kalan tutarı bir hesaba aktar"
           className="whitespace-nowrap rounded-md bg-[#6db8ff]/15 px-1.5 py-0.5 text-[11px] text-[#6db8ff] hover:bg-[#6db8ff]/25"
         >
           ⇄ Kalan {new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" }).format(virmanKalan)}
@@ -112,7 +112,7 @@ export function YerindeDuzenle({
           <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 p-4" onClick={() => { setAcik(false); setVirmanModu(false); setHizliKalan(false); setHedefOdak(false); }}>
             {virmanModu && virman ? (
               <form action={virmanYap} className="popover w-full max-w-md rounded-2xl p-5" onClick={(e) => e.stopPropagation()}>
-                <h3 className="mb-1 text-base font-semibold text-white">⇄ Bu Ödemeden Virman Yap</h3>
+                <h3 className="mb-1 text-base font-semibold text-white">⇄ Bu Ödemeden Mahsup Yap</h3>
                 <p className="mb-4 text-xs text-white/45">Para Trafiği&apos;ndeki parayı seçtiğiniz hesaba aktarır. Aktarılabilir tutar kadarını girebilirsiniz.</p>
                 <Alan>
                   <Etiket htmlFor="yd-v-hedef">Hedef Hesap</Etiket>
@@ -145,7 +145,7 @@ export function YerindeDuzenle({
                     {hizliKalan ? "Vazgeç" : "Geri"}
                   </Dugme>
                   <Dugme type="submit" disabled={beklemede}>
-                    {beklemede ? "Aktarılıyor…" : "Virman Yap"}
+                    {beklemede ? "Aktarılıyor…" : "Mahsup Yap"}
                   </Dugme>
                 </div>
               </form>
@@ -155,13 +155,13 @@ export function YerindeDuzenle({
               className="popover w-full max-w-md rounded-2xl p-5"
               onClick={(e) => e.stopPropagation()}
             >
-              <h3 className="mb-1 text-base font-semibold text-white">{hedefOdak ? "Hedef Hesabı Değiştir" : virmanMi ? "Virmanı Düzenle" : "Kaydı Düzenle"}</h3>
+              <h3 className="mb-1 text-base font-semibold text-white">{hedefOdak ? "Hedef Hesabı Değiştir" : virmanMi ? "Mahsubu Düzenle" : "Kaydı Düzenle"}</h3>
               <p className="mb-4 text-xs text-white/45">
                 {hedefOdak
                   ? "Para yanlış hesaba aktarıldıysa doğru hesabı seçin. Tutar ve tarih değişmez; kayıt silinmez, değişiklik işlem günlüğüne yazılır."
                   : virmanMi
-                  ? "Hedef hesap, tarih, tutar ve not, virmanın iki tarafındaki kayıtta birlikte değişir. Para Trafiği eksiye düşemez."
-                  : "Tarih, tutar, açıklama, ödeme şekli ve para kaynağı düzeltilebilir. Para Trafiği, virmanla kullanılmış tutarın altına indirilemez."}
+                  ? "Hedef hesap, tarih, tutar ve not, mahsubun iki tarafındaki kayıtta birlikte değişir. Para Trafiği eksiye düşemez."
+                  : "Tarih, tutar, açıklama, ödeme şekli ve para kaynağı düzeltilebilir. Para Trafiği, mahsupla kullanılmış tutarın altına indirilemez."}
               </p>
               {virmanMi && hedefBilgisi && hedefBilgisi.hedefId && (
                 <Alan>
@@ -191,7 +191,7 @@ export function YerindeDuzenle({
                     <ParaGirdisi id="yd-tutar" name="tutar" required defaultValue={duzenle.tutar} />
                   </Alan>
                   <Alan>
-                    <Etiket htmlFor="yd-aciklama">{virmanMi ? "Not (virman açıklamasına eklenir)" : "Açıklama"}</Etiket>
+                    <Etiket htmlFor="yd-aciklama">{virmanMi ? "Not (mahsup açıklamasına eklenir)" : "Açıklama"}</Etiket>
                     <Girdi id="yd-aciklama" name="aciklama" defaultValue={duzenle.aciklama} />
                   </Alan>
                 </>
@@ -220,7 +220,7 @@ export function YerindeDuzenle({
               <div className="flex justify-end gap-2">
                 {virmanYapilabilir && (
                   <Dugme type="button" varyant="ikincil" onClick={() => { setHata(null); setVirmanModu(true); }}>
-                    ⇄ Virman yap
+                    ⇄ Mahsup yap
                   </Dugme>
                 )}
                 <Dugme type="button" varyant="ikincil" onClick={() => { setAcik(false); setHedefOdak(false); }}>

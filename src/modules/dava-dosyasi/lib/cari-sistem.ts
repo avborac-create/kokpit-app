@@ -256,7 +256,7 @@ function virmanAciklamasi(ham: string, yon: string, turler?: Map<number, HesapTu
     return { metin: `ÖDEME (Para Trafiğinden)\n← ${karsi}`, not: e[2] || undefined };
   }
   // BORC satirinda para bu hesaptan cikar (giden), ALACAK satirinda bu hesaba gelir (gelen).
-  const metin = yon === "ALACAK" ? `VİRMAN / GELEN\n← ${karsi}` : `VİRMAN / GİDEN\n→ ${karsi}`;
+  const metin = yon === "ALACAK" ? `MAHSUP / GELEN\n← ${karsi}` : `MAHSUP / GİDEN\n→ ${karsi}`;
   return { metin, not: e[2] || undefined };
 }
 

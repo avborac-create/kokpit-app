@@ -124,7 +124,7 @@ function DurumSeridi({
           className="mb-3 block rounded-xl border border-[#6db8ff]/40 bg-[#6db8ff]/[0.07] px-4 py-3 text-sm text-white/85 hover:bg-[#6db8ff]/[0.12]"
         >
           Müvekkilin havuzunda dosyaya aktarılmamış <b className="text-[#6db8ff]">{paraYaz.format(havuzBakiyesi)}</b> bekleyen para var.
-          Bu dosyaya aktarmak için <u>{paraHesapNo ?? 101} - Para Trafiği</u> sekmesinden virman yapın →
+          Bu dosyaya aktarmak için <u>{paraHesapNo ?? 101} - Para Trafiği</u> sekmesinden mahsup yapın →
         </Link>
       )}
       <div className="grid grid-cols-2 items-start gap-2 md:grid-cols-4">
@@ -730,7 +730,7 @@ async function OzetSekmesi({
 
       {dosyalar.length > 1 && (
         <div className="mt-8">
-          <h3 className="mb-1 text-sm font-semibold text-white">⇄ Dosyalar Arası Virman</h3>
+          <h3 className="mb-1 text-sm font-semibold text-white">⇄ Dosyalar Arası Mahsup</h3>
           <p className="mb-2 text-xs text-white/45">
             Bir dosyadaki fazla ödemeyi (ya da adliyede duran tutarı) aynı müvekkilin başka bir dosyasındaki hesaba aktarır.
             Kaynakta borç, hedefte alacak olarak iki satır yazılır; kaynakta aktarılabilir tutarı aşamazsınız.
@@ -913,7 +913,7 @@ async function HesapSekmesi({
             hedefler={hedefler}
           />
           <PanelBasligi
-            baslik="⇄ Virman"
+            baslik="⇄ Mahsup"
             ipucu="Para trafiğindeki (henüz dağıtılmamış) parayı bir hesaba aktarır, ya da bir hesaptaki fazla ödemeyi başka hesaba taşır. Örn. müvekkilden gelen 5.000 TL'yi 102 - Harcama hesabına aktararak masrafı karşılarsınız. Para Nereden: 'Tüm dosyalar' müvekkilin bütün dosyalarındaki bekleyen parayı, 'Bu dosya' yalnızca bu dosyaya girilen parayı gösterir."
           />
           <VirmanFormu
@@ -947,9 +947,9 @@ async function HesapSekmesi({
         </>
       ) : (
         <>
-          <h3 className="mb-1 mt-6 text-sm font-semibold text-white">↪ Virman</h3>
+          <h3 className="mb-1 mt-6 text-sm font-semibold text-white">↪ Mahsup</h3>
           <p className="mb-2 text-[10px] leading-snug text-white/30">
-            Bu hesaptaki bakiyeyi başka hesaba aktarır (hesaplar arası virman).
+            Bu hesaptaki bakiyeyi başka hesaba aktarır (hesaplar arası mahsup).
             Bu hesapta duran tutarı (fazla ödeme / adliyede duran para) istediğiniz başka bir hesaba aktarın; bu hesaptan Borç olarak düşer, hedef hesaba Alacak yazılır.
             Örn. 108 - Avans bakiyesini 102 - Harcama hesabına, 103 - Bloke Para&apos;yı adliye hesabına, adliyeden dönen parayı geri aktarabilirsiniz.
           </p>
@@ -995,7 +995,7 @@ async function HesapSekmesi({
             <>
               <h3 className="mb-1 mt-6 text-sm font-semibold text-white">+ Para Girişi (Alacak)</h3>
               <p className="mb-2 text-xs text-white/45">
-                Kayıt arka planda Para Trafiği üzerinden yapılır: para önce Para Trafiği’ne girer (Kasa ve ödeme şekli dahil), ardından bu hesaba virman edilir.
+                Kayıt arka planda Para Trafiği üzerinden yapılır: para önce Para Trafiği’ne girer (Kasa ve ödeme şekli dahil), ardından bu hesaba mahsup edilir.
               </p>
               <OdemeFormu
                 action={(karsiPara ? karsiOdemeEkle : odemeEkle).bind(null, kapsam.musteriId)}
@@ -1041,7 +1041,7 @@ async function HesapSekmesi({
               aciklamaIpucu={/akdi vekalet/i.test(hesap.ad) ? "ör. dosyanın hizmet bedeli" : /avans/i.test(hesap.ad) ? "ör. dosya giderleri için istenen avans" : undefined}
             />
           )}
-          <h3 className="mb-2 mt-6 text-sm font-semibold text-white">⇄ Bu Hesaba Virman (Para Trafiğinden ya da Başka Hesaptan)</h3>
+          <h3 className="mb-2 mt-6 text-sm font-semibold text-white">⇄ Bu Hesaba Mahsup (Para Trafiğinden ya da Başka Hesaptan)</h3>
           <VirmanFormu
             action={(karsiPara ? karsiVirmanYap : virmanYap).bind(null, kapsam.musteriId, kapsamDosyaId)}
             hedefler={hedefler}

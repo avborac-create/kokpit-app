@@ -87,7 +87,7 @@ export function VirmanFormu({
   tahsilatlar,
   disaridanDoldur,
 }: {
-  // Defterde secilen satirlarin toplami bu forma aktarilsin mi ("Seçilenleri virman yap").
+  // Defterde secilen satirlarin toplami bu forma aktarilsin mi ("Seçilenleri mahsup yap").
   disaridanDoldur?: boolean;
   action: (formData: FormData) => void;
   hedefler: { id: string; etiket: string }[];
@@ -249,7 +249,7 @@ export function VirmanFormu({
         <div className="min-w-0 rounded-xl border border-amber-400/40 bg-amber-400/10 p-3 text-sm sm:col-span-2 md:col-span-4">
           <p className="font-medium">Hedef hesap borçlandırılıyor.</p>
           <p className="mt-1 text-xs text-white/70">
-            Borçlandırma kaydının açıklaması virmanla aynı olacak
+            Borçlandırma kaydının açıklaması mahsupla aynı olacak
             {varsayilanAciklama ? <> (“BORÇLANDIRMA — {varsayilanAciklama}”)</> : null}. Borçlandırma işleminin açıklamasını değiştirmek istiyor musunuz?
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
@@ -277,7 +277,7 @@ export function VirmanFormu({
         </div>
       )}
       <div className="flex items-end">
-        <GonderButonu>Virman Yap</GonderButonu>
+        <GonderButonu>Mahsup Yap</GonderButonu>
       </div>
     </form>
   );

@@ -142,13 +142,13 @@ export function TopluSecim({ children, virmanHedefleri }: { children: ReactNode;
             </Dugme>
             {!virmanHedefleri && (
               <Dugme type="button" varyant="ikincil" boyut="kompakt" onClick={virmanFormunaAktar}>
-                ⇄ Seçilenleri virman yap
+                ⇄ Seçilenleri mahsup yap
               </Dugme>
             )}
             {virmanHedefleri && virmanHedefleri.length > 0 && (
               <>
                 <Secim
-                  aria-label="Virman hedef hesabı"
+                  aria-label="Mahsup hedef hesabı"
                   value={virmanHedef || virmanHedefleri.find((h) => /akdi vekalet/i.test(h.etiket))?.id || ""}
                   onChange={(e) => setVirmanHedef(e.target.value)}
                   className="!w-auto !py-1 text-xs"
@@ -170,7 +170,7 @@ export function TopluSecim({ children, virmanHedefleri }: { children: ReactNode;
             <OnayliButon
               sifreIste
               boyut="kompakt"
-              mesaj="Seçili kayıtlar silinsin mi? Virmanlar iki taraftaki kaydıyla birlikte silinir."
+              mesaj="Seçili kayıtlar silinsin mi? Mahsuplar iki taraftaki kaydıyla birlikte silinir."
               eylem={async (sifre) => {
                 const sonuc = await topluSil(secilenler(), sifre);
                 if (sonuc.hata) throw new Error(sonuc.hata);

@@ -592,7 +592,7 @@ export default async function DavaDosyasiDetaySayfasi({
                       {grup.map((e) => (
                         <li
                           key={e.hesapId}
-                          title={e.iadeMi ? "Müvekkile geri ödenmesi gereken tutar. İade yapılınca 109 hesabına 'İade edildi' kaydı girin; görev kendiliğinden kapanır." : e.karsiParaMi ? "Karşı taraftan gelen ve henüz bir hesaba aktarılmamış para." : e.karsiTarafMi ? (e.artiMi ? "Karşı tarafın bu hesapta fazla ödediği tutar." : "Karşı taraftan (borçludan) tahsil edilmesi gereken tutar.") : e.artiMi ? "Müvekkil adına dosyada duran para: dosya için kullanılabilir, başka hesaba virman yapılabilir ya da müvekkile iade edilir." : "Müvekkilden istenmesi gereken tutar."}
+                          title={e.iadeMi ? "Müvekkile geri ödenmesi gereken tutar. İade yapılınca 109 hesabına 'İade edildi' kaydı girin; görev kendiliğinden kapanır." : e.karsiParaMi ? "Karşı taraftan gelen ve henüz bir hesaba aktarılmamış para." : e.karsiTarafMi ? (e.artiMi ? "Karşı tarafın bu hesapta fazla ödediği tutar." : "Karşı taraftan (borçludan) tahsil edilmesi gereken tutar.") : e.artiMi ? "Müvekkil adına dosyada duran para: dosya için kullanılabilir, başka hesaba mahsup yapılabilir ya da müvekkile iade edilir." : "Müvekkilden istenmesi gereken tutar."}
                           className={`flex items-baseline justify-between gap-4 text-sm ${arti ? "text-[#32d74b]" : "text-[#ff7a70]"}`}
                         >
                           <span className="min-w-0 truncate">
