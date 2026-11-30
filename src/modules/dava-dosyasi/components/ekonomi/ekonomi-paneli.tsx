@@ -908,8 +908,7 @@ async function HesapSekmesi({
     const gruplar = new Map<string, { etiket: string; tur: "MAHSUP" | "VİRMAN" | "DİĞER"; tutar: number }>();
     for (const x of satirlar) {
       if (x.borc <= 0.001) continue;
-      const [ilk, ikinci] = x.aciklama.split("
-");
+      const [ilk, ikinci] = x.aciklama.split("\n");
       let tur: "MAHSUP" | "VİRMAN" | "DİĞER" = "DİĞER";
       let etiket = ilk;
       if (ilk.startsWith("MAHSUP: ")) {
