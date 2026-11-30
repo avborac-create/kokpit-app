@@ -238,10 +238,23 @@ export async function kapsamOzeti(kapsam: Kapsam): Promise<KapsamOzeti> {
 // diger taraftaki hesabi gosterir: ALACAK satirinda para o hesaptan GELMISTIR,
 // BORC satirinda o hesaba AKTARILMISTIR. Eski ve yeni kayitlar ayni sekilde cozulur.
 // Sade bicim: "VİRMAN / GİDEN" + alt satirda karsi hesap; kullanici notu "Detay" icinde gosterilir.
-function virmanAciklamasi(ham: string, yon: string): { metin: string; not?: string } {
+// Karsi hesap bir muvekkil BORC hesabiysa (Akdi Vekalet, Harcama vb.) satir "virman" degil, neye odendigini soyler:
+//  - para hesabinda (giden): "BORÇLANDIRICI İŞLEM: AKDİ VEKALET" + "→ 102-AKDİ VEKALET hesabına ödendi"
+//  - borc hesabinda (gelen): "ÖDEME (Para Trafiğinden)" + "← 101-PARA TRAFİĞİ"
+// Diger virmanlar (adliye, iade, hesaplar/dosyalar arasi) eski "VİRMAN / GİDEN-GELEN" yazisini korur.
+type HesapTuru = { para: boolean; tutulan: boolean; borclandirici: boolean };
+function virmanAciklamasi(ham: string, yon: string, turler?: Map<number, HesapTuru>): { metin: string; not?: string } {
   const e = ham.match(/^(.+?) v[iİ]rman(?: — ([\s\S]*))?$/i);
   if (!e) return { metin: ham };
   const karsi = e[1].toLocaleUpperCase("tr-TR");
+  const m = karsi.match(/^(\d+)\s*-\s*(.+)$/);
+  const tur = m ? turler?.get(Number(m[1])) : undefined;
+  if (m && tur?.borclandirici && yon === "BORC") {
+    return { metin: `BORÇLANDIRICI İŞLEM: ${m[2]}\n→ ${karsi} hesabına ödendi`, not: e[2] || undefined };
+  }
+  if (m && tur?.para && yon === "ALACAK") {
+    return { metin: `ÖDEME (Para Trafiğinden)\n← ${karsi}`, not: e[2] || undefined };
+  }
   // BORC satirinda para bu hesaptan cikar (giden), ALACAK satirinda bu hesaba gelir (gelen).
   const metin = yon === "ALACAK" ? `VİRMAN / GELEN\n← ${karsi}` : `VİRMAN / GİDEN\n→ ${karsi}`;
   return { metin, not: e[2] || undefined };
@@ -300,6 +313,12 @@ export async function hesapDefteri(kapsam: Kapsam, hesap: { id: string; paraHesa
       : Promise.resolve([]),
   ]);
 
+  const hesapTurleri = new Map<number, HesapTuru>(
+    (await prisma.cariHesap.findMany({ select: { no: true, paraHesabiMi: true, tutulanHesapMi: true, grup: true } })).map((h) => [
+      h.no,
+      { para: h.paraHesabiMi, tutulan: h.tutulanHesapMi, borclandirici: !h.paraHesabiMi && !h.tutulanHesapMi && h.grup === "MUVEKKIL" },
+    ]),
+  );
   const satirlar: DefterSatiri[] = [];
   const turetilenler = kapsam.dosyaId && hesap.paraHesabiMi ? havuzTuretimleri(hareketler) : new Map<string, number>();
   const etiket = (d: Parameters<typeof dosyaEtiketiYaz>[0] | null | undefined) => (d ? dosyaEtiketiYaz(d) : null);
@@ -326,8 +345,8 @@ export async function hesapDefteri(kapsam: Kapsam, hesap: { id: string; paraHesa
       tarih: h.tarih,
       dosyaId: h.dosyaId,
       dosyaEtiketi: etiket(h.dosya),
-      aciklama: virmanMi ? virmanAciklamasi(h.aciklama ?? "", h.yon).metin : (h.aciklama ?? ""),
-      detayNotu: virmanMi ? virmanAciklamasi(h.aciklama ?? "", h.yon).not : undefined,
+      aciklama: virmanMi ? virmanAciklamasi(h.aciklama ?? "", h.yon, hesapTurleri).metin : (h.aciklama ?? ""),
+      detayNotu: virmanMi ? virmanAciklamasi(h.aciklama ?? "", h.yon, hesapTurleri).not : undefined,
       odemeYontemi: h.odemeYontemi?.etiket,
       borcludan: h.borcludanMi,
       borc: h.yon === "BORC" ? sayi(h.tutar) : 0,
