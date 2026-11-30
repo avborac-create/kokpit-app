@@ -48,6 +48,9 @@ export type DefterSatiri = {
   // Defterde sayfa acmadan (yerinde) duzenleme icin; virmanda yalniz tarih + tutar
   duzenle?: SatirDuzenleme;
   turetilmis?: boolean;
+  // Para hesabinda GELEN para satiri: bu paranin hangi hesaplara mahsup edildigi (eskiden yeniye eslestirme) ve acik kalan.
+  mahsup?: { hedef: string; tutar: number }[];
+  mahsupKalan?: number;
   // Kaydin girildigi an: ayni tarihli satirlar girilme sirasina gore dizilir (yeni kayit en altta).
   olusturma?: Date;
 };
@@ -430,7 +433,35 @@ export async function hesapDefteri(kapsam: Kapsam, hesap: { id: string; paraHesa
   // Ayni gun: once girilme sirasi (yeni kayit altta); esitlikte para hesabinda gelen para (ALACAK), digerlerinde BORC once.
   const once = (x: { borc: number; alacak: number }) => (hesap.paraHesabiMi ? (x.alacak > 0 ? 0 : 1) : x.borc > 0 ? 0 : 1);
   const an = (x: DefterSatiri) => (x.olusturma ?? x.tarih).getTime();
-  return satirlar.sort((a, b) => a.tarih.getTime() - b.tarih.getTime() || an(a) - an(b) || once(a) - once(b));
+  satirlar.sort((a, b) => a.tarih.getTime() - b.tarih.getTime() || an(a) - an(b) || once(a) - once(b));
+
+  // Para trafigi: her gelen para (ALACAK) sonraki borclandirici islemlere (BORC) eskiden yeniye eslestirilir;
+  // boylece "2 Ekim'de gelen 9.650 neye mahsup edildi?" sorusu satirin altinda gorunur. Toplamlari degistirmez.
+  if (hesap.paraHesabiMi) {
+    const gelenler = satirlar.filter((s) => s.alacak > 0.001 && !s.turetilmis).map((s) => ({ s, kalan: s.alacak }));
+    for (const s of satirlar) {
+      if (s.borc <= 0.001 || s.turetilmis) continue;
+      const satirlari = s.aciklama.split("\n");
+      const hedef = (satirlari[1] ?? satirlari[0]).replace(/^→\s*/, "").replace(/ hesabına ödendi$/, "").trim();
+      let ihtiyac = s.borc;
+      for (const g of gelenler) {
+        if (ihtiyac <= 0.001) break;
+        if (g.kalan <= 0.001) continue;
+        const pay = Math.min(g.kalan, ihtiyac);
+        g.kalan -= pay;
+        ihtiyac -= pay;
+        const liste = (g.s.mahsup ??= []);
+        const onceki = liste.find((m) => m.hedef === hedef);
+        if (onceki) onceki.tutar += pay;
+        else liste.push({ hedef, tutar: pay });
+      }
+    }
+    for (const g of gelenler) {
+      g.s.mahsup ??= [];
+      g.s.mahsupKalan = Math.round(g.kalan * 100) / 100;
+    }
+  }
+  return satirlar;
 }
 
 // Muvekkilin dosyalari (sayfa sekmeleri ve secim kutulari icin).

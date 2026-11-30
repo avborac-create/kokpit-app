@@ -171,9 +171,27 @@ export function Defter({
     ) : null;
   // Sade satir: ödeme şekli (ör. Mokka United), "karşı taraftan" ve virman notu satırda görünmez;
   // yalnızca o kaydın detayını isteyen "Detay" düğmesine basınca açılır.
-  const etiketler = (s: Satir) => {
-    if (!s.odemeYontemi && !s.borcludan && !s.detayNotu) return null;
+  // Gelen para satırında: bu paranın neye mahsup edildiği (ör. "→ 102-AKDİ VEKALET: 9.650,00") ve açıkta kalan.
+  const mahsupBilgisi = (s: Satir) => {
+    if (!s.mahsup) return null;
     return (
+      <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
+        {s.mahsup.map((m) => (
+          <span key={m.hedef} className="rounded-full bg-violet-500/20 px-2 py-0.5 text-violet-200">
+            Mahsup → {m.hedef}: {para.format(m.tutar)}
+          </span>
+        ))}
+        {(s.mahsupKalan ?? 0) > 0.001 && (
+          <span className="rounded-full bg-[#ffb340]/20 px-2 py-0.5 text-[#ffd08a]">Mahsup bekliyor: {para.format(s.mahsupKalan ?? 0)}</span>
+        )}
+      </span>
+    );
+  };
+  const etiketler = (s: Satir) => {
+    if (!s.odemeYontemi && !s.borcludan && !s.detayNotu) return mahsupBilgisi(s);
+    return (
+      <>
+      {mahsupBilgisi(s)}
       <details className="mt-1 text-[12px] [&_summary::-webkit-details-marker]:hidden">
         <summary className="inline-block cursor-pointer select-none rounded-md border border-white/15 px-1.5 py-0.5 text-[11px] text-white/55 hover:text-white/85">Detay</summary>
         <div className="mt-1 flex flex-wrap items-center gap-1.5">
@@ -182,6 +200,7 @@ export function Defter({
           {s.detayNotu && <span className="text-white/70">{s.detayNotu}</span>}
         </div>
       </details>
+      </>
     );
   };
   const altBilgi = (s: Satir) => `${gunAy.format(s.tarih)}${dosyaSutunu ? ` · ${s.dosyaEtiketi ?? "havuz"}` : ""}`;
