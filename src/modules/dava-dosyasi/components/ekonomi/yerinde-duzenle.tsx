@@ -56,6 +56,8 @@ export function YerindeDuzenle({
 
   function virmanYap(formData: FormData) {
     setHata(null);
+    // Bu gelen paradan ayrildigi kayitta tutulur (kismi mahsupta kalan buradan bulunur).
+    if (!virmanMi) formData.set("tahsilatId", duzenle.id);
     if (virman) {
       formData.set("kaynak", virman.kapsamDosyaId ? "dosya" : "havuz");
       if (!virman.kapsamDosyaId && satirDosyaId) formData.set("dosyaId", satirDosyaId);
@@ -82,16 +84,6 @@ export function YerindeDuzenle({
       <button type="button" onClick={ac} className="text-xs text-[#6db8ff] hover:underline">
         Düzenle
       </button>
-      {virman && virmanMi && (
-        <button
-          type="button"
-          onClick={() => { setHedefOdak(true); ac(); }}
-          title="Para yanlış hesaba mahsup edildiyse hedef hesabı değiştirir (silmeden)"
-          className="whitespace-nowrap rounded-md bg-[#8b5cf6]/20 px-1.5 py-0.5 text-[11px] text-[#c4b5fd] hover:bg-[#8b5cf6]/30"
-        >
-          ⇄ Hedefi değiştir
-        </button>
-      )}
       {virman && !virmanMi && virmanKalan && virmanKalan > 0.001 && (
         <button
           type="button"
@@ -101,10 +93,10 @@ export function YerindeDuzenle({
             setVirmanModu(true);
             setAcik(true);
           }}
-          title="Bu ödemeden mahsup yapılmış; kalan tutarı bir hesaba aktar"
+          title="Bu paradan henüz mahsup/virman yapılmamış kısım var; tutarı seçip bir hesaba ayırın"
           className="whitespace-nowrap rounded-md bg-[#6db8ff]/15 px-1.5 py-0.5 text-[11px] text-[#6db8ff] hover:bg-[#6db8ff]/25"
         >
-          ⇄ Kalan {new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" }).format(virmanKalan)}
+          ⇄ Mahsup / Virman ({new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" }).format(virmanKalan)})
         </button>
       )}
       {acik &&
@@ -112,8 +104,8 @@ export function YerindeDuzenle({
           <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 p-4" onClick={() => { setAcik(false); setVirmanModu(false); setHizliKalan(false); setHedefOdak(false); }}>
             {virmanModu && virman ? (
               <form action={virmanYap} className="popover w-full max-w-md rounded-2xl p-5" onClick={(e) => e.stopPropagation()}>
-                <h3 className="mb-1 text-base font-semibold text-white">⇄ Bu Ödemeden Mahsup Yap</h3>
-                <p className="mb-4 text-xs text-white/45">Para Trafiği&apos;ndeki parayı seçtiğiniz hesaba aktarır. Aktarılabilir tutar kadarını girebilirsiniz.</p>
+                <h3 className="mb-1 text-base font-semibold text-white">⇄ Bu Ödemeden Mahsup / Virman</h3>
+                <p className="mb-4 text-xs text-white/45">Bu paranın bir kısmını (ya da tamamını) seçtiğiniz hesaba ayırır. Akdi Vekalet / Harcama gibi bir borç hesabı seçerseniz MAHSUP, Avans gibi para tutulan bir hesap seçerseniz VİRMAN yazılır. Kalan tutar sonra başka hesaba ayrılabilir.</p>
                 <Alan>
                   <Etiket htmlFor="yd-v-hedef">Hedef Hesap</Etiket>
                   <Secim id="yd-v-hedef" name="hedefHesapId" required defaultValue={hizliKalan ? avansHedefi : ""}>
@@ -133,7 +125,7 @@ export function YerindeDuzenle({
                 </Alan>
                 <Alan>
                   <Etiket htmlFor="yd-v-tutar">Tutar</Etiket>
-                  <ParaGirdisi id="yd-v-tutar" name="tutar" required defaultValue={hizliKalan && virmanKalan ? virmanKalan : duzenle.tutar} />
+                  <ParaGirdisi id="yd-v-tutar" name="tutar" required defaultValue={virmanKalan && virmanKalan > 0.001 ? virmanKalan : duzenle.tutar} />
                 </Alan>
                 <Alan>
                   <Etiket htmlFor="yd-v-aciklama">Açıklama (isteğe bağlı)</Etiket>
@@ -145,7 +137,7 @@ export function YerindeDuzenle({
                     {hizliKalan ? "Vazgeç" : "Geri"}
                   </Dugme>
                   <Dugme type="submit" disabled={beklemede}>
-                    {beklemede ? "Aktarılıyor…" : "Mahsup Yap"}
+                    {beklemede ? "Kaydediliyor…" : "Kaydet"}
                   </Dugme>
                 </div>
               </form>

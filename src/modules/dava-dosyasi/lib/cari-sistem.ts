@@ -335,7 +335,7 @@ export async function hesapDefteri(kapsam: Kapsam, hesap: { id: string; paraHesa
   for (const h of hareketler) {
     const virmanMi = Boolean(h.virmanId);
     const kaynakOdeme = h.kaynakHareketId ? gelenOdemeler.get(h.kaynakHareketId) : undefined;
-    const ayrilan = hesap.paraHesabiMi && h.yon === "ALACAK" ? ayrilanlar.get(h.id) : undefined;
+    const ayrilan = hesap.paraHesabiMi && h.yon === "ALACAK" ? (ayrilanlar.get(h.id) ?? 0) : undefined;
     // Havuzdan aktarim ALACAGI, ayni tarihli BORC virman satirindan once gelir (bakiye eksiye dusmesin).
     const turetilen = turetilenler.get(h.id);
     if (turetilen) {
@@ -447,7 +447,31 @@ export async function hesapDefteri(kapsam: Kapsam, hesap: { id: string; paraHesa
   // Ayni gun: once girilme sirasi (yeni kayit altta); esitlikte para hesabinda gelen para (ALACAK), digerlerinde BORC once.
   const once = (x: { borc: number; alacak: number }) => (hesap.paraHesabiMi ? (x.alacak > 0 ? 0 : 1) : x.borc > 0 ? 0 : 1);
   const an = (x: DefterSatiri) => (x.olusturma ?? x.tarih).getTime();
-  return satirlar.sort((a, b) => a.tarih.getTime() - b.tarih.getTime() || an(a) - an(b) || once(a) - once(b));
+  satirlar.sort((a, b) => a.tarih.getTime() - b.tarih.getTime() || an(a) - an(b) || once(a) - once(b));
+  // Eski kayitlar ("hangi gelen paradan" bilgisi olmayan mahsup/virmanlar): ekranda eskiden yeniye eslestirilir; veriye yazilmaz.
+  if (hesap.paraHesabiMi) {
+    const gelenSatirlar = satirlar.filter((x) => x.mahsupKalan !== undefined);
+    const bagsiz = hareketler
+      .filter((x) => x.yon === "BORC" && x.virmanId && !x.kaynakHareketId)
+      .sort((a, b) => a.tarih.getTime() - b.tarih.getTime() || a.olusturmaTarihi.getTime() - b.olusturmaTarihi.getTime());
+    for (const x of bagsiz) {
+      let ihtiyac = sayi(x.tutar);
+      for (const g of gelenSatirlar) {
+        if (ihtiyac <= 0.001) break;
+        const bos = g.mahsupKalan ?? 0;
+        if (bos <= 0.001) continue;
+        const pay = Math.min(bos, ihtiyac);
+        g.mahsupKalan = bos - pay;
+        g.mahsupEdilen = (g.mahsupEdilen ?? 0) + pay;
+        ihtiyac -= pay;
+      }
+    }
+    for (const g of gelenSatirlar) {
+      g.mahsupKalan = Math.round((g.mahsupKalan ?? 0) * 100) / 100;
+      g.mahsupEdilen = Math.round((g.mahsupEdilen ?? 0) * 100) / 100;
+    }
+  }
+  return satirlar;
 }
 
 // Muvekkilin dosyalari (sayfa sekmeleri ve secim kutulari icin).
