@@ -116,7 +116,7 @@ export function Defter({
   const tutarRenk = (t: number) => (t === 0 ? "text-white/60" : iyiMi(t) ? "text-[#32d74b]" : "text-[#ff7a70]");
   const tutarYaz = (t: number) => `${t > 0 ? "+" : t < 0 ? "−" : ""}${para.format(Math.abs(t))}`;
   // Virman satırları (para trafiğinden bir cariye aktarım): "VİRMAN / …", "BORÇLANDIRICI İŞLEM: …" ya da "ÖDEME (Para Trafiğinden)".
-  const virmanMi = (s: Satir) => /^(VİRMAN|MAHSUP|BORÇLANDIRICI İŞLEM:|ÖDEME \(Para Trafiğinden\))/.test(s.aciklama);
+  const virmanMi = (s: Satir) => /^(VİRMAN|MAHSUP|Borçlandırma:|Ödeme \(para trafiğinden\))/.test(s.aciklama);
   const simge = (s: Satir) =>
     virmanMi(s) || s.turetilmis
       ? { m: "⇄", c: "bg-violet-500/25" }
@@ -175,15 +175,11 @@ export function Defter({
   const mahsupBilgisi = (s: Satir) => {
     if (!s.mahsup) return null;
     return (
-      <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
-        {s.mahsup.map((m) => (
-          <span key={m.hedef} className="rounded-full bg-violet-500/20 px-2 py-0.5 text-violet-200">
-            Mahsup → {m.hedef}: {para.format(m.tutar)}
-          </span>
-        ))}
-        {(s.mahsupKalan ?? 0) > 0.001 && (
-          <span className="rounded-full bg-[#ffb340]/20 px-2 py-0.5 text-[#ffd08a]">Mahsup bekliyor: {para.format(s.mahsupKalan ?? 0)}</span>
-        )}
+      <span className="mt-0.5 block text-[11px] text-violet-300/80">
+        {s.mahsup.length === 1 && (s.mahsupKalan ?? 0) <= 0.001
+          ? `→ ${s.mahsup[0].hedef}'e mahsup edildi`
+          : s.mahsup.map((m) => `→ ${m.hedef}: ${para.format(m.tutar)}`).join("  ")}
+        {(s.mahsupKalan ?? 0) > 0.001 && <span className="ml-1 text-[#ffd08a]">{s.mahsup.length ? "· " : ""}mahsup bekliyor: {para.format(s.mahsupKalan ?? 0)}</span>}
       </span>
     );
   };

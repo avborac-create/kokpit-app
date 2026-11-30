@@ -253,10 +253,10 @@ function virmanAciklamasi(ham: string, yon: string, turler?: Map<number, HesapTu
   const m = karsi.match(/^(\d+)\s*-\s*(.+)$/);
   const tur = m ? turler?.get(Number(m[1])) : undefined;
   if (m && tur?.borclandirici && yon === "BORC") {
-    return { metin: `BORÇLANDIRICI İŞLEM: ${m[2]}\n→ ${karsi} hesabına ödendi`, not: e[2] || undefined };
+    return { metin: `Borçlandırma: ${m[2]}`, not: e[2] || undefined };
   }
   if (m && tur?.para && yon === "ALACAK") {
-    return { metin: `ÖDEME (Para Trafiğinden)\n← ${karsi}`, not: e[2] || undefined };
+    return { metin: `Ödeme (para trafiğinden)`, not: e[2] || undefined };
   }
   // BORC satirinda para bu hesaptan cikar (giden), ALACAK satirinda bu hesaba gelir (gelen).
   const metin = yon === "ALACAK" ? `MAHSUP / GELEN\n← ${karsi}` : `MAHSUP / GİDEN\n→ ${karsi}`;
@@ -442,7 +442,7 @@ export async function hesapDefteri(kapsam: Kapsam, hesap: { id: string; paraHesa
     for (const s of satirlar) {
       if (s.borc <= 0.001 || s.turetilmis) continue;
       const satirlari = s.aciklama.split("\n");
-      const hedef = (satirlari[1] ?? satirlari[0]).replace(/^→\s*/, "").replace(/ hesabına ödendi$/, "").trim();
+      const hedef = (satirlari[1] ?? satirlari[0]).replace(/^(→|Borçlandırma:)\s*/, "").replace(/^\d+\s*-\s*/, "").trim();
       let ihtiyac = s.borc;
       for (const g of gelenler) {
         if (ihtiyac <= 0.001) break;
