@@ -267,7 +267,9 @@ async function virmanYap_(musteriId: string, kapsamDosyaId: string, formData: Fo
     const kaynak = await paraBakiyesi(tx, musteriId, havuzdan ? undefined : kapsamDosyaId, paraGrubuAl(formData));
     if (tutar > kaynak + 0.001) {
       throw new Error(
-        `${havuzdan ? "Müvekkil havuzunda" : "Bu dosyanın para trafiğinde"} ${kaynak.toLocaleString("tr-TR")} TL var; daha fazlası aktarılamaz.`,
+        kaynak <= 0.001
+          ? "Para trafiğinde ayrılacak para kalmamış: gelen paraların tamamı zaten bir hesaba mahsup/virman edilmiş. Yanlış hesaba ayrıldıysa, ilgili MAHSUP satırının Düzenle düğmesinden hedef hesabı değiştirin."
+          : `${havuzdan ? "Müvekkil havuzunda" : "Bu dosyanın para trafiğinde"} ${kaynak.toLocaleString("tr-TR")} TL var; daha fazlası aktarılamaz.`,
       );
     }
     if (kaynakHareketId) {
@@ -816,6 +818,12 @@ function karsiTarafForm(formData: FormData) {
 }
 export async function karsiOdemeEkle(musteriId: string, formData: FormData) {
   return odemeEkle(musteriId, karsiTarafForm(formData));
+}
+// Pencereden (yerinde mahsup) cagrilir: hata mesaji canlida da okunur gelsin diye {hata} dondurur.
+export async function virmanYapSonuclu(karsi: boolean, musteriId: string, kapsamDosyaId: string, formData: FormData): Promise<{ hata?: string }> {
+  return hataDondur(async () => {
+    await (karsi ? karsiVirmanYap : virmanYap)(musteriId, kapsamDosyaId, formData);
+  });
 }
 export async function karsiVirmanYap(musteriId: string, kapsamDosyaId: string, formData: FormData) {
   return virmanYap(musteriId, kapsamDosyaId, karsiTarafForm(formData));

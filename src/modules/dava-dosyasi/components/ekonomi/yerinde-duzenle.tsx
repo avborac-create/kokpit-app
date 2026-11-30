@@ -19,7 +19,7 @@ export function YerindeDuzenle({
 }: {
   duzenle: SatirDuzenleme;
   yontemler?: { id: string; etiket: string }[];
-  virman?: { eylem: (formData: FormData) => void | Promise<void>; hedefler: { id: string; etiket: string }[]; kapsamDosyaId: string };
+  virman?: { eylem: (formData: FormData) => void | Promise<void>; eylemSonuclu: (formData: FormData) => Promise<{ hata?: string }>; hedefler: { id: string; etiket: string }[]; kapsamDosyaId: string };
   satirDosyaId?: string;
   // Bu odemeden kismi virman yapildiysa kalan tutar (hizli virman onerisi)
   virmanKalan?: number;
@@ -63,10 +63,9 @@ export function YerindeDuzenle({
       if (!virman.kapsamDosyaId && satirDosyaId) formData.set("dosyaId", satirDosyaId);
     }
     baslat(async () => {
-      try {
-        await virman?.eylem(formData);
-      } catch (e) {
-        setHata(e instanceof Error ? e.message : "Mahsup yapılamadı.");
+      const sonuc = await virman?.eylemSonuclu(formData);
+      if (sonuc?.hata) {
+        setHata(sonuc.hata);
         return;
       }
       setVirmanModu(false);
@@ -77,7 +76,7 @@ export function YerindeDuzenle({
   }
 
   const avansHedefi = virman?.hedefler.find((h) => /avans/i.test(h.etiket))?.id ?? "";
-  const virmanYapilabilir = Boolean(virman && !virmanMi && yontemler);
+  const virmanYapilabilir = Boolean(virman && !virmanMi && yontemler && (virmanKalan === undefined || virmanKalan > 0.001));
 
   return (
     <>

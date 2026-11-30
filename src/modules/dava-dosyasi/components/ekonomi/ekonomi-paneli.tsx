@@ -42,6 +42,7 @@ import {
   karsiOdemeEkle,
   karsiTopluTasnif,
   karsiVirmanYap,
+  virmanYapSonuclu,
   topluTasnif,
   virmanYap,
 } from "@/modules/dava-dosyasi/lib/cari-sistem-actions";
@@ -1009,7 +1010,7 @@ async function HesapSekmesi({
         yontemler={yontemler}
         kompakt={Boolean(cariSayfaHref)}
         baslik={`${hesap.no} - ${hesap.ad} · Hareketler`}
-        virman={{ eylem: (karsiPara ? karsiVirmanYap : virmanYap).bind(null, kapsam.musteriId, kapsamDosyaId), hedefler, kapsamDosyaId }}
+        virman={{ eylem: (karsiPara ? karsiVirmanYap : virmanYap).bind(null, kapsam.musteriId, kapsamDosyaId), eylemSonuclu: virmanYapSonuclu.bind(null, karsiPara, kapsam.musteriId, kapsamDosyaId), hedefler, kapsamDosyaId }}
         bosMesaj={`${hesap.no} - ${hesap.ad} hesabında henüz hareket yok.`}
       />
 

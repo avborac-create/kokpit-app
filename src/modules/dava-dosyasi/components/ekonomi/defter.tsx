@@ -81,7 +81,7 @@ export function Defter({
   // Hangi hesabin / akisin hareketlerinin listelendigini gosteren baslik
   baslik?: string;
   // Para Trafigi satirinin Duzenle penceresinden virman yapabilmek icin
-  virman?: { eylem: (formData: FormData) => void | Promise<void>; hedefler: { id: string; etiket: string }[]; kapsamDosyaId: string };
+  virman?: { eylem: (formData: FormData) => void | Promise<void>; eylemSonuclu: (formData: FormData) => Promise<{ hata?: string }>; hedefler: { id: string; etiket: string }[]; kapsamDosyaId: string };
   yontemler?: { id: string; etiket: string }[];
   satirlar: DefterSatiri[];
   paraHesabiMi: boolean;
@@ -129,7 +129,7 @@ export function Defter({
   hesaplanan.forEach((s, i) => {
     if (!paraHesabiMi || s.alacak <= 0 || virmanMi(s) || s.turetilmis || s.duzenle?.tip !== "hareket") return;
     if (s.mahsupKalan !== undefined) {
-      if (s.mahsupKalan > 0.001) kalanBySira.set(s.sira, s.mahsupKalan);
+      kalanBySira.set(s.sira, s.mahsupKalan);
       return;
     }
     let virmanToplam = 0;
