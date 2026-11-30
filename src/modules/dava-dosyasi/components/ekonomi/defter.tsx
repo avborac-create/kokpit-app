@@ -81,7 +81,7 @@ export function Defter({
   // Hangi hesabin / akisin hareketlerinin listelendigini gosteren baslik
   baslik?: string;
   // Para Trafigi satirinin Duzenle penceresinden virman yapabilmek icin
-  virman?: { eylem: (formData: FormData) => void | Promise<void>; eylemSonuclu: (formData: FormData) => Promise<{ hata?: string }>; hedefler: { id: string; etiket: string }[]; kapsamDosyaId: string };
+  virman?: { eylem: (formData: FormData) => void | Promise<void>; eylemSonuclu: (formData: FormData) => Promise<{ hata?: string }>; dagit: (tahsilatId: string, tarih: string, satirlar: { hedefHesapId: string; tutar: number }[], dosyaId?: string) => Promise<{ hata?: string }>; hedefler: { id: string; etiket: string; acik?: number }[]; kapsamDosyaId: string };
   yontemler?: { id: string; etiket: string }[];
   satirlar: DefterSatiri[];
   paraHesabiMi: boolean;

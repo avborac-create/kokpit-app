@@ -825,6 +825,38 @@ export async function virmanYapSonuclu(karsi: boolean, musteriId: string, kapsam
     await (karsi ? karsiVirmanYap : virmanYap)(musteriId, kapsamDosyaId, formData);
   });
 }
+// Gelen parayi tek pencerede birden fazla hesaba dagitir (her satir ayri mahsup/virman kaydi olur).
+export async function dagitimYap(
+  karsi: boolean,
+  musteriId: string,
+  kapsamDosyaId: string,
+  tahsilatId: string,
+  tarih: string,
+  satirlar: { hedefHesapId: string; tutar: number }[],
+  dosyaId?: string,
+): Promise<{ hata?: string }> {
+  const gecerli = satirlar.filter((x) => x.tutar > 0.001);
+  if (gecerli.length === 0) return { hata: "Dağıtılacak en az bir tutar girin." };
+  let yapilan = 0;
+  try {
+    for (const x of gecerli) {
+      const fd = new FormData();
+      fd.set("hedefHesapId", x.hedefHesapId);
+      fd.set("tutar", String(x.tutar));
+      fd.set("tarih", tarih);
+      fd.set("tahsilatId", tahsilatId);
+      fd.set("kaynak", kapsamDosyaId ? "dosya" : "havuz");
+      if (!kapsamDosyaId && dosyaId) fd.set("dosyaId", dosyaId);
+      if (karsi) fd.set("paraGrup", "BORCLU");
+      await virmanYap(musteriId, kapsamDosyaId, fd);
+      yapilan++;
+    }
+  } catch (e) {
+    const mesaj = e instanceof Error ? e.message : "İşlem başarısız oldu.";
+    return { hata: yapilan > 0 ? `${yapilan} satır dağıtıldı, sonrası yapılamadı: ${mesaj}` : mesaj };
+  }
+  return {};
+}
 export async function karsiVirmanYap(musteriId: string, kapsamDosyaId: string, formData: FormData) {
   return virmanYap(musteriId, kapsamDosyaId, karsiTarafForm(formData));
 }

@@ -9,6 +9,8 @@ import { Dugme } from "@/core/ui/button";
 import { satirGuncelle, virmanDuzenleBilgisi } from "@/modules/dava-dosyasi/lib/cari-sistem-actions";
 import type { SatirDuzenleme } from "@/modules/dava-dosyasi/lib/cari-sistem";
 
+const para0 = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" });
+
 // Defter satirinda "Duzenle": baska sayfaya gitmeden ayni ekranda pencere acar.
 export function YerindeDuzenle({
   duzenle,
@@ -19,7 +21,7 @@ export function YerindeDuzenle({
 }: {
   duzenle: SatirDuzenleme;
   yontemler?: { id: string; etiket: string }[];
-  virman?: { eylem: (formData: FormData) => void | Promise<void>; eylemSonuclu: (formData: FormData) => Promise<{ hata?: string }>; hedefler: { id: string; etiket: string }[]; kapsamDosyaId: string };
+  virman?: { eylem: (formData: FormData) => void | Promise<void>; eylemSonuclu: (formData: FormData) => Promise<{ hata?: string }>; dagit: (tahsilatId: string, tarih: string, satirlar: { hedefHesapId: string; tutar: number }[], dosyaId?: string) => Promise<{ hata?: string }>; hedefler: { id: string; etiket: string; acik?: number }[]; kapsamDosyaId: string };
   satirDosyaId?: string;
   // Bu odemeden kismi virman yapildiysa kalan tutar (hizli virman onerisi)
   virmanKalan?: number;
@@ -30,6 +32,8 @@ export function YerindeDuzenle({
   const [beklemede, baslat] = useTransition();
   const [virmanModu, setVirmanModu] = useState(false);
   const [hizliKalan, setHizliKalan] = useState(false);
+  const [dagilim, setDagilim] = useState<Record<string, string>>({});
+  const [dagitTarih, setDagitTarih] = useState(duzenle.tarih);
   const virmanMi = duzenle.tip === "virman";
   // "Hedefi değiştir" kısayolu: yalnızca hedef hesap seçtirir; tarih/tutar/not aynen kalır.
   const [hedefOdak, setHedefOdak] = useState(false);
@@ -54,16 +58,38 @@ export function YerindeDuzenle({
     });
   }
 
-  function virmanYap(formData: FormData) {
-    setHata(null);
-    // Bu gelen paradan ayrildigi kayitta tutulur (kismi mahsupta kalan buradan bulunur).
-    if (!virmanMi) formData.set("tahsilatId", duzenle.id);
-    if (virman) {
-      formData.set("kaynak", virman.kapsamDosyaId ? "dosya" : "havuz");
-      if (!virman.kapsamDosyaId && satirDosyaId) formData.set("dosyaId", satirDosyaId);
+  const dagitilacak = virmanKalan && virmanKalan > 0.001 ? virmanKalan : duzenle.tutar;
+  const sayiAl = (v: string | undefined) => {
+    const n = Number(String(v ?? "").replace(/\./g, "").replace(",", "."));
+    return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0;
+  };
+  const dagitilan = Math.round(Object.values(dagilim).reduce((t, v) => t + sayiAl(v), 0) * 100) / 100;
+  const artan = Math.round((dagitilacak - dagitilan) * 100) / 100;
+  const avansHedefi = virman?.hedefler.find((h) => /avans/i.test(h.etiket))?.id ?? "";
+
+  // Pencere acilirken para otomatik bolunur: once borcu acik hesaplar, artan Avans'a (varsa).
+  function oneriHazirla() {
+    const oneri: Record<string, string> = {};
+    let kalan = dagitilacak;
+    for (const h of virman?.hedefler ?? []) {
+      if (kalan <= 0.001) break;
+      if (!h.acik || h.acik <= 0.001) continue;
+      const pay = Math.min(h.acik, kalan);
+      oneri[h.id] = String(pay).replace(".", ",");
+      kalan = Math.round((kalan - pay) * 100) / 100;
     }
+    if (kalan > 0.001 && avansHedefi) oneri[avansHedefi] = String(kalan).replace(".", ",");
+    setDagilim(oneri);
+    setDagitTarih(duzenle.tarih);
+  }
+
+  function dagit() {
+    setHata(null);
+    const satirlar = Object.entries(dagilim)
+      .map(([hedefHesapId, v]) => ({ hedefHesapId, tutar: sayiAl(v) }))
+      .filter((x) => x.tutar > 0);
     baslat(async () => {
-      const sonuc = await virman?.eylemSonuclu(formData);
+      const sonuc = await virman?.dagit(duzenle.id, dagitTarih, satirlar, satirDosyaId);
       if (sonuc?.hata) {
         setHata(sonuc.hata);
         return;
@@ -75,7 +101,6 @@ export function YerindeDuzenle({
     });
   }
 
-  const avansHedefi = virman?.hedefler.find((h) => /avans/i.test(h.etiket))?.id ?? "";
   const virmanYapilabilir = Boolean(virman && !virmanMi && yontemler && (virmanKalan === undefined || virmanKalan > 0.001));
 
   return (
@@ -89,54 +114,57 @@ export function YerindeDuzenle({
           onClick={() => {
             setHata(null);
             setHizliKalan(true);
+            oneriHazirla();
             setVirmanModu(true);
             setAcik(true);
           }}
           title="Bu paradan henüz mahsup/virman yapılmamış kısım var; tutarı seçip bir hesaba ayırın"
           className="whitespace-nowrap rounded-md bg-[#6db8ff]/15 px-1.5 py-0.5 text-[11px] text-[#6db8ff] hover:bg-[#6db8ff]/25"
         >
-          ⇄ Mahsup / Virman ({new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" }).format(virmanKalan)})
+          ⇄ Dağıt ({new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" }).format(virmanKalan)})
         </button>
       )}
       {acik &&
         createPortal(
           <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 p-4" onClick={() => { setAcik(false); setVirmanModu(false); setHizliKalan(false); setHedefOdak(false); }}>
             {virmanModu && virman ? (
-              <form action={virmanYap} className="popover w-full max-w-md rounded-2xl p-5" onClick={(e) => e.stopPropagation()}>
-                <h3 className="mb-1 text-base font-semibold text-white">⇄ Bu Ödemeden Mahsup / Virman</h3>
-                <p className="mb-4 text-xs text-white/45">Bu paranın bir kısmını (ya da tamamını) seçtiğiniz hesaba ayırır. Akdi Vekalet / Harcama gibi bir borç hesabı seçerseniz MAHSUP, Avans gibi para tutulan bir hesap seçerseniz VİRMAN yazılır. Kalan tutar sonra başka hesaba ayrılabilir.</p>
-                <Alan>
-                  <Etiket htmlFor="yd-v-hedef">Hedef Hesap</Etiket>
-                  <Secim id="yd-v-hedef" name="hedefHesapId" required defaultValue={hizliKalan ? avansHedefi : ""}>
-                    <option value="" disabled>
-                      Seçiniz…
-                    </option>
-                    {virman.hedefler.map((h) => (
-                      <option key={h.id} value={h.id}>
+              <form action={dagit} className="popover w-full max-w-lg rounded-2xl p-5" onClick={(e) => e.stopPropagation()}>
+                <h3 className="mb-1 text-base font-semibold text-white">⇄ Gelen Parayı Dağıt</h3>
+                <p className="mb-3 text-xs text-white/45">
+                  Dağıtılacak: <b className="text-white">{para0.format(dagitilacak)}</b>. Borcu açık hesaplara otomatik bölündü; tutarları değiştirebilir, boş bırakabilirsiniz.
+                  Borç hesabına ayrılan tutar <b>MAHSUP</b>, Avans gibi hesaba ayrılan <b>VİRMAN</b> yazılır.
+                </p>
+                <div className="mb-3 max-h-64 space-y-1.5 overflow-y-auto">
+                  {(virman?.hedefler ?? []).map((h) => (
+                    <div key={h.id} className="flex items-center gap-2">
+                      <span className="min-w-0 flex-1 truncate text-sm text-white/85">
                         {h.etiket}
-                      </option>
-                    ))}
-                  </Secim>
-                </Alan>
-                <Alan>
-                  <Etiket htmlFor="yd-v-tarih">Tarih</Etiket>
-                  <Girdi id="yd-v-tarih" name="tarih" type="date" required defaultValue={duzenle.tarih} />
-                </Alan>
-                <Alan>
-                  <Etiket htmlFor="yd-v-tutar">Tutar</Etiket>
-                  <ParaGirdisi id="yd-v-tutar" name="tutar" required defaultValue={virmanKalan && virmanKalan > 0.001 ? virmanKalan : duzenle.tutar} />
-                </Alan>
-                <Alan>
-                  <Etiket htmlFor="yd-v-aciklama">Açıklama (isteğe bağlı)</Etiket>
-                  <Girdi id="yd-v-aciklama" name="aciklama" autoComplete="off" />
-                </Alan>
+                        {h.acik ? <span className="ml-1 text-[11px] text-[#ffd08a]">açık borç {para0.format(h.acik)}</span> : null}
+                      </span>
+                      <input
+                        inputMode="decimal"
+                        value={dagilim[h.id] ?? ""}
+                        onChange={(e) => setDagilim((d) => ({ ...d, [h.id]: e.target.value }))}
+                        placeholder="0,00"
+                        aria-label={`${h.etiket} tutarı`}
+                        className="w-28 rounded-lg border border-white/15 bg-white/[0.05] px-2 py-1.5 text-right text-sm tabular-nums text-white"
+                      />
+                    </div>
+                  ))}
+                </div>
+                <div className="mb-3 flex items-center justify-between text-sm">
+                  <span className={artan < -0.001 ? "text-[#ff7a70]" : "text-white/60"}>
+                    {artan < -0.001 ? `Fazla: ${para0.format(-artan)}` : artan > 0.001 ? `Dağıtılmadan kalacak: ${para0.format(artan)}` : "Tamamı dağıtıldı"}
+                  </span>
+                  <input type="date" value={dagitTarih} onChange={(e) => setDagitTarih(e.target.value)} aria-label="Tarih" className="rounded-lg border border-white/15 bg-white/[0.05] px-2 py-1 text-sm text-white" />
+                </div>
                 {hata && <p className="mb-3 text-sm text-[#ff7a70]">{hata}</p>}
                 <div className="flex justify-end gap-2">
                   <Dugme type="button" varyant="ikincil" onClick={() => { setVirmanModu(false); if (hizliKalan) { setHizliKalan(false); setAcik(false); } }}>
                     {hizliKalan ? "Vazgeç" : "Geri"}
                   </Dugme>
-                  <Dugme type="submit" disabled={beklemede}>
-                    {beklemede ? "Kaydediliyor…" : "Kaydet"}
+                  <Dugme type="submit" disabled={beklemede || artan < -0.001 || dagitilan <= 0}>
+                    {beklemede ? "Kaydediliyor…" : "Dağıt"}
                   </Dugme>
                 </div>
               </form>
@@ -210,8 +238,8 @@ export function YerindeDuzenle({
               {hata && <p className="mb-3 text-sm text-[#ff7a70]">{hata}</p>}
               <div className="flex justify-end gap-2">
                 {virmanYapilabilir && (
-                  <Dugme type="button" varyant="ikincil" onClick={() => { setHata(null); setVirmanModu(true); }}>
-                    ⇄ Mahsup yap
+                  <Dugme type="button" varyant="ikincil" onClick={() => { setHata(null); oneriHazirla(); setVirmanModu(true); }}>
+                    ⇄ Dağıt
                   </Dugme>
                 )}
                 <Dugme type="button" varyant="ikincil" onClick={() => { setAcik(false); setHedefOdak(false); }}>

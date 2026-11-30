@@ -43,6 +43,7 @@ import {
   karsiTopluTasnif,
   karsiVirmanYap,
   virmanYapSonuclu,
+  dagitimYap,
   topluTasnif,
   virmanYap,
 } from "@/modules/dava-dosyasi/lib/cari-sistem-actions";
@@ -856,7 +857,14 @@ async function HesapSekmesi({
   }
   const musteriDuzeyi = !kapsam.dosyaId;
   const kapsamDosyaId = kapsam.dosyaId ?? "";
-  const hedefler = aktifHesaplar.filter((h) => !h.paraHesabiMi).map((h) => ({ id: h.id, etiket: `${h.no} - ${h.ad}` }));
+  const hedefler = aktifHesaplar
+    .filter((h) => !h.paraHesabiMi)
+    .map((h) => {
+      const o = ozetHesaplar.find((x) => x.hesapId === h.id);
+      // Dağıtım penceresinde önerilecek tutar: o hesabın açık (kapanmamış) borcu.
+      const acik = h.tutulanHesapMi ? 0 : Math.max(0, Math.round(((o?.borc ?? 0) - (o?.alacak ?? 0)) * 100) / 100);
+      return { id: h.id, etiket: `${h.no} - ${h.ad}`, acik };
+    });
   // Virman formunda "Tahsilat seç": para hesabına girmiş gerçek ödemeler (virman/türetilmiş satırlar hariç).
   const paraHesabiNesnesi = hesap.paraHesabiMi ? hesap : aktifHesaplar.find((h) => h.paraHesabiMi && h.grup === hesap.grup);
   const paraDefteri = hesap.paraHesabiMi ? satirlar : paraHesabiNesnesi ? await hesapDefteri(kapsam, { ...paraHesabiNesnesi, no: paraHesabiNesnesi.no, ad: paraHesabiNesnesi.ad }) : [];
@@ -1010,7 +1018,7 @@ async function HesapSekmesi({
         yontemler={yontemler}
         kompakt={Boolean(cariSayfaHref)}
         baslik={`${hesap.no} - ${hesap.ad} · Hareketler`}
-        virman={{ eylem: (karsiPara ? karsiVirmanYap : virmanYap).bind(null, kapsam.musteriId, kapsamDosyaId), eylemSonuclu: virmanYapSonuclu.bind(null, karsiPara, kapsam.musteriId, kapsamDosyaId), hedefler, kapsamDosyaId }}
+        virman={{ eylem: (karsiPara ? karsiVirmanYap : virmanYap).bind(null, kapsam.musteriId, kapsamDosyaId), eylemSonuclu: virmanYapSonuclu.bind(null, karsiPara, kapsam.musteriId, kapsamDosyaId), dagit: dagitimYap.bind(null, karsiPara, kapsam.musteriId, kapsamDosyaId), hedefler, kapsamDosyaId }}
         bosMesaj={`${hesap.no} - ${hesap.ad} hesabında henüz hareket yok.`}
       />
 
