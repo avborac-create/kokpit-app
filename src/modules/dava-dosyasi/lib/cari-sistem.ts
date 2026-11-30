@@ -243,7 +243,7 @@ export async function kapsamOzeti(kapsam: Kapsam): Promise<KapsamOzeti> {
 //  - borc hesabinda (gelen): "ÖDEME (Para Trafiğinden)" + "← 101-PARA TRAFİĞİ"
 // Diger virmanlar (adliye, iade, hesaplar/dosyalar arasi) eski "VİRMAN / GİDEN-GELEN" yazisini korur.
 type HesapTuru = { para: boolean; tutulan: boolean; borclandirici: boolean };
-function virmanAciklamasi(ham: string, yon: string, turler?: Map<number, HesapTuru>): { metin: string; not?: string } {
+function virmanAciklamasi(ham: string, yon: string, turler?: Map<number, HesapTuru>, kendiAvansMi = false): { metin: string; not?: string } {
   const e = ham.match(/^(.+?) v[iİ]rman(?: — ([\s\S]*))?$/i);
   if (!e) return { metin: ham };
   const karsi = e[1].toLocaleUpperCase("tr-TR");
@@ -252,7 +252,7 @@ function virmanAciklamasi(ham: string, yon: string, turler?: Map<number, HesapTu
   if (m && tur?.borclandirici && yon === "BORC") {
     return { metin: `MAHSUP: ${m[2]}`, not: e[2] || undefined };
   }
-  if (m && tur?.para && yon === "ALACAK") {
+  if (m && tur?.para && yon === "ALACAK" && !kendiAvansMi) {
     return { metin: `MAHSUP (Para Trafiğinden)`, not: e[2] || undefined };
   }
   // BORC satirinda para bu hesaptan cikar (giden), ALACAK satirinda bu hesaba gelir (gelen).
@@ -314,9 +314,9 @@ export async function hesapDefteri(kapsam: Kapsam, hesap: { id: string; paraHesa
   ]);
 
   const hesapTurleri = new Map<number, HesapTuru>(
-    (await prisma.cariHesap.findMany({ select: { no: true, paraHesabiMi: true, tutulanHesapMi: true, grup: true } })).map((h) => [
+    (await prisma.cariHesap.findMany({ select: { no: true, ad: true, paraHesabiMi: true, tutulanHesapMi: true, grup: true } })).map((h) => [
       h.no,
-      { para: h.paraHesabiMi, tutulan: h.tutulanHesapMi, borclandirici: !h.paraHesabiMi && !h.tutulanHesapMi && h.grup === "MUVEKKIL" },
+      { para: h.paraHesabiMi, tutulan: h.tutulanHesapMi, borclandirici: !h.paraHesabiMi && !h.tutulanHesapMi && h.grup === "MUVEKKIL" && !/avans/i.test(h.ad) },
     ]),
   );
   const satirlar: DefterSatiri[] = [];
@@ -345,8 +345,8 @@ export async function hesapDefteri(kapsam: Kapsam, hesap: { id: string; paraHesa
       tarih: h.tarih,
       dosyaId: h.dosyaId,
       dosyaEtiketi: etiket(h.dosya),
-      aciklama: virmanMi ? virmanAciklamasi(h.aciklama ?? "", h.yon, hesapTurleri).metin : (h.aciklama ?? ""),
-      detayNotu: virmanMi ? virmanAciklamasi(h.aciklama ?? "", h.yon, hesapTurleri).not : undefined,
+      aciklama: virmanMi ? virmanAciklamasi(h.aciklama ?? "", h.yon, hesapTurleri, /avans/i.test(hesap.ad ?? "")).metin : (h.aciklama ?? ""),
+      detayNotu: virmanMi ? virmanAciklamasi(h.aciklama ?? "", h.yon, hesapTurleri, /avans/i.test(hesap.ad ?? "")).not : undefined,
       odemeYontemi: h.odemeYontemi?.etiket,
       borcludan: h.borcludanMi,
       borc: h.yon === "BORC" ? sayi(h.tutar) : 0,
