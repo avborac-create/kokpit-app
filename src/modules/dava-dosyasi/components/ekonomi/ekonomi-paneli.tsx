@@ -901,8 +901,56 @@ async function HesapSekmesi({
   const karsilanan = cariOzeti?.alacak ?? 0;
   const kalanBorc = Math.round((borclandirilan - karsilanan) * 100) / 100;
   const bekleyenPara = Math.round(Math.max(0, paraBakiyesi) * 100) / 100;
+  // Para trafiği özeti: gelen para ne kadar, hangi hesaba ne kadar mahsup / virman edildi, ne kadar işlem bekliyor.
+  const paraOzeti = (() => {
+    if (!hesap.paraHesabiMi) return null;
+    const gelenToplam = satirlar.filter((x) => !x.turetilmis).reduce((t, x) => t + x.alacak, 0);
+    const gruplar = new Map<string, { etiket: string; tur: "MAHSUP" | "VİRMAN" | "DİĞER"; tutar: number }>();
+    for (const x of satirlar) {
+      if (x.borc <= 0.001) continue;
+      const [ilk, ikinci] = x.aciklama.split("
+");
+      let tur: "MAHSUP" | "VİRMAN" | "DİĞER" = "DİĞER";
+      let etiket = ilk;
+      if (ilk.startsWith("MAHSUP: ")) {
+        tur = "MAHSUP";
+        etiket = ilk.slice(8);
+      } else if (ilk.startsWith("VİRMAN / GİDEN")) {
+        tur = "VİRMAN";
+        etiket = (ikinci ?? "").replace(/^→\s*/, "").replace(/^\d+\s*-\s*/, "");
+      }
+      const anahtar = `${tur}|${etiket}`;
+      const g = gruplar.get(anahtar) ?? { etiket, tur, tutar: 0 };
+      g.tutar += x.borc;
+      gruplar.set(anahtar, g);
+    }
+    const dagitilan = [...gruplar.values()].reduce((t, g) => t + g.tutar, 0);
+    return { gelenToplam, gruplar: [...gruplar.values()].sort((a, b) => b.tutar - a.tutar), kalan: Math.round((gelenToplam - dagitilan) * 100) / 100 };
+  })();
   return (
     <div>
+      {paraOzeti && paraOzeti.gelenToplam > 0 && (
+        <div className="mb-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-sm">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-white/50">Para trafiği özeti</p>
+          <p className="mt-2 flex justify-between gap-3 border-b border-white/10 pb-1.5 font-medium text-white">
+            <span>Gelen paralar</span>
+            <span className="tabular-nums text-[#32d74b]">{para.format(paraOzeti.gelenToplam)}</span>
+          </p>
+          {paraOzeti.gruplar.map((g) => (
+            <p key={`${g.tur}|${g.etiket}`} className="flex justify-between gap-3 py-0.5 text-white/85">
+              <span>
+                <span className="mr-1.5 rounded bg-violet-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-violet-200">{g.tur}</span>
+                {g.etiket}
+              </span>
+              <span className="tabular-nums text-[#ff7a70]">−{para.format(g.tutar)}</span>
+            </p>
+          ))}
+          <p className="mt-1 flex justify-between gap-3 border-t border-white/20 pt-1.5 font-semibold text-white">
+            <span>Kalan (işlem bekleyen para)</span>
+            <span className={`tabular-nums ${paraOzeti.kalan > 0.001 ? "text-[#ffd08a]" : "text-white/60"}`}>{para.format(paraOzeti.kalan)}</span>
+          </p>
+        </div>
+      )}
       {sablonMu && (
         <div className="mb-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
           <div className="grid grid-cols-3 gap-2 text-center">
