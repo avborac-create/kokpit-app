@@ -65,7 +65,7 @@ function SilButonu({ satir }: { satir: DefterSatiri }) {
 // Bakiye KAYITLARDAN hesaplanir: birikimli (running) ve toplam satiri her
 // zaman satirlarin toplamidir - elle formul / satir siniri yoktur.
 export function Defter({
-  satirlar: tumSatirlar,
+  satirlar,
   paraHesabiMi,
   tutulanHesapMi = false,
   dosyaSutunu,
@@ -91,19 +91,7 @@ export function Defter({
   silmeYetkisiVar: boolean;
   bosMesaj: string;
 }) {
-  if (tumSatirlar.length === 0) return <p className="text-sm text-white/40">{bosMesaj}</p>;
-
-  // Para trafiği sade görünüm: "gelen para → neye mahsup edildi" tek satırda okunur; ayrı "Borçlandırma:" satırları
-  // (mahsup kayıtları) tekrar yazılmaz, altta "Mahsup kayıtları" bölümünde düzenle/sil için durur. Toplam ve bakiye değişmez.
-  const mahsupKaydiMi = (s: DefterSatiri) => s.borc > 0 && /^Borçlandırma:/.test(s.aciklama);
-  const mahsupAdaylari = paraHesabiMi ? tumSatirlar.filter(mahsupKaydiMi) : [];
-  const mahsupToplami = tumSatirlar.reduce((t, s) => t + (s.mahsup?.reduce((a, m) => a + m.tutar, 0) ?? 0), 0);
-  const gizle = mahsupAdaylari.length > 0 && Math.abs(mahsupToplami - mahsupAdaylari.reduce((t, s) => t + s.borc, 0)) < 0.005;
-  const satirlar = gizle
-    ? tumSatirlar
-        .filter((s) => !mahsupKaydiMi(s))
-        .map((s) => (s.mahsup?.length ? { ...s, borc: s.borc + Math.round(s.mahsup.reduce((a, m) => a + m.tutar, 0) * 100) / 100 } : s))
-    : tumSatirlar;
+  if (satirlar.length === 0) return <p className="text-sm text-white/40">{bosMesaj}</p>;
 
   const tersBakiye = paraHesabiMi || tutulanHesapMi;
   const isaret = tersBakiye ? -1 : 1;
@@ -128,7 +116,7 @@ export function Defter({
   const tutarRenk = (t: number) => (t === 0 ? "text-white/60" : iyiMi(t) ? "text-[#32d74b]" : "text-[#ff7a70]");
   const tutarYaz = (t: number) => `${t > 0 ? "+" : t < 0 ? "−" : ""}${para.format(Math.abs(t))}`;
   // Virman satırları (para trafiğinden bir cariye aktarım): "VİRMAN / …", "BORÇLANDIRICI İŞLEM: …" ya da "ÖDEME (Para Trafiğinden)".
-  const virmanMi = (s: Satir) => /^(VİRMAN|MAHSUP|Borçlandırma:|Ödeme \(para trafiğinden\))/.test(s.aciklama);
+  const virmanMi = (s: Satir) => /^(VİRMAN|MAHSUP|BORÇLANDIRICI İŞLEM:|ÖDEME \(Para Trafiğinden\))/.test(s.aciklama);
   const simge = (s: Satir) =>
     virmanMi(s) || s.turetilmis
       ? { m: "⇄", c: "bg-violet-500/25" }
@@ -140,10 +128,6 @@ export function Defter({
   const kalanBySira = new Map<number, number>();
   hesaplanan.forEach((s, i) => {
     if (!paraHesabiMi || s.alacak <= 0 || virmanMi(s) || s.turetilmis || s.duzenle?.tip !== "hareket") return;
-    if (gizle) {
-      if (s.mahsup?.length && (s.mahsupKalan ?? 0) > 0.001) kalanBySira.set(s.sira, s.mahsupKalan ?? 0);
-      return;
-    }
     let virmanToplam = 0;
     for (let j = i + 1; j < hesaplanan.length && virmanMi(hesaplanan[j]); j++) virmanToplam += hesaplanan[j].borc;
     const kalan = Math.round((s.alacak - virmanToplam) * 100) / 100;
@@ -187,23 +171,9 @@ export function Defter({
     ) : null;
   // Sade satir: ödeme şekli (ör. Mokka United), "karşı taraftan" ve virman notu satırda görünmez;
   // yalnızca o kaydın detayını isteyen "Detay" düğmesine basınca açılır.
-  // Gelen para satırında: bu paranın neye mahsup edildiği (ör. "→ 102-AKDİ VEKALET: 9.650,00") ve açıkta kalan.
-  const mahsupBilgisi = (s: Satir) => {
-    if (!s.mahsup) return null;
-    return (
-      <span className="mt-0.5 block text-[11px] text-violet-300/80">
-        {s.mahsup.length === 1 && (s.mahsupKalan ?? 0) <= 0.001
-          ? `→ ${s.mahsup[0].hedef}'e mahsup edildi`
-          : s.mahsup.map((m) => `→ ${m.hedef}: ${para.format(m.tutar)}`).join("  ")}
-        {(s.mahsupKalan ?? 0) > 0.001 && <span className="ml-1 text-[#ffd08a]">{s.mahsup.length ? "· " : ""}mahsup bekliyor: {para.format(s.mahsupKalan ?? 0)}</span>}
-      </span>
-    );
-  };
   const etiketler = (s: Satir) => {
-    if (!s.odemeYontemi && !s.borcludan && !s.detayNotu) return mahsupBilgisi(s);
+    if (!s.odemeYontemi && !s.borcludan && !s.detayNotu) return null;
     return (
-      <>
-      {mahsupBilgisi(s)}
       <details className="mt-1 text-[12px] [&_summary::-webkit-details-marker]:hidden">
         <summary className="inline-block cursor-pointer select-none rounded-md border border-white/15 px-1.5 py-0.5 text-[11px] text-white/55 hover:text-white/85">Detay</summary>
         <div className="mt-1 flex flex-wrap items-center gap-1.5">
@@ -212,7 +182,6 @@ export function Defter({
           {s.detayNotu && <span className="text-white/70">{s.detayNotu}</span>}
         </div>
       </details>
-      </>
     );
   };
   const altBilgi = (s: Satir) => `${gunAy.format(s.tarih)}${dosyaSutunu ? ` · ${s.dosyaEtiketi ?? "havuz"}` : ""}`;
@@ -443,24 +412,6 @@ export function Defter({
           <DefterGorunumSecici akis={eski.akis} gosterge={eski.gosterge} tablo={eski.tablo} tersAkis={ters.akis} tersGosterge={ters.gosterge} tersTablo={ters.tablo} />
         )}
         </>
-      )}
-      {gizle && (
-        <details className="mt-3 rounded-xl border border-white/10 px-3 py-2 text-sm">
-          <summary className="cursor-pointer text-white/70">Mahsup kayıtları ({mahsupAdaylari.length}) — düzenle / sil</summary>
-          <ul className="mt-2 divide-y divide-white/[0.07]">
-            {mahsupAdaylari.map((s) => (
-              <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
-                <span className="text-white/80">
-                  {tarihBicimi.format(s.tarih)} · {s.aciklama.replace(/^Borçlandırma:\s*/, "")}
-                </span>
-                <span className="flex items-center gap-3">
-                  <span className="tabular-nums text-white/85">{para.format(s.borc)}</span>
-                  {islemler({ ...s, bakiye: 0, sira: 0 })}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </details>
       )}
       <p className="mt-2 text-xs text-white/35">
         {tutulanHesapMi
