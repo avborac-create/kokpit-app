@@ -416,7 +416,42 @@ export async function EkonomiPaneli({
       )}
       {navAktif === "genel" && <DurumSeridi ozet={ozet} hrefYaz={hrefYaz} />}
 
-      {navAktif === "cari" && (
+      {/* Excel düzeni: en solda Genel Özet, yanında her müvekkil cari hesabı ayrı sekme (bakiye rozetiyle). */}
+      {(aktif === "ozet100" || seciliHesap?.grup === "MUVEKKIL") && (
+        <nav aria-label="Cari hesap sekmeleri" className="mb-4 flex gap-1 overflow-x-auto border-b border-white/10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {[
+            { anahtar: "ozet100", etiket: "Genel Özet", bakiye: undefined as number | undefined },
+            ...aktifHesaplar
+              .filter((h) => h.grup === "MUVEKKIL")
+              .map((h) => {
+                const o = ozetOf(h.id);
+                return { anahtar: String(h.no), etiket: `${h.no} ${h.ad}`, bakiye: o ? isaretliBakiye(o) : 0 };
+              }),
+          ].map((t) => {
+            const secili = t.anahtar === aktif;
+            return (
+              <Link
+                key={t.anahtar}
+                href={hrefYaz({ alt: t.anahtar })}
+                className={`-mb-px flex shrink-0 items-center gap-1.5 rounded-t-lg border border-b-0 px-3 py-1.5 text-xs transition-colors ${
+                  secili ? "border-white/20 bg-white/[0.08] font-semibold text-white" : "border-transparent text-white/60 hover:bg-white/[0.04] hover:text-white"
+                }`}
+              >
+                {t.etiket}
+                {t.bakiye !== undefined && Math.abs(t.bakiye) > 0.001 && <span className={`tabular-nums ${bakiyeRengi(t.bakiye)}`}>{bakiyeYaz(t.bakiye)}</span>}
+              </Link>
+            );
+          })}
+          <Link href={hrefYaz({ alt: "ozet200" })} className="-mb-px ml-2 shrink-0 px-3 py-1.5 text-xs text-white/45 hover:text-white">
+            Karşı Taraf →
+          </Link>
+          <Link href={hrefYaz({ alt: "ozet300" })} className="-mb-px shrink-0 px-3 py-1.5 text-xs text-white/45 hover:text-white">
+            Adliye →
+          </Link>
+        </nav>
+      )}
+
+      {navAktif === "cari" && seciliHesap?.grup !== "MUVEKKIL" && (
         <CariHesapGezgini
           gruplar={gezginGruplari}
           aktif={aktif}
@@ -859,8 +894,49 @@ async function HesapSekmesi({
       ).map((m) => ({ ...m, tutar: Number(m.tutar), cariKod: { ...m.cariKod, maktuTutar: null }, tur: { ...m.tur, maktuTutar: null } }))
     : [];
 
+  // Borçlandırıcı cari (Akdi Vekalet, Harcama…): sayfa şablonu = özet (Borçlandırılan / Karşılanan / Kalan) + iki düğme.
+  const cariOzeti = ozetHesaplar.find((o) => o.hesapId === hesap.id);
+  const sablonMu = !cariSayfaHref && !hesap.paraHesabiMi && !hesap.tutulanHesapMi;
+  const borclandirilan = cariOzeti?.borc ?? 0;
+  const karsilanan = cariOzeti?.alacak ?? 0;
+  const kalanBorc = Math.round((borclandirilan - karsilanan) * 100) / 100;
+  const bekleyenPara = Math.round(Math.max(0, paraBakiyesi) * 100) / 100;
   return (
     <div>
+      {sablonMu && (
+        <div className="mb-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div>
+              <p className="text-[11px] uppercase tracking-wider text-white/45">Borçlandırılan</p>
+              <p className="text-base font-semibold tabular-nums text-[#ff7a70]">{para.format(borclandirilan)}</p>
+            </div>
+            <div>
+              <p className="text-[11px] uppercase tracking-wider text-white/45">Karşılanan</p>
+              <p className="text-base font-semibold tabular-nums text-[#32d74b]">{para.format(karsilanan)}</p>
+            </div>
+            <div>
+              <p className="text-[11px] uppercase tracking-wider text-white/45">Kalan borç</p>
+              <p className={`text-base font-semibold tabular-nums ${kalanBorc > 0.001 ? "text-[#ff7a70]" : kalanBorc < -0.001 ? "text-[#32d74b]" : "text-white/60"}`}>{para.format(kalanBorc)}</p>
+            </div>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <a href="#borclandir" className="rounded-lg border border-white/20 px-3 py-1.5 text-sm text-white hover:bg-white/[0.08]">
+              ＋ Borçlandır
+            </a>
+            <a href="#mahsup-yap" className="rounded-lg border border-white/20 px-3 py-1.5 text-sm text-white hover:bg-white/[0.08]">
+              ⇄ Para Trafiğinden Mahsup
+            </a>
+          </div>
+          {bekleyenPara > 0.001 && kalanBorc > 0.001 && (
+            <p className="mt-2 text-xs text-[#ffd08a]">
+              Para trafiğinde {para.format(bekleyenPara)} bekliyor; bu cariye mahsup edilsin mi?{" "}
+              <a href="#mahsup-yap" className="font-semibold underline">
+                Mahsup yap →
+              </a>
+            </p>
+          )}
+        </div>
+      )}
       {borcludanToplam > 0 && (
         <div className="mb-3">
           <span className="rounded-full border border-[#ffb340]/30 bg-[#ffb340]/[0.07] px-3 py-1 text-xs text-white/80">
@@ -1009,7 +1085,7 @@ async function HesapSekmesi({
             </>
           )}
           {!hesap.tutulanHesapMi && (
-            <h3 className="mb-2 mt-6 text-sm font-semibold text-white">{hesap.masrafHesabiMi ? "+ Masraf Ekle" : "+ Borçlandırma"}</h3>
+            <h3 id="borclandir" className="mb-2 mt-6 scroll-mt-20 text-sm font-semibold text-white">{hesap.masrafHesabiMi ? "+ Masraf Ekle" : "+ Borçlandırma"}</h3>
           )}
           {hesap.tutulanHesapMi ? null : hesap.masrafHesabiMi ? (
             <>
@@ -1041,7 +1117,7 @@ async function HesapSekmesi({
               aciklamaIpucu={/akdi vekalet/i.test(hesap.ad) ? "ör. dosyanın hizmet bedeli" : /avans/i.test(hesap.ad) ? "ör. dosya giderleri için istenen avans" : undefined}
             />
           )}
-          <h3 className="mb-2 mt-6 text-sm font-semibold text-white">⇄ Bu Hesaba Mahsup (Para Trafiğinden ya da Başka Hesaptan)</h3>
+          <h3 id="mahsup-yap" className="mb-2 mt-6 scroll-mt-20 text-sm font-semibold text-white">⇄ Para Trafiğinden Mahsup (ya da başka hesaptan)</h3>
           <VirmanFormu
             action={(karsiPara ? karsiVirmanYap : virmanYap).bind(null, kapsam.musteriId, kapsamDosyaId)}
             hedefler={hedefler}
