@@ -72,20 +72,22 @@ export function OdemeTalebiFormu({
   const [hata, setHata] = useState("");
   const [sonuc, setSonuc] = useState<{ url: string; ad: string; boyut: number; dosya: File; kayitId: string } | null>(null);
   const [alici, setAlici] = useState(musteriEposta);
-  const [gonderiyor, setGonderiyor] = useState(false);
+  const [epostaAcildi, setEpostaAcildi] = useState(false);
   const [gonderimDurumu, setGonderimDurumu] = useState<{ tur: "ok" | "hata"; metin: string } | null>(null);
   const [waAcildi, setWaAcildi] = useState(false);
+  const [kirli, setKirli] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
   const sonucRef = useRef<HTMLElement>(null);
   const paylasilabilir = typeof navigator !== "undefined" && typeof navigator.canShare === "function" && sonuc ? navigator.canShare({ files: [sonuc.dosya] }) : false;
 
-  // Belgeyi sunucuda uretip tarayicida tutar: "indir" sunucuya yeniden gitmez, bu yuzden ag hatasi vermez.
-  async function belgeUret(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (uretiyor) return;
+  // Belgeyi sunucuda uretip tarayicida tutar; form degismediyse ayni belge yeniden kullanilir (ikinci talep kaydi acilmaz).
+  async function pdfHazirla(): Promise<NonNullable<typeof sonuc> | null> {
+    if (sonuc && !kirli) return sonuc;
+    if (!formRef.current) return null;
     setHata("");
     setUretiyor(true);
     try {
-      const yanit = await fetch("/api/odeme-talebi", { method: "POST", body: new FormData(e.currentTarget) });
+      const yanit = await fetch("/api/odeme-talebi", { method: "POST", body: new FormData(formRef.current) });
       if (!yanit.ok) {
         let mesaj = "Belge hazırlanamadı.";
         try {
@@ -98,14 +100,35 @@ export function OdemeTalebiFormu({
       const blob = await yanit.blob();
       const ad = yanit.headers.get("content-disposition")?.match(/filename="([^"]+)"/)?.[1] ?? "Muvekkil-Hesap-Ozeti.pdf";
       if (sonuc) URL.revokeObjectURL(sonuc.url);
-      setSonuc({ url: URL.createObjectURL(blob), ad, boyut: blob.size, dosya: new File([blob], ad, { type: "application/pdf" }), kayitId: yanit.headers.get("x-hesap-ozeti-id") ?? "" });
+      const yeniSonuc = { url: URL.createObjectURL(blob), ad, boyut: blob.size, dosya: new File([blob], ad, { type: "application/pdf" }), kayitId: yanit.headers.get("x-hesap-ozeti-id") ?? "" };
+      setSonuc(yeniSonuc);
+      setKirli(false);
       setGonderimDurumu(null);
       setWaAcildi(false);
-      setTimeout(() => sonucRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 100);
+      setEpostaAcildi(false);
+      return yeniSonuc;
     } catch (err) {
       setHata(err instanceof Error ? err.message : "Belge hazırlanamadı.");
+      return null;
     } finally {
       setUretiyor(false);
+    }
+  }
+
+  function otomatikIndir(d: { url: string; ad: string }) {
+    const a = document.createElement("a");
+    a.href = d.url;
+    a.download = d.ad;
+    a.click();
+  }
+
+  async function belgeUret(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (uretiyor) return;
+    const d = await pdfHazirla();
+    if (d) {
+      otomatikIndir(d);
+      setTimeout(() => sonucRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 100);
     }
   }
 
@@ -123,24 +146,43 @@ export function OdemeTalebiFormu({
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   }
 
-  async function epostaGonder() {
-    if (!sonuc || gonderiyor) return;
-    setGonderiyor(true);
-    setGonderimDurumu(null);
+  function outlookKonu() {
+    return "Müvekkil Hesap Özeti — Eces Hukuk Bürosu";
+  }
+
+  function govdeMetni(ad: string) {
+    return mesajMetni().replace(/\*/g, "") + "\n\n(Ek: " + ad + ")";
+  }
+
+  // Tek tikla: PDF otomatik hazirlanir ve indirilir, Outlook'ta alici/konu/mesaj hazir acilir (PDF'i ek olarak ekleyin).
+  async function outlookGonder() {
+    if (uretiyor) return;
+    const d = await pdfHazirla();
+    if (!d) return;
+    otomatikIndir(d);
+    const a = document.createElement("a");
+    a.href = `mailto:${encodeURIComponent(alici.trim())}?subject=${encodeURIComponent(outlookKonu())}&body=${encodeURIComponent(govdeMetni(d.ad))}`;
+    a.click();
+    setEpostaAcildi(true);
+  }
+
+  async function outlookWebGonder() {
+    if (uretiyor) return;
+    const d = await pdfHazirla();
+    if (!d) return;
+    otomatikIndir(d);
+    window.open(`https://outlook.office.com/mail/deeplink/compose?to=${encodeURIComponent(alici.trim())}&subject=${encodeURIComponent(outlookKonu())}&body=${encodeURIComponent(govdeMetni(d.ad))}`, "_blank", "noopener");
+    setEpostaAcildi(true);
+  }
+
+  async function epostaIstendiIsaretle() {
+    if (!sonuc) return;
     try {
-      const fd = new FormData();
-      fd.set("kayitId", sonuc.kayitId);
-      fd.set("alici", alici.trim());
-      fd.set("mesaj", mesajMetni());
-      fd.set("pdf", sonuc.dosya);
-      const y = await fetch("/api/odeme-talebi/eposta", { method: "POST", body: fd });
-      const j = (await y.json().catch(() => ({}))) as { hata?: string };
-      if (!y.ok) throw new Error(j.hata ?? "E-posta gönderilemedi.");
-      setGonderimDurumu({ tur: "ok", metin: `✓ ${alici.trim()} adresine gönderildi; talep "İstendi (E-posta)" olarak işaretlendi.` });
+      await paraIstendiIsaretle(sonuc.kayitId, bugunYerel(), "EPOSTA");
+      setGonderimDurumu({ tur: "ok", metin: '✓ Talep "İstendi (E-posta)" olarak işaretlendi.' });
+      setEpostaAcildi(false);
     } catch (err) {
-      setGonderimDurumu({ tur: "hata", metin: err instanceof Error ? err.message : "E-posta gönderilemedi." });
-    } finally {
-      setGonderiyor(false);
+      setGonderimDurumu({ tur: "hata", metin: err instanceof Error ? err.message : "İşaretlenemedi." });
     }
   }
 
@@ -152,9 +194,12 @@ export function OdemeTalebiFormu({
     return r;
   }
 
-  function whatsappAc() {
-    const numara = telefonNumarasi();
-    window.open(`https://wa.me/${numara}?text=${encodeURIComponent(mesajMetni())}`, "_blank", "noopener");
+  async function whatsappGonder() {
+    if (uretiyor) return;
+    const d = await pdfHazirla();
+    if (!d) return;
+    otomatikIndir(d);
+    window.open(`https://wa.me/${telefonNumarasi()}?text=${encodeURIComponent(mesajMetni())}`, "_blank", "noopener");
     setWaAcildi(true);
   }
 
@@ -224,14 +269,53 @@ export function OdemeTalebiFormu({
     }
   }
 
+  const kapali = dahilSatirlar.length === 0 || !ekHazir || uretiyor;
+  const dugme = "flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-[15px] font-semibold tracking-tight transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40";
+  const gonderPaneli = (
+    <div className="space-y-2.5">
+      <button type="button" onClick={whatsappGonder} disabled={kapali || !telefonNumarasi()} title={telefonNumarasi() ? "" : "Müvekkilin telefonu kayıtlı değil"} className={`${dugme} bg-[#25d366] text-[#06260f] shadow-[0_8px_24px_-10px_rgba(37,211,102,0.7)] hover:brightness-105`}>
+        {uretiyor ? "Hazırlanıyor…" : "WhatsApp ile gönder"}
+      </button>
+      <div className="flex gap-2">
+        <button type="button" onClick={outlookGonder} disabled={kapali || !alici.trim()} className={`${dugme} flex-1 bg-[#0a84ff] text-white shadow-[0_8px_24px_-10px_rgba(10,132,255,0.7)] hover:brightness-110`}>
+          Outlook ile gönder
+        </button>
+        <button type="button" onClick={outlookWebGonder} disabled={kapali || !alici.trim()} className={`${dugme} !w-auto border border-white/15 bg-white/[0.06] text-white/85 hover:bg-white/10`} title="Outlook web (tarayıcıda)">
+          Web
+        </button>
+      </div>
+      <button type="submit" disabled={kapali} className={`${dugme} border border-white/15 bg-white/[0.06] text-white/90 hover:bg-white/10`}>
+        PDF indir
+      </button>
+      <div className="grid gap-2 rounded-2xl border border-white/[0.08] bg-white/[0.03] p-3 text-xs text-white/55">
+        <label className="flex items-center gap-2">
+          <span className="w-16 shrink-0">E-posta</span>
+          <input value={alici} onChange={(e) => setAlici(e.target.value)} type="email" placeholder="müvekkil@eposta.com" className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/20 px-2.5 py-1.5 text-sm text-white outline-none focus:border-[#0a84ff]" />
+        </label>
+        <p className="flex items-center gap-2"><span className="w-16 shrink-0">WhatsApp</span><span className="text-sm text-white/80">{musteriTelefon || "telefon kayıtlı değil"}</span></p>
+        <p className="text-[11px] leading-snug text-white/40">Düğmeye basınca PDF otomatik hazırlanıp indirilir ve seçtiğiniz uygulama hazır mesajla açılır. PDF&apos;i mesaja ek olarak ekleyin.</p>
+      </div>
+      <button type="button" onClick={whatsappKopyala} disabled={dahilSatirlar.length === 0} className="w-full rounded-xl py-1.5 text-xs font-medium text-[#6db8ff] hover:bg-white/[0.06] disabled:opacity-40">
+        {kopyalandi ? "Kopyalandı ✓" : "Mesaj metnini kopyala"}
+      </button>
+      {(waAcildi || epostaAcildi) && (
+        <button type="button" onClick={waAcildi ? whatsappIstendiIsaretle : epostaIstendiIsaretle} className={`${dugme} bg-white text-[#1d1d1f] hover:bg-white/90`}>
+          ✓ Gönderdim — &quot;İstendi&quot; olarak işaretle
+        </button>
+      )}
+      {gonderimDurumu && <p className={`px-1 text-sm ${gonderimDurumu.tur === "ok" ? "text-[#32d74b]" : "text-[#ff7a70]"}`}>{gonderimDurumu.metin}</p>}
+      {hata && <p className="px-1 text-sm text-[#ff7a70]">{hata}</p>}
+    </div>
+  );
+
   const tarihYazi = (iso: string) => (iso ? iso.split("-").reverse().join(".") : "");
-  const kart = "rounded-3xl border border-white/10 bg-white/[0.04] p-5 sm:p-6";
-  const baslikStili = "text-[22px] font-semibold tracking-tight text-white";
+  const kart = "rounded-[28px] border border-white/[0.08] bg-white/[0.035] p-5 shadow-[0_1px_0_rgba(255,255,255,0.05)_inset] backdrop-blur-xl sm:p-7";
+  const baslikStili = "text-[24px] font-semibold tracking-[-0.02em] text-white";
   const altYazi = "mt-1 text-sm leading-relaxed text-white/50";
   const girdiStili = "!rounded-xl !py-2.5";
 
   return (
-    <form method="post" action="/api/odeme-talebi" encType="multipart/form-data" onSubmit={belgeUret} className="pb-28 lg:pb-0">
+    <form ref={formRef} method="post" action="/api/odeme-talebi" encType="multipart/form-data" onSubmit={belgeUret} onChange={() => setKirli(true)} className="pb-28 lg:pb-0">
       <input type="hidden" name="musteriId" value={musteriId} />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
@@ -259,27 +343,6 @@ export function OdemeTalebiFormu({
                           Paylaş (WhatsApp vb.)
                         </button>
                       )}
-                    </div>
-                    <div className="mt-5 border-t border-white/10 pt-4">
-                      <p className="text-sm font-semibold text-white">Müvekkile doğrudan gönder</p>
-                      <div className="mt-2 flex flex-wrap items-center gap-2">
-                        <Girdi value={alici} onChange={(e) => setAlici(e.target.value)} type="email" placeholder="müvekkil@eposta.com" className={`min-w-60 flex-1 ${girdiStili}`} />
-                        <button type="button" onClick={epostaGonder} disabled={gonderiyor || !alici.trim() || !sonuc.kayitId} className="rounded-full bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-40">
-                          {gonderiyor ? "Gönderiliyor…" : "✉ E-posta ile gönder"}
-                        </button>
-                      </div>
-                      <div className="mt-2 flex flex-wrap items-center gap-2">
-                        <button type="button" onClick={whatsappAc} disabled={!telefonNumarasi()} title={telefonNumarasi() ? "" : "Müvekkilin telefonu kayıtlı değil"} className="rounded-full border border-white/20 bg-white/[0.06] px-5 py-2.5 text-sm font-medium text-white hover:bg-white/10 disabled:opacity-40">
-                          WhatsApp&apos;ta aç (hazır mesaj)
-                        </button>
-                        {waAcildi && (
-                          <button type="button" onClick={whatsappIstendiIsaretle} className="rounded-full bg-[#32d74b]/20 px-4 py-2.5 text-sm font-semibold text-[#32d74b] hover:bg-[#32d74b]/30">
-                            ✓ Gönderdim — &quot;İstendi&quot; işaretle
-                          </button>
-                        )}
-                      </div>
-                      <p className="mt-2 text-xs text-white/45">WhatsApp&apos;ta PDF&apos;i mesaja ayrıca eklemeniz gerekir (Paylaş düğmesi ya da indirip sürükleyin). {!musteriTelefon && "Müvekkilin telefonu kayıtlı değil."}</p>
-                      {gonderimDurumu && <p className={`mt-2 text-sm ${gonderimDurumu.tur === "ok" ? "text-[#32d74b]" : "text-[#ff7a70]"}`}>{gonderimDurumu.metin}</p>}
                     </div>
                   </>
                 )
@@ -506,47 +569,17 @@ export function OdemeTalebiFormu({
           </div>
           <p className="mt-2 text-center text-xs text-white/35">Canlı önizleme · A4 PDF bu görünümde hazırlanır</p>
 
-          <div className="mt-4 hidden flex-col gap-2 lg:flex">
-            <button
-              type="submit"
-              disabled={dahilSatirlar.length === 0 || !ekHazir || uretiyor}
-              className="rounded-full bg-[var(--accent)] px-5 py-3.5 text-base font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              {uretiyor ? "Hazırlanıyor…" : "📄 A4 PDF Oluştur"}
-            </button>
-            <button
-              type="button"
-              onClick={whatsappKopyala}
-              disabled={dahilSatirlar.length === 0}
-              className="rounded-full border border-white/15 bg-white/[0.06] px-5 py-3 text-base font-medium text-white/90 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              {kopyalandi ? "Kopyalandı ✓" : "WhatsApp metnini kopyala"}
-            </button>
-          </div>
+          <div className="mt-5 hidden lg:block">{gonderPaneli}</div>
         </aside>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-[var(--background)]/90 p-3 backdrop-blur lg:hidden">
-        <div className="mx-auto flex max-w-xl items-center gap-2">
-          <div className="min-w-0 pr-1">
-            <p className="text-[11px] leading-none text-white/50">Toplam</p>
-            <p className="text-lg font-bold leading-tight text-white">{para.format(toplam)} TL</p>
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-[var(--background)]/80 p-3 backdrop-blur-xl lg:hidden">
+        <div className="mx-auto max-w-xl">
+          <div className="mb-2 flex items-baseline justify-between px-1">
+            <p className="text-[11px] text-white/50">Toplam</p>
+            <p className="text-lg font-semibold tracking-tight text-white">{para.format(toplam)} TL</p>
           </div>
-          <button
-            type="button"
-            onClick={whatsappKopyala}
-            disabled={dahilSatirlar.length === 0}
-            className="whitespace-nowrap rounded-full border border-white/15 bg-white/[0.06] px-4 py-3 text-sm font-medium text-white/90 disabled:opacity-40"
-          >
-            {kopyalandi ? "✓" : "WhatsApp"}
-          </button>
-          <button
-            type="submit"
-            disabled={dahilSatirlar.length === 0 || !ekHazir || uretiyor}
-            className="flex-1 whitespace-nowrap rounded-full bg-[var(--accent)] px-4 py-3 text-sm font-semibold text-white disabled:opacity-40"
-          >
-            {uretiyor ? "Hazırlanıyor…" : "📄 PDF Oluştur"}
-          </button>
+          {gonderPaneli}
         </div>
       </div>
     </form>
