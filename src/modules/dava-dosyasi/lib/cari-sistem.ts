@@ -470,6 +470,12 @@ export async function hesapDefteri(kapsam: Kapsam, hesap: { id: string; paraHesa
       g.mahsupKalan = Math.round((g.mahsupKalan ?? 0) * 100) / 100;
       g.mahsupEdilen = Math.round((g.mahsupEdilen ?? 0) * 100) / 100;
     }
+    // Gelen paranın geldiği gün yapılan mahsup "ANINDA MAHSUP", sonradan yapılan düz "MAHSUP" olarak okunur.
+    const gun = (d: Date) => d.toISOString().slice(0, 10);
+    const gelenGunleri = new Set(satirlar.filter((x) => x.mahsupKalan !== undefined).map((x) => gun(x.tarih)));
+    for (const x of satirlar) {
+      if (x.borc > 0 && x.aciklama.startsWith("MAHSUP: ") && gelenGunleri.has(gun(x.tarih))) x.aciklama = `ANINDA ${x.aciklama}`;
+    }
   }
   return satirlar;
 }

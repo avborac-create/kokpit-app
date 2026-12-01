@@ -10,6 +10,7 @@ import { MasrafListesi } from "@/modules/dava-dosyasi/components/masraf-listesi"
 import { AdliBirimHareketFormu } from "@/modules/dava-dosyasi/components/adli-birim-hareket-formu";
 import { KarsiTarafAlacagiFormu } from "@/modules/dava-dosyasi/components/karsi-taraf-alacagi-formu";
 import { Defter } from "@/modules/dava-dosyasi/components/ekonomi/defter";
+import { MusteriEkstresi } from "@/modules/dava-dosyasi/components/ekonomi/musteri-ekstresi";
 import { GenelHesapOzeti } from "@/modules/dava-dosyasi/components/ekonomi/genel-hesap-ozeti";
 import { DosyaNotlari } from "@/modules/dava-dosyasi/components/ekonomi/dosya-notlari";
 import { AcilirHesapSatiri } from "@/modules/dava-dosyasi/components/ekonomi/acilir-hesap-satiri";
@@ -241,7 +242,7 @@ export async function EkonomiPaneli({
       ? "dosyalar"
       : alt === "yonet" && silmeYetkisiVar
         ? "yonet"
-        : ["adliye", "ozet200", "ozet300"].includes(alt)
+        : ["adliye", "ozet200", "ozet300", "ekstre"].includes(alt)
           ? alt
           : "ozet100";
   const ozetOf = (hesapId: string) => ozet.hesaplar.find((o) => o.hesapId === hesapId);
@@ -295,7 +296,7 @@ export async function EkonomiPaneli({
   const kisiselGorunum = gorunumKayitlari.find((k) => k.sahip === oturum?.kullaniciId)?.deger;
 
   // Alt menü (Genel durum / Cari hesaplar / Anlaşma / Müvekkile hesap özeti ...): hangi bölümde olduğumuz `aktif`ten türer.
-  const navAktif = aktif === "ozet100" ? "genel" : aktif === "anlasma" ? "anlasma" : aktif === "not" ? "not" : aktif === "dosyalar" ? "dosyalar" : aktif === "yonet" ? "yonet" : "cari";
+  const navAktif = aktif === "ozet100" || aktif === "ekstre" ? "genel" : aktif === "anlasma" ? "anlasma" : aktif === "not" ? "not" : aktif === "dosyalar" ? "dosyalar" : aktif === "yonet" ? "yonet" : "cari";
   const paraNo = aktifHesaplar.find((h) => h.paraHesabiMi)?.no ?? 101;
   const altMenu: { anahtar: string; etiket: string; href: string; rozet?: string }[] = [
     { anahtar: "genel", etiket: "Genel durum", href: hrefYaz({ alt: "ozet100" }) },
@@ -419,10 +420,11 @@ export async function EkonomiPaneli({
       {navAktif === "genel" && <DurumSeridi ozet={ozet} hrefYaz={hrefYaz} />}
 
       {/* Excel düzeni: en solda Genel Özet, yanında her müvekkil cari hesabı ayrı sekme (bakiye rozetiyle). */}
-      {(aktif === "ozet100" || seciliHesap?.grup === "MUVEKKIL") && (
+      {(aktif === "ozet100" || aktif === "ekstre" || seciliHesap?.grup === "MUVEKKIL") && (
         <nav aria-label="Cari hesap sekmeleri" className="mb-4 flex gap-1 overflow-x-auto border-b border-white/10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {[
             { anahtar: "ozet100", etiket: "Genel Özet", bakiye: undefined as number | undefined },
+            { anahtar: "ekstre", etiket: "Müvekkil Ekstresi", bakiye: undefined as number | undefined },
             ...aktifHesaplar
               .filter((h) => h.grup === "MUVEKKIL")
               .map((h) => {
@@ -464,6 +466,7 @@ export async function EkonomiPaneli({
         />
       )}
 
+      {aktif === "ekstre" && <MusteriEkstresi kapsam={kapsam} ozet={ozet} hesapNesneleri={aktifHesaplar} />}
       {aktif === "ozet100" && <OzetSekmesi ozet={ozet} kapsam={kapsam} dosyalar={dosyaSecenekleri} hesapNesneleri={aktifHesaplar} silmeYetkisiVar={silmeYetkisiVar} havuzBakiyesi={havuzBakiyesi} hrefYaz={hrefYaz} />}
       {seciliHesap && aktif === String(seciliHesap.no) && (
         <HesapSekmesi
@@ -917,7 +920,8 @@ async function HesapSekmesi({
     const gruplar = new Map<string, { etiket: string; tur: "MAHSUP" | "VİRMAN" | "DİĞER"; tutar: number }>();
     for (const x of satirlar) {
       if (x.borc <= 0.001) continue;
-      const [ilk, ikinci] = x.aciklama.split("\n");
+      const [ilkHam, ikinci] = x.aciklama.split("\n");
+      const ilk = ilkHam.replace(/^ANINDA /, "");
       let tur: "MAHSUP" | "VİRMAN" | "DİĞER" = "DİĞER";
       let etiket = ilk;
       if (ilk.startsWith("MAHSUP: ")) {

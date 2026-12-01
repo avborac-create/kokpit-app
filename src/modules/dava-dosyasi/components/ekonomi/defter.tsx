@@ -116,7 +116,7 @@ export function Defter({
   const tutarRenk = (t: number) => (t === 0 ? "text-white/60" : iyiMi(t) ? "text-[#32d74b]" : "text-[#ff7a70]");
   const tutarYaz = (t: number) => `${t > 0 ? "+" : t < 0 ? "−" : ""}${para.format(Math.abs(t))}`;
   // Virman satırları (para trafiğinden bir cariye aktarım): "VİRMAN / …", "BORÇLANDIRICI İŞLEM: …" ya da "ÖDEME (Para Trafiğinden)".
-  const virmanMi = (s: Satir) => /^(VİRMAN|MAHSUP|BORÇLANDIRICI İŞLEM:|ÖDEME \(Para Trafiğinden\))/.test(s.aciklama);
+  const virmanMi = (s: Satir) => /^(VİRMAN|MAHSUP|ANINDA MAHSUP|BORÇLANDIRICI İŞLEM:|ÖDEME \(Para Trafiğinden\))/.test(s.aciklama);
   const simge = (s: Satir) =>
     virmanMi(s) || s.turetilmis
       ? { m: "⇄", c: "bg-violet-500/25" }

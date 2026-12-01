@@ -108,7 +108,7 @@ export function YerindeDuzenle({
       <button type="button" onClick={ac} className="text-xs text-[#6db8ff] hover:underline">
         Düzenle
       </button>
-      {virman && !virmanMi && virmanKalan && virmanKalan > 0.001 && (
+      {virman && !virmanMi && virmanKalan !== undefined && virmanKalan > 0.001 && (
         <button
           type="button"
           onClick={() => {
