@@ -177,10 +177,11 @@ export function Defter({
   // yalnızca o kaydın detayını isteyen "Detay" düğmesine basınca açılır.
   const mahsupDurumu = (s: Satir) =>
     s.mahsupEdilen !== undefined ? (
-      <span className="mt-0.5 block text-[11px] text-violet-300/80">
-        Mahsup edilen {para.format(s.mahsupEdilen)}
-        {(s.mahsupKalan ?? 0) > 0.001 ? <span className="ml-1 text-[#ffd08a]">· kalan {para.format(s.mahsupKalan ?? 0)}</span> : <span className="ml-1 text-[#32d74b]">· tamamı mahsup edildi</span>}
-      </span>
+      (s.mahsupKalan ?? 0) > 0.001 ? (
+        <span className="mt-0.5 block text-[11px] text-[#ffd08a]">Kalan {para.format(s.mahsupKalan ?? 0)}</span>
+      ) : (
+        <span className="mt-0.5 block text-[11px] text-[#32d74b]">✓ Mahsup edildi</span>
+      )
     ) : null;
   const etiketler = (s: Satir) => {
     if (!s.odemeYontemi && !s.borcludan && !s.detayNotu) return mahsupDurumu(s);
