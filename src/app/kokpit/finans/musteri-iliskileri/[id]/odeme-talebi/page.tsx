@@ -3,12 +3,14 @@ import { notFound } from "next/navigation";
 import { masrafDokumu, odemeTalebiVarsayilanlari } from "@/modules/dava-dosyasi/lib/odeme-talebi";
 import { ParaTalebiKarti } from "@/modules/dava-dosyasi/components/ekonomi/para-talebi-karti";
 import { kullanilmisBankalar, paraTalebiVerileri } from "@/modules/dava-dosyasi/lib/hesap-ozeti-sorgu";
+import { prisma } from "@/core/db/prisma";
 import { OdemeTalebiFormu } from "@/modules/dava-dosyasi/components/ekonomi/odeme-talebi-formu";
 
 export default async function OdemeTalebiSayfasi({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const [varsayilan, dokum] = await Promise.all([odemeTalebiVarsayilanlari(id), masrafDokumu(id)]);
   if (!varsayilan.musteriAdi) notFound();
+  const iletisim = await prisma.musteri.findUnique({ where: { id }, select: { eposta: true, telefon: true } });
   const [talepler, bankalar] = await Promise.all([paraTalebiVerileri({ musteriId: id, NOT: { sonuc: "VAZGECILDI" } }), kullanilmisBankalar()]);
   const acikTalepler = talepler.filter((t) => !t.geldiMi || !t.geldiTarihi || !t.bankaHesabi);
 
@@ -45,6 +47,8 @@ export default async function OdemeTalebiSayfasi({ params }: { params: Promise<{
       <OdemeTalebiFormu
         musteriId={id}
         musteriAdi={varsayilan.musteriAdi}
+        musteriEposta={iletisim?.eposta ?? ""}
+        musteriTelefon={iletisim?.telefon ?? ""}
         baslangicSatirlari={satirlar}
         dokumSayisi={dokum.length}
         dokumToplami={Math.round(dokum.reduce((t, m) => t + m.tutar, 0) * 100) / 100}

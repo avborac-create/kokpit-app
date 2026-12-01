@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Alan, Etiket, Girdi, MetinAlani, Secim } from "@/core/ui/form";
+import { paraIstendiIsaretle } from "@/modules/dava-dosyasi/lib/hesap-ozeti-actions";
 import { EkBelgePaneli } from "@/modules/dava-dosyasi/components/ekonomi/ek-belge-paneli";
 
 type Satir = { anahtar: number; dahil: boolean; baslik: string; aciklama: string; tutar: string; tahakkuk?: number; odenen?: number; kalan?: number };
@@ -28,12 +29,16 @@ function bugunArti(gun: number) {
 export function OdemeTalebiFormu({
   musteriId,
   musteriAdi,
+  musteriEposta,
+  musteriTelefon,
   baslangicSatirlari,
   dokumSayisi,
   dokumToplami,
 }: {
   musteriId: string;
   musteriAdi: string;
+  musteriEposta: string;
+  musteriTelefon: string;
   baslangicSatirlari: { baslik: string; aciklama: string; tutar: number; tahakkuk?: number; odenen?: number; kalan?: number }[];
   dokumSayisi: number;
   dokumToplami: number;
@@ -65,7 +70,11 @@ export function OdemeTalebiFormu({
   const [ekHazir, setEkHazir] = useState(true);
   const [uretiyor, setUretiyor] = useState(false);
   const [hata, setHata] = useState("");
-  const [sonuc, setSonuc] = useState<{ url: string; ad: string; boyut: number; dosya: File } | null>(null);
+  const [sonuc, setSonuc] = useState<{ url: string; ad: string; boyut: number; dosya: File; kayitId: string } | null>(null);
+  const [alici, setAlici] = useState(musteriEposta);
+  const [gonderiyor, setGonderiyor] = useState(false);
+  const [gonderimDurumu, setGonderimDurumu] = useState<{ tur: "ok" | "hata"; metin: string } | null>(null);
+  const [waAcildi, setWaAcildi] = useState(false);
   const sonucRef = useRef<HTMLElement>(null);
   const paylasilabilir = typeof navigator !== "undefined" && typeof navigator.canShare === "function" && sonuc ? navigator.canShare({ files: [sonuc.dosya] }) : false;
 
@@ -89,7 +98,9 @@ export function OdemeTalebiFormu({
       const blob = await yanit.blob();
       const ad = yanit.headers.get("content-disposition")?.match(/filename="([^"]+)"/)?.[1] ?? "Muvekkil-Hesap-Ozeti.pdf";
       if (sonuc) URL.revokeObjectURL(sonuc.url);
-      setSonuc({ url: URL.createObjectURL(blob), ad, boyut: blob.size, dosya: new File([blob], ad, { type: "application/pdf" }) });
+      setSonuc({ url: URL.createObjectURL(blob), ad, boyut: blob.size, dosya: new File([blob], ad, { type: "application/pdf" }), kayitId: yanit.headers.get("x-hesap-ozeti-id") ?? "" });
+      setGonderimDurumu(null);
+      setWaAcildi(false);
       setTimeout(() => sonucRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 100);
     } catch (err) {
       setHata(err instanceof Error ? err.message : "Belge hazırlanamadı.");
@@ -104,6 +115,57 @@ export function OdemeTalebiFormu({
       await navigator.share({ files: [sonuc.dosya], title: "Müvekkil Hesap Özeti" });
     } catch {
       // kullanici vazgecti
+    }
+  }
+
+  function bugunYerel() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  async function epostaGonder() {
+    if (!sonuc || gonderiyor) return;
+    setGonderiyor(true);
+    setGonderimDurumu(null);
+    try {
+      const fd = new FormData();
+      fd.set("kayitId", sonuc.kayitId);
+      fd.set("alici", alici.trim());
+      fd.set("mesaj", mesajMetni());
+      fd.set("pdf", sonuc.dosya);
+      const y = await fetch("/api/odeme-talebi/eposta", { method: "POST", body: fd });
+      const j = (await y.json().catch(() => ({}))) as { hata?: string };
+      if (!y.ok) throw new Error(j.hata ?? "E-posta gönderilemedi.");
+      setGonderimDurumu({ tur: "ok", metin: `✓ ${alici.trim()} adresine gönderildi; talep "İstendi (E-posta)" olarak işaretlendi.` });
+    } catch (err) {
+      setGonderimDurumu({ tur: "hata", metin: err instanceof Error ? err.message : "E-posta gönderilemedi." });
+    } finally {
+      setGonderiyor(false);
+    }
+  }
+
+  function telefonNumarasi() {
+    const r = musteriTelefon.replace(/\D/g, "");
+    if (r.startsWith("90") && r.length === 12) return r;
+    if (r.startsWith("0") && r.length === 11) return `9${r}`;
+    if (r.length === 10) return `90${r}`;
+    return r;
+  }
+
+  function whatsappAc() {
+    const numara = telefonNumarasi();
+    window.open(`https://wa.me/${numara}?text=${encodeURIComponent(mesajMetni())}`, "_blank", "noopener");
+    setWaAcildi(true);
+  }
+
+  async function whatsappIstendiIsaretle() {
+    if (!sonuc) return;
+    try {
+      await paraIstendiIsaretle(sonuc.kayitId, bugunYerel(), "WHATSAPP");
+      setGonderimDurumu({ tur: "ok", metin: '✓ Talep "İstendi (WhatsApp)" olarak işaretlendi.' });
+      setWaAcildi(false);
+    } catch (err) {
+      setGonderimDurumu({ tur: "hata", metin: err instanceof Error ? err.message : "İşaretlenemedi." });
     }
   }
 
@@ -137,7 +199,7 @@ export function OdemeTalebiFormu({
     setSatirlar((onceki) => onceki.map((s) => (s.anahtar === anahtar ? { ...s, ...yama } : s)));
   }
 
-  async function whatsappKopyala() {
+  function mesajMetni() {
     const satirMetni = dahilSatirlar.map((s) => `• ${s.baslik}: ${para.format(sayi(s.tutar))} TL`).join("\n");
     const tamAd = adBicimle(musteriAdi);
     const selam = hitap ? `${tamAd.split(" ")[0]} ${hitap}` : tamAd;
@@ -148,6 +210,11 @@ export function OdemeTalebiFormu({
       (banka.iban ? `\nHesap sahibi: ${banka.hesapSahibi}\nBanka: ${banka.banka}\nIBAN: ${banka.iban}\n` : "") +
       (kod ? `Havale açıklamasına yazınız: ${kod}\n` : "") +
       `\nÖdemeyi gönderdiğinizde bilgi verirseniz süreci başlatalım.\n\nEces Hukuk Bürosu`;
+    return metin;
+  }
+
+  async function whatsappKopyala() {
+    const metin = mesajMetni();
     try {
       await navigator.clipboard.writeText(metin);
       setKopyalandi(true);
@@ -192,6 +259,27 @@ export function OdemeTalebiFormu({
                           Paylaş (WhatsApp vb.)
                         </button>
                       )}
+                    </div>
+                    <div className="mt-5 border-t border-white/10 pt-4">
+                      <p className="text-sm font-semibold text-white">Müvekkile doğrudan gönder</p>
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        <Girdi value={alici} onChange={(e) => setAlici(e.target.value)} type="email" placeholder="müvekkil@eposta.com" className={`min-w-60 flex-1 ${girdiStili}`} />
+                        <button type="button" onClick={epostaGonder} disabled={gonderiyor || !alici.trim() || !sonuc.kayitId} className="rounded-full bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-40">
+                          {gonderiyor ? "Gönderiliyor…" : "✉ E-posta ile gönder"}
+                        </button>
+                      </div>
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        <button type="button" onClick={whatsappAc} disabled={!telefonNumarasi()} title={telefonNumarasi() ? "" : "Müvekkilin telefonu kayıtlı değil"} className="rounded-full border border-white/20 bg-white/[0.06] px-5 py-2.5 text-sm font-medium text-white hover:bg-white/10 disabled:opacity-40">
+                          WhatsApp&apos;ta aç (hazır mesaj)
+                        </button>
+                        {waAcildi && (
+                          <button type="button" onClick={whatsappIstendiIsaretle} className="rounded-full bg-[#32d74b]/20 px-4 py-2.5 text-sm font-semibold text-[#32d74b] hover:bg-[#32d74b]/30">
+                            ✓ Gönderdim — &quot;İstendi&quot; işaretle
+                          </button>
+                        )}
+                      </div>
+                      <p className="mt-2 text-xs text-white/45">WhatsApp&apos;ta PDF&apos;i mesaja ayrıca eklemeniz gerekir (Paylaş düğmesi ya da indirip sürükleyin). {!musteriTelefon && "Müvekkilin telefonu kayıtlı değil."}</p>
+                      {gonderimDurumu && <p className={`mt-2 text-sm ${gonderimDurumu.tur === "ok" ? "text-[#32d74b]" : "text-[#ff7a70]"}`}>{gonderimDurumu.metin}</p>}
                     </div>
                   </>
                 )
