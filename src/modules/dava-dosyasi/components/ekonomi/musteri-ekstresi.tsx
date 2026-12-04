@@ -102,7 +102,8 @@ export async function MusteriEkstresi({
   let kayan = 0;
   const musteriDuzeyi = !kapsam.dosyaId;
   // Ekstre toplamı ile Genel Özet'in farklı çıkmasına yol açabilecek kalemler (aktarım, iade, adliyede tutulan) için uyarı.
-  const fark = yuvarla(ozet.net - bakiye);
+  // Dikkat: ozet.net artı iken müvekkil BORÇLUDUR; ekstre bakiyesinin işareti terstir.
+  const fark = yuvarla(-ozet.net - bakiye);
 
   return (
     <section aria-label="Müvekkil ekstresi" className="mb-6">
