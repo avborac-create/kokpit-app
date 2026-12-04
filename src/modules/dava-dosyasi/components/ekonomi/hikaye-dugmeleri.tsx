@@ -48,21 +48,29 @@ export function EvetDugmesi({ eylem, alanlar, children }: { eylem: Eylem; alanla
   );
 }
 
-// "Para geldi" / "Vekalet ücreti yaz": düğmeye basınca yalnız gerekli kutular açılır.
+// "Para geldi" / "Masraf yaptım" / "Vekalet ücreti": düğmeye basınca yalnız gerekli kutular açılır.
+export type Secim = {
+  ad: string;
+  soru: string;
+  secenekler: { id: string; etiket: string }[];
+  varsayilan?: string; // verilmezse kullanıcı seçmek zorunda
+  nottaKullan?: boolean; // not boş bırakılırsa seçilen etiket açıklama olur
+};
+
 export function HizliGiris({
   dugme,
   soru,
   eylem,
   sabit,
   bugun,
-  yontemler,
+  secimler = [],
 }: {
   dugme: string;
   soru: string;
   eylem: Eylem;
   sabit: Record<string, string>;
   bugun: string;
-  yontemler?: { id: string; etiket: string }[];
+  secimler?: Secim[];
 }) {
   const [acik, setAcik] = useState(false);
   const { gonder, beklemede, hata } = useGonder(eylem, () => setAcik(false));
@@ -74,7 +82,15 @@ export function HizliGiris({
     );
   }
   return (
-    <form action={gonder} className="col-span-full space-y-3 rounded-3xl bg-[#ffffff] p-4">
+    <form
+      action={(formData: FormData) => {
+        const s = secimler.find((x) => x.nottaKullan);
+        if (s && !String(formData.get("aciklama") ?? "").trim()) {
+          formData.set("aciklama", s.secenekler.find((x) => x.id === formData.get(s.ad))?.etiket ?? "");
+        }
+        gonder(formData);
+      }}
+      className="col-span-full space-y-3 rounded-3xl bg-[#ffffff] p-4">
       {Object.entries(sabit).map(([ad, deger]) => (
         <input key={ad} type="hidden" name={ad} value={deger} />
       ))}
@@ -82,22 +98,27 @@ export function HizliGiris({
       <div className="[&_input]:!border-2 [&_input]:!border-[#d2d2d7] [&_input]:!bg-[#ffffff] [&_input]:!py-3 [&_input]:!text-2xl [&_input]:!text-[#1d1d1f] [&_span]:!text-[#6e6e73]">
         <ParaGirdisi name="tutar" required />
       </div>
-      <label className="block text-sm text-[#6e6e73]">
-        Hangi gün?
-        <input type="date" name="tarih" defaultValue={bugun} required className={alan} />
-      </label>
-      {yontemler && (
-        <label className="block text-sm text-[#6e6e73]">
-          Nasıl geldi?
-          <select name="yontemId" className={alan} defaultValue={yontemler.find((y) => /banka/i.test(y.etiket))?.id ?? yontemler[0]?.id}>
-            {yontemler.map((y) => (
-              <option key={y.id} value={y.id}>
-                {y.etiket}
+      {secimler.map((s) => (
+        <label key={s.ad} className="block text-sm text-[#6e6e73]">
+          {s.soru}
+          <select name={s.ad} className={alan} defaultValue={s.varsayilan ?? ""} required>
+            {s.varsayilan === undefined && (
+              <option value="" disabled>
+                Seçin…
+              </option>
+            )}
+            {s.secenekler.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.etiket}
               </option>
             ))}
           </select>
         </label>
-      )}
+      ))}
+      <label className="block text-sm text-[#6e6e73]">
+        Hangi gün?
+        <input type="date" name="tarih" defaultValue={bugun} required className={alan} />
+      </label>
       <label className="block text-sm text-[#6e6e73]">
         Not (istersen)
         <input type="text" name="aciklama" className={alan} />

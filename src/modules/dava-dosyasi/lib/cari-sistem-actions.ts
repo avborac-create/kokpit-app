@@ -836,6 +836,11 @@ export async function borcEkleSonuclu(musteriId: string, formData: FormData): Pr
     await borcEkle(musteriId, formData);
   });
 }
+export async function masrafEkleSonuclu(musteriId: string, formData: FormData): Promise<{ hata?: string }> {
+  return hataDondur(async () => {
+    await masrafEkle(musteriId, formData);
+  });
+}
 // Gelen parayi tek pencerede birden fazla hesaba dagitir (her satir ayri mahsup/virman kaydi olur).
 export async function dagitimYap(
   karsi: boolean,

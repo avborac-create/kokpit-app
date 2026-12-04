@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { secenekleriGetir } from "@/core/secenek/secenek-service";
 import { hesapDefteri, type Kapsam, type KapsamOzeti, type hesaplariGetir } from "@/modules/dava-dosyasi/lib/cari-sistem";
-import { borcEkleSonuclu, odemeEkleSonuclu, virmanYapSonuclu } from "@/modules/dava-dosyasi/lib/cari-sistem-actions";
+import { aktifHesaplar } from "@/core/hesap/hesaplar";
+import { borcEkleSonuclu, masrafEkleSonuclu, odemeEkleSonuclu, virmanYapSonuclu } from "@/modules/dava-dosyasi/lib/cari-sistem-actions";
 import { EvetDugmesi, HizliGiris } from "@/modules/dava-dosyasi/components/ekonomi/hikaye-dugmeleri";
 
 // SADE DOSYA EKONOMİSİ (D + Apple), kullanıcının istediği sırayla:
@@ -108,6 +109,11 @@ export async function HikayeEkrani({
   const istenecek = !kaynak ? yuvarla(borclar.reduce((t, b) => t + b.tutar, 0)) : 0;
   const yontemler = (await secenekleriGetir("odeme_yontemi")).map((y) => ({ id: y.id, etiket: y.etiket }));
 
+  // "Masraf yaptım" tek kutusu: cari kod harcama hesabından gelir, kullanıcıya sorulmaz.
+  const [cariKodlar, masrafTurleri, paraHesaplari] = await Promise.all([secenekleriGetir("cari_kod"), secenekleriGetir("masraf_turu"), aktifHesaplar()]);
+  const masrafKodu = cariKodlar.find((k) => k.kod === harcama?.eskiKod);
+  const odenenHesap = (paraHesaplari.find((h) => h.varsayilanMi) ?? paraHesaplari[0])?.id;
+
   // Bölüm rakamları defterden okunur: aktarım (mahsup/virman) satırları gelen paraya ve borçlandırmaya katılmaz.
   const aktarimMi = (x: (typeof defterler)[number]["satirlar"][number]) => x.duzenle?.tip === "virman";
   const gelenler = (defterler.find((d) => d.h.id === para?.id)?.satirlar ?? []).filter((x) => x.alacak > 0.001 && !aktarimMi(x));
@@ -204,7 +210,10 @@ export async function HikayeEkrani({
           </p>
         ))}
         <p className="py-2 text-sm text-[#6e6e73]">{bekleyen > 0.001 ? `Henüz bir yere ayrılmamış: ${tl(bekleyen)}` : "Gelen paranın tamamı yerine ayrıldı."}</p>
-        <HizliGiris dugme="+ Para geldi" soru="Müvekkilden kaç lira geldi?" eylem={odemeEkleSonuclu.bind(null, kapsam.musteriId)} sabit={{ dosyaId }} bugun={bugun} yontemler={yontemler} />
+        <HizliGiris dugme="+ Para geldi" soru="Müvekkilden kaç lira geldi?" eylem={odemeEkleSonuclu.bind(null, kapsam.musteriId)} sabit={{ dosyaId }}
+          bugun={bugun}
+          secimler={[{ ad: "yontemId", soru: "Nasıl geldi?", secenekler: yontemler, varsayilan: yontemler.find((y) => /banka/i.test(y.etiket))?.id ?? yontemler[0]?.id }]}
+        />
       </section>
 
       {avans && (
@@ -232,18 +241,35 @@ export async function HikayeEkrani({
           </Link>
         ))}
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
-          {harcama && (
-            <Link
-              href={`${hrefYaz({ alt: String(harcama.no) })}#borclandir`}
-              className="block rounded-full border-2 border-[#d2d2d7] bg-[#ffffff] px-5 py-3 text-center text-base font-semibold text-[#1d1d1f] hover:bg-[#f5f5f7]"
-            >
-              + Masraf yaptım
-            </Link>
+          {harcama && masrafKodu && odenenHesap && (
+            <HizliGiris
+              dugme="+ Masraf yaptım"
+              soru="Kaç lira masraf yaptınız?"
+              eylem={masrafEkleSonuclu.bind(null, kapsam.musteriId)}
+              sabit={{ dosyaId, cariKodId: masrafKodu.id, yansitmaHedefi: "MUVEKKIL" }}
+              bugun={bugun}
+              secimler={[
+                { ad: "turId", soru: "Ne için?", secenekler: masrafTurleri.map((t) => ({ id: t.id, etiket: t.etiket })), nottaKullan: true },
+                {
+                  ad: "hesapId",
+                  soru: "Hangi hesaptan ödendi?",
+                  secenekler: paraHesaplari.map((h) => ({ id: h.id, etiket: h.sahipAdi ? `${h.ad} — ${h.sahipAdi}` : h.ad })),
+                  varsayilan: odenenHesap,
+                },
+              ]}
+            />
           )}
           {vekalet && (
             <HizliGiris dugme="+ Vekalet ücreti" soru="Kaç lira vekalet ücreti yazılacak?" eylem={borcEkleSonuclu.bind(null, kapsam.musteriId)} sabit={{ dosyaId, hesapId: vekalet.id }} bugun={bugun} />
           )}
         </div>
+        {harcama && (
+          <p className="mt-2 text-center">
+            <Link href={`${hrefYaz({ alt: String(harcama.no) })}#borclandir`} className="text-xs font-medium text-[#0071e3] hover:underline">
+              Borçluya yansıtılacak ya da ayrıntılı masraf →
+            </Link>
+          </p>
+        )}
       </section>
 
       <details className={kart}>
