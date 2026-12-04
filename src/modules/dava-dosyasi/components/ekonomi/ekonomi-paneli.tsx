@@ -333,13 +333,11 @@ export async function EkonomiPaneli({
       {(
         <nav aria-label="Cari hesap sekmeleri" className={`mb-4 flex-wrap gap-1 border-b border-white/10 ${hikayeMi ? "hidden" : "flex"}`}>
           {[
-            // Üç bölüm: Para Trafiği (gelen paralar) · tüm carilerin özeti · tek tek cariler.
+            // Sıra: Genel Özet · Para Trafiği · Avans · borçlanan hesaplar.
+            { anahtar: "ozet100", etiket: kapsam.dosyaId ? "← Genel Özet" : "Genel Özet", bakiye: undefined as number | undefined },
             ...aktifHesaplar
-              .filter((h) => h.grup === "MUVEKKIL" && h.paraHesabiMi)
-              .map((h) => ({ anahtar: String(h.no), etiket: `${h.no} ${h.ad}`, bakiye: ozetOf(h.id) ? isaretliBakiye(ozetOf(h.id)!) : 0 })),
-            { anahtar: "ozet100", etiket: kapsam.dosyaId ? "← Sade ekran" : "Özet", bakiye: undefined as number | undefined },
-            ...aktifHesaplar
-              .filter((h) => h.grup === "MUVEKKIL" && !h.paraHesabiMi && sekmedeMi(h))
+              .filter((h) => h.grup === "MUVEKKIL" && sekmedeMi(h))
+              .sort((x, y) => (x.paraHesabiMi ? 0 : /avans/i.test(x.ad) ? 1 : 2) - (y.paraHesabiMi ? 0 : /avans/i.test(y.ad) ? 1 : 2))
               .map((h) => {
                 const o = ozetOf(h.id);
                 return { anahtar: String(h.no), etiket: `${h.no} ${h.ad}`, bakiye: o ? isaretliBakiye(o) : 0 };

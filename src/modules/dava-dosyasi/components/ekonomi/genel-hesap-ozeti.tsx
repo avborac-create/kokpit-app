@@ -26,7 +26,9 @@ export function GenelHesapOzeti({
   );
   const paraSatiri = ozet.hesaplar.find((h) => h.paraHesabiMi && h.no < 200);
   const gelen = yuvarla(paraSatiri?.alacak ?? 0);
-  const borclandirilan = yuvarla(borcHesaplari.reduce((t, h) => t + h.borc, 0));
+  // Avans borçlandırıcı hesap değildir: oradan çıkan para borç sayılmaz (kalan hesabına yine katılır).
+  const borclananlar = borcHesaplari.filter((h) => !/avans/i.test(h.ad));
+  const borclandirilan = yuvarla(borclananlar.reduce((t, h) => t + h.borc, 0));
   // Gerçek kalan mevcut formülle (para bakiyesi + hesap bakiyeleri) hesaplanır; tüm ekranlarla aynı rakamı verir.
   const toplam = yuvarla(borcHesaplari.reduce((t, h) => t - h.bakiye, 0) + ozet.paraBakiyesi);
   // Gelen − borçlandırılan ile gerçek kalan arasındaki fark (ör. dosyalar arası aktarım, müvekkile iade): açıkça gösterilir.
@@ -58,7 +60,7 @@ export function GenelHesapOzeti({
 
         <p className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-white/45">Borçlandırıcı işlemler</p>
         {borclandirilan === 0 && <p className="text-white/45">Henüz borçlandırma kaydı yok.</p>}
-        {borcHesaplari.filter((h) => h.borc > 0.001).map((h) => {
+        {borclananlar.filter((h) => h.borc > 0.001).map((h) => {
           return (
             <p key={h.hesapId} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
               <span className="text-white/85">
