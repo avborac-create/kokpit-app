@@ -50,8 +50,7 @@ export function MasrafPaneliDugmesi() {
 
 // Dosya sayfasinin soluna acilip kapanan "Masraf Girisi" paneli. Masaustunde icerigin solunda sabit sutun,
 // telefonda alttan acilan sayfa olarak calisir. Acik/kapali tercihi bu tarayicida hatirlanir.
-// yuzenGizli: sayfada zaten "+ Para çıkışı" varsa (Dosya Ekonomisi) telefondaki yüzen düğme gösterilmez, yazıların üstüne binmesin.
-export function MasrafPaneliKabugu({ panel, children, yuzenGizli = false }: { panel: React.ReactNode; children: React.ReactNode; yuzenGizli?: boolean }) {
+export function MasrafPaneliKabugu({ panel, children }: { panel: React.ReactNode; children: React.ReactNode }) {
   const acik = useSyncExternalStore(abone, oku, () => false);
 
   return (
@@ -82,7 +81,7 @@ export function MasrafPaneliKabugu({ panel, children, yuzenGizli = false }: { pa
             {panel}
           </aside>
         </>
-      ) : yuzenGizli ? null : (
+      ) : (
         <button
           type="button"
           onClick={() => degistir(true)}

@@ -1,0 +1,131 @@
+import { secenekleriGetir } from "@/core/secenek/secenek-service";
+import { aktifHesaplar } from "@/core/hesap/hesaplar";
+import type { Kapsam, KapsamOzeti, hesaplariGetir } from "@/modules/dava-dosyasi/lib/cari-sistem";
+import { borcEkleSonuclu, harcamayaCevirSonuclu, masrafEkleSonuclu, odemeEkleSonuclu, virmanYapSonuclu } from "@/modules/dava-dosyasi/lib/cari-sistem-actions";
+import { HizliGiris, ParaCikisi } from "@/modules/dava-dosyasi/components/ekonomi/hizli-dugmeler";
+
+// Dosya Genel Özeti'nin üstündeki araç çubuğu (muhasebe programlarındaki "hızlı işlem" düğmeleri gibi):
+// Para geldi · Para çıkışı (harcandı / yatırıldı) · Vekalet ücreti. Vezne/adliyede para duruyorsa altında satır olarak görünür.
+const tl = (n: number) => `${new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 2 }).format(n)} TL`;
+const yuvarla = (n: number) => Math.round(n * 100) / 100 + 0;
+
+export async function HizliIslemler({
+  kapsam,
+  dosyaId,
+  ozet,
+  hesapNesneleri,
+}: {
+  kapsam: Kapsam;
+  dosyaId: string;
+  ozet: KapsamOzeti;
+  hesapNesneleri: Awaited<ReturnType<typeof hesaplariGetir>>;
+}) {
+  const hesaplar = hesapNesneleri.filter((h) => h.aktifMi && h.grup === "MUVEKKIL");
+  const adliye = hesapNesneleri.filter((h) => h.aktifMi && h.grup === "ADLIYE" && h.tutulanHesapMi);
+  const avans = hesaplar.find((h) => !h.paraHesabiMi && !h.tutulanHesapMi && /avans/i.test(h.ad));
+  const vekalet = hesaplar.find((h) => /akdi vekalet/i.test(h.ad) && !h.masrafHesabiMi);
+  const harcama = hesaplar.find((h) => h.masrafHesabiMi);
+  const bakiye = (id?: string) => ozet.hesaplar.find((o) => o.hesapId === id)?.bakiye ?? 0;
+
+  const bekleyen = yuvarla(Math.max(0, ozet.paraBakiyesi));
+  const avansta = avans ? yuvarla(Math.max(0, -bakiye(avans.id))) : 0;
+  const yatirmaKaynaklari = [
+    ...(avans && avansta > 0.001 ? [{ id: `hesap:${avans.id}`, etiket: `Avanstan (${tl(avansta)} duruyor)` }] : []),
+    ...(bekleyen > 0.001 ? [{ id: "dosya", etiket: `Yeni gelen paradan (${tl(bekleyen)})` }] : []),
+  ];
+  const duranlar = adliye.map((h) => ({ h, duran: yuvarla(bakiye(h.id)) })).filter((x) => x.duran > 0.001);
+
+  const [yontemSecenekleri, cariKodlar, masrafTurleri, paraHesaplari] = await Promise.all([
+    secenekleriGetir("odeme_yontemi"),
+    secenekleriGetir("cari_kod"),
+    secenekleriGetir("masraf_turu"),
+    aktifHesaplar(),
+  ]);
+  const yontemler = yontemSecenekleri.map((y) => ({ id: y.id, etiket: y.etiket }));
+  const masrafKodu = cariKodlar.find((k) => k.kod === harcama?.eskiKod);
+  const odenenHesap = (paraHesaplari.find((h) => h.varsayilanMi) ?? paraHesaplari[0])?.id;
+  const bugun = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(new Date());
+
+  return (
+    <div className="mb-4">
+      <div className="flex flex-wrap gap-2">
+        <HizliGiris
+          birincil
+          dugme="+ Para geldi"
+          soru="Para girişi"
+          eylem={odemeEkleSonuclu.bind(null, kapsam.musteriId)}
+          sabit={{ dosyaId }}
+          bugun={bugun}
+          secimler={[{ ad: "yontemId", soru: "Nasıl geldi?", secenekler: yontemler, varsayilan: yontemler.find((y) => /banka/i.test(y.etiket))?.id ?? yontemler[0]?.id }]}
+        />
+        <ParaCikisi
+          harcama={
+            harcama && masrafKodu && odenenHesap
+              ? {
+                  soru: "Harcama",
+                  eylem: masrafEkleSonuclu.bind(null, kapsam.musteriId),
+                  sabit: { dosyaId, cariKodId: masrafKodu.id, yansitmaHedefi: "MUVEKKIL" },
+                  bugun,
+                  secimler: [
+                    { ad: "turId", soru: "Ne için?", secenekler: masrafTurleri.map((t) => ({ id: t.id, etiket: t.etiket })), nottaKullan: true },
+                    {
+                      ad: "hesapId",
+                      soru: "Hangi hesaptan ödendi?",
+                      secenekler: paraHesaplari.map((h) => ({ id: h.id, etiket: h.sahipAdi ? `${h.ad} — ${h.sahipAdi}` : h.ad })),
+                      varsayilan: odenenHesap,
+                    },
+                  ],
+                }
+              : undefined
+          }
+          yatirma={
+            yatirmaKaynaklari.length > 0 && adliye.length > 0
+              ? {
+                  soru: "Yatırma",
+                  eylem: virmanYapSonuclu.bind(null, false, kapsam.musteriId, dosyaId),
+                  sabit: {},
+                  bugun,
+                  secimler: [
+                    { ad: "hedefHesapId", soru: "Nereye yatırıldı?", secenekler: adliye.map((h) => ({ id: h.id, etiket: h.ad })) },
+                    { ad: "kaynak", soru: "Hangi paradan?", secenekler: yatirmaKaynaklari, varsayilan: yatirmaKaynaklari[0].id },
+                  ],
+                }
+              : undefined
+          }
+          yatirmaYok="Bu dosyada müvekkilin elde duran parası yok. Önce gelen parayı kaydedin."
+        />
+        {vekalet && (
+          <HizliGiris dugme="+ Vekalet ücreti" soru="Vekalet ücreti" eylem={borcEkleSonuclu.bind(null, kapsam.musteriId)} sabit={{ dosyaId, hesapId: vekalet.id }} bugun={bugun} />
+        )}
+      </div>
+
+      {duranlar.map((x) => (
+        <div key={x.h.id} className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-sm text-white">
+          <span className="min-w-0 flex-1">
+            {x.h.ad}: <b className="tabular-nums">{tl(x.duran)}</b> duruyor
+          </span>
+          {avans && (
+            <HizliGiris
+              kucuk
+              dugme="Geri geldi"
+              soru={`${x.h.ad}: geri gelen (en çok ${tl(x.duran)})`}
+              eylem={virmanYapSonuclu.bind(null, false, kapsam.musteriId, dosyaId)}
+              sabit={{ hedefHesapId: avans.id, kaynak: `hesap:${x.h.id}` }}
+              bugun={bugun}
+            />
+          )}
+          {harcama && (
+            <HizliGiris
+              kucuk
+              dugme="Harcandı"
+              soru={`${x.h.ad}: harcanan (en çok ${tl(x.duran)})`}
+              eylem={harcamayaCevirSonuclu.bind(null, kapsam.musteriId, dosyaId, harcama.id, x.h.id, x.h.ad)}
+              sabit={{}}
+              bugun={bugun}
+            />
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}

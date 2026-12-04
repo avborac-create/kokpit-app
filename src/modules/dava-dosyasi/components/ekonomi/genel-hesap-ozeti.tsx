@@ -32,7 +32,9 @@ export function GenelHesapOzeti({
   // Gerçek kalan mevcut formülle (para bakiyesi + hesap bakiyeleri) hesaplanır; tüm ekranlarla aynı rakamı verir.
   const toplam = yuvarla(borcHesaplari.reduce((t, h) => t - h.bakiye, 0) + ozet.paraBakiyesi);
   // Gelen − borçlandırılan ile gerçek kalan arasındaki fark (ör. dosyalar arası aktarım, müvekkile iade): açıkça gösterilir.
-  const diger = yuvarla(toplam - (gelen - borclandirilan));
+  // Vezneye/adliyeye yatırılan para borç değildir ama eldeki paradan düşer: ayrı satır.
+  const veznede = yuvarla(ozet.hesaplar.filter((h) => h.no >= 300 && h.tutulanHesapMi).reduce((t, h) => t + h.bakiye, 0));
+  const diger = yuvarla(toplam - (gelen - borclandirilan - veznede));
 
   return (
     <section
@@ -77,6 +79,12 @@ export function GenelHesapOzeti({
           <span className="tabular-nums text-[#ff7a70]">{borclandirilan ? `−${tl.format(borclandirilan)}` : tl.format(0)}</span>
         </p>
 
+        {Math.abs(veznede) > 0.001 && (
+          <p className="flex justify-between gap-3 text-white/85">
+            <span>Veznede / adliyede duran</span>
+            <span className="tabular-nums text-[#ffb340]">{tl.format(veznede)}</span>
+          </p>
+        )}
         {Math.abs(diger) > 0.001 && (
           <p className="flex justify-between gap-3 text-white/60">
             <span>Diğer hareketler (dosyalar arası aktarım, iade vb.)</span>
@@ -89,12 +97,9 @@ export function GenelHesapOzeti({
         </p>
       </div>
 
-      {(ozet.tutulanToplam !== 0 || ozet.iadeBekleyen !== 0) && (
+      {ozet.iadeBekleyen !== 0 && (
         <p className="mt-2 text-xs text-white/50">
-          Toplama girmeyenler:
-          {ozet.tutulanToplam !== 0 && <> adliyede tutulan <b className="font-medium text-[#ffb340]">{tl.format(ozet.tutulanToplam)}</b></>}
-          {ozet.tutulanToplam !== 0 && ozet.iadeBekleyen !== 0 && " ·"}
-          {ozet.iadeBekleyen !== 0 && <> müvekkile iade edilecek <b className="font-medium text-[#32d74b]">{tl.format(ozet.iadeBekleyen)}</b></>}
+          Toplama girmeyen: müvekkile iade edilecek <b className="font-medium text-[#32d74b]">{tl.format(ozet.iadeBekleyen)}</b>
         </p>
       )}
       {/* Kalanın nerede durduğu: avansta bekleyen para ve hâlâ açık borçlar. */}

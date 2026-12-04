@@ -825,7 +825,7 @@ export async function virmanYapSonuclu(karsi: boolean, musteriId: string, kapsam
     await (karsi ? karsiVirmanYap : virmanYap)(musteriId, kapsamDosyaId, formData);
   });
 }
-// Hikaye ekraninin tek adimli girisleri: hata sayfayi bozmadan geri doner.
+// Hizli islem cubugunun tek adimli girisleri: hata sayfayi bozmadan geri doner.
 export async function odemeEkleSonuclu(musteriId: string, formData: FormData): Promise<{ hata?: string }> {
   return hataDondur(async () => {
     await odemeEkle(musteriId, formData);

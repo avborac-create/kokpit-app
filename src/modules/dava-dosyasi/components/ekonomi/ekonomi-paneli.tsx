@@ -10,7 +10,7 @@ import { MasrafListesi } from "@/modules/dava-dosyasi/components/masraf-listesi"
 import { AdliBirimHareketFormu } from "@/modules/dava-dosyasi/components/adli-birim-hareket-formu";
 import { KarsiTarafAlacagiFormu } from "@/modules/dava-dosyasi/components/karsi-taraf-alacagi-formu";
 import { Defter } from "@/modules/dava-dosyasi/components/ekonomi/defter";
-import { HikayeEkrani } from "@/modules/dava-dosyasi/components/ekonomi/hikaye-ekrani";
+import { HizliIslemler } from "@/modules/dava-dosyasi/components/ekonomi/hizli-islemler";
 import { MusteriEkstresi } from "@/modules/dava-dosyasi/components/ekonomi/musteri-ekstresi";
 import { GenelHesapOzeti } from "@/modules/dava-dosyasi/components/ekonomi/genel-hesap-ozeti";
 import { DosyaNotlari } from "@/modules/dava-dosyasi/components/ekonomi/dosya-notlari";
@@ -227,8 +227,6 @@ export async function EkonomiPaneli({
     { anahtar: "hesap-ozeti", etiket: "Müvekkile hesap özeti", href: `/kokpit/finans/musteri-iliskileri/${kapsam.musteriId}/odeme-talebi` },
     ...(silmeYetkisiVar ? [{ anahtar: "yonet", etiket: "Hesapları yönet", href: hrefYaz({ alt: "yonet" }) }] : []),
   ];
-  // Dosya ekonomisinin ana ekranı sade "hikâye" görünümüdür; sekmeler yalnız hesap ayrıntılarında görünür.
-  const hikayeMi = Boolean(kapsam.dosyaId) && aktif === "ozet100";
 
   return (
     <div className="max-w-5xl rounded-2xl border border-white/10 bg-white/[0.02] p-3 md:p-5">
@@ -297,7 +295,7 @@ export async function EkonomiPaneli({
       )}
 
       {/* Seyrek kullanılanlar tek "Diğer" başlığında toplanır. */}
-      <details className={`mb-3 text-sm ${hikayeMi ? "hidden" : ""}`}>
+      <details className="mb-3 text-sm">
         <summary className="cursor-pointer select-none text-xs text-white/45 hover:text-white">Diğer ▾</summary>
         <div className="mt-2 flex flex-wrap gap-2">
           {[
@@ -331,12 +329,13 @@ export async function EkonomiPaneli({
 
       {/* Excel düzeni: en solda Genel Özet, yanında her müvekkil cari hesabı ayrı sekme (bakiye rozetiyle). */}
       {(
-        <nav aria-label="Cari hesap sekmeleri" className={`mb-4 flex-wrap gap-1 border-b border-white/10 ${hikayeMi ? "hidden" : "flex"}`}>
+        <nav aria-label="Cari hesap sekmeleri" className="mb-4 flex flex-wrap gap-1 border-b border-white/10">
           {[
             // Sıra: Genel Özet · Para Trafiği · Avans · borçlanan hesaplar.
             { anahtar: "ozet100", etiket: kapsam.dosyaId ? "← Genel Özet" : "Genel Özet", bakiye: undefined as number | undefined },
             ...aktifHesaplar
-              .filter((h) => h.grup === "MUVEKKIL" && sekmedeMi(h))
+              // Adliyede/veznede kaydı olan hesaplar da sekme olur.
+              .filter((h) => (h.grup === "MUVEKKIL" && sekmedeMi(h)) || (h.grup === "ADLIYE" && Boolean(ozetOf(h.id)?.borc || ozetOf(h.id)?.alacak)))
               .sort((x, y) => (x.paraHesabiMi ? 0 : /avans/i.test(x.ad) ? 1 : 2) - (y.paraHesabiMi ? 0 : /avans/i.test(y.ad) ? 1 : 2))
               .map((h) => {
                 const o = ozetOf(h.id);
@@ -372,8 +371,7 @@ export async function EkonomiPaneli({
       )}
 
       {aktif === "ekstre" && <MusteriEkstresi kapsam={kapsam} ozet={ozet} hesapNesneleri={aktifHesaplar} />}
-      {hikayeMi && <HikayeEkrani kapsam={kapsam} dosyaId={kapsam.dosyaId!} ozet={ozet} hesapNesneleri={aktifHesaplar} hrefYaz={hrefYaz} />}
-      {aktif === "ozet100" && !hikayeMi && <OzetSekmesi ozet={ozet} kapsam={kapsam} dosyalar={dosyaSecenekleri} hesapNesneleri={aktifHesaplar} silmeYetkisiVar={silmeYetkisiVar} havuzBakiyesi={havuzBakiyesi} hrefYaz={hrefYaz} />}
+      {aktif === "ozet100" && <OzetSekmesi ozet={ozet} kapsam={kapsam} dosyalar={dosyaSecenekleri} hesapNesneleri={aktifHesaplar} silmeYetkisiVar={silmeYetkisiVar} havuzBakiyesi={havuzBakiyesi} hrefYaz={hrefYaz} />}
       {seciliHesap && aktif === String(seciliHesap.no) && (
         <HesapSekmesi
           kapsam={kapsam}
@@ -462,6 +460,7 @@ async function OzetSekmesi({
 
   return (
     <div>
+      {kapsam.dosyaId && <HizliIslemler kapsam={kapsam} dosyaId={kapsam.dosyaId} ozet={ozet} hesapNesneleri={hesapNesneleri} />}
       <GenelHesapOzeti ozet={ozet} hrefYaz={hrefYaz} />
       {!kapsam.dosyaId && (
         <>
