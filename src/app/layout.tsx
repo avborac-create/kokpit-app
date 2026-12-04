@@ -4,6 +4,7 @@ import "./globals.css";
 import { SwKaydet } from "./sw-kaydet";
 import { GORUNUM_BASLATMA_BETIGI } from "@/core/gorunum/sabitler";
 import { GorunumUygulayici } from "@/core/gorunum/gorunum-uygulayici";
+import { TarihAlaniTiklama } from "@/core/ui/tarih-alani-tiklama";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -82,6 +83,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="h-svh flex flex-col overflow-hidden">
         <SwKaydet />
         <GorunumUygulayici />
+        <TarihAlaniTiklama />
         {children}
       </body>
     </html>
