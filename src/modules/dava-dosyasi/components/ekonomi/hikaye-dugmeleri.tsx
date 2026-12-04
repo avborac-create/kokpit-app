@@ -1,0 +1,114 @@
+"use client";
+
+import { useState, useTransition, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { ParaGirdisi } from "@/core/ui/para-girdisi";
+
+// Hikâye ekranının (D + Apple) etkileşimli parçaları. Sunucu hatası sayfayı bozmaz, düğmenin altında okunur.
+type Eylem = (formData: FormData) => Promise<{ hata?: string }>;
+
+const mavi = "block w-full rounded-full bg-[#0071e3] px-5 py-4 text-center text-lg font-semibold text-[#ffffff] hover:bg-[#0077ed] disabled:opacity-50";
+const beyaz = "block w-full rounded-full border-2 border-[#d2d2d7] bg-[#ffffff] px-5 py-3 text-center text-base font-semibold text-[#1d1d1f] hover:bg-[#f5f5f7]";
+const alan = "w-full rounded-2xl border-2 border-[#d2d2d7] bg-[#ffffff] px-4 py-3 text-base text-[#1d1d1f]";
+
+function useGonder(eylem: Eylem, bitince?: () => void) {
+  const router = useRouter();
+  const [beklemede, baslat] = useTransition();
+  const [hata, setHata] = useState<string | null>(null);
+  const gonder = (formData: FormData) => {
+    setHata(null);
+    baslat(async () => {
+      try {
+        const sonuc = await eylem(formData);
+        if (sonuc.hata) return setHata(sonuc.hata);
+        bitince?.();
+        router.refresh();
+      } catch {
+        setHata("İşlem yapılamadı. Sayfayı yenileyip tekrar deneyin.");
+      }
+    });
+  };
+  return { gonder, beklemede, hata };
+}
+
+const HataYazisi = ({ hata }: { hata: string | null }) => (hata ? <p className="mt-2 text-sm font-medium text-[#c4261d]">{hata}</p> : null);
+
+export function EvetDugmesi({ eylem, alanlar, children }: { eylem: Eylem; alanlar: Record<string, string>; children: ReactNode }) {
+  const { gonder, beklemede, hata } = useGonder(eylem);
+  return (
+    <form action={gonder}>
+      {Object.entries(alanlar).map(([ad, deger]) => (
+        <input key={ad} type="hidden" name={ad} value={deger} />
+      ))}
+      <button type="submit" disabled={beklemede} className={mavi}>
+        {beklemede ? "Kaydediliyor…" : children}
+      </button>
+      <HataYazisi hata={hata} />
+    </form>
+  );
+}
+
+// "Para geldi" / "Vekalet ücreti yaz": düğmeye basınca yalnız gerekli kutular açılır.
+export function HizliGiris({
+  dugme,
+  soru,
+  eylem,
+  sabit,
+  bugun,
+  yontemler,
+}: {
+  dugme: string;
+  soru: string;
+  eylem: Eylem;
+  sabit: Record<string, string>;
+  bugun: string;
+  yontemler?: { id: string; etiket: string }[];
+}) {
+  const [acik, setAcik] = useState(false);
+  const { gonder, beklemede, hata } = useGonder(eylem, () => setAcik(false));
+  if (!acik) {
+    return (
+      <button type="button" onClick={() => setAcik(true)} className={beyaz}>
+        {dugme}
+      </button>
+    );
+  }
+  return (
+    <form action={gonder} className="col-span-full space-y-3 rounded-3xl bg-[#ffffff] p-4">
+      {Object.entries(sabit).map(([ad, deger]) => (
+        <input key={ad} type="hidden" name={ad} value={deger} />
+      ))}
+      <p className="text-lg font-semibold text-[#1d1d1f]">{soru}</p>
+      <div className="[&_input]:!border-2 [&_input]:!border-[#d2d2d7] [&_input]:!bg-[#ffffff] [&_input]:!py-3 [&_input]:!text-2xl [&_input]:!text-[#1d1d1f] [&_span]:!text-[#6e6e73]">
+        <ParaGirdisi name="tutar" required />
+      </div>
+      <label className="block text-sm text-[#6e6e73]">
+        Hangi gün?
+        <input type="date" name="tarih" defaultValue={bugun} required className={alan} />
+      </label>
+      {yontemler && (
+        <label className="block text-sm text-[#6e6e73]">
+          Nasıl geldi?
+          <select name="yontemId" className={alan} defaultValue={yontemler.find((y) => /banka/i.test(y.etiket))?.id ?? yontemler[0]?.id}>
+            {yontemler.map((y) => (
+              <option key={y.id} value={y.id}>
+                {y.etiket}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <label className="block text-sm text-[#6e6e73]">
+        Not (istersen)
+        <input type="text" name="aciklama" className={alan} />
+      </label>
+      <button type="submit" disabled={beklemede} className={mavi}>
+        {beklemede ? "Kaydediliyor…" : "Kaydet"}
+      </button>
+      <button type="button" onClick={() => setAcik(false)} className={beyaz}>
+        Vazgeç
+      </button>
+      <HataYazisi hata={hata} />
+    </form>
+  );
+}

@@ -10,6 +10,7 @@ import { MasrafListesi } from "@/modules/dava-dosyasi/components/masraf-listesi"
 import { AdliBirimHareketFormu } from "@/modules/dava-dosyasi/components/adli-birim-hareket-formu";
 import { KarsiTarafAlacagiFormu } from "@/modules/dava-dosyasi/components/karsi-taraf-alacagi-formu";
 import { Defter } from "@/modules/dava-dosyasi/components/ekonomi/defter";
+import { HikayeEkrani } from "@/modules/dava-dosyasi/components/ekonomi/hikaye-ekrani";
 import { MusteriEkstresi } from "@/modules/dava-dosyasi/components/ekonomi/musteri-ekstresi";
 import { GenelHesapOzeti } from "@/modules/dava-dosyasi/components/ekonomi/genel-hesap-ozeti";
 import { DosyaNotlari } from "@/modules/dava-dosyasi/components/ekonomi/dosya-notlari";
@@ -226,6 +227,9 @@ export async function EkonomiPaneli({
     { anahtar: "hesap-ozeti", etiket: "Müvekkile hesap özeti", href: `/kokpit/finans/musteri-iliskileri/${kapsam.musteriId}/odeme-talebi` },
     ...(silmeYetkisiVar ? [{ anahtar: "yonet", etiket: "Hesapları yönet", href: hrefYaz({ alt: "yonet" }) }] : []),
   ];
+  // Dosya ekonomisinin ana ekranı sade "hikâye" görünümüdür; sekmeler yalnız hesap ayrıntılarında görünür.
+  const hikayeMi = Boolean(kapsam.dosyaId) && aktif === "ozet100";
+
   return (
     <div className="max-w-5xl rounded-2xl border border-white/10 bg-white/[0.02] p-3 md:p-5">
       {vekaletUyarilari.map((h) => (
@@ -293,7 +297,7 @@ export async function EkonomiPaneli({
       )}
 
       {/* Seyrek kullanılanlar tek "Diğer" başlığında toplanır. */}
-      <details className="mb-3 text-sm">
+      <details className={`mb-3 text-sm ${hikayeMi ? "hidden" : ""}`}>
         <summary className="cursor-pointer select-none text-xs text-white/45 hover:text-white">Diğer ▾</summary>
         <div className="mt-2 flex flex-wrap gap-2">
           {[
@@ -327,13 +331,13 @@ export async function EkonomiPaneli({
 
       {/* Excel düzeni: en solda Genel Özet, yanında her müvekkil cari hesabı ayrı sekme (bakiye rozetiyle). */}
       {(
-        <nav aria-label="Cari hesap sekmeleri" className="mb-4 flex flex-wrap gap-1 border-b border-white/10">
+        <nav aria-label="Cari hesap sekmeleri" className={`mb-4 flex-wrap gap-1 border-b border-white/10 ${hikayeMi ? "hidden" : "flex"}`}>
           {[
             // Üç bölüm: Para Trafiği (gelen paralar) · tüm carilerin özeti · tek tek cariler.
             ...aktifHesaplar
               .filter((h) => h.grup === "MUVEKKIL" && h.paraHesabiMi)
               .map((h) => ({ anahtar: String(h.no), etiket: `${h.no} ${h.ad}`, bakiye: ozetOf(h.id) ? isaretliBakiye(ozetOf(h.id)!) : 0 })),
-            { anahtar: "ozet100", etiket: "Özet", bakiye: undefined as number | undefined },
+            { anahtar: "ozet100", etiket: kapsam.dosyaId ? "← Sade ekran" : "Özet", bakiye: undefined as number | undefined },
             ...aktifHesaplar
               .filter((h) => h.grup === "MUVEKKIL" && !h.paraHesabiMi && sekmedeMi(h))
               .map((h) => {
@@ -370,7 +374,8 @@ export async function EkonomiPaneli({
       )}
 
       {aktif === "ekstre" && <MusteriEkstresi kapsam={kapsam} ozet={ozet} hesapNesneleri={aktifHesaplar} />}
-      {aktif === "ozet100" && <OzetSekmesi ozet={ozet} kapsam={kapsam} dosyalar={dosyaSecenekleri} hesapNesneleri={aktifHesaplar} silmeYetkisiVar={silmeYetkisiVar} havuzBakiyesi={havuzBakiyesi} hrefYaz={hrefYaz} />}
+      {hikayeMi && <HikayeEkrani kapsam={kapsam} dosyaId={kapsam.dosyaId!} ozet={ozet} hesapNesneleri={aktifHesaplar} hrefYaz={hrefYaz} />}
+      {aktif === "ozet100" && !hikayeMi && <OzetSekmesi ozet={ozet} kapsam={kapsam} dosyalar={dosyaSecenekleri} hesapNesneleri={aktifHesaplar} silmeYetkisiVar={silmeYetkisiVar} havuzBakiyesi={havuzBakiyesi} hrefYaz={hrefYaz} />}
       {seciliHesap && aktif === String(seciliHesap.no) && (
         <HesapSekmesi
           kapsam={kapsam}
@@ -459,7 +464,6 @@ async function OzetSekmesi({
 
   return (
     <div>
-      {kapsam.dosyaId && <AvansMahsupDugmeleri kapsam={kapsam} ozet={ozet} hesaplar={hesapNesneleri} />}
       <GenelHesapOzeti ozet={ozet} hrefYaz={hrefYaz} />
       {!kapsam.dosyaId && (
         <>

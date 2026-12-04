@@ -825,6 +825,17 @@ export async function virmanYapSonuclu(karsi: boolean, musteriId: string, kapsam
     await (karsi ? karsiVirmanYap : virmanYap)(musteriId, kapsamDosyaId, formData);
   });
 }
+// Hikaye ekraninin tek adimli girisleri: hata sayfayi bozmadan geri doner.
+export async function odemeEkleSonuclu(musteriId: string, formData: FormData): Promise<{ hata?: string }> {
+  return hataDondur(async () => {
+    await odemeEkle(musteriId, formData);
+  });
+}
+export async function borcEkleSonuclu(musteriId: string, formData: FormData): Promise<{ hata?: string }> {
+  return hataDondur(async () => {
+    await borcEkle(musteriId, formData);
+  });
+}
 // Gelen parayi tek pencerede birden fazla hesaba dagitir (her satir ayri mahsup/virman kaydi olur).
 export async function dagitimYap(
   karsi: boolean,
