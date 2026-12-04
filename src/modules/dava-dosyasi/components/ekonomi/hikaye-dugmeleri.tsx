@@ -64,6 +64,8 @@ export function HizliGiris({
   sabit,
   bugun,
   secimler = [],
+  baslangicAcik = false,
+  kapaninca,
 }: {
   dugme: string;
   soru: string;
@@ -71,9 +73,15 @@ export function HizliGiris({
   sabit: Record<string, string>;
   bugun: string;
   secimler?: Secim[];
+  baslangicAcik?: boolean;
+  kapaninca?: () => void;
 }) {
-  const [acik, setAcik] = useState(false);
-  const { gonder, beklemede, hata } = useGonder(eylem, () => setAcik(false));
+  const [acik, setAcik] = useState(baslangicAcik);
+  const kapat = () => {
+    setAcik(false);
+    kapaninca?.();
+  };
+  const { gonder, beklemede, hata } = useGonder(eylem, kapat);
   if (!acik) {
     return (
       <button type="button" onClick={() => setAcik(true)} className={beyaz}>
@@ -126,10 +134,45 @@ export function HizliGiris({
       <button type="submit" disabled={beklemede} className={mavi}>
         {beklemede ? "Kaydediliyor…" : "Kaydet"}
       </button>
-      <button type="button" onClick={() => setAcik(false)} className={beyaz}>
+      <button type="button" onClick={kapat} className={beyaz}>
         Vazgeç
       </button>
       <HataYazisi hata={hata} />
     </form>
+  );
+}
+
+type KutuAyari = Omit<Parameters<typeof HizliGiris>[0], "dugme" | "baslangicAcik" | "kapaninca">;
+
+// Her para çıkışı harcama değildir: önce "Bu para ne oldu?" sorulur.
+//  Harcandı = gitti, müvekkil borçlanır.  Yatırıldı = müvekkilin parası başka yerde duruyor (virman).
+export function ParaCikisi({ harcama, yatirma, yatirmaYok }: { harcama?: KutuAyari; yatirma?: KutuAyari; yatirmaYok: string }) {
+  const [adim, setAdim] = useState<"kapali" | "sor" | "harcama" | "yatirma">("kapali");
+  const kapat = () => setAdim("kapali");
+  if (adim === "kapali") {
+    return (
+      <button type="button" onClick={() => setAdim("sor")} className={beyaz}>
+        + Para çıkışı
+      </button>
+    );
+  }
+  if (adim === "harcama" && harcama) return <HizliGiris {...harcama} dugme="" baslangicAcik kapaninca={kapat} />;
+  if (adim === "yatirma" && yatirma) return <HizliGiris {...yatirma} dugme="" baslangicAcik kapaninca={kapat} />;
+  return (
+    <div className="col-span-full space-y-3 rounded-3xl bg-[#ffffff] p-4">
+      <p className="text-lg font-semibold text-[#1d1d1f]">Bu para ne oldu?</p>
+      {harcama && (
+        <button type="button" onClick={() => setAdim("harcama")} className={beyaz}>
+          Harcandı <span className="block text-sm font-normal text-[#6e6e73]">posta, harç, noter… geri gelmez</span>
+        </button>
+      )}
+      <button type="button" onClick={() => setAdim("yatirma")} className={beyaz}>
+        Bir yere yatırıldı <span className="block text-sm font-normal text-[#6e6e73]">icra veznesi, teminat, avans… geri gelebilir</span>
+      </button>
+      {adim === "yatirma" && !yatirma && <p className="text-sm font-medium text-[#c4261d]">{yatirmaYok}</p>}
+      <button type="button" onClick={kapat} className="block w-full text-center text-sm text-[#6e6e73]">
+        Vazgeç
+      </button>
+    </div>
   );
 }

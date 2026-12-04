@@ -880,5 +880,5 @@ export default async function DavaDosyasiDetaySayfasi({
     </div>
   );
 
-  return masrafPaneli ? <MasrafPaneliKabugu panel={masrafPaneli}>{sayfa}</MasrafPaneliKabugu> : sayfa;
+  return masrafPaneli ? <MasrafPaneliKabugu panel={masrafPaneli} yuzenGizli={aktifSekme === "ekonomi"}>{sayfa}</MasrafPaneliKabugu> : sayfa;
 }

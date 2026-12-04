@@ -2,11 +2,12 @@ import Link from "next/link";
 import { secenekleriGetir } from "@/core/secenek/secenek-service";
 import { hesapDefteri, type Kapsam, type KapsamOzeti, type hesaplariGetir } from "@/modules/dava-dosyasi/lib/cari-sistem";
 import { aktifHesaplar } from "@/core/hesap/hesaplar";
-import { borcEkleSonuclu, masrafEkleSonuclu, odemeEkleSonuclu, virmanYapSonuclu } from "@/modules/dava-dosyasi/lib/cari-sistem-actions";
-import { EvetDugmesi, HizliGiris } from "@/modules/dava-dosyasi/components/ekonomi/hikaye-dugmeleri";
+import { borcEkleSonuclu, harcamayaCevirSonuclu, masrafEkleSonuclu, odemeEkleSonuclu, virmanYapSonuclu } from "@/modules/dava-dosyasi/lib/cari-sistem-actions";
+import { EvetDugmesi, HizliGiris, ParaCikisi } from "@/modules/dava-dosyasi/components/ekonomi/hikaye-dugmeleri";
 
 // SADE DOSYA EKONOMİSİ (D + Apple), kullanıcının istediği sırayla:
-//  1) Genel Özet (+ sıradaki iş)  2) Para Trafiği  3) Avans Hesabı  4) Borçlanan Hesaplar.  Altta: neler oldu (cümlelerle).
+//  1) Genel Özet (+ sıradaki iş)  2) Para Trafiği  3) Avans Hesabı  4) Borçlanan Hesaplar
+//  5) Adliyede / veznede duran (yalnız hareket varsa).  Altta: neler oldu (cümlelerle).
 // Temel kural: para geldiğinde borç yoksa mahsup yapılamaz; para avansta bekler (virman), borç doğunca avanstan mahsup edilir.
 const tl = (n: number) => `${new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 2 }).format(n)} TL`;
 const yuvarla = (n: number) => Math.round(n * 100) / 100 + 0;
@@ -33,6 +34,7 @@ export async function HikayeEkrani({
   const avans = hesaplar.find((h) => !h.paraHesabiMi && !h.tutulanHesapMi && /avans/i.test(h.ad));
   const vekalet = hesaplar.find((h) => /akdi vekalet/i.test(h.ad) && !h.masrafHesabiMi);
   const harcama = hesaplar.find((h) => h.masrafHesabiMi);
+  const adliyeHesaplari = hesapNesneleri.filter((h) => h.aktifMi && h.grup === "ADLIYE" && h.tutulanHesapMi);
   const bakiye = (id?: string) => ozet.hesaplar.find((o) => o.hesapId === id)?.bakiye ?? 0;
   const hesapAdi = (etiket: string) => {
     const sade = etiket.replace(/^\d+\s*-\s*/, "").trim();
@@ -40,7 +42,7 @@ export async function HikayeEkrani({
   };
 
   // 1) Ne oldu: her hesabın defteri okunur; aktarımlar yalnız paranın çıktığı taraftan bir kez yazılır.
-  const defterler = await Promise.all(hesaplar.map(async (h) => ({ h, satirlar: await hesapDefteri(kapsam, { ...h, no: h.no, ad: h.ad }) })));
+  const defterler = await Promise.all([...hesaplar, ...adliyeHesaplari].map(async (h) => ({ h, satirlar: await hesapDefteri(kapsam, { ...h, no: h.no, ad: h.ad }) })));
   const olaylar: Olay[] = [];
   const yazilanAktarimlar = new Set<string>();
   const ekle = (h: (typeof hesaplar)[number], s: (typeof defterler)[number]["satirlar"][number], cumle: string, not?: string) =>
@@ -53,6 +55,8 @@ export async function HikayeEkrani({
       const m = s.aciklama.split("\n")[0].match(/^(MAHSUP|VİRMAN):\s*(.+)$/);
       const kaynak = h.paraHesabiMi ? "Gelen paradan" : `${h.ad} hesabından`;
       if (!m) ekle(h, s, `${kaynak} ${tl(s.borc)} aktarıldı.`);
+      else if (h.grup === "ADLIYE") ekle(h, s, m[1] === "MAHSUP" ? `${h.ad}: ${tl(s.borc)} harcamaya dönüştü.` : `${h.ad}: ${tl(s.borc)} geri geldi.`);
+      else if (adliyeHesaplari.some((a) => buyuk(a.ad) === buyuk(hesapAdi(m[2])))) ekle(h, s, `${kaynak} ${tl(s.borc)} yatırıldı: ${hesapAdi(m[2])}.`);
       else if (m[1] === "MAHSUP") ekle(h, s, `${kaynak} ${tl(s.borc)}, ${hesapAdi(m[2])} borcuna sayıldı.`);
       else ekle(h, s, `${kaynak} ${tl(s.borc)}, ${hesapAdi(m[2])} hesabına ayrıldı.`);
     }
@@ -65,7 +69,9 @@ export async function HikayeEkrani({
         continue;
       }
       const not = s.aciklama.split("\n")[0];
-      if (h.paraHesabiMi) {
+      if (h.grup === "ADLIYE") {
+        ekle(h, s, `${h.ad}: ${tl(s.alacak || s.borc)} ${s.alacak > 0.001 ? "yatırıldı" : "çıktı"}.`, not);
+      } else if (h.paraHesabiMi) {
         if (s.alacak > 0.001) ekle(h, s, s.turetilmis ? `Müvekkil havuzundan ${tl(s.alacak)} aktarıldı.` : `Müvekkilden ${tl(s.alacak)} geldi.`, not);
         if (s.borc > 0.001) ekle(h, s, `Eldeki paradan ${tl(s.borc)} çıktı.`, not);
       } else {
@@ -127,8 +133,17 @@ export async function HikayeEkrani({
     })
     .filter((b) => b.borclandirilan > 0.001 || b.acik > 0.001);
   const borcToplam = yuvarla(borclananlar.reduce((t, b) => t + b.borclandirilan, 0));
+  // Adliyede / veznede duran para hâlâ müvekkilindir; eldeki paradan ayrı gösterilir.
+  const adliyeSatirlari = adliyeHesaplari
+    .map((h) => ({ h, duran: yuvarla(bakiye(h.id)), hareketli: (defterler.find((d) => d.h.id === h.id)?.satirlar.length ?? 0) > 0 }))
+    .filter((x) => x.hareketli || x.duran > 0.001);
+  const adliyede = yuvarla(adliyeSatirlari.reduce((t, x) => t + x.duran, 0));
+  const yatirmaKaynaklari = [
+    ...(avans && avansta > 0.001 ? [{ id: `hesap:${avans.id}`, etiket: `Avanstan (${tl(avansta)} duruyor)` }] : []),
+    ...(bekleyen > 0.001 ? [{ id: "dosya", etiket: `Yeni gelen paradan (${tl(bekleyen)})` }] : []),
+  ];
   // İade, dosyalar arası aktarım gibi kalemler formülü bozarsa gizlenmez, ayrıca yazılır.
-  const diger = yuvarla(kalan - (gelenToplam - borcToplam));
+  const diger = yuvarla(kalan - (gelenToplam - borcToplam - adliyede));
   const avansOzeti = ozet.hesaplar.find((o) => o.hesapId === avans?.id);
 
   const satir = (o: Olay) => (
@@ -172,6 +187,7 @@ export async function HikayeEkrani({
         {baslik(1, "Genel özet")}
         {rakam("Gelen paralar", gelenToplam, "text-[#14823b]")}
         {rakam("Borçlandırıcı işlemler", borcToplam, "text-[#c4261d]")}
+        {adliyede > 0.001 && rakam("Adliyede / veznede duran", adliyede)}
         {Math.abs(diger) > 0.001 && rakam("Diğer (iade, aktarım)", diger)}
         {rakam(kalan < -0.001 ? "Müvekkil bize borçlu" : "Kalan (müvekkilin parası)", Math.abs(kalan), kalan < -0.001 ? "text-[#c4261d]" : "text-[#14823b]", true)}
         {is && (
@@ -241,24 +257,42 @@ export async function HikayeEkrani({
           </Link>
         ))}
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
-          {harcama && masrafKodu && odenenHesap && (
-            <HizliGiris
-              dugme="+ Masraf yaptım"
-              soru="Kaç lira masraf yaptınız?"
-              eylem={masrafEkleSonuclu.bind(null, kapsam.musteriId)}
-              sabit={{ dosyaId, cariKodId: masrafKodu.id, yansitmaHedefi: "MUVEKKIL" }}
-              bugun={bugun}
-              secimler={[
-                { ad: "turId", soru: "Ne için?", secenekler: masrafTurleri.map((t) => ({ id: t.id, etiket: t.etiket })), nottaKullan: true },
-                {
-                  ad: "hesapId",
-                  soru: "Hangi hesaptan ödendi?",
-                  secenekler: paraHesaplari.map((h) => ({ id: h.id, etiket: h.sahipAdi ? `${h.ad} — ${h.sahipAdi}` : h.ad })),
-                  varsayilan: odenenHesap,
-                },
-              ]}
-            />
-          )}
+          <ParaCikisi
+            harcama={
+              harcama && masrafKodu && odenenHesap
+                ? {
+                    soru: "Kaç lira harcandı?",
+                    eylem: masrafEkleSonuclu.bind(null, kapsam.musteriId),
+                    sabit: { dosyaId, cariKodId: masrafKodu.id, yansitmaHedefi: "MUVEKKIL" },
+                    bugun,
+                    secimler: [
+                      { ad: "turId", soru: "Ne için?", secenekler: masrafTurleri.map((t) => ({ id: t.id, etiket: t.etiket })), nottaKullan: true },
+                      {
+                        ad: "hesapId",
+                        soru: "Hangi hesaptan ödendi?",
+                        secenekler: paraHesaplari.map((h) => ({ id: h.id, etiket: h.sahipAdi ? `${h.ad} — ${h.sahipAdi}` : h.ad })),
+                        varsayilan: odenenHesap,
+                      },
+                    ],
+                  }
+                : undefined
+            }
+            yatirma={
+              yatirmaKaynaklari.length > 0 && adliyeHesaplari.length > 0
+                ? {
+                    soru: "Kaç lira yatırıldı?",
+                    eylem: virmanYapSonuclu.bind(null, false, kapsam.musteriId, dosyaId),
+                    sabit: {},
+                    bugun,
+                    secimler: [
+                      { ad: "hedefHesapId", soru: "Nereye yatırıldı?", secenekler: adliyeHesaplari.map((h) => ({ id: h.id, etiket: h.ad })) },
+                      { ad: "kaynak", soru: "Hangi paradan?", secenekler: yatirmaKaynaklari, varsayilan: yatirmaKaynaklari[0].id },
+                    ],
+                  }
+                : undefined
+            }
+            yatirmaYok="Bu dosyada müvekkilin elde duran parası yok. Önce gelen parayı kaydedin."
+          />
           {vekalet && (
             <HizliGiris dugme="+ Vekalet ücreti" soru="Kaç lira vekalet ücreti yazılacak?" eylem={borcEkleSonuclu.bind(null, kapsam.musteriId)} sabit={{ dosyaId, hesapId: vekalet.id }} bugun={bugun} />
           )}
@@ -271,6 +305,44 @@ export async function HikayeEkrani({
           </p>
         )}
       </section>
+
+      {adliyeSatirlari.length > 0 && (
+        <section className={kart}>
+          {baslik(5, "Adliyede / veznede duran")}
+          {adliyeSatirlari.map((x) => (
+            <div key={x.h.id} className="border-b border-[#e3e3e8] py-3 last:border-0">
+              <p className="flex justify-between gap-3 text-base">
+                <Link href={hrefYaz({ alt: String(x.h.no) })} className="font-medium hover:underline">
+                  {x.h.ad}
+                </Link>
+                <span className="tabular-nums">{tl(x.duran)}</span>
+              </p>
+              {x.duran > 0.001 && (
+                <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                  {avans && (
+                    <HizliGiris
+                      dugme="Geri geldi"
+                      soru={`${x.h.ad}: kaç lira geri geldi? (en çok ${tl(x.duran)})`}
+                      eylem={virmanYapSonuclu.bind(null, false, kapsam.musteriId, dosyaId)}
+                      sabit={{ hedefHesapId: avans.id, kaynak: `hesap:${x.h.id}` }}
+                      bugun={bugun}
+                    />
+                  )}
+                  {harcama && (
+                    <HizliGiris
+                      dugme="Harcamaya çevir"
+                      soru={`${x.h.ad}: kaç lirası harcandı? (en çok ${tl(x.duran)})`}
+                      eylem={harcamayaCevirSonuclu.bind(null, kapsam.musteriId, dosyaId, harcama.id, x.h.id, x.h.ad)}
+                      sabit={{}}
+                      bugun={bugun}
+                    />
+                  )}
+                </div>
+              )}
+            </div>
+          ))}
+        </section>
+      )}
 
       <details className={kart}>
         <summary className="cursor-pointer text-base font-semibold">Neler oldu? ({olaylar.length} işlem)</summary>

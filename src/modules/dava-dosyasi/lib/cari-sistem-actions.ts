@@ -841,6 +841,24 @@ export async function masrafEkleSonuclu(musteriId: string, formData: FormData): 
     await masrafEkle(musteriId, formData);
   });
 }
+// Adliyede/veznede duran paranin harcanmasi: tek islemde harcama hesabina borc yazilir ve duran paradan mahsup edilir.
+export async function harcamayaCevirSonuclu(
+  musteriId: string,
+  dosyaId: string,
+  harcamaHesapId: string,
+  adliyeHesapId: string,
+  adliyeAdi: string,
+  formData: FormData,
+): Promise<{ hata?: string }> {
+  const not = String(formData.get("aciklama") ?? "").trim();
+  formData.set("hedefHesapId", harcamaHesapId);
+  formData.set("kaynak", `hesap:${adliyeHesapId}`);
+  formData.set("borcTutari", String(formData.get("tutar") ?? ""));
+  formData.set("borcAciklama", not || `${adliyeAdi} - harcandı`);
+  return hataDondur(async () => {
+    await virmanYap(musteriId, dosyaId, formData);
+  });
+}
 // Gelen parayi tek pencerede birden fazla hesaba dagitir (her satir ayri mahsup/virman kaydi olur).
 export async function dagitimYap(
   karsi: boolean,
