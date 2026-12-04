@@ -920,15 +920,15 @@ async function HesapSekmesi({
     const gruplar = new Map<string, { etiket: string; tur: "MAHSUP" | "VİRMAN" | "DİĞER"; tutar: number }>();
     for (const x of satirlar) {
       if (x.borc <= 0.001) continue;
-      const [ilk, ikinci] = x.aciklama.split("\n");
+      const [ilk] = x.aciklama.split("\n");
       let tur: "MAHSUP" | "VİRMAN" | "DİĞER" = "DİĞER";
       let etiket = ilk;
       if (ilk.startsWith("MAHSUP: ")) {
         tur = "MAHSUP";
         etiket = ilk.slice(8);
-      } else if (ilk.startsWith("VİRMAN / GİDEN")) {
+      } else if (ilk.startsWith("VİRMAN: ")) {
         tur = "VİRMAN";
-        etiket = (ikinci ?? "").replace(/^→\s*/, "").replace(/^\d+\s*-\s*/, "");
+        etiket = ilk.slice(8).replace(/^\d+\s*-\s*/, "");
       }
       const anahtar = `${tur}|${etiket}`;
       const g = gruplar.get(anahtar) ?? { etiket, tur, tutar: 0 };

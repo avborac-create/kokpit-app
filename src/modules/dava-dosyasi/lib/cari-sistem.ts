@@ -258,8 +258,8 @@ function virmanAciklamasi(ham: string, yon: string, turler?: Map<number, HesapTu
   if (m && tur?.para && yon === "ALACAK" && !kendiAvansMi) {
     return { metin: `MAHSUP (Para Trafiğinden)`, not: e[2] || undefined };
   }
-  // BORC satirinda para bu hesaptan cikar (giden), ALACAK satirinda bu hesaba gelir (gelen).
-  const metin = yon === "ALACAK" ? `VİRMAN / GELEN\n← ${karsi}` : `VİRMAN / GİDEN\n→ ${karsi}`;
+  // Yalniz karsi hesap yazilir; paranin yonu Borc/Alacak sutunundan okunur.
+  const metin = `VİRMAN: ${karsi}`;
   return { metin, not: e[2] || undefined };
 }
 
