@@ -10,7 +10,7 @@ const yuvarla = (b: number) => Math.round(b * 100) / 100 + 0;
 const isaretli = (b: number) => (b > 0.001 ? "+" : "") + tl.format(b);
 const renk = (b: number) => (b < -0.001 ? "text-[#ff7a70]" : b > 0.001 ? "text-[#32d74b]" : "text-white/50");
 const gun = new Intl.DateTimeFormat("tr-TR", { day: "2-digit", month: "2-digit", year: "numeric" });
-const hareketMi = (a: string) => !/^(VİRMAN|MAHSUP|ANINDA MAHSUP|BORÇLANDIRICI İŞLEM:|ÖDEME \(Para Trafiğinden\))/.test(a);
+const hareketMi = (a: string) => !/^(VİRMAN|MAHSUP|BORÇLANDIRICI İŞLEM:|ÖDEME \(Para Trafiğinden\))/.test(a);
 // Satırdaki açıklamanın ilk satırı (ayrıntı satırları ekstrede gösterilmez).
 const ilkSatir = (a: string) => a.split("\n")[0];
 
