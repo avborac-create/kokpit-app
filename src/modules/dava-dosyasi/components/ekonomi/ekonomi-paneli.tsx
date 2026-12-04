@@ -794,6 +794,17 @@ async function HesapSekmesi({
       const acik = h.tutulanHesapMi ? 0 : Math.max(0, Math.round(((o?.borc ?? 0) - (o?.alacak ?? 0)) * 100) / 100);
       return { id: h.id, etiket: `${h.no} - ${h.ad}`, acik };
     });
+  // Tek tıkla mahsup: avansta para ve bir hesapta açık borç varsa hazır düğme (yalnız dosya ekranında).
+  const avans = aktifHesaplar.find((h) => h.grup === "MUVEKKIL" && !h.paraHesabiMi && !h.tutulanHesapMi && /avans/i.test(h.ad));
+  const avansBakiyesi = Math.max(0, Math.round(-(ozetHesaplar.find((o) => o.hesapId === avans?.id)?.bakiye ?? 0) * 100) / 100);
+  const hizliMahsup =
+    !kapsam.dosyaId || !avans || avansBakiyesi <= 0.001 || cariSayfaHref
+      ? []
+      : hedefler
+          .filter((h) => h.acik > 0.001 && h.id !== avans.id && (hesap.id === avans.id || hesap.id === h.id))
+          .filter((h) => aktifHesaplar.some((x) => x.id === h.id && x.grup === "MUVEKKIL"))
+          .map((h) => ({ id: h.id, etiket: h.etiket, tutar: Math.min(h.acik, avansBakiyesi) }));
+  const bugun = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(new Date());
   // Virman formunda "Tahsilat seç": para hesabına girmiş gerçek ödemeler (virman/türetilmiş satırlar hariç).
   const paraHesabiNesnesi = hesap.paraHesabiMi ? hesap : aktifHesaplar.find((h) => h.paraHesabiMi && h.grup === hesap.grup);
   const paraDefteri = hesap.paraHesabiMi ? satirlar : paraHesabiNesnesi ? await hesapDefteri(kapsam, { ...paraHesabiNesnesi, no: paraHesabiNesnesi.no, ad: paraHesabiNesnesi.ad }) : [];
@@ -888,6 +899,24 @@ async function HesapSekmesi({
           </p>
         </div>
       )}
+      {avans && hizliMahsup.map((m) => (
+        <form
+          key={m.id}
+          action={virmanYap.bind(null, kapsam.musteriId, kapsamDosyaId)}
+          className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#ffd08a]/40 bg-[#ffd08a]/[0.08] px-4 py-3 text-sm text-white/90"
+        >
+          <input type="hidden" name="hedefHesapId" value={m.id} />
+          <input type="hidden" name="kaynak" value={`hesap:${avans.id}`} />
+          <input type="hidden" name="tutar" value={String(m.tutar)} />
+          <input type="hidden" name="tarih" value={bugun} />
+          <span>
+            Avansta <b className="tabular-nums">{para.format(avansBakiyesi)}</b> var; <b>{m.etiket}</b> hesabında açık borç duruyor.
+          </span>
+          <GonderButonu boyut="kompakt" bekleyenMetin="Mahsup ediliyor…">
+            Avanstan {para.format(m.tutar)} mahsup et
+          </GonderButonu>
+        </form>
+      ))}
       {aktarilabilir > 0.001 && kapsam.dosyaId && !cariSayfaHref && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#32d74b]/30 bg-[#32d74b]/[0.07] px-4 py-3 text-sm text-white/85">
           <span>
