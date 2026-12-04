@@ -47,6 +47,9 @@ const s = StyleSheet.create({
   dokumBaslikSatir: { flexDirection: "row", paddingBottom: 5, fontSize: 10, color: R.ikincil },
   odemeKart: { marginTop: 22, borderWidth: 1, borderColor: R.cizgi, borderRadius: 16, padding: 18 },
   odemeSatir: { flexDirection: "row", marginBottom: 6 },
+  odemeGovde: { flexDirection: "row", alignItems: "flex-start" },
+  qr: { width: 104, height: 104, marginLeft: 14, objectFit: "contain" },
+  kase: { width: 170, height: 90, marginTop: 14, alignSelf: "flex-end", objectFit: "contain" },
   odemeEtiket: { width: 130, color: R.ikincil, fontSize: 11 },
   odemeDeger: { flex: 1, fontSize: 12 },
   not: { marginTop: 16, fontSize: 11.5, color: R.ikincil, lineHeight: 1.5 },
@@ -87,6 +90,8 @@ export type OdemeTalebiVerisi = {
   hesapSahibi: string;
   aciklamaKodu: string;
   not: string;
+  qr?: string | null; // secili hesabin QR gorseli (data URL)
+  kase?: string | null; // kase/imza gorseli (data URL)
 };
 
 // Masraf dokumu: dosya (birim adi + esas no) ve varsa karsi taraf, gider, tutar. Kisa dokum odeme kutusundan
@@ -209,6 +214,8 @@ function MuvekkilHesapOzeti({ v }: { v: OdemeTalebiVerisi }) {
         {odemeBilgisiVar && (
           <View style={s.odemeKart} wrap={false}>
             <Text style={[s.bolumBaslik, { marginBottom: 10 }]}>Nasıl ödeyebilirsiniz?</Text>
+            <View style={s.odemeGovde}>
+            <View style={{ flex: 1 }}>
             {v.hesapSahibi ? (
               <View style={s.odemeSatir}>
                 <Text style={s.odemeEtiket}>Hesap sahibi</Text>
@@ -233,10 +240,16 @@ function MuvekkilHesapOzeti({ v }: { v: OdemeTalebiVerisi }) {
                 <Text style={[s.odemeDeger, { fontWeight: 700, color: R.vurgu }]}>{v.aciklamaKodu}</Text>
               </View>
             ) : null}
+            </View>
+            {/* eslint-disable-next-line jsx-a11y/alt-text */}
+            {v.qr ? <Image src={v.qr} style={s.qr} /> : null}
+            </View>
           </View>
         )}
 
         {v.not ? <Text style={s.not}>{v.not}</Text> : null}
+        {/* eslint-disable-next-line jsx-a11y/alt-text */}
+        {v.kase ? <Image src={v.kase} style={s.kase} /> : null}
 
         {(v.masrafDokumu?.length ?? 0) > 8 && <MasrafDokumuTablosu v={v} />}
 

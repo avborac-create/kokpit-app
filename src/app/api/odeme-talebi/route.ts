@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
 import { prisma } from "@/core/db/prisma";
 import { masrafDokumu } from "@/modules/dava-dosyasi/lib/odeme-talebi";
+import { hesapBul } from "@/modules/dava-dosyasi/lib/odeme-ayari";
+import { odemeAyariGetir } from "@/modules/dava-dosyasi/lib/odeme-ayari-actions";
 import { odemeTalebiPdfUret } from "@/modules/dava-dosyasi/lib/odeme-talebi-pdf";
 import {
   EK_AZAMI_ADET,
@@ -63,6 +65,10 @@ export async function POST(request: Request) {
   const dokum = metin(fd, "dokum") === "1" ? await masrafDokumu(musteriId) : null;
   const sonOdeme = metin(fd, "sonOdemeTarihi");
 
+  // QR yalniz belgedeki IBAN kayitli hesapla birebir ayniysa eklenir.
+  const ayar = await odemeAyariGetir();
+  const qr = hesapBul(ayar, metin(fd, "iban"))?.qr ?? null;
+
   const anaPdf = await odemeTalebiPdfUret({
     musteriAdi: musteri.adSoyadUnvan,
     hitap: ["Bey", "Hanım"].includes(metin(fd, "hitap")) ? metin(fd, "hitap") : "",
@@ -76,6 +82,8 @@ export async function POST(request: Request) {
     hesapSahibi: metin(fd, "hesapSahibi").slice(0, 120),
     aciklamaKodu: metin(fd, "aciklamaKodu").slice(0, 60),
     not: metin(fd, "not").slice(0, 600),
+    qr,
+    kase: metin(fd, "kase") === "1" ? ayar.kase : null,
   });
 
   let pdf: Uint8Array;

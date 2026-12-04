@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { Alan, Etiket, Girdi, MetinAlani, Secim } from "@/core/ui/form";
 import { paraIstendiIsaretle } from "@/modules/dava-dosyasi/lib/hesap-ozeti-actions";
 import { EkBelgePaneli } from "@/modules/dava-dosyasi/components/ekonomi/ek-belge-paneli";
+import { OdemeHesaplariPaneli } from "@/modules/dava-dosyasi/components/ekonomi/odeme-hesaplari-paneli";
+import { hesapBul, type OdemeAyari } from "@/modules/dava-dosyasi/lib/odeme-ayari";
 
 type Satir = { anahtar: number; dahil: boolean; baslik: string; aciklama: string; tutar: string; tahakkuk?: number; odenen?: number; kalan?: number };
 
@@ -45,6 +47,8 @@ export function OdemeTalebiFormu({
   baslangicSatirlari,
   dokumSayisi,
   dokumToplami,
+  baslangicAyari,
+  hesapDuzenleyebilir,
 }: {
   musteriId: string;
   musteriAdi: string;
@@ -53,6 +57,8 @@ export function OdemeTalebiFormu({
   baslangicSatirlari: { baslik: string; aciklama: string; tutar: number; tahakkuk?: number; odenen?: number; kalan?: number }[];
   dokumSayisi: number;
   dokumToplami: number;
+  baslangicAyari: OdemeAyari;
+  hesapDuzenleyebilir: boolean;
 }) {
   const [satirlar, setSatirlar] = useState<Satir[]>(
     baslangicSatirlari.map((s, i) => ({
@@ -68,6 +74,8 @@ export function OdemeTalebiFormu({
   );
   const [sonOdeme, setSonOdeme] = useState("");
   const [banka, setBanka] = useState({ hesapSahibi: "", banka: "", iban: "" });
+  const [ayar, setAyar] = useState(baslangicAyari);
+  const [kaseEkle, setKaseEkle] = useState(true);
   const [kod, setKod] = useState(() => {
     const parcalar = musteriAdi.trim().split(/\s+/);
     const soyad = (parcalar[parcalar.length - 1] ?? "")
@@ -233,18 +241,26 @@ export function OdemeTalebiFormu({
 
   useEffect(() => {
     const zamanlayici = setTimeout(() => {
+      let hatirlanan: typeof banka | null = null;
       try {
         const kayitli = localStorage.getItem(BANKA_ANAHTARI);
-        if (kayitli) setBanka(JSON.parse(kayitli));
+        if (kayitli) hatirlanan = JSON.parse(kayitli);
       } catch {
         // tarayici depolamasi yoksa alanlar bos kalir
       }
+      // Kayitli hesap varsa guncel bilgisi kullanilir; hatirlanan IBAN listede yoksa oldugu gibi kalir.
+      const h = hesapBul(baslangicAyari, hatirlanan?.iban ?? "") ?? (hatirlanan?.iban ? null : baslangicAyari.hesaplar.find((x) => !x.kaldirildi));
+      if (h) setBanka({ hesapSahibi: h.hesapSahibi, banka: h.banka, iban: h.iban });
+      else if (hatirlanan) setBanka(hatirlanan);
     }, 0);
     return () => clearTimeout(zamanlayici);
-  }, []);
+  }, [baslangicAyari]);
 
   function bankaGuncelle(alan: "hesapSahibi" | "banka" | "iban", deger: string) {
-    const yeni = { ...banka, [alan]: deger };
+    bankaYaz({ ...banka, [alan]: deger });
+  }
+
+  function bankaYaz(yeni: typeof banka) {
     setBanka(yeni);
     try {
       localStorage.setItem(BANKA_ANAHTARI, JSON.stringify(yeni));
@@ -254,6 +270,7 @@ export function OdemeTalebiFormu({
   }
 
   const sayi = (t: string) => Number(t.replace(",", ".")) || 0;
+  const seciliHesap = hesapBul(ayar, banka.iban);
   const dahilSatirlar = satirlar.filter((s) => s.dahil && s.baslik.trim() && sayi(s.tutar) !== 0);
   const toplam = dahilSatirlar.reduce((t, s) => t + sayi(s.tutar), 0);
 
@@ -334,6 +351,8 @@ export function OdemeTalebiFormu({
   return (
     <form ref={formRef} method="post" action="/api/odeme-talebi" encType="multipart/form-data" onSubmit={belgeUret} className="pb-28 lg:pb-0">
       <input type="hidden" name="musteriId" value={musteriId} />
+      {/* QR/kase degisince belge yeniden hazirlansin */}
+      <input type="hidden" name="gorselSurumu" value={ayar.surum} />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-6">
@@ -478,7 +497,16 @@ export function OdemeTalebiFormu({
 
           <section className={kart}>
             <h2 className={baslikStili}>Nasıl ödenecek?</h2>
-            <p className={altYazi}>Banka bilgileri bu bilgisayarda hatırlanır, her seferinde yazmanız gerekmez.</p>
+            <p className={altYazi}>Kayıtlı hesaplardan birini seçin ya da bilgileri yazıp kaydedin.</p>
+            <div className="mt-5">
+              <OdemeHesaplariPaneli ayar={ayar} onAyar={setAyar} banka={banka} onBanka={bankaYaz} duzenleyebilir={hesapDuzenleyebilir} />
+              {ayar.kase && (
+                <label className="mt-3 flex cursor-pointer items-center gap-3 rounded-2xl bg-white/[0.04] px-4 py-3 text-sm text-white/80">
+                  <input type="checkbox" name="kase" value="1" checked={kaseEkle} onChange={(e) => setKaseEkle(e.target.checked)} className="h-5 w-5 accent-[var(--accent)]" />
+                  Belgeye kaşe/imza ekle
+                </label>
+              )}
+            </div>
             <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Alan>
                 <Etiket htmlFor="sonOdemeTarihi">Son ödeme tarihi (isteğe bağlı)</Etiket>
@@ -577,8 +605,12 @@ export function OdemeTalebiFormu({
                   <p className="text-[#6e6e73]">{banka.hesapSahibi}</p>
                   <p className="font-semibold">{banka.iban}</p>
                   {kod && <p className="mt-1 font-semibold text-[#0071e3]">Açıklamaya yazın: {kod}</p>}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {seciliHesap?.qr && <img src={seciliHesap.qr} alt="QR" className="mt-2 h-20 w-20 object-contain" />}
                 </div>
               )}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {ayar.kase && kaseEkle && <img src={ayar.kase} alt="Kaşe / imza" className="ml-auto mt-3 h-16 object-contain" />}
             </div>
           </div>
           <p className="mt-2 text-center text-xs text-white/35">Canlı önizleme · A4 PDF bu görünümde hazırlanır</p>

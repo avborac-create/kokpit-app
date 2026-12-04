@@ -5,6 +5,8 @@ import { ParaTalebiKarti } from "@/modules/dava-dosyasi/components/ekonomi/para-
 import { kullanilmisBankalar, paraTalebiVerileri } from "@/modules/dava-dosyasi/lib/hesap-ozeti-sorgu";
 import { prisma } from "@/core/db/prisma";
 import { OdemeTalebiFormu } from "@/modules/dava-dosyasi/components/ekonomi/odeme-talebi-formu";
+import { odemeAyariGetir } from "@/modules/dava-dosyasi/lib/odeme-ayari-actions";
+import { ekonomiDuzenleyebilirMi } from "@/core/auth/finans-yetki";
 
 export default async function OdemeTalebiSayfasi({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -12,6 +14,7 @@ export default async function OdemeTalebiSayfasi({ params }: { params: Promise<{
   if (!varsayilan.musteriAdi) notFound();
   const iletisim = await prisma.musteri.findUnique({ where: { id }, select: { eposta: true, telefon: true } });
   const [talepler, bankalar] = await Promise.all([paraTalebiVerileri({ musteriId: id, NOT: { sonuc: "VAZGECILDI" } }), kullanilmisBankalar()]);
+  const [odemeAyari, hesapDuzenleyebilir] = await Promise.all([odemeAyariGetir(), ekonomiDuzenleyebilirMi()]);
   const acikTalepler = talepler.filter((t) => !t.geldiMi || !t.geldiTarihi || !t.bankaHesabi);
 
   // Muvekkilin bizde bekleyen parasi varsa, toplamdan dusulecek eksi tutarli bir satir olarak onerilir.
@@ -46,6 +49,8 @@ export default async function OdemeTalebiSayfasi({ params }: { params: Promise<{
       )}
       <OdemeTalebiFormu
         musteriId={id}
+        baslangicAyari={odemeAyari}
+        hesapDuzenleyebilir={hesapDuzenleyebilir}
         musteriAdi={varsayilan.musteriAdi}
         musteriEposta={iletisim?.eposta ?? ""}
         musteriTelefon={iletisim?.telefon ?? ""}
