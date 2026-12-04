@@ -24,6 +24,17 @@ function bugunArti(gun: number) {
   return d.toISOString().slice(0, 10);
 }
 
+// PDF'e girecek her sey (gizli satir alanlari, tarih, banka, not, ekler). Dugmeyle yapilan degisiklikler
+// formun onChange olayini tetiklemedigi icin "degisti mi" sorusu bu imzayla yanitlanir.
+function formImzasi(form: HTMLFormElement) {
+  return JSON.stringify(
+    Array.from(new FormData(form), ([ad, deger]) =>
+      // bos dosya alani her okumada yeni tarih tasir; onu imzaya katma
+      deger instanceof File ? [ad, deger.name, deger.size, deger.size ? deger.lastModified : 0] : [ad, deger],
+    ),
+  );
+}
+
 // "Müvekkil Hesap Özeti" hazırlama formu: satırlar cari hesaplardan gelir,
 // istenen satır kapatılır/değiştirilir; çıktı A4 PDF ya da WhatsApp metni.
 export function OdemeTalebiFormu({
@@ -70,20 +81,20 @@ export function OdemeTalebiFormu({
   const [ekHazir, setEkHazir] = useState(true);
   const [uretiyor, setUretiyor] = useState(false);
   const [hata, setHata] = useState("");
-  const [sonuc, setSonuc] = useState<{ url: string; ad: string; boyut: number; dosya: File; kayitId: string } | null>(null);
+  const [sonuc, setSonuc] = useState<{ url: string; ad: string; boyut: number; dosya: File; kayitId: string; imza: string } | null>(null);
   const [alici, setAlici] = useState(musteriEposta);
   const [epostaAcildi, setEpostaAcildi] = useState(false);
   const [gonderimDurumu, setGonderimDurumu] = useState<{ tur: "ok" | "hata"; metin: string } | null>(null);
   const [waAcildi, setWaAcildi] = useState(false);
-  const [kirli, setKirli] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const sonucRef = useRef<HTMLElement>(null);
   const paylasilabilir = typeof navigator !== "undefined" && typeof navigator.canShare === "function" && sonuc ? navigator.canShare({ files: [sonuc.dosya] }) : false;
 
-  // Belgeyi sunucuda uretip tarayicida tutar; form degismediyse ayni belge yeniden kullanilir (ikinci talep kaydi acilmaz).
+  // Belgeyi sunucuda uretip tarayicida tutar; icerik degismediyse ayni belge yeniden kullanilir (ikinci talep kaydi acilmaz).
   async function pdfHazirla(): Promise<NonNullable<typeof sonuc> | null> {
-    if (sonuc && !kirli) return sonuc;
     if (!formRef.current) return null;
+    const imza = formImzasi(formRef.current);
+    if (sonuc?.imza === imza) return sonuc;
     setHata("");
     setUretiyor(true);
     try {
@@ -100,9 +111,8 @@ export function OdemeTalebiFormu({
       const blob = await yanit.blob();
       const ad = yanit.headers.get("content-disposition")?.match(/filename="([^"]+)"/)?.[1] ?? "Muvekkil-Hesap-Ozeti.pdf";
       if (sonuc) URL.revokeObjectURL(sonuc.url);
-      const yeniSonuc = { url: URL.createObjectURL(blob), ad, boyut: blob.size, dosya: new File([blob], ad, { type: "application/pdf" }), kayitId: yanit.headers.get("x-hesap-ozeti-id") ?? "" };
+      const yeniSonuc = { url: URL.createObjectURL(blob), ad, boyut: blob.size, dosya: new File([blob], ad, { type: "application/pdf" }), kayitId: yanit.headers.get("x-hesap-ozeti-id") ?? "", imza };
       setSonuc(yeniSonuc);
-      setKirli(false);
       setGonderimDurumu(null);
       setWaAcildi(false);
       setEpostaAcildi(false);
@@ -132,8 +142,15 @@ export function OdemeTalebiFormu({
     }
   }
 
+  // "Belge hazır" kutusundaki Aç / İndir / Paylaş, form degistiyse eski belgeyi vermesin.
+  function belgeEskidi() {
+    const eski = !!sonuc && !!formRef.current && formImzasi(formRef.current) !== sonuc.imza;
+    setHata(eski ? "Formu değiştirdiniz; önceki belge artık güncel değil. “PDF indir” ile yenisini hazırlayın." : "");
+    return eski;
+  }
+
   async function paylas() {
-    if (!sonuc) return;
+    if (!sonuc || belgeEskidi()) return;
     try {
       await navigator.share({ files: [sonuc.dosya], title: "Müvekkil Hesap Özeti" });
     } catch {
@@ -315,37 +332,34 @@ export function OdemeTalebiFormu({
   const girdiStili = "!rounded-xl !py-2.5";
 
   return (
-    <form ref={formRef} method="post" action="/api/odeme-talebi" encType="multipart/form-data" onSubmit={belgeUret} onChange={() => setKirli(true)} className="pb-28 lg:pb-0">
+    <form ref={formRef} method="post" action="/api/odeme-talebi" encType="multipart/form-data" onSubmit={belgeUret} className="pb-28 lg:pb-0">
       <input type="hidden" name="musteriId" value={musteriId} />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-6">
           {(sonuc || hata) && (
             <section ref={sonucRef} className="rounded-3xl border border-[var(--accent)] bg-[var(--accent-soft)] p-5 sm:p-6">
-              {hata ? (
-                <p className="text-sm text-[#ff7a70]">{hata}</p>
-              ) : (
-                sonuc && (
-                  <>
-                    <h2 className="text-lg font-semibold text-white">✓ Belge hazır</h2>
-                    <p className="mt-1 break-all text-sm text-white/60">
-                      {sonuc.ad} · {sonuc.boyut >= 1048576 ? `${(sonuc.boyut / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(sonuc.boyut / 1024))} KB`}
-                    </p>
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      <a href={sonuc.url} target="_blank" rel="noreferrer" className="rounded-full bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90">
-                        Aç
-                      </a>
-                      <a href={sonuc.url} download={sonuc.ad} className="rounded-full border border-white/20 bg-white/[0.06] px-5 py-2.5 text-sm font-medium text-white hover:bg-white/10">
-                        İndir
-                      </a>
-                      {paylasilabilir && (
-                        <button type="button" onClick={paylas} className="rounded-full border border-white/20 bg-white/[0.06] px-5 py-2.5 text-sm font-medium text-white hover:bg-white/10">
-                          Paylaş (WhatsApp vb.)
-                        </button>
-                      )}
-                    </div>
-                  </>
-                )
+              {hata && <p className="text-sm text-[#ff7a70]">{hata}</p>}
+              {sonuc && (
+                <div className={hata ? "mt-3" : ""}>
+                  <h2 className="text-lg font-semibold text-white">✓ Belge hazır</h2>
+                  <p className="mt-1 break-all text-sm text-white/60">
+                    {sonuc.ad} · {sonuc.boyut >= 1048576 ? `${(sonuc.boyut / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(sonuc.boyut / 1024))} KB`}
+                  </p>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <a href={sonuc.url} target="_blank" rel="noreferrer" onClick={(e) => belgeEskidi() && e.preventDefault()} className="rounded-full bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90">
+                      Aç
+                    </a>
+                    <a href={sonuc.url} download={sonuc.ad} onClick={(e) => belgeEskidi() && e.preventDefault()} className="rounded-full border border-white/20 bg-white/[0.06] px-5 py-2.5 text-sm font-medium text-white hover:bg-white/10">
+                      İndir
+                    </a>
+                    {paylasilabilir && (
+                      <button type="button" onClick={paylas} className="rounded-full border border-white/20 bg-white/[0.06] px-5 py-2.5 text-sm font-medium text-white hover:bg-white/10">
+                        Paylaş (WhatsApp vb.)
+                      </button>
+                    )}
+                  </div>
+                </div>
               )}
             </section>
           )}
