@@ -105,92 +105,6 @@ function bakiyeAcikla(b: number) {
   return b < -0.001 ? "Müvekkil bize borçlu" : b > 0.001 ? "Müvekkil bizden alacaklı" : "Bakiye yok";
 }
 
-function DurumSeridi({
-  ozet,
-  hrefYaz,
-  havuzBakiyesi,
-  paraHesapNo,
-}: {
-  ozet: Awaited<ReturnType<typeof kapsamOzeti>>;
-  hrefYaz: (p: { sayfa?: string; alt?: string }) => string;
-  havuzBakiyesi?: number;
-  paraHesapNo?: number;
-}) {
-  const gosterilecek = ozet.hesaplar.filter((h) => !h.paraHesabiMi && !h.tutulanHesapMi && h.grup === "MUVEKKIL" && (h.borc !== 0 || h.alacak !== 0 || /akdi vekalet|harcama|avans/i.test(h.ad)));
-  const tutulanlar = ozet.hesaplar.filter((h) => h.tutulanHesapMi && (h.borc !== 0 || h.alacak !== 0));
-  const para = ozet.hesaplar.find((h) => h.paraHesabiMi);
-  return (
-    <div className="mb-5">
-      {havuzBakiyesi !== undefined && havuzBakiyesi > 0 && (
-        <Link
-          href={hrefYaz({ alt: String(paraHesapNo ?? 101) })}
-          className="mb-3 block rounded-xl border border-[#6db8ff]/40 bg-[#6db8ff]/[0.07] px-4 py-3 text-sm text-white/85 hover:bg-[#6db8ff]/[0.12]"
-        >
-          Müvekkilin havuzunda dosyaya aktarılmamış <b className="text-[#6db8ff]">{paraYaz.format(havuzBakiyesi)}</b> bekleyen para var.
-          Bu dosyaya aktarmak için <u>{paraHesapNo ?? 101} - Para Trafiği</u> sekmesinden mahsup yapın →
-        </Link>
-      )}
-      <div className="grid grid-cols-2 items-start gap-2 md:grid-cols-4">
-        {gosterilecek.map((h) => (
-          <Link
-            key={h.hesapId}
-            href={hrefYaz({ alt: String(h.no) })}
-            className={`rounded-xl border p-3 transition-colors hover:bg-white/[0.05] ${
-              h.bakiye > 0 ? "border-[#ff7a70]/30" : h.bakiye < 0 ? "border-[#32d74b]/30" : "border-white/10"
-            }`}
-          >
-            <p className="text-xs text-white/50">
-              {h.no} - {h.ad}
-            </p>
-            <p className={`mt-0.5 text-base font-semibold ${bakiyeRengi(isaretliBakiye(h))}`}>{bakiyeYaz(isaretliBakiye(h))}</p>
-            <p className="text-[11px] text-white/45">{bakiyeAcikla(isaretliBakiye(h))}</p>
-            {h.borc > 0 && (
-              <div className="mt-2 border-t border-white/10 pt-2 text-[11px] text-white/55">
-                <div className="mb-1.5 h-1 overflow-hidden rounded-full bg-white/10">
-                  <div className="h-full rounded-full bg-[#32d74b]" style={{ width: `${Math.min(100, Math.max(0, (h.alacak / h.borc) * 100))}%` }} />
-                </div>
-                <div className="flex justify-between gap-2">
-                  <span>{h.masrafHesabiMi ? "Yapılan masraf" : "Borçlandırılan"}</span>
-                  <span className="text-white/80">{paraYaz.format(h.borc)}</span>
-                </div>
-                <div className="flex justify-between gap-2">
-                  <span>Ödenen</span>
-                  <span className="text-[#32d74b]">{paraYaz.format(h.alacak)}</span>
-                </div>
-              </div>
-            )}
-          </Link>
-        ))}
-        {tutulanlar.map((h) => (
-          <Link
-            key={h.hesapId}
-            href={hrefYaz({ alt: String(h.no) })}
-            className="rounded-xl border border-[#ffb340]/30 p-3 transition-colors hover:bg-white/[0.05]"
-          >
-            <p className="text-xs text-white/50">
-              {h.no} - {h.ad}
-            </p>
-            <p className={`mt-0.5 text-base font-semibold ${bakiyeRengi(h.bakiye)}`}>{bakiyeYaz(h.bakiye)}</p>
-            <p className="text-[11px] text-white/45">{bakiyeAcikla(h.bakiye)}</p>
-          </Link>
-        ))}
-        {para && (
-          <Link
-            href={hrefYaz({ alt: String(para.no) })}
-            className="rounded-xl border border-[#6db8ff]/30 p-3 transition-colors hover:bg-white/[0.05]"
-          >
-            <p className="text-xs text-white/50">
-              {para.no} - {para.ad}
-            </p>
-            <p className={`mt-0.5 text-base font-semibold ${bakiyeRengi(ozet.paraBakiyesi)}`}>{bakiyeYaz(ozet.paraBakiyesi)}</p>
-            <p className="text-[11px] text-white/45">{bakiyeAcikla(ozet.paraBakiyesi)}</p>
-          </Link>
-        )}
-      </div>
-    </div>
-  );
-}
-
 export type SayfaSekmesi = { anahtar: string; etiket: string; baslik?: string };
 
 // Muvekkil + Dosya Ekonomisi paneli. AYNI bilesen iki duzeyde kullanilir:
@@ -417,16 +331,18 @@ export async function EkonomiPaneli({
           </form>
         </div>
       )}
-      {navAktif === "genel" && <DurumSeridi ozet={ozet} hrefYaz={hrefYaz} />}
 
       {/* Excel düzeni: en solda Genel Özet, yanında her müvekkil cari hesabı ayrı sekme (bakiye rozetiyle). */}
       {(aktif === "ozet100" || aktif === "ekstre" || seciliHesap?.grup === "MUVEKKIL") && (
         <nav aria-label="Cari hesap sekmeleri" className="mb-4 flex gap-1 overflow-x-auto border-b border-white/10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {[
-            { anahtar: "ozet100", etiket: "Genel Özet", bakiye: undefined as number | undefined },
-            { anahtar: "ekstre", etiket: "Müvekkil Ekstresi", bakiye: undefined as number | undefined },
+            // Üç bölüm: Para Trafiği (gelen paralar) · tüm carilerin özeti · tek tek cariler.
             ...aktifHesaplar
-              .filter((h) => h.grup === "MUVEKKIL")
+              .filter((h) => h.grup === "MUVEKKIL" && h.paraHesabiMi)
+              .map((h) => ({ anahtar: String(h.no), etiket: `${h.no} ${h.ad}`, bakiye: ozetOf(h.id) ? isaretliBakiye(ozetOf(h.id)!) : 0 })),
+            { anahtar: "ozet100", etiket: "Cari Özeti", bakiye: undefined as number | undefined },
+            ...aktifHesaplar
+              .filter((h) => h.grup === "MUVEKKIL" && !h.paraHesabiMi)
               .map((h) => {
                 const o = ozetOf(h.id);
                 return { anahtar: String(h.no), etiket: `${h.no} ${h.ad}`, bakiye: o ? isaretliBakiye(o) : 0 };
@@ -467,6 +383,13 @@ export async function EkonomiPaneli({
       )}
 
       {aktif === "ekstre" && <MusteriEkstresi kapsam={kapsam} ozet={ozet} hesapNesneleri={aktifHesaplar} />}
+      {aktif === "ozet100" && (
+        <p className="mb-3 text-right">
+          <Link href={hrefYaz({ alt: "ekstre" })} className="text-xs text-[#6db8ff] hover:underline">
+            Tarih sıralı müvekkil ekstresi →
+          </Link>
+        </p>
+      )}
       {aktif === "ozet100" && <OzetSekmesi ozet={ozet} kapsam={kapsam} dosyalar={dosyaSecenekleri} hesapNesneleri={aktifHesaplar} silmeYetkisiVar={silmeYetkisiVar} havuzBakiyesi={havuzBakiyesi} hrefYaz={hrefYaz} />}
       {seciliHesap && aktif === String(seciliHesap.no) && (
         <HesapSekmesi
@@ -842,6 +765,9 @@ async function HesapSekmesi({
     : digerKaynaklar.length > 0
       ? [{ deger: "havuz", etiket: `Para Trafiği — ${karsiPara ? "karşı taraf havuzu" : "müvekkil havuzu"} (${para.format(paraBakiyesi)})` }, ...digerKaynaklar]
       : undefined;
+  const kendiBakiyesi = ozetHesaplar.find((o) => o.hesapId === hesap.id)?.bakiye ?? 0;
+  // Bu hesapta duran (başka hesaba mahsup / virman edilebilecek) artı bakiye.
+  const aktarilabilir = hesap.paraHesabiMi ? 0 : Math.max(0, Math.round((hesap.tutulanHesapMi ? kendiBakiyesi : -kendiBakiyesi) * 100) / 100);
   const satirlar = await hesapDefteri(kapsam, { ...hesap, no: hesap.no, ad: hesap.ad });
   // Para Trafigi: odeme yontemleri (Nakit / Banka / ...), yoneticiye yerinde duzenleme penceresi
   // Vekalet vb. hesaplarin "Para Girisi" formu da odeme sekillerini kullanir.
@@ -960,6 +886,16 @@ async function HesapSekmesi({
             <span>Kalan (işlem bekleyen para)</span>
             <span className={`tabular-nums ${paraOzeti.kalan > 0.001 ? "text-[#ffd08a]" : "text-white/60"}`}>{para.format(paraOzeti.kalan)}</span>
           </p>
+        </div>
+      )}
+      {aktarilabilir > 0.001 && kapsam.dosyaId && !cariSayfaHref && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#32d74b]/30 bg-[#32d74b]/[0.07] px-4 py-3 text-sm text-white/85">
+          <span>
+            Bu hesapta <b className="tabular-nums text-[#32d74b]">{para.format(aktarilabilir)}</b> artı bakiye var.
+          </span>
+          <a href="#aktar" className="rounded-lg border border-white/20 px-3 py-1.5 text-white hover:bg-white/[0.08]">
+            ⇄ Mahsup / Virman yap
+          </a>
         </div>
       )}
       {sablonMu && (
@@ -1082,15 +1018,16 @@ async function HesapSekmesi({
         </>
       ) : (
         <>
-          <h3 className="mb-1 mt-6 text-sm font-semibold text-white">↪ Virman</h3>
-          <p className="mb-2 text-[10px] leading-snug text-white/30">
-            Bu hesaptaki bakiyeyi başka hesaba aktarır (hesaplar arası virman).
-            Bu hesapta duran tutarı (fazla ödeme / adliyede duran para) istediğiniz başka bir hesaba aktarın; bu hesaptan Borç olarak düşer, hedef hesaba Alacak yazılır.
-            Örn. 108 - Avans bakiyesini 102 - Harcama hesabına, 103 - Bloke Para&apos;yı adliye hesabına, adliyeden dönen parayı geri aktarabilirsiniz.
+          <h3 id="aktar" className="mb-1 mt-6 scroll-mt-20 text-sm font-semibold text-white">⇄ Bu Hesaptaki Paradan Mahsup / Virman</h3>
+          <p className="mb-2 text-xs text-white/45">
+            Hedefte açık borç varsa işlem <b>mahsup</b> (borca sayılır), yoksa <b>virman</b> (para yalnız hesap değiştirir) olur. Yanlış girerseniz satırdaki Düzenle / Sil ile düzeltilir.
           </p>
           <VirmanFormu
             action={virmanYap.bind(null, kapsam.musteriId, kapsamDosyaId)}
-            hedefler={hedefler.filter((h) => h.id !== hesap.id)}
+            hedefler={hedefler
+              .filter((h) => h.id !== hesap.id)
+              .map((h) => ({ id: h.id, etiket: h.acik > 0.001 ? `${h.etiket} — açık borç ${para.format(h.acik)} (mahsup)` : `${h.etiket} (virman)` }))
+              .sort((x, y) => Number(y.etiket.endsWith("(mahsup)")) - Number(x.etiket.endsWith("(mahsup)")))}
             disaridanDoldur
             dosyalar={dosyalar}
             sabitDosyaId={kapsam.dosyaId}

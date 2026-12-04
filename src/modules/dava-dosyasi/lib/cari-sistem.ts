@@ -246,7 +246,7 @@ export async function kapsamOzeti(kapsam: Kapsam): Promise<KapsamOzeti> {
 //  - borc hesabinda (gelen): "ÖDEME (Para Trafiğinden)" + "← 101-PARA TRAFİĞİ"
 // Diger virmanlar (adliye, iade, hesaplar/dosyalar arasi) eski "VİRMAN / GİDEN-GELEN" yazisini korur.
 type HesapTuru = { para: boolean; tutulan: boolean; borclandirici: boolean };
-function virmanAciklamasi(ham: string, yon: string, turler?: Map<number, HesapTuru>, kendiAvansMi = false): { metin: string; not?: string } {
+function virmanAciklamasi(ham: string, yon: string, turler?: Map<number, HesapTuru>, kendiBorcMu = false): { metin: string; not?: string } {
   const e = ham.match(/^(.+?) v[iİ]rman(?: — ([\s\S]*))?$/i);
   if (!e) return { metin: ham };
   const karsi = e[1].toLocaleUpperCase("tr-TR");
@@ -255,8 +255,9 @@ function virmanAciklamasi(ham: string, yon: string, turler?: Map<number, HesapTu
   if (m && tur?.borclandirici && yon === "BORC") {
     return { metin: `MAHSUP: ${m[2]}`, not: e[2] || undefined };
   }
-  if (m && tur?.para && yon === "ALACAK" && !kendiAvansMi) {
-    return { metin: `MAHSUP (Para Trafiğinden)`, not: e[2] || undefined };
+  // Borc hesabina giren para o borca sayilmistir (mahsup); borc olmayan hesaba (avans, adliye) giren para virmandir.
+  if (yon === "ALACAK" && kendiBorcMu) {
+    return { metin: tur?.para ? "MAHSUP (Para Trafiğinden)" : `MAHSUP: ${karsi}`, not: e[2] || undefined };
   }
   // Yalniz karsi hesap yazilir; paranin yonu Borc/Alacak sutunundan okunur.
   const metin = `VİRMAN: ${karsi}`;
@@ -357,13 +358,13 @@ export async function hesapDefteri(kapsam: Kapsam, hesap: { id: string; paraHesa
       dosyaId: h.dosyaId,
       dosyaEtiketi: etiket(h.dosya),
       aciklama: virmanMi
-        ? virmanAciklamasi(h.aciklama ?? "", h.yon, hesapTurleri, /avans/i.test(hesap.ad ?? "")).metin +
+        ? virmanAciklamasi(h.aciklama ?? "", h.yon, hesapTurleri, hesapTurleri.get(Number(hesap.no))?.borclandirici ?? false).metin +
           (kaynakOdeme ? `
 ← ${kaynakOdeme.tarih.toLocaleDateString("tr-TR")} tarihli gelen para` : "")
         : (h.aciklama ?? ""),
       mahsupEdilen: ayrilan !== undefined ? Math.round(ayrilan * 100) / 100 : undefined,
       mahsupKalan: ayrilan !== undefined ? Math.round((sayi(h.tutar) - ayrilan) * 100) / 100 : undefined,
-      detayNotu: virmanMi ? virmanAciklamasi(h.aciklama ?? "", h.yon, hesapTurleri, /avans/i.test(hesap.ad ?? "")).not : undefined,
+      detayNotu: virmanMi ? virmanAciklamasi(h.aciklama ?? "", h.yon, hesapTurleri, hesapTurleri.get(Number(hesap.no))?.borclandirici ?? false).not : undefined,
       odemeYontemi: h.odemeYontemi?.etiket,
       borcludan: h.borcludanMi,
       borc: h.yon === "BORC" ? sayi(h.tutar) : 0,
