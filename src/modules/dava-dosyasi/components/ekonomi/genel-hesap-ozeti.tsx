@@ -57,21 +57,14 @@ export function GenelHesapOzeti({
         </p>
 
         <p className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-white/45">Borçlandırıcı işlemler</p>
-        {borcHesaplari.length === 0 && <p className="text-white/45">Henüz borçlandırma kaydı yok.</p>}
-        {borcHesaplari.map((h) => {
-          // Para bu hesaba aktarılmış (alacak) ama borçlandırma (borç) kaydı yoksa/eksikse: büyük olasılıkla borçlandırma girilmemiş.
-          const borcEksik = !h.masrafHesabiMi && h.alacak > h.borc + 0.001;
+        {borclandirilan === 0 && <p className="text-white/45">Henüz borçlandırma kaydı yok.</p>}
+        {borcHesaplari.filter((h) => h.borc > 0.001).map((h) => {
           return (
             <p key={h.hesapId} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
               <span className="text-white/85">
                 <Link href={hrefYaz({ alt: String(h.no) })} className="hover:underline">
                   {h.no} - {h.ad}
                 </Link>
-                {borcEksik && (
-                  <span className="ml-2 rounded-full border border-[#f2b04c]/50 bg-[#f2b04c]/15 px-2 py-0.5 text-[11px] text-[#f3d9a8]">
-                    borçlandırma kaydı eksik olabilir ({tl.format(h.borc)} borçlandırıldı, {tl.format(h.alacak)} ayrıldı)
-                  </span>
-                )}
               </span>
               <span className={`tabular-nums ${h.borc ? "text-[#ff7a70]" : "text-white/40"}`}>{h.borc ? `−${tl.format(h.borc)}` : "—"}</span>
             </p>
@@ -102,9 +95,16 @@ export function GenelHesapOzeti({
           {ozet.iadeBekleyen !== 0 && <> müvekkile iade edilecek <b className="font-medium text-[#32d74b]">{tl.format(ozet.iadeBekleyen)}</b></>}
         </p>
       )}
-      <p className="mt-2 text-[11px] text-white/40">
-        Gelen paraların hangi hesaba mahsup yapıldığı kalanı değiştirmez; önemli olan müvekkili hangi kalemlerle ne kadar borçlandırdığımızdır.
-      </p>
+      {/* Kalanın nerede durduğu: avansta bekleyen para ve hâlâ açık borçlar. */}
+      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-white/60">
+        {borcHesaplari
+          .filter((h) => Math.abs(h.bakiye) > 0.001)
+          .map((h) => (
+            <span key={h.hesapId}>
+              {h.ad} {h.bakiye > 0 ? "açık borç" : "· duran para"}: <b className={`tabular-nums ${renk(-h.bakiye)}`}>{tl.format(Math.abs(h.bakiye))}</b>
+            </span>
+          ))}
+      </div>
     </section>
   );
 }
