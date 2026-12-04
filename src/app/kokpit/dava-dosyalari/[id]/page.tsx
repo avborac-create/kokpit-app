@@ -31,6 +31,8 @@ import { Dugme } from "@/core/ui/button";
 import { DuzenlenebilirKart, type KartAlani } from "@/core/ui/duzenlenebilir-kart";
 import type { DurumTuruKaydi } from "@/modules/dava-dosyasi/lib/actions";
 import { DosyaDurumBandi } from "@/modules/dava-dosyasi/components/dosya-durum-bandi";
+import { GorevsizlikKarti } from "@/modules/dava-dosyasi/components/gorevsizlik-karti";
+import type { BirimGecmisKaydi } from "@/modules/dava-dosyasi/lib/gorevsizlik-actions";
 import { adliBirimleriListele } from "@/modules/dava-dosyasi/lib/adli-birim";
 import { etiketleriGetir } from "@/core/arayuz-etiketi/queries";
 import { FormKarti } from "@/core/ui/form-karti";
@@ -741,6 +743,7 @@ export default async function DavaDosyasiDetaySayfasi({
               bugun={new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(new Date())}
             />
           ) : (
+            <>
             <DosyaDurumBandi
               dosyaId={id}
               secenekler={durumKodlari.map((d) => ({ id: d.id, etiket: d.etiket, kod: d.kod }))}
@@ -749,6 +752,14 @@ export default async function DavaDosyasiDetaySayfasi({
               digerAdi={dosya.durumDiger}
               turGecmisi={Array.isArray(dosya.durumTurGecmisi) ? (dosya.durumTurGecmisi as unknown as DurumTuruKaydi[]) : []}
             />
+            <GorevsizlikKarti
+              dosyaId={id}
+              gecmis={Array.isArray(dosya.birimGecmisi) ? (dosya.birimGecmisi as unknown as BirimGecmisKaydi[]) : []}
+              birimAdi={dosya.birimAdi}
+              dosyaNo={dosya.dosyaNo}
+              birimler={birimKatalogu}
+            />
+            </>
           )}
           </div>
           {/* Tek Bakış düzeni: 3'lü özet kutuları yok (sorumlu avukat Vekil satırında, alt dosya sayısı Dosya Ağacı satırında, dava değeri İçerik'te). Tek sütun; Vekil ve Dosya Ağacı açılır satır. */}
