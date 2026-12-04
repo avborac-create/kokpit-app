@@ -327,7 +327,7 @@ export async function EkonomiPaneli({
 
       {/* Excel düzeni: en solda Genel Özet, yanında her müvekkil cari hesabı ayrı sekme (bakiye rozetiyle). */}
       {(
-        <nav aria-label="Cari hesap sekmeleri" className="mb-4 flex gap-1 overflow-x-auto border-b border-white/10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <nav aria-label="Cari hesap sekmeleri" className="mb-4 flex flex-wrap gap-1 border-b border-white/10">
           {[
             // Üç bölüm: Para Trafiği (gelen paralar) · tüm carilerin özeti · tek tek cariler.
             ...aktifHesaplar
