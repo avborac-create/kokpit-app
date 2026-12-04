@@ -199,6 +199,18 @@ const SECENEK_LISTELERI: {
     ],
   },
   {
+    // Ihtar dosyalarinin akis cizgisi; adimlar dosya sayfasindan yerinde duzenlenir.
+    anahtar: "ihtar_durum_kodu",
+    ad: "İhtar Akışı",
+    degerler: [
+      { kod: "atandi", etiket: "Atandı" },
+      { kod: "hazirlaniyor", etiket: "Hazırlanıyor" },
+      { kod: "ptt_surecinde", etiket: "PTT Sürecinde" },
+      { kod: "teblig_edildi", etiket: "Tebliğ Edildi" },
+      { kod: "sure_doldu", etiket: "Yasal Süre Doldu" },
+    ],
+  },
+  {
     anahtar: "yargi_kolu",
     ad: "Yargı Kolu",
     degerler: [

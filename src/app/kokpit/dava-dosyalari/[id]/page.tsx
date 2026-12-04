@@ -21,7 +21,9 @@ import { prisma } from "@/core/db/prisma";
 import { DosyaGorevleri, type DosyaGorevi } from "@/app/kokpit/isler/dosya-gorevleri";
 import { durumBilgisi } from "@/app/kokpit/isler/durum";
 import { YOL_ADLARI } from "@/modules/dava-dosyasi/lib/hesap-ozeti-yollari";
-import { IhtarGonderimPaneli } from "@/modules/ihtar/components/ihtar-gonderim-paneli";
+import { AkisBandi } from "@/modules/akis/components/akis-bandi";
+import { AkisSecimi } from "@/modules/akis/components/akis-secimi";
+import { IHTAR, OZEL_ON_EKI, YARGILAMA, akisAdi, akisBelirle, type AkisIzi } from "@/modules/akis/lib/tanim";
 import { EvrakPaneli, type EvrakKaydi } from "@/modules/cmk-dosyalari/components/evrak-paneli";
 import { DosyaBaglayici } from "@/modules/dava-dosyasi/components/dosya-baglayici";
 import { kokpitNoGoster, kayitNoGoster, buroNoGoster } from "@/modules/dava-dosyasi/lib/kokpit-no";
@@ -167,7 +169,26 @@ export default async function DavaDosyasiDetaySayfasi({
         select: { toplam: true, sonucTarihi: true, yol: true },
       })
     : null;
-  const ihtarGonderimi = dosya.tur?.kod === "ihtar_dosyasi" ? await prisma.ihtarGonderimi.findUnique({ where: { dosyaId: id } }) : null;
+  // Dosya akisi: turun varsayilani ya da dosyada secilen akis.
+  const akisListeleri = await prisma.secenekListesi.findMany({
+    where: { OR: [{ anahtar: { in: [YARGILAMA, IHTAR] } }, { anahtar: { startsWith: OZEL_ON_EKI } }] },
+    orderBy: { anahtar: "asc" },
+    select: { anahtar: true, ad: true, aciklama: true },
+  });
+  const akis = akisBelirle(dosya.akisAnahtari, dosya.tur?.kod ?? null, akisListeleri);
+  const akisListesi = akisListeleri.find((l) => l.anahtar === akis);
+  const yargilamaMi = akis === YARGILAMA;
+  const [ihtarGonderimi, akisAsamalari, akisGorevleri] = yargilamaMi
+    ? [null, [], []]
+    : await Promise.all([
+        akis === IHTAR ? prisma.ihtarGonderimi.findUnique({ where: { dosyaId: id } }) : null,
+        prisma.secenekDegeri.findMany({
+          where: { liste: { anahtar: akis } },
+          orderBy: [{ siraNo: "asc" }, { olusturmaTarihi: "asc" }],
+          select: { id: true, kod: true, etiket: true, aktifMi: true },
+        }),
+        prisma.is.findMany({ where: { kaynak: { startsWith: `akis:${id}:` }, durum: { not: "TAMAMLANDI" } }, select: { kaynak: true } }),
+      ]);
 
   // Dosya Evrakları sekmesi: baska avukatların "avukata özel" evrakları hiç çekilmez.
   let evrakKayitlari: EvrakKaydi[] = [];
@@ -681,14 +702,54 @@ export default async function DavaDosyasiDetaySayfasi({
       ) : aktifSekme === "genel" ? (
         <div className="genel-sade">
           <div style={{ "--kart-renk": "#4da3ff" } as React.CSSProperties}>
-          <DosyaDurumBandi
+          <AkisSecimi
             dosyaId={id}
-            secenekler={durumKodlari.map((d) => ({ id: d.id, etiket: d.etiket, kod: d.kod }))}
-            seciliId={dosya.durumKoduId}
-            gidisSayisi={dosya.durumGidisSayisi}
-            digerAdi={dosya.durumDiger}
-            turGecmisi={Array.isArray(dosya.durumTurGecmisi) ? (dosya.durumTurGecmisi as unknown as DurumTuruKaydi[]) : []}
+            turler={dosyaTurleri.map((t) => ({ id: t.id, kod: t.kod, etiket: t.etiket }))}
+            turId={dosya.turId}
+            akislar={akisListeleri.map((l) => ({ anahtar: l.anahtar, ad: akisAdi(l) }))}
+            akis={akis}
+            varsayilanMi={akisBelirle(null, dosya.tur?.kod ?? null, akisListeleri) === akis}
+            yonetici={silmeYetkisiVar}
           />
+          {!yargilamaMi ? (
+            <AkisBandi
+              key={akis}
+              dosyaId={id}
+              akis={akis}
+              baslik={akisListesi ? akisAdi(akisListesi) : "Dosya akışı"}
+              asamalar={akisAsamalari}
+              seciliId={dosya.durumKoduId}
+              veri={
+                ihtarGonderimi
+                  ? {
+                      ...ihtarGonderimi,
+                      gonderimTarihi: ihtarGonderimi.gonderimTarihi?.toISOString().slice(0, 10) ?? null,
+                      tebligTarihi: ihtarGonderimi.tebligTarihi?.toISOString().slice(0, 10) ?? null,
+                    }
+                  : null
+              }
+              gecmis={Array.isArray(dosya.akisGecmisi) ? (dosya.akisGecmisi as unknown as AkisIzi[]) : []}
+              karsiTaraflar={dosya.karsiTaraflar.map((kt) => kt.karsiTaraf.ad)}
+              avukatlar={
+                dosya.sorumluAvukat && !vekilAdaylari.some((a) => a.id === dosya.sorumluAvukat!.id)
+                  ? [...vekilAdaylari, { id: dosya.sorumluAvukat.id, adSoyad: dosya.sorumluAvukat.adSoyad }]
+                  : vekilAdaylari
+              }
+              sorumluId={dosya.sorumluAvukatId}
+              yonetici={silmeYetkisiVar}
+              acikGorevler={akisGorevleri.map((g) => g.kaynak?.split(":")[2] ?? "")}
+              bugun={new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(new Date())}
+            />
+          ) : (
+            <DosyaDurumBandi
+              dosyaId={id}
+              secenekler={durumKodlari.map((d) => ({ id: d.id, etiket: d.etiket, kod: d.kod }))}
+              seciliId={dosya.durumKoduId}
+              gidisSayisi={dosya.durumGidisSayisi}
+              digerAdi={dosya.durumDiger}
+              turGecmisi={Array.isArray(dosya.durumTurGecmisi) ? (dosya.durumTurGecmisi as unknown as DurumTuruKaydi[]) : []}
+            />
+          )}
           </div>
           {/* Tek Bakış düzeni: 3'lü özet kutuları yok (sorumlu avukat Vekil satırında, alt dosya sayısı Dosya Ağacı satırında, dava değeri İçerik'te). Tek sütun; Vekil ve Dosya Ağacı açılır satır. */}
           <div className="mt-3 flex max-w-4xl flex-col gap-3">
@@ -723,26 +784,6 @@ export default async function DavaDosyasiDetaySayfasi({
             <div className="order-3 min-w-0" style={{ "--kart-renk": "#32d74b" } as React.CSSProperties}>
               <FormKarti baslik={dEtiket.kalemKarti}>
                 <TalepKalemleriPaneli icraMi={icraMi} dosyaId={id} maddeler={talepMaddeleri} baslangic={talepEkstralari} />
-              </FormKarti>
-            </div>
-          )}
-
-          {dosya.tur?.kod === "ihtar_dosyasi" && (
-            <div className="order-4 min-w-0">
-              <FormKarti baslik="İhtar Gönderim Bilgileri">
-                <IhtarGonderimPaneli
-                  dosyaId={id}
-                  veri={
-                    ihtarGonderimi
-                      ? {
-                          ...ihtarGonderimi,
-                          gonderimTarihi: ihtarGonderimi.gonderimTarihi?.toISOString().slice(0, 10) ?? null,
-                          tebligTarihi: ihtarGonderimi.tebligTarihi?.toISOString().slice(0, 10) ?? null,
-                        }
-                      : null
-                  }
-                  karsiTaraflar={dosya.karsiTaraflar.map((kt) => kt.karsiTaraf.ad)}
-                />
               </FormKarti>
             </div>
           )}

@@ -552,6 +552,10 @@ model DavaDosyasi {
   // kullanicinin yazdigi ad.
   durumGidisSayisi     Int?
   durumDiger           String?
+  // Dosyada secilen akis (secenek listesi anahtari). Bos ise dosya turunun varsayilan akisi.
+  akisAnahtari         String?
+  // Akis izi: [{ t, kim, akis, asama, ad, islem: gecis|bilgi|geri|akis, oncekiId, tarih, not }]
+  akisGecmisi          Json?
   // "Yeni Esas" (istinaf kaldirmasi / Yargitay bozmasi) ile kapanan onceki
   // turlarin gecmisi: [{ tur, dosyaNo, durum, gidis, neden, yeniDosyaNo, tarih }].
   // Gecerli tur = gecmis uzunlugu + 1.
@@ -1967,6 +1971,8 @@ model IhtarGonderimi {
   cevapSuresiGun Int?
   cevapGeldi    Boolean      @default(false)
   not           String?
+  // PTT barkod / takip numarasi
+  barkodNo      String?
   guncellemeTarihi DateTime  @updatedAt
 
   @@map("ihtar_gonderimleri")
