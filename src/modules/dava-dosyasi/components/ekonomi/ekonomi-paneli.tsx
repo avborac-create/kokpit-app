@@ -10,6 +10,7 @@ import { MasrafListesi } from "@/modules/dava-dosyasi/components/masraf-listesi"
 import { AdliBirimHareketFormu } from "@/modules/dava-dosyasi/components/adli-birim-hareket-formu";
 import { KarsiTarafAlacagiFormu } from "@/modules/dava-dosyasi/components/karsi-taraf-alacagi-formu";
 import { Defter } from "@/modules/dava-dosyasi/components/ekonomi/defter";
+import { HesapListesiDuzenle } from "@/modules/dava-dosyasi/components/ekonomi/hesap-listesi-duzenle";
 import { HizliIslemler } from "@/modules/dava-dosyasi/components/ekonomi/hizli-islemler";
 import { MusteriEkstresi } from "@/modules/dava-dosyasi/components/ekonomi/musteri-ekstresi";
 import { GenelHesapOzeti } from "@/modules/dava-dosyasi/components/ekonomi/genel-hesap-ozeti";
@@ -145,7 +146,8 @@ export async function EkonomiPaneli({
     : 0;
   const aktifHesaplar = hesaplar.filter((h) => h.aktifMi);
   // Eski baglantilar (alt=borclu) yeni 201 Para Trafigi sekmesine gider.
-  const altNorm = alt === "borclu" ? "201" : alt;
+  const karsiParaNo = String(aktifHesaplar.find((h) => h.paraHesabiMi && h.grup === "BORCLU")?.no ?? 201);
+  const altNorm = alt === "borclu" ? karsiParaNo : alt;
   const seciliHesap = aktifHesaplar.find((h) => String(h.no) === altNorm);
   const aktif = seciliHesap
     ? String(seciliHesap.no)
@@ -160,6 +162,9 @@ export async function EkonomiPaneli({
         : ["adliye", "ozet200", "ozet300", "ekstre"].includes(alt)
           ? alt
           : "ozet100";
+  const kayitSayilari = new Map(
+    silmeYetkisiVar ? (await prisma.cariHareketi.groupBy({ by: ["hesapId"], _count: { _all: true } })).map((k) => [k.hesapId, k._count._all]) : [],
+  );
   const ozetOf = (hesapId: string) => ozet.hesaplar.find((o) => o.hesapId === hesapId);
   // Akdi Vekalet'e ALACAK (virman / odeme) yazilmis ama BORC (vekalet ucreti) kaydi yoksa ya da eksikse uyar.
   const vekaletUyarilari = kapsam.dosyaId
@@ -199,7 +204,7 @@ export async function EkonomiPaneli({
     gezginGrubu("m", 100, "Müvekkil", "MUVEKKIL"),
     gezginGrubu("k", 200, "Karşı Taraf", "BORCLU"),
     gezginGrubu("a", 300, "Adliye", "ADLIYE", [
-      { anahtar: "adliye", no: 301, ad: "Para Trafiği", href: hrefYaz({ alt: "adliye" }), borc: 0, alacak: 0, bakiye: 0, bos: false },
+      { anahtar: "adliye", no: 300, ad: "Para Trafiği", href: hrefYaz({ alt: "adliye" }), borc: 0, alacak: 0, bakiye: 0, bos: false },
     ]),
   ];
   const oturum = await mevcutKullanici();
@@ -331,12 +336,11 @@ export async function EkonomiPaneli({
       {(
         <nav aria-label="Cari hesap sekmeleri" className="mb-4 flex flex-wrap gap-1 border-b border-white/10">
           {[
-            // Sıra: Genel Özet · Para Trafiği · Avans · borçlanan hesaplar.
-            { anahtar: "ozet100", etiket: kapsam.dosyaId ? "← Genel Özet" : "Genel Özet", bakiye: undefined as number | undefined },
+            // Sıra hesap koduna göredir: 100 Genel Özet, 101, 102 ...
+            { anahtar: "ozet100", etiket: "100 Genel Özet", bakiye: undefined as number | undefined },
             ...aktifHesaplar
               // Adliyede/veznede kaydı olan hesaplar da sekme olur.
               .filter((h) => (h.grup === "MUVEKKIL" && sekmedeMi(h)) || (h.grup === "ADLIYE" && Boolean(ozetOf(h.id)?.borc || ozetOf(h.id)?.alacak)))
-              .sort((x, y) => (x.paraHesabiMi ? 0 : /avans/i.test(x.ad) ? 1 : 2) - (y.paraHesabiMi ? 0 : /avans/i.test(y.ad) ? 1 : 2))
               .map((h) => {
                 const o = ozetOf(h.id);
                 return { anahtar: String(h.no), etiket: `${h.no} ${h.ad}`, bakiye: o ? isaretliBakiye(o) : 0 };
@@ -356,6 +360,11 @@ export async function EkonomiPaneli({
               </Link>
             );
           })}
+          {silmeYetkisiVar && (
+            <HesapListesiDuzenle
+              hesaplar={hesaplar.map((h) => ({ id: h.id, no: h.no, ad: h.ad, grup: h.grup, aktifMi: h.aktifMi, paraHesabiMi: h.paraHesabiMi, kayit: kayitSayilari.get(h.id) ?? 0 }))}
+            />
+          )}
         </nav>
       )}
 
@@ -398,8 +407,8 @@ export async function EkonomiPaneli({
           hesaplar={aktifHesaplar.filter((h) => h.grup === (aktif === "ozet200" ? "BORCLU" : "ADLIYE"))}
           ozetOf={ozetOf}
           hrefYaz={hrefYaz}
-          defterAnahtari={aktif === "ozet200" ? "201" : "adliye"}
-          defterEtiketi={aktif === "ozet200" ? "201 - Para Trafiği (Karşı Taraf)" : "301 - Para Trafiği (Adliye)"}
+          defterAnahtari={aktif === "ozet200" ? karsiParaNo : "adliye"}
+          defterEtiketi={aktif === "ozet200" ? `${karsiParaNo} - Para Trafiği (Karşı Taraf)` : "300 - Para Trafiği (Adliye)"}
           kapsam={kapsam}
           aktifHesaplar={aktifHesaplar}
           dosyalar={dosyaSecenekleri}
@@ -412,7 +421,7 @@ export async function EkonomiPaneli({
       {aktif === "adliye" && kapsam.dosyaId && <AdliyeSekmesi dosyaId={kapsam.dosyaId} silmeYetkisiVar={silmeYetkisiVar} />}
       {aktif === "adliye" && !kapsam.dosyaId && (
         <p className="text-sm text-white/55">
-          201 - Karşı Taraf ve 301 - Adliye para trafiği dosya bazındadır. Aşağıdaki sayfa sekmelerinden bir dosya seçin.
+          Karşı taraf ve adliye para trafiği dosya bazındadır. Aşağıdaki sayfa sekmelerinden bir dosya seçin.
         </p>
       )}
       {aktif === "anlasma" && (
@@ -1164,9 +1173,8 @@ function HesapYonetimi({ hesaplar }: { hesaplar: Awaited<ReturnType<typeof hesap
                   max={399}
                   defaultValue={h.no}
                   required
-                  disabled={h.paraHesabiMi}
                   title="Hesap kodu (100 müvekkil, 200 karşı taraf, 300 adliye)"
-                  className="h-6 w-14 rounded border border-white/10 bg-transparent px-1 text-xs font-medium text-white disabled:opacity-60"
+                  className="h-6 w-14 rounded border border-white/10 bg-transparent px-1 text-xs font-medium text-white"
                 />
                 <input name="ad" defaultValue={h.ad} required className="h-6 w-52 rounded border border-white/10 bg-transparent px-1.5 text-xs text-white" />
                 <button className="h-6 rounded border border-white/15 px-2 text-[11px] text-white/80 hover:bg-white/10">Kaydet</button>

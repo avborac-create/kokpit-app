@@ -8,7 +8,7 @@ import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
 import { ekonomiYetkisiniDogrula } from "@/core/auth/finans-yetki";
 import { silmeSifresiniDogrula } from "@/core/auth/silme-dogrulama";
 import { dosyaMasrafiEkle } from "@/modules/dava-dosyasi/lib/actions";
-import { dosyaEtiketiYaz, kapsamOzeti } from "@/modules/dava-dosyasi/lib/cari-sistem";
+import { dosyaEtiketiYaz, kapsamOzeti, virmanBasligiYenile } from "@/modules/dava-dosyasi/lib/cari-sistem";
 import { MUVEKKILE_ODEME } from "@/modules/dava-dosyasi/lib/tasnif-sabitleri";
 import { eksiyeDusmeKontrolu, paraBakiyesi } from "@/modules/dava-dosyasi/lib/para-bakiye";
 import { cariGunlukle } from "@/core/gunluk/islem-gunlugu";
@@ -589,33 +589,103 @@ export async function hesapEkle(formData: FormData) {
   yenile();
 }
 
-export async function hesapGuncelle(id: string, formData: FormData) {
-  await yoneticiyiDogrula();
-  const ad = metin(formData, "ad");
-  if (!ad) throw new Error("Hesap adı boş olamaz.");
+type HesapSonucu = { hata?: string; dolu?: string };
+
+const seriGrubu = (no: number) => (no >= 300 ? "ADLIYE" : no >= 200 ? "BORCLU" : "MUVEKKIL");
+
+// Sistemin adindan tanidigi hesaplar: ad degisirken bu sozcuk korunmali.
+const TANINAN_ADLAR = [
+  { desen: /avans/i, sozcuk: "Avans", yalnizMuvekkil: true },
+  { desen: /akdi vekalet/i, sozcuk: "Akdi Vekalet", yalnizMuvekkil: false },
+  { desen: /karşı vekalet/i, sozcuk: "Karşı Vekalet", yalnizMuvekkil: false },
+];
+
+// Hesap kodu / adi degistirme. Kayitlar hesaba kimligiyle bagli oldugu icin butun dosyalar kendiliginden uyar;
+// ayrica virman aciklamalarindaki numara ve makbuz gorevi anahtarlari yenilenir. Kod doluysa takas=true ile yer degistirilir.
+async function hesapKodAdKaydet(id: string, no: number, ad: string, takas: boolean): Promise<HesapSonucu> {
+  if (!ad) return { hata: "Hesap adı boş olamaz." };
+  if (!Number.isInteger(no) || no < 100 || no > 399) return { hata: "Hesap kodu 100–399 aralığında olmalıdır (100'ler müvekkil, 200'ler karşı taraf, 300'ler adliye)." };
   const hesap = await prisma.cariHesap.findUnique({ where: { id } });
-  if (!hesap) throw new Error("Hesap bulunamadı.");
-  const no = Number(metin(formData, "no") || hesap.no);
-  if (!Number.isInteger(no) || no < 100 || no > 399) {
-    throw new Error("Hesap kodu 100–399 aralığında olmalıdır (100'ler müvekkil, 200'ler karşı taraf, 300'ler adliye).");
-  }
-  if (no !== hesap.no) {
-    if (hesap.paraHesabiMi) throw new Error("Para Trafiği hesabının kodu değiştirilemez.");
-    if (await prisma.cariHesap.findUnique({ where: { no } })) throw new Error(`${no} kodlu bir hesap zaten var.`);
-  }
-  // Grup, kodun serisinden belirlenir: 100'ler müvekkil, 200'ler karşı taraf, 300'ler adliye.
-  const grup = no >= 300 ? "ADLIYE" : no >= 200 ? "BORCLU" : "MUVEKKIL";
-  await prisma.cariHesap.update({ where: { id }, data: { ad, no, grup } });
-  // Virman satirlari karsi hesabin kodunu aciklama metnine yazar; kod/ad degisince eskimesin.
-  if (no !== hesap.no || ad !== hesap.ad) {
-    const eskiOnek = `${hesap.no}-${hesap.ad.toLocaleUpperCase("tr-TR")} VİRMAN`;
-    const yeniOnek = `${no}-${ad.toLocaleUpperCase("tr-TR")} VİRMAN`;
-    const satirlar = await prisma.cariHareketi.findMany({ where: { aciklama: { startsWith: eskiOnek } }, select: { id: true, aciklama: true } });
-    for (const x of satirlar) {
-      await prisma.cariHareketi.update({ where: { id: x.id }, data: { aciklama: yeniOnek + (x.aciklama ?? "").slice(eskiOnek.length) } });
+  if (!hesap) return { hata: "Hesap bulunamadı." };
+  const korunan = TANINAN_ADLAR.find((t) => (!t.yalnizMuvekkil || hesap.grup === "MUVEKKIL") && t.desen.test(hesap.ad) && !t.desen.test(ad));
+  if (korunan) return { hata: `Sistem bu hesabı adından tanıyor; adın içinde "${korunan.sozcuk}" kalmalı.` };
+  const diger = no === hesap.no ? null : await prisma.cariHesap.findUnique({ where: { no } });
+  if (diger && !takas) return { dolu: diger.ad };
+  const tasinanlar = [{ h: hesap, no, ad }, ...(diger ? [{ h: diger, no: hesap.no, ad: diger.ad }] : [])];
+  for (const t of tasinanlar) {
+    if (seriGrubu(t.no) === t.h.grup) continue;
+    const kayit = await prisma.cariHareketi.count({ where: { hesapId: t.h.id } });
+    if (t.h.paraHesabiMi || t.h.masrafHesabiMi || kayit > 0) {
+      return { hata: `"${t.h.ad}" hesabı yalnız kendi serisinde numara değiştirebilir (kaydı olan hesap başka gruba taşınmaz).` };
     }
   }
+
+  await prisma.$transaction(async (tx) => {
+    if (diger) {
+      await tx.cariHesap.update({ where: { id: hesap.id }, data: { no: -1 } });
+      await tx.cariHesap.update({ where: { id: diger.id }, data: { no: hesap.no, grup: seriGrubu(hesap.no) } });
+    }
+    await tx.cariHesap.update({ where: { id: hesap.id }, data: { ad, no, grup: seriGrubu(no) } });
+  });
+
+  // Virman satirlari karsi hesabin kodunu aciklama metnine yazar; kod/ad degisince eskimesin.
+  for (const t of tasinanlar) {
+    if (t.no === t.h.no && t.ad === t.h.ad) continue;
+    const kendi = await prisma.cariHareketi.findMany({ where: { hesapId: t.h.id, virmanId: { not: null } }, select: { virmanId: true, yon: true } });
+    if (kendi.length === 0) continue;
+    const karsilar = await prisma.cariHareketi.findMany({
+      where: { virmanId: { in: kendi.map((k) => k.virmanId!) }, hesapId: { not: t.h.id } },
+      select: { id: true, virmanId: true, yon: true, aciklama: true },
+    });
+    for (const x of karsilar) {
+      if (!x.aciklama || !kendi.some((k) => k.virmanId === x.virmanId && k.yon !== x.yon)) continue;
+      const metni = virmanBasligiYenile(x.aciklama, t);
+      if (metni !== x.aciklama) await prisma.cariHareketi.update({ where: { id: x.id }, data: { aciklama: metni } });
+    }
+  }
+
+  // Makbuz (SMM) gorevlerinin anahtari hesap kodunu tasir; yenilenmezse ayni gorev ikinci kez acilir.
+  const gorevler = await prisma.is.findMany({ where: { kaynak: { startsWith: "smm:" } }, select: { id: true, kaynak: true } });
+  for (const g of gorevler) {
+    const parca = (g.kaynak ?? "").split(":");
+    const t = tasinanlar.find((x) => x.h.no !== x.no && String(x.h.no) === parca[2]);
+    if (t) await prisma.is.update({ where: { id: g.id }, data: { kaynak: [parca[0], parca[1], t.no, parca[3]].join(":") } });
+  }
   yenile();
+  return {};
+}
+
+export async function hesapGuncelle(id: string, formData: FormData) {
+  await yoneticiyiDogrula();
+  const hesap = await prisma.cariHesap.findUnique({ where: { id }, select: { no: true } });
+  const sonuc = await hesapKodAdKaydet(id, Number(metin(formData, "no") || hesap?.no), metin(formData, "ad"), false);
+  if (sonuc.dolu) throw new Error("Bu kod başka bir hesapta kullanılıyor.");
+  if (sonuc.hata) throw new Error(sonuc.hata);
+}
+
+// Yerinde duzenleme: hatayi sayfayi bozmadan pencereye dondurur.
+async function hesapSonucuyla(is: () => Promise<HesapSonucu | void>): Promise<HesapSonucu> {
+  try {
+    await yoneticiyiDogrula();
+    return (await is()) ?? {};
+  } catch (e) {
+    return { hata: e instanceof Error ? e.message : "İşlem yapılamadı." };
+  }
+}
+
+export async function hesapYerindeKaydet(id: string, no: number, ad: string, takas: boolean) {
+  return hesapSonucuyla(() => hesapKodAdKaydet(id, no, ad.trim(), takas));
+}
+
+export async function hesapYerindeEkle(no: number, ad: string) {
+  const formData = new FormData();
+  formData.set("no", String(no));
+  formData.set("ad", ad);
+  return hesapSonucuyla(() => hesapEkle(formData));
+}
+
+export async function hesapYerindeAktiflik(id: string, aktifMi: boolean) {
+  return hesapSonucuyla(() => hesapAktifligiDegistir(id, aktifMi));
 }
 
 export async function hesapAktifligiDegistir(id: string, aktifMi: boolean) {
