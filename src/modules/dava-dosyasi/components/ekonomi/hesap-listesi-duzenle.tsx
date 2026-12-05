@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { hesapYerindeAktiflik, hesapYerindeEkle, hesapYerindeKaydet } from "@/modules/dava-dosyasi/lib/cari-sistem-actions";
 
@@ -14,7 +15,7 @@ const GRUPLAR = [
 const girdi = "h-7 rounded-md border border-white/15 bg-transparent px-2 text-xs text-white";
 const dugme = "h-7 rounded-md border border-white/15 px-2.5 text-xs text-white/75 hover:bg-white/10 disabled:opacity-40";
 
-// Sekmelerin yaninda "Hesaplari duzenle": hesap kodu, adi, gizleme ve yeni hesap ayni ekranda.
+// Sol menude, hesaplarin altinda "Hesaplari duzenle": hesap kodu, adi, gizleme ve yeni hesap ayni ekranda.
 export function HesapListesiDuzenle({ hesaplar }: { hesaplar: Hesap[] }) {
   const router = useRouter();
   const [acik, setAcik] = useState(false);
@@ -69,11 +70,24 @@ export function HesapListesiDuzenle({ hesaplar }: { hesaplar: Hesap[] }) {
 
   return (
     <>
-      <button type="button" onClick={() => setAcik(!acik)} aria-expanded={acik} className="ml-auto shrink-0 px-2 py-1.5 text-xs text-white/55 hover:text-white">
-        {acik ? "Kapat ✕" : "✎ Hesapları düzenle"}
+      <button
+        type="button"
+        onClick={() => setAcik(true)}
+        aria-haspopup="dialog"
+        className="shrink-0 whitespace-nowrap rounded-lg px-2 py-1.5 text-left text-xs text-[#6db8ff] hover:bg-white/[0.07]"
+      >
+        ✎ Hesapları düzenle
       </button>
-      {acik && (
-        <div className="order-last my-2 w-full rounded-xl border border-white/10 bg-white/[0.03] p-3">
+      {acik &&
+        createPortal(
+          <div className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-black/60 p-4" onClick={() => setAcik(false)}>
+            <div role="dialog" aria-label="Hesapları düzenle" onClick={(e) => e.stopPropagation()} className="glass-strong my-6 w-full max-w-lg rounded-2xl p-4">
+              <div className="mb-2 flex items-center justify-between gap-3">
+                <h3 className="text-sm font-semibold text-white">Hesapları düzenle</h3>
+                <button type="button" onClick={() => setAcik(false)} className="text-xs text-white/55 hover:text-white">
+                  Kapat ✕
+                </button>
+              </div>
           <p className="mb-2 text-xs text-white/45">
             Kodu ya da adı değiştirip Enter&apos;a basın. Değişiklik bütün dosyaların kayıtlarına uygulanır; sekmeler kod sırasına dizilir. Dolu bir kod
             yazarsanız iki hesap yer değiştirebilir.
@@ -142,8 +156,10 @@ export function HesapListesiDuzenle({ hesaplar }: { hesaplar: Hesap[] }) {
               + Ekle
             </button>
           </form>
-        </div>
-      )}
+            </div>
+          </div>,
+          document.body,
+        )}
     </>
   );
 }

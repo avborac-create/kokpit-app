@@ -56,10 +56,6 @@ import { secenekleriGetir } from "@/core/secenek/secenek-service";
 import { OdemeFormu } from "@/modules/dava-dosyasi/components/ekonomi/odeme-formu";
 import { TopluTasnifFormu } from "@/modules/dava-dosyasi/components/ekonomi/toplu-tasnif-formu";
 import { DosyaSecimi } from "@/modules/dava-dosyasi/components/ekonomi/dosya-secimi";
-import { CariHesapGezgini, type GezginGrup, type GezginHesap } from "@/modules/dava-dosyasi/components/ekonomi/cari-hesap-gezgini";
-import { BURO_SAHIBI, CARI_GORUNUM_ANAHTARI, cariGorunumCozumle } from "@/modules/dava-dosyasi/lib/cari-gorunum";
-import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
-import { sistemYoneticisiMi } from "@/core/auth/yetki";
 import { AnlasmaSekmesi } from "@/modules/dava-dosyasi/components/ekonomi/anlasma-sekmesi";
 
 const para = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" });
@@ -106,6 +102,8 @@ function bakiyeRengi(b: number) {
 function bakiyeAcikla(b: number) {
   return b < -0.001 ? "Müvekkil bize borçlu" : b > 0.001 ? "Müvekkil bizden alacaklı" : "Bakiye yok";
 }
+
+type MenuSatiri = { anahtar: string; etiket: string; href: string; bakiye?: number; renk?: string; soluk?: boolean; girintili?: boolean };
 
 export type SayfaSekmesi = { anahtar: string; etiket: string; baslik?: string };
 
@@ -175,66 +173,59 @@ export async function EkonomiPaneli({
   const buDosya = kapsam.dosyaId ? dosyalar.find((d) => d.id === kapsam.dosyaId) : undefined;
   const dosyaSecenekleri: DosyaSecenegi[] = dosyalar.map((d) => ({ id: d.id, etiket: d.etiket, ayrinti: d.ayrinti }));
 
-  // Cari hesaplar gezgini (istemci bileseni) icin duz veri + gorunum tercihi (kisisel > buro varsayilani > kod varsayilani).
-  const gezginHesabi = (h: (typeof aktifHesaplar)[number]): GezginHesap => {
+  const paraNo = aktifHesaplar.find((h) => h.paraHesabiMi)?.no ?? 101;
+
+  // Sol menü: hesaplar kod sırasında; karşı taraf / adliye hesapları o bölüm açıkken ya da hareketi varsa altında görünür.
+  const hareketliMi = (hesapId: string) => Boolean(ozetOf(hesapId)?.borc || ozetOf(hesapId)?.alacak);
+  const hesapSatiri = (h: (typeof aktifHesaplar)[number], girintili = false): MenuSatiri => {
     const o = ozetOf(h.id);
-    const b = o?.bakiye ?? 0;
+    const karsiTaraf = h.grup === "BORCLU";
+    const bakiye = !o ? 0 : karsiTaraf ? Math.abs(o.bakiye) : isaretliBakiye(o);
     return {
       anahtar: String(h.no),
-      no: h.no,
-      ad: h.ad,
+      etiket: `${h.no} ${h.ad}`,
       href: hrefYaz({ alt: String(h.no) }),
-      borc: o?.borc ?? 0,
-      alacak: o?.alacak ?? 0,
-      bakiye: Math.abs(b),
-      renk: b !== 0 ? rozetRengiBul(h, b) : undefined,
-      bos: !o || (o.borc === 0 && o.alacak === 0),
+      bakiye,
+      renk: !o || !karsiTaraf ? bakiyeRengi(bakiye) : rozetRengiBul(h, o.bakiye) === "kirmizi" ? "text-[#ff7a70]" : "text-[#32d74b]",
+      soluk: !hareketliMi(h.id),
+      girintili,
     };
   };
-  const gezginGrubu = (kod: GezginGrup["kod"], no: number, ad: string, grup: string, ek: GezginHesap[] = []): GezginGrup => ({
-    kod,
-    no,
-    ad,
-    ozetAnahtar: `ozet${no}`,
-    ozetAd: `${ad} Özeti`,
-    ozetHref: hrefYaz({ alt: `ozet${no}` }),
-    hesaplar: [...ek, ...aktifHesaplar.filter((h) => h.grup === grup).map(gezginHesabi)],
-  });
-  const gezginGruplari: GezginGrup[] = [
-    gezginGrubu("m", 100, "Müvekkil", "MUVEKKIL"),
-    gezginGrubu("k", 200, "Karşı Taraf", "BORCLU"),
-    gezginGrubu("a", 300, "Adliye", "ADLIYE", [
-      { anahtar: "adliye", no: 300, ad: "Para Trafiği", href: hrefYaz({ alt: "adliye" }), borc: 0, alacak: 0, bakiye: 0, bos: false },
-    ]),
-  ];
-  const oturum = await mevcutKullanici();
-  // Tercih okunamazsa (or. tablo henuz olusmadiysa) ekran varsayilan gorunumle acilir; ekonomi ekrani bu yuzden kirilmaz.
-  const gorunumKayitlari = await prisma.ekranTercihi
-    .findMany({ where: { anahtar: CARI_GORUNUM_ANAHTARI, sahip: { in: [BURO_SAHIBI, ...(oturum ? [oturum.kullaniciId] : [])] } } })
-    .catch(() => []);
-  const buroGorunumu = gorunumKayitlari.find((k) => k.sahip === BURO_SAHIBI)?.deger;
-  const kisiselGorunum = gorunumKayitlari.find((k) => k.sahip === oturum?.kullaniciId)?.deger;
-
-  // Alt menü (Genel durum / Cari hesaplar / Anlaşma / Müvekkile hesap özeti ...): hangi bölümde olduğumuz `aktif`ten türer.
-  const navAktif = aktif === "ozet100" || aktif === "ekstre" ? "genel" : aktif === "anlasma" ? "anlasma" : aktif === "not" ? "not" : aktif === "dosyalar" ? "dosyalar" : aktif === "yonet" ? "yonet" : "cari";
-  const paraNo = aktifHesaplar.find((h) => h.paraHesabiMi)?.no ?? 101;
-  // Sekmede yalnız kullanılan hesaplar durur (hareketi olan, temel üçlü ya da açık olan); gerisi "Diğer"de.
-  const sekmedeMi = (h: (typeof aktifHesaplar)[number]) => {
-    const o = ozetOf(h.id);
-    return h.paraHesabiMi || Boolean(o && (o.borc || o.alacak)) || /akdi vekalet|harcama|avans/i.test(h.ad) || String(h.no) === aktif;
-  };
-  const altMenu: { anahtar: string; etiket: string; href: string; rozet?: string }[] = [
-    { anahtar: "genel", etiket: "Genel durum", href: hrefYaz({ alt: "ozet100" }) },
-    { anahtar: "cari", etiket: "Cari hesaplar", href: hrefYaz({ alt: String(paraNo) }), rozet: String(aktifHesaplar.length) },
-    { anahtar: "anlasma", etiket: "Anlaşma", href: hrefYaz({ alt: "anlasma" }) },
-    ...(musteriDuzeyi ? [{ anahtar: "dosyalar", etiket: "Dosyaları Seç", href: hrefYaz({ alt: "dosyalar" }), rozet: disindakiSayisi > 0 ? `${disindakiSayisi} dışında` : undefined }] : []),
-    ...(kapsam.dosyaId ? [{ anahtar: "not", etiket: "Not", href: hrefYaz({ alt: "not" }) }] : []),
-    { anahtar: "hesap-ozeti", etiket: "Müvekkile hesap özeti", href: `/kokpit/finans/musteri-iliskileri/${kapsam.musteriId}/odeme-talebi` },
-    ...(silmeYetkisiVar ? [{ anahtar: "yonet", etiket: "Hesapları yönet", href: hrefYaz({ alt: "yonet" }) }] : []),
+  const grupSatirlari = (grup: "BORCLU" | "ADLIYE", acik: boolean) =>
+    aktifHesaplar.filter((h) => h.grup === grup && (acik || hareketliMi(h.id))).map((h) => hesapSatiri(h, true));
+  const karsiAcik = aktif === "ozet200" || seciliHesap?.grup === "BORCLU";
+  const adliyeAcik = aktif === "ozet300" || aktif === "adliye" || seciliHesap?.grup === "ADLIYE";
+  const bolum = (anahtar: string, etiket: string, ek: Partial<MenuSatiri> = {}): MenuSatiri => ({ anahtar, etiket, href: hrefYaz({ alt: anahtar }), ...ek });
+  const menu: { baslik: string; satirlar: MenuSatiri[] }[] = [
+    {
+      baslik: "Hesaplar",
+      satirlar: [bolum("ozet100", "100 Genel Özet"), ...aktifHesaplar.filter((h) => h.grup === "MUVEKKIL").map((h) => hesapSatiri(h))],
+    },
+    {
+      baslik: "Diğer taraflar",
+      satirlar: [
+        bolum("ozet200", "Karşı taraf"),
+        ...grupSatirlari("BORCLU", karsiAcik),
+        bolum("ozet300", "Adliye"),
+        ...(adliyeAcik && kapsam.dosyaId ? [bolum("adliye", "Adliye para trafiği", { girintili: true })] : []),
+        ...grupSatirlari("ADLIYE", adliyeAcik),
+      ],
+    },
+    {
+      baslik: "Belgeler",
+      satirlar: [
+        bolum("anlasma", "Anlaşma"),
+        ...(kapsam.dosyaId ? [bolum("not", "Notlar")] : []),
+        ...(musteriDuzeyi ? [bolum("dosyalar", disindakiSayisi > 0 ? `Dosyaları seç (${disindakiSayisi} dışında)` : "Dosyaları seç")] : []),
+        { anahtar: "hesap-ozeti", etiket: "Müvekkile hesap özeti", href: `/kokpit/finans/musteri-iliskileri/${kapsam.musteriId}/odeme-talebi` },
+        bolum("ekstre", "Tarih sıralı ekstre"),
+        ...(silmeYetkisiVar ? [bolum("yonet", "Hesapları yönet")] : []),
+      ],
+    },
   ];
 
   return (
-    <div className="max-w-5xl rounded-2xl border border-white/10 bg-white/[0.02] p-3 md:p-5">
+    <div className="max-w-6xl rounded-2xl border border-white/10 bg-white/[0.02] p-3 md:p-5">
       {vekaletUyarilari.map((h) => (
         <div key={h.hesapId} className="mb-3 rounded-xl border-l-4 border-[#f2b04c] bg-[#f2b04c]/15 px-4 py-3 text-sm text-[#f3d9a8]">
           <b>⚠ {h.no} - {h.ad}: borç kaydı eksik.</b>{" "}
@@ -291,145 +282,116 @@ export async function EkonomiPaneli({
         )}
       </div>
 
-      {havuzBakiyesi !== undefined && havuzBakiyesi > 0 && (
-        <p className="mb-2 text-sm">
-          <Link href={hrefYaz({ alt: String(paraNo) })} className="text-[#6db8ff] hover:underline">
-            Havuzda bekleyen <b className="font-medium tabular-nums">{para.format(havuzBakiyesi)}</b> var · aktar →
-          </Link>
-        </p>
-      )}
-
-      {/* Seyrek kullanılanlar tek "Diğer" başlığında toplanır. */}
-      <details className="mb-3 text-sm">
-        <summary className="cursor-pointer select-none text-xs text-white/45 hover:text-white">Diğer ▾</summary>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {[
-            ...altMenu.filter((m) => m.anahtar !== "genel" && m.anahtar !== "cari"),
-            { anahtar: "ekstre", etiket: "Tarih sıralı ekstre", href: hrefYaz({ alt: "ekstre" }) },
-            { anahtar: "karsi", etiket: "Karşı taraf hesapları", href: hrefYaz({ alt: "ozet200" }) },
-            { anahtar: "adliye-h", etiket: "Adliye hesapları", href: hrefYaz({ alt: "ozet300" }) },
-            ...aktifHesaplar
-              .filter((h) => h.grup === "MUVEKKIL" && !sekmedeMi(h))
-              .map((h) => ({ anahtar: `h-${h.no}`, etiket: `${h.no} ${h.ad}`, href: hrefYaz({ alt: String(h.no) }) })),
-          ].map((m) => (
-            <Link key={m.anahtar} href={m.href} className="rounded-lg border border-white/15 px-2.5 py-1 text-xs text-white/70 hover:bg-white/[0.08] hover:text-white">
-              {m.etiket}
-            </Link>
+      <div className="lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:items-start lg:gap-4">
+        <nav
+          aria-label="Dosya ekonomisi menüsü"
+          className="mb-3 flex items-center gap-1 overflow-x-auto rounded-xl border border-white/10 bg-white/[0.03] p-1.5 lg:mb-0 lg:flex-col lg:items-stretch lg:gap-0 lg:overflow-visible"
+        >
+          {menu.map((g) => (
+            <Fragment key={g.baslik}>
+              <p className="hidden px-2 pb-1 pt-2 text-[11px] font-semibold text-white/40 lg:block">{g.baslik}</p>
+              {g.satirlar.map((m) => (
+                <Link
+                  key={m.anahtar}
+                  href={m.href}
+                  scroll={false}
+                  aria-current={m.anahtar === aktif ? "page" : undefined}
+                  className={`flex shrink-0 items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-xs transition-colors ${m.girintili ? "lg:pl-4" : ""} ${
+                    m.anahtar === aktif
+                      ? "bg-[var(--accent)] font-semibold text-white"
+                      : `${m.soluk ? "text-white/45" : "text-white/80"} hover:bg-white/[0.07] hover:text-white`
+                  }`}
+                >
+                  <span className="whitespace-nowrap lg:whitespace-normal">{m.etiket}</span>
+                  {m.bakiye !== undefined && Math.abs(m.bakiye) > 0.001 && (
+                    <span className={`shrink-0 tabular-nums ${m.anahtar === aktif ? "text-white" : m.renk}`}>{bakiyeYaz(m.bakiye)}</span>
+                  )}
+                </Link>
+              ))}
+              {g.baslik === "Hesaplar" && silmeYetkisiVar && (
+                <HesapListesiDuzenle
+                  hesaplar={hesaplar.map((h) => ({ id: h.id, no: h.no, ad: h.ad, grup: h.grup, aktifMi: h.aktifMi, paraHesabiMi: h.paraHesabiMi, kayit: kayitSayilari.get(h.id) ?? 0 }))}
+                />
+              )}
+            </Fragment>
           ))}
-        </div>
-      </details>
+        </nav>
 
-      {dosyaDisiMi && kapsam.dosyaId && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/15 bg-white/[0.04] px-4 py-3 text-sm text-white/80">
-          <span>
-            Bu dosya <b>ekonomi dışında</b> tutuluyor: müvekkil toplamlarına ve müvekkil ekranındaki sayfa sekmelerine girmez.
-          </span>
-          <form action={dosyaEkonomiDurumuDegistir.bind(null, kapsam.dosyaId, false)}>
-            <GonderButonu varyant="ikincil" boyut="kompakt" bekleyenMetin="…">
-              Ekonomiye Dahil Et
-            </GonderButonu>
-          </form>
-        </div>
-      )}
-
-      {/* Excel düzeni: en solda Genel Özet, yanında her müvekkil cari hesabı ayrı sekme (bakiye rozetiyle). */}
-      {(
-        <nav aria-label="Cari hesap sekmeleri" className="mb-4 flex flex-wrap gap-1 border-b border-white/10">
-          {[
-            // Sıra hesap koduna göredir: 100 Genel Özet, 101, 102 ...
-            { anahtar: "ozet100", etiket: "100 Genel Özet", bakiye: undefined as number | undefined },
-            ...aktifHesaplar
-              // Adliyede/veznede kaydı olan hesaplar da sekme olur.
-              .filter((h) => (h.grup === "MUVEKKIL" && sekmedeMi(h)) || (h.grup === "ADLIYE" && Boolean(ozetOf(h.id)?.borc || ozetOf(h.id)?.alacak)))
-              .map((h) => {
-                const o = ozetOf(h.id);
-                return { anahtar: String(h.no), etiket: `${h.no} ${h.ad}`, bakiye: o ? isaretliBakiye(o) : 0 };
-              }),
-          ].map((t) => {
-            const secili = t.anahtar === aktif;
-            return (
-              <Link
-                key={t.anahtar}
-                href={hrefYaz({ alt: t.anahtar })}
-                className={`-mb-px flex shrink-0 items-center gap-1.5 rounded-t-lg border border-b-0 px-3 py-1.5 text-xs transition-colors ${
-                  secili ? "border-white/20 bg-white/[0.08] font-semibold text-white" : "border-transparent text-white/60 hover:bg-white/[0.04] hover:text-white"
-                }`}
-              >
-                {t.etiket}
-                {t.bakiye !== undefined && Math.abs(t.bakiye) > 0.001 && <span className={`tabular-nums ${bakiyeRengi(t.bakiye)}`}>{bakiyeYaz(t.bakiye)}</span>}
+        <div className="min-w-0">
+          {havuzBakiyesi !== undefined && havuzBakiyesi > 0 && (
+            <p className="mb-2 text-sm">
+              <Link href={hrefYaz({ alt: String(paraNo) })} className="text-[#6db8ff] hover:underline">
+                Havuzda bekleyen <b className="font-medium tabular-nums">{para.format(havuzBakiyesi)}</b> var · aktar →
               </Link>
-            );
-          })}
-          {silmeYetkisiVar && (
-            <HesapListesiDuzenle
-              hesaplar={hesaplar.map((h) => ({ id: h.id, no: h.no, ad: h.ad, grup: h.grup, aktifMi: h.aktifMi, paraHesabiMi: h.paraHesabiMi, kayit: kayitSayilari.get(h.id) ?? 0 }))}
+            </p>
+          )}
+
+          {dosyaDisiMi && kapsam.dosyaId && (
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/15 bg-white/[0.04] px-4 py-3 text-sm text-white/80">
+              <span>
+                Bu dosya <b>ekonomi dışında</b> tutuluyor: müvekkil toplamlarına ve müvekkil ekranındaki sayfa sekmelerine girmez.
+              </span>
+              <form action={dosyaEkonomiDurumuDegistir.bind(null, kapsam.dosyaId, false)}>
+                <GonderButonu varyant="ikincil" boyut="kompakt" bekleyenMetin="…">
+                  Ekonomiye Dahil Et
+                </GonderButonu>
+              </form>
+            </div>
+          )}
+
+          {aktif === "ekstre" && <MusteriEkstresi kapsam={kapsam} ozet={ozet} hesapNesneleri={aktifHesaplar} />}
+          {aktif === "ozet100" && <OzetSekmesi ozet={ozet} kapsam={kapsam} dosyalar={dosyaSecenekleri} hesapNesneleri={aktifHesaplar} silmeYetkisiVar={silmeYetkisiVar} havuzBakiyesi={havuzBakiyesi} hrefYaz={hrefYaz} />}
+          {seciliHesap && aktif === String(seciliHesap.no) && (
+            <HesapSekmesi
+              kapsam={kapsam}
+              hesap={seciliHesap}
+              aktifHesaplar={aktifHesaplar}
+              dosyalar={dosyaSecenekleri}
+              paraBakiyesi={ozet.paraBakiyesi}
+              havuzBakiyesi={havuzBakiyesi}
+              ozetHesaplar={ozet.hesaplar}
+              silmeYetkisiVar={silmeYetkisiVar}
             />
           )}
-        </nav>
-      )}
-
-      {navAktif === "cari" && seciliHesap?.grup !== "MUVEKKIL" && (
-        <CariHesapGezgini
-          gruplar={gezginGruplari}
-          aktif={aktif}
-          tercih={cariGorunumCozumle(kisiselGorunum ?? buroGorunumu)}
-          kisiselMi={Boolean(kisiselGorunum)}
-          buroTercihi={cariGorunumCozumle(buroGorunumu)}
-          yoneticiMi={Boolean(oturum && sistemYoneticisiMi(oturum.rol))}
-        />
-      )}
-
-      {aktif === "ekstre" && <MusteriEkstresi kapsam={kapsam} ozet={ozet} hesapNesneleri={aktifHesaplar} />}
-      {aktif === "ozet100" && <OzetSekmesi ozet={ozet} kapsam={kapsam} dosyalar={dosyaSecenekleri} hesapNesneleri={aktifHesaplar} silmeYetkisiVar={silmeYetkisiVar} havuzBakiyesi={havuzBakiyesi} hrefYaz={hrefYaz} />}
-      {seciliHesap && aktif === String(seciliHesap.no) && (
-        <HesapSekmesi
-          kapsam={kapsam}
-          hesap={seciliHesap}
-          aktifHesaplar={aktifHesaplar}
-          dosyalar={dosyaSecenekleri}
-          paraBakiyesi={ozet.paraBakiyesi}
-          havuzBakiyesi={havuzBakiyesi}
-          ozetHesaplar={ozet.hesaplar}
-          silmeYetkisiVar={silmeYetkisiVar}
-        />
-      )}
-      {seciliHesap && aktif === String(seciliHesap.no) && seciliHesap.paraHesabiMi && seciliHesap.grup === "BORCLU" && kapsam.dosyaId && (
-        <details className="mt-6 rounded-2xl border border-white/10 p-4">
-          <summary className="cursor-pointer text-sm text-white/70">Eski kayıtlar: karşı taraftan beklenen alacaklar ve tahsil durumu</summary>
-          <div className="mt-4">
-            <BorcluSekmesi dosyaId={kapsam.dosyaId} silmeYetkisiVar={silmeYetkisiVar} />
-          </div>
-        </details>
-      )}
-      {(aktif === "ozet200" || aktif === "ozet300") && (
-        <GrupOzeti
-          karsiTarafMi={aktif === "ozet200"}
-          hesaplar={aktifHesaplar.filter((h) => h.grup === (aktif === "ozet200" ? "BORCLU" : "ADLIYE"))}
-          ozetOf={ozetOf}
-          hrefYaz={hrefYaz}
-          defterAnahtari={aktif === "ozet200" ? karsiParaNo : "adliye"}
-          defterEtiketi={aktif === "ozet200" ? `${karsiParaNo} - Para Trafiği (Karşı Taraf)` : "300 - Para Trafiği (Adliye)"}
-          kapsam={kapsam}
-          aktifHesaplar={aktifHesaplar}
-          dosyalar={dosyaSecenekleri}
-          paraBakiyesi={ozet.paraBakiyesi}
-          havuzBakiyesi={havuzBakiyesi}
-          ozetHesaplar={ozet.hesaplar}
-          silmeYetkisiVar={silmeYetkisiVar}
-        />
-      )}
-      {aktif === "adliye" && kapsam.dosyaId && <AdliyeSekmesi dosyaId={kapsam.dosyaId} silmeYetkisiVar={silmeYetkisiVar} />}
-      {aktif === "adliye" && !kapsam.dosyaId && (
-        <p className="text-sm text-white/55">
-          Karşı taraf ve adliye para trafiği dosya bazındadır. Aşağıdaki sayfa sekmelerinden bir dosya seçin.
-        </p>
-      )}
-      {aktif === "anlasma" && (
-        <AnlasmaSekmesi musteriId={kapsam.musteriId} dosyaId={kapsam.dosyaId} silmeYetkisiVar={silmeYetkisiVar} />
-      )}
-      {aktif === "not" && kapsam.dosyaId && <NotSekmesi dosyaId={kapsam.dosyaId} />}
-      {aktif === "dosyalar" && musteriDuzeyi && <DosyaSecimi musteriId={kapsam.musteriId} />}
-      {aktif === "yonet" && <HesapYonetimi hesaplar={hesaplar} />}
+          {seciliHesap && aktif === String(seciliHesap.no) && seciliHesap.paraHesabiMi && seciliHesap.grup === "BORCLU" && kapsam.dosyaId && (
+            <details className="mt-6 rounded-2xl border border-white/10 p-4">
+              <summary className="cursor-pointer text-sm text-white/70">Eski kayıtlar: karşı taraftan beklenen alacaklar ve tahsil durumu</summary>
+              <div className="mt-4">
+                <BorcluSekmesi dosyaId={kapsam.dosyaId} silmeYetkisiVar={silmeYetkisiVar} />
+              </div>
+            </details>
+          )}
+          {(aktif === "ozet200" || aktif === "ozet300") && (
+            <GrupOzeti
+              karsiTarafMi={aktif === "ozet200"}
+              hesaplar={aktifHesaplar.filter((h) => h.grup === (aktif === "ozet200" ? "BORCLU" : "ADLIYE"))}
+              ozetOf={ozetOf}
+              hrefYaz={hrefYaz}
+              defterAnahtari={aktif === "ozet200" ? karsiParaNo : "adliye"}
+              defterEtiketi={aktif === "ozet200" ? `${karsiParaNo} - Para Trafiği (Karşı Taraf)` : "300 - Para Trafiği (Adliye)"}
+              kapsam={kapsam}
+              aktifHesaplar={aktifHesaplar}
+              dosyalar={dosyaSecenekleri}
+              paraBakiyesi={ozet.paraBakiyesi}
+              havuzBakiyesi={havuzBakiyesi}
+              ozetHesaplar={ozet.hesaplar}
+              silmeYetkisiVar={silmeYetkisiVar}
+            />
+          )}
+          {aktif === "adliye" && kapsam.dosyaId && <AdliyeSekmesi dosyaId={kapsam.dosyaId} silmeYetkisiVar={silmeYetkisiVar} />}
+          {aktif === "adliye" && !kapsam.dosyaId && (
+            <p className="text-sm text-white/55">
+              Karşı taraf ve adliye para trafiği dosya bazındadır. Yukarıdan bir dosya seçin.
+            </p>
+          )}
+          {aktif === "anlasma" && (
+            <AnlasmaSekmesi musteriId={kapsam.musteriId} dosyaId={kapsam.dosyaId} silmeYetkisiVar={silmeYetkisiVar} />
+          )}
+          {aktif === "not" && kapsam.dosyaId && <NotSekmesi dosyaId={kapsam.dosyaId} />}
+          {aktif === "dosyalar" && musteriDuzeyi && <DosyaSecimi musteriId={kapsam.musteriId} />}
+          {aktif === "yonet" && <HesapYonetimi hesaplar={hesaplar} />}
+        </div>
+      </div>
 
     </div>
   );
