@@ -14,15 +14,11 @@ export default async function BuroTakvimiSayfasi() {
   const kullanici = await mevcutKullanici();
   const bir_yil_once = new Date(new Date().getTime() - 400 * 86400000);
 
-  const [kayitlar, davalar, cmkler, ekip] = await Promise.all([
-    prisma.takvimOgesi.findMany({ include: { davaDosyasi: { select: { birimAdi: true, dosyaNo: true } }, cmkDosyasi: { select: { birim: true, dosyaNo: true } } } }),
+  const [kayitlar, davalar, ekip] = await Promise.all([
+    prisma.takvimOgesi.findMany({ include: { davaDosyasi: { select: { birimAdi: true, dosyaNo: true } } } }),
     prisma.davaDosyasi.findMany({
       where: { durusmaTarihi: { gte: bir_yil_once } },
       select: { id: true, durusmaTarihi: true, birimAdi: true, dosyaNo: true, konu: true },
-    }),
-    prisma.cMKDosyasi.findMany({
-      where: { durusmaTarihi: { gte: bir_yil_once } },
-      select: { id: true, durusmaTarihi: true, birim: true, dosyaNo: true },
     }),
     prisma.kullanici.findMany({ where: { aktifMi: true }, select: { id: true, adSoyad: true, dogumTarihi: true }, orderBy: { adSoyad: "asc" } }),
   ]);
@@ -46,12 +42,11 @@ export default async function BuroTakvimiSayfasi() {
     tekrar: (k.tekrar as Tekrar | null) ?? null,
     tekrarBitis: k.tekrarBitis ? gunDizesi(k.tekrarBitis) : null,
     sira: k.sira,
-    dosya: k.davaDosyasiId ? `d:${k.davaDosyasiId}` : k.cmkDosyasiId ? `c:${k.cmkDosyasiId}` : null,
+    // CMK dosyalari artik dava dosyasi (ayni kimlik): eski cmkDosyasiId kayitlari da "d:" olarak gosterilir.
+    dosya: k.davaDosyasiId ?? k.cmkDosyasiId ? `d:${k.davaDosyasiId ?? k.cmkDosyasiId}` : null,
     dosyaEtiketi: k.davaDosyasi
       ? [k.davaDosyasi.birimAdi, k.davaDosyasi.dosyaNo].filter(Boolean).join(" · ")
-      : k.cmkDosyasi
-        ? ["CMK", k.cmkDosyasi.birim, k.cmkDosyasi.dosyaNo].filter(Boolean).join(" · ")
-        : null,
+      : null,
     turetilmis: null,
   }));
 
@@ -89,11 +84,6 @@ export default async function BuroTakvimiSayfasi() {
   for (const d of davalar) {
     if (!d.durusmaTarihi) continue;
     const o = turetilmisOge("dava", d.id, d.durusmaTarihi, [d.birimAdi ?? d.konu, d.dosyaNo].filter(Boolean).join(" · "));
-    if (o) ogeler.push(o);
-  }
-  for (const d of cmkler) {
-    if (!d.durusmaTarihi) continue;
-    const o = turetilmisOge("cmk", d.id, d.durusmaTarihi, ["CMK", d.birim, d.dosyaNo].filter(Boolean).join(" · "));
     if (o) ogeler.push(o);
   }
 

@@ -33,14 +33,10 @@ export async function TakvimPaneli({ ayParam }: { ayParam?: string }) {
   const bas = new Date(Date.UTC(yil, ay, 1, -3));
   const son = new Date(Date.UTC(yil, ay + 1, 1, -3));
 
-  const [davalar, cmkler, ekip, kayitlar] = await Promise.all([
+  const [davalar, ekip, kayitlar] = await Promise.all([
     prisma.davaDosyasi.findMany({
       where: { durusmaTarihi: { gte: bas, lt: son } },
       select: { id: true, durusmaTarihi: true, birimAdi: true, dosyaNo: true, konu: true },
-    }),
-    prisma.cMKDosyasi.findMany({
-      where: { durusmaTarihi: { gte: bas, lt: son } },
-      select: { id: true, durusmaTarihi: true, birim: true, dosyaNo: true },
     }),
     prisma.kullanici.findMany({
       where: { aktifMi: true, dogumTarihi: { not: null } },
@@ -57,7 +53,7 @@ export async function TakvimPaneli({ ayParam }: { ayParam?: string }) {
   const girilmis = new Set(
     kayitlar
       .filter((k) => k.tur === "DURUSMA")
-      .map((k) => `${k.davaDosyasiId ? "d" + k.davaDosyasiId : k.cmkDosyasiId ? "c" + k.cmkDosyasiId : ""}|${k.tarih.getUTCDate()}`),
+      .map((k) => `${k.davaDosyasiId ?? k.cmkDosyasiId ? "d" + (k.davaDosyasiId ?? k.cmkDosyasiId) : ""}|${k.tarih.getUTCDate()}`),
   );
   for (const k of kayitlar) {
     ogeler.push({
@@ -82,21 +78,6 @@ export async function TakvimPaneli({ ayParam }: { ayParam?: string }) {
       gun,
       saat: saatBicimi.format(d.durusmaTarihi),
       baslik: "Duruşma · " + [d.birimAdi ?? d.konu, d.dosyaNo].filter(Boolean).join(" · "),
-      tur: "DURUSMA",
-      tamam: false,
-    });
-  }
-  for (const d of cmkler) {
-    if (!d.durusmaTarihi) continue;
-    const gun = gunuIstanbul(d.durusmaTarihi);
-    if (girilmis.has(`c${d.id}|${gun}`)) continue;
-    ogeler.push({
-      key: `c-${d.id}`,
-      kaynak: "cmk",
-      id: d.id,
-      gun,
-      saat: saatBicimi.format(d.durusmaTarihi),
-      baslik: "Duruşma · " + ["CMK", d.birim, d.dosyaNo].filter(Boolean).join(" · "),
       tur: "DURUSMA",
       tamam: false,
     });

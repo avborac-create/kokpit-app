@@ -147,7 +147,7 @@ export function OgePenceresi({
   const [ekAcik, setEkAcik] = useState(Boolean(v.yer || v.meet || etiketMetni.trim()) || v.tur === "DURUSMA" || v.tur === "TOPLANTI");
   const [bitisAcik, setBitisAcik] = useState(Boolean(v.bitisTarihi || v.bitisSaati));
 
-  const dosyaBaglantisi = oge?.dosya ? (oge.dosya.startsWith("d:") ? `/kokpit/dava-dosyalari/${oge.dosya.slice(2)}` : `/kokpit/cmk-dosyalari/${oge.dosya.slice(2)}`) : null;
+  const dosyaBaglantisi = oge?.dosya ? `/kokpit/dava-dosyalari/${oge.dosya.slice(2)}` : null;
 
   const bugun = new Date().toLocaleDateString("sv-SE");
   const hizliTarihler = [

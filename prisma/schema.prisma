@@ -668,6 +668,9 @@ model DavaDosyasi {
   takvimOgeleri          TakvimOgesi[]
   ihtarGonderimi         IhtarGonderimi?
   tebligatlar            DosyaTebligati[]
+  // Yalniz tur=cmk_dosyasi olan dosyalarda dolu: CMK'ya ozgu ek bilgiler (ek modul).
+  cmkEki                 CMKDosyaEki?
+  cmkNufusKisileri       CMKNufusKisisi[]
 
   @@index([buroNo])
   @@index([durumId])
@@ -1159,6 +1162,33 @@ model CMKDosyasi {
   @@index([durusmaTarihi])
   @@index([sonrakiKontrolTarihi])
   @@map("cmk_dosyalari")
+}
+
+// CMK dosyasinin birlestirme sonrasi ek bilgileri: dosya artik DavaDosyasi'dir (tur=cmk_dosyasi);
+// yalniz CMK'ya ozgu alanlar burada, 1:1 ek tablo olarak durur (diger turlerde satir yoktur).
+// kaynakCmkId: tasinan eski CMKDosyasi kaydinin kimligi (iz + geri donus; eski tablo silinmez).
+model CMKDosyaEki {
+  davaDosyasiId String      @id
+  davaDosyasi   DavaDosyasi @relation(fields: [davaDosyasiId], references: [id], onDelete: Cascade)
+  kaynakCmkId   String?     @unique
+
+  // Musteri fihristinde kaydi olmayan muvekkil icin serbest metin ad/telefon.
+  muvekkilAdi           String?
+  telefon               String?
+  tckn                  String?
+  smsGonderilebilirMi   Boolean @default(false)
+  cmkGorevlendirmeVarMi Boolean @default(true)
+  // Eski CMK durum degeri (Durusmasi Bekleniyor gibi ince ayrim kaybolmasin diye aynen saklanir).
+  cmkDurumu             CMKDosyaDurumu @default(AKTIF)
+  hukum                 String?
+  cezaMiktari           String?
+  notlar                String?
+  nufusNotu             String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("cmk_dosya_ekleri")
 }
 
 // CMK dosyasinin evraklari (iddianame, durusma zabitlari, ifadeler, taramalar).
@@ -2321,8 +2351,11 @@ model HesapMahsubu {
 // Elle girilir/duzeltilir/silinir; en son kimin degistirdigi satirda tutulur.
 model CMKNufusKisisi {
   id           String      @id @default(cuid())
-  cmkDosyasiId String
-  cmkDosyasi   CMKDosyasi  @relation(fields: [cmkDosyasiId], references: [id], onDelete: Cascade)
+  // Eski CMK tablosuna baglanti (birlestirme oncesi); yeni kayitlar yalniz davaDosyasiId kullanir.
+  cmkDosyasiId String?
+  cmkDosyasi   CMKDosyasi?  @relation(fields: [cmkDosyasiId], references: [id], onDelete: Cascade)
+  davaDosyasiId String?
+  davaDosyasi   DavaDosyasi? @relation(fields: [davaDosyasiId], references: [id], onDelete: Cascade)
 
   sira         Int         @default(0)
   bsn          String?
@@ -2344,5 +2377,6 @@ model CMKNufusKisisi {
   updatedAt    DateTime    @updatedAt
 
   @@index([cmkDosyasiId])
+  @@index([davaDosyasiId])
   @@map("cmk_nufus_kisileri")
 }

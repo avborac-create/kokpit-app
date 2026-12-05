@@ -41,8 +41,8 @@ export async function takvimOgesiEkle(giris: {
       tur,
       notlar: giris.notlar.trim() || null,
       sira: (sonSira._max.sira ?? 0) + 1,
-      davaDosyasiId: giris.dosya.startsWith("d:") ? giris.dosya.slice(2) : null,
-      cmkDosyasiId: giris.dosya.startsWith("c:") ? giris.dosya.slice(2) : null,
+      davaDosyasiId: giris.dosya.startsWith("d:") || giris.dosya.startsWith("c:") ? giris.dosya.slice(2) : null,
+      cmkDosyasiId: null,
       olusturanId: k.kullaniciId,
     },
   });
@@ -78,30 +78,22 @@ export async function takvimGunSirasiKaydet(idler: string[]) {
 // Dosya secenekleri (duruşma girişinde dosya seçmek için); form açılınca bir kez istenir.
 export async function takvimDosyaSecenekleri() {
   await oturumSart();
-  const [davalar, cmkler] = await Promise.all([
-    prisma.davaDosyasi.findMany({ orderBy: { olusturmaTarihi: "desc" }, take: 300, select: { id: true, birimAdi: true, dosyaNo: true } }),
-    prisma.cMKDosyasi.findMany({ orderBy: { id: "desc" }, take: 300, select: { id: true, birim: true, dosyaNo: true } }),
-  ]);
-  return [
-    ...davalar.map((d) => ({ deger: `d:${d.id}`, etiket: [d.birimAdi, d.dosyaNo].filter(Boolean).join(" · ") || "Dava dosyası" })),
-    ...cmkler.map((d) => ({ deger: `c:${d.id}`, etiket: ["CMK", d.birim, d.dosyaNo].filter(Boolean).join(" · ") })),
-  ];
+  const davalar = await prisma.davaDosyasi.findMany({ orderBy: { olusturmaTarihi: "desc" }, take: 300, select: { id: true, birimAdi: true, dosyaNo: true } });
+  return davalar.map((d) => ({ deger: `d:${d.id}`, etiket: [d.birimAdi, d.dosyaNo].filter(Boolean).join(" · ") || "Dava dosyası" }));
 }
 
 // Dosya kaydindaki (eski) durusma tarihini otele: saat korunur.
 export async function dosyaDurusmasiniOtele(tur: "dava" | "cmk", dosyaId: string, yeniTarih: string) {
   await oturumSart();
   if (!gunMu(yeniTarih)) throw new Error("Geçerli bir tarih girin.");
-  const mevcut =
-    tur === "dava"
-      ? await prisma.davaDosyasi.findUnique({ where: { id: dosyaId }, select: { durusmaTarihi: true } })
-      : await prisma.cMKDosyasi.findUnique({ where: { id: dosyaId }, select: { durusmaTarihi: true } });
+  // "cmk" turu eski cagrilar icin korunur; CMK dosyalari artik dava dosyasi tablosundadir.
+  void tur;
+  const mevcut = await prisma.davaDosyasi.findUnique({ where: { id: dosyaId }, select: { durusmaTarihi: true } });
   const eski = mevcut?.durusmaTarihi;
   // Saati Istanbul'a gore koru (UTC+3).
   const saatMs = eski ? (eski.getTime() + 3 * 3600000) % 86400000 : 9 * 3600000;
   const yeni = new Date(gunTarihi(yeniTarih).getTime() + saatMs - 3 * 3600000);
-  if (tur === "dava") await prisma.davaDosyasi.update({ where: { id: dosyaId }, data: { durusmaTarihi: yeni } });
-  else await prisma.cMKDosyasi.update({ where: { id: dosyaId }, data: { durusmaTarihi: yeni } });
+  await prisma.davaDosyasi.update({ where: { id: dosyaId }, data: { durusmaTarihi: yeni } });
 }
 
 // Kullanicinin ana sayfa panel duzeni (JSON: sira / gizli / genis).

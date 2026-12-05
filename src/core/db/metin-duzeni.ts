@@ -21,6 +21,7 @@ export const KURALLAR: Record<string, Record<string, Kural>> = {
     aciklama: cumleDuzeni, sonrakiKontrolSorusu: cumleDuzeni, sonKontrolSonucu: cumleDuzeni,
   },
   CMKDosyasi: { adSoyad: baslikDuzeni, suc: baslikDuzeni, birim: baslikDuzeni, notlar: cumleDuzeni },
+  CMKDosyaEki: { muvekkilAdi: baslikDuzeni, notlar: cumleDuzeni },
   DosyaNabzi: { adSoyad: baslikDuzeni },
   MusteriParaTrafigi: { aciklama: cumleDuzeni },
   KarsiTarafAlacagi: { aciklama: cumleDuzeni },

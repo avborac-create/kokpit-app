@@ -48,7 +48,7 @@ export async function dilekceHazirla(hedef: "cmk" | "dava", dosyaId: string, for
   const ad = `${konu} (hazırlanan dilekçe ${bugun})`;
   const evrak = await prisma.cMKEvrak.create({
     data: {
-      ...(hedef === "dava" ? { davaDosyasiId: dosyaId } : { cmkDosyasiId: dosyaId }),
+      davaDosyasiId: dosyaId,
       klasor: "Hazırlanan Dilekçeler",
       ad,
       evrakTarihi: new Date(`${new Date().toISOString().slice(0, 10)}T12:00:00Z`),

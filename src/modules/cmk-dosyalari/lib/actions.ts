@@ -7,6 +7,7 @@ import type { CMKDosyaDurumu } from "@prisma/client";
 import { prisma } from "@/core/db/prisma";
 import { tcknGecerliMi } from "@/core/metin/tckn";
 import { DOSYA_DURUMU_ETIKETLERI } from "@/modules/cmk-dosyalari/lib/sabitler";
+import { CMK_TUR_KODU } from "@/modules/cmk-dosyalari/lib/queries";
 
 function metinYaAlNull(formData: FormData, alan: string): string | null {
   const deger = String(formData.get(alan) ?? "").trim();
@@ -113,39 +114,145 @@ function ayniDosyaHatasiMi(hata: unknown): boolean {
   return hata instanceof Prisma.PrismaClientKnownRequestError && hata.code === "P2002";
 }
 
+// Eski CMK durumunun, ortak dosya kartindaki "Dosya Durum Kodu" karsiligi (tasima ile ayni esleme).
+const DURUM_KODU: Record<CMKDosyaDurumu, string | null> = {
+  AKTIF: "derdest",
+  DURUSMASI_BEKLENIYOR: "derdest",
+  DERDEST: "derdest",
+  KARAR_VERILDI: "karara_cikmis",
+  ISTINAF_BASVURUSU: "istinafta",
+  TEMYIZ: "yargitayda",
+  KESINLESTI: "kesinlesme_serhi",
+  KAPANDI: null,
+};
+
+async function secenekId(liste: string, kod: string): Promise<string | null> {
+  const d = await prisma.secenekDegeri.findFirst({ where: { kod, liste: { anahtar: liste } }, select: { id: true } });
+  return d?.id ?? null;
+}
+
+async function ortakDegerler(durumu: CMKDosyaDurumu) {
+  const [turId, yargiKoluId, acikId, kapaliId, durumKoduId] = await Promise.all([
+    secenekId("dosya_turu", CMK_TUR_KODU),
+    secenekId("yargi_kolu", "ceza"),
+    secenekId("dava_dosyasi_durumu", "acik"),
+    secenekId("dava_dosyasi_durumu", "kapali"),
+    DURUM_KODU[durumu] ? secenekId("dosya_durum_kodu", DURUM_KODU[durumu]!) : Promise.resolve(null),
+  ]);
+  if (!turId || !acikId || !kapaliId) {
+    throw new Error("CMK dosya türü sistemde tanımlı değil. Sayfayı yenileyip tekrar deneyin; sürerse yöneticiye bildirin.");
+  }
+  return { turId, yargiKoluId, durumId: durumu === "KAPANDI" ? kapaliId : acikId, durumKoduId };
+}
+
+// Ayni birim + dosya no ikinci kez kaydedilmesin (eski tablodaki benzersizlik kurali).
+async function ayniDosyaVarMi(birim: string, dosyaNo: string, haricId?: string) {
+  const var_ = await prisma.davaDosyasi.findFirst({
+    where: { tur: { is: { kod: CMK_TUR_KODU } }, birimAdi: birim, dosyaNo, ...(haricId ? { id: { not: haricId } } : {}) },
+    select: { id: true },
+  });
+  return Boolean(var_);
+}
+
+function ekVerisi(v: CMKAlanlari) {
+  return {
+    muvekkilAdi: v.adSoyad,
+    telefon: v.telefon,
+    tckn: v.tckn,
+    smsGonderilebilirMi: v.smsGonderilebilirMi,
+    cmkGorevlendirmeVarMi: v.cmkGorevlendirmeVarMi,
+    cmkDurumu: v.dosyaDurumu,
+    hukum: v.hukum,
+    cezaMiktari: v.cezaMiktari,
+    notlar: v.notlar,
+  };
+}
+
 export async function cmkDosyasiOlustur(formData: FormData) {
   const veri = await formVerisiniHazirla(formData);
+  if (await ayniDosyaVarMi(veri.birim, veri.dosyaNo)) {
+    throw new Error(`"${veri.birim}" biriminde "${veri.dosyaNo}" numaralı bir CMK dosyası zaten kayıtlı.`);
+  }
+  const o = await ortakDegerler(veri.dosyaDurumu);
 
   let yeniDosya;
   try {
-    yeniDosya = await prisma.cMKDosyasi.create({ data: veri });
-  } catch (hata) {
-    if (ayniDosyaHatasiMi(hata)) {
-      throw new Error(
-        `"${veri.birim}" biriminde "${veri.dosyaNo}" numaralı bir CMK dosyası zaten kayıtlı.`,
-      );
-    }
+    yeniDosya = await prisma.davaDosyasi.create({
+      data: {
+        konu: veri.suc,
+        davaKonusu: veri.suc,
+        birimAdi: veri.birim,
+        dosyaNo: veri.dosyaNo,
+        turId: o.turId,
+        yargiKoluId: o.yargiKoluId,
+        durumId: o.durumId,
+        durumKoduId: o.durumKoduId,
+        acilisTarihi: new Date(),
+        kapanisTarihi: veri.dosyaDurumu === "KAPANDI" ? new Date() : null,
+        durusmaTarihi: veri.durusmaTarihi,
+        sonrakiKontrolTarihi: veri.sonrakiKontrolTarihi,
+        cmkEki: { create: ekVerisi(veri) },
+        ...(veri.musteriId ? { muvekkiller: { create: { musteriId: veri.musteriId } } } : {}),
+      },
+      select: { id: true },
+    });
+  } catch {
     throw new Error("Dosya kaydedilemedi. Bilgileri kontrol edip tekrar deneyin.");
   }
 
   revalidatePath("/kokpit/cmk-dosyalari");
-  redirect(`/kokpit/cmk-dosyalari?vurgu=${yeniDosya.id}`);
+  revalidatePath("/kokpit/dava-dosyalari");
+  redirect(`/kokpit/dava-dosyalari/${yeniDosya.id}`);
 }
 
 export async function cmkDosyasiGuncelle(id: string, formData: FormData) {
   const veri = await formVerisiniHazirla(formData);
+  const mevcut = await prisma.davaDosyasi.findFirst({
+    where: { id, tur: { is: { kod: CMK_TUR_KODU } } },
+    select: { id: true, cmkEki: { select: { cmkDurumu: true } }, muvekkiller: { select: { id: true, musteriId: true } } },
+  });
+  if (!mevcut) throw new Error("CMK dosyası bulunamadı.");
+  if (await ayniDosyaVarMi(veri.birim, veri.dosyaNo, id)) {
+    throw new Error(`"${veri.birim}" biriminde "${veri.dosyaNo}" numaralı başka bir CMK dosyası zaten kayıtlı.`);
+  }
+  const o = await ortakDegerler(veri.dosyaDurumu);
+  const durumDegisti = (mevcut.cmkEki?.cmkDurumu ?? "AKTIF") !== veri.dosyaDurumu;
 
   try {
-    await prisma.cMKDosyasi.update({ where: { id }, data: veri });
+    await prisma.$transaction(async (tx) => {
+      await tx.davaDosyasi.update({
+        where: { id },
+        data: {
+          konu: veri.suc,
+          davaKonusu: veri.suc,
+          birimAdi: veri.birim,
+          dosyaNo: veri.dosyaNo,
+          durusmaTarihi: veri.durusmaTarihi,
+          sonrakiKontrolTarihi: veri.sonrakiKontrolTarihi,
+          // Durum yalnizca CMK durumu degistiyse ortak alanlara yansir (elle ayarlanmis durum kodu ezilmesin).
+          ...(durumDegisti
+            ? { durumId: o.durumId, durumKoduId: o.durumKoduId ?? undefined, kapanisTarihi: veri.dosyaDurumu === "KAPANDI" ? new Date() : null }
+            : {}),
+          surum: { increment: 1 },
+        },
+      });
+      await tx.cMKDosyaEki.upsert({ where: { davaDosyasiId: id }, create: { davaDosyasiId: id, ...ekVerisi(veri) }, update: ekVerisi(veri) });
+
+      // Muvekkil baglantisi: tek bagli kisi varsa yeni secime cevrilir; birden fazlaysa yalniz yeni secim eklenir (digerleri korunur).
+      const bagli = mevcut.muvekkiller;
+      if (veri.musteriId && !bagli.some((m) => m.musteriId === veri.musteriId)) {
+        if (bagli.length === 1) await tx.dosyaMuvekkili.delete({ where: { id: bagli[0].id } });
+        await tx.dosyaMuvekkili.create({ data: { dosyaId: id, musteriId: veri.musteriId } });
+      } else if (!veri.musteriId && bagli.length === 1) {
+        await tx.dosyaMuvekkili.delete({ where: { id: bagli[0].id } });
+      }
+    });
   } catch (hata) {
-    if (ayniDosyaHatasiMi(hata)) {
-      throw new Error(
-        `"${veri.birim}" biriminde "${veri.dosyaNo}" numaralı başka bir CMK dosyası zaten kayıtlı.`,
-      );
-    }
+    if (ayniDosyaHatasiMi(hata)) throw new Error("Bu müvekkil dosyada zaten kayıtlı.");
     throw new Error("Dosya güncellenemedi. Bilgileri kontrol edip tekrar deneyin.");
   }
 
   revalidatePath("/kokpit/cmk-dosyalari");
-  redirect(`/kokpit/cmk-dosyalari?vurgu=${id}`);
+  revalidatePath(`/kokpit/dava-dosyalari/${id}`);
+  redirect(`/kokpit/dava-dosyalari/${id}`);
 }

@@ -23,39 +23,27 @@ export default async function DurusmaDosyalariSayfasi({ searchParams }: { search
   const baslangic = new Date();
   baslangic.setDate(baslangic.getDate() - 7);
 
-  const [davalar, cmkler] = await Promise.all([
-    prisma.davaDosyasi.findMany({
-      where: { durusmaTarihi: { gte: baslangic } },
-      select: { id: true, kayitNo: true, dosyaNo: true, birimAdi: true, konu: true, durusmaTarihi: true },
-    }),
-    prisma.cMKDosyasi.findMany({
-      where: { durusmaTarihi: { gte: baslangic } },
-      select: { id: true, adSoyad: true, dosyaNo: true, birim: true, suc: true, durusmaTarihi: true },
-    }),
-  ]);
+  // CMK dosyalari da artik dava dosyasi tablosunda (tur: CMK Dosyasi); tek sorguyla gelir.
+  const davalar = await prisma.davaDosyasi.findMany({
+    where: { durusmaTarihi: { gte: baslangic } },
+    select: {
+      id: true, kayitNo: true, dosyaNo: true, birimAdi: true, konu: true, durusmaTarihi: true,
+      tur: { select: { kod: true } },
+      cmkEki: { select: { muvekkilAdi: true } },
+    },
+  });
 
   const satirlar: Satir[] = [
     ...davalar.map((x) => ({
       anahtar: `dava:${x.id}`,
-      hedef: "dava" as const,
+      hedef: (x.tur?.kod === "cmk_dosyasi" ? "cmk" : "dava") as "cmk" | "dava",
       id: x.id,
-      baslik: [kayitNoGoster(x.kayitNo), x.birimAdi, x.dosyaNo ?? "Esas no yok"].filter(Boolean).join(" · "),
+      baslik: [x.tur?.kod === "cmk_dosyasi" ? "CMK" : kayitNoGoster(x.kayitNo), x.birimAdi, x.dosyaNo ?? "Esas no yok"].filter(Boolean).join(" · "),
       alt: x.konu ?? "",
       tarih: x.durusmaTarihi!,
       mahkeme: x.birimAdi ?? "",
       dosyaNo: x.dosyaNo ?? "",
-      muvekkil: "",
-    })),
-    ...cmkler.map((x) => ({
-      anahtar: `cmk:${x.id}`,
-      hedef: "cmk" as const,
-      id: x.id,
-      baslik: `CMK · ${x.dosyaNo}`,
-      alt: [x.birim, x.suc].filter(Boolean).join(" — "),
-      tarih: x.durusmaTarihi!,
-      mahkeme: x.birim,
-      dosyaNo: x.dosyaNo,
-      muvekkil: x.adSoyad,
+      muvekkil: x.cmkEki?.muvekkilAdi ?? "",
     })),
   ].sort((a, b) => a.tarih.getTime() - b.tarih.getTime());
 
@@ -66,7 +54,7 @@ export default async function DurusmaDosyalariSayfasi({ searchParams }: { search
     const evraklar = await prisma.cMKEvrak.findMany({
       // Başka avukatların "avukata özel" evrakları hiç çekilmez.
       where: {
-        ...(secili.hedef === "dava" ? { davaDosyasiId: secili.id } : { cmkDosyasiId: secili.id }),
+        davaDosyasiId: secili.id,
         OR: [{ ozelKullaniciId: null }, { ozelKullaniciId: kullanici?.kullaniciId ?? "-" }],
       },
       select: { id: true, ad: true, klasor: true, evrakTarihi: true, mimeTipi: true, boyutBayt: true, onizlemeTuru: true, ozelKullaniciId: true },

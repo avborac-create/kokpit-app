@@ -21,7 +21,8 @@ async function evrakErisimiKontrolEt(evrakId: string, kullaniciId: string) {
 
 export type EvrakHedefi = "cmk" | "dava";
 const sayfaYolu = (hedef: EvrakHedefi, id: string) =>
-  hedef === "dava" ? `/kokpit/dava-dosyalari/${id}?sekme=evrak` : `/kokpit/cmk-dosyalari/${id}`;
+  // CMK dosyalari da artik dava dosyasi kartinin "Evraklar" sekmesinde; "cmk" hedefi eski cagrilar icin ayni yere gider.
+  hedef === "dava" || hedef === "cmk" ? `/kokpit/dava-dosyalari/${id}?sekme=evrak` : `/kokpit/dava-dosyalari/${id}`;
 
 const IZIN_VERILEN_BOYUT = 4 * 1024 * 1024;
 
@@ -44,7 +45,7 @@ export async function evrakYukle(cmkDosyasiId: string, formData: FormData, hedef
     const tarih = tarihMetni ? new Date(`${tarihMetni}T12:00:00Z`) : adindanTarihBul(dosya.name);
     await prisma.cMKEvrak.create({
       data: {
-        ...(hedef === "dava" ? { davaDosyasiId: cmkDosyasiId } : { cmkDosyasiId }),
+        davaDosyasiId: cmkDosyasiId,
         ozelKullaniciId: ozel ? kullanici.kullaniciId : null,
         klasor,
         ad: gorunenAdUret(dosya.name),

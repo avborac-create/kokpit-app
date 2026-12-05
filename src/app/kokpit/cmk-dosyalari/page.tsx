@@ -133,7 +133,7 @@ export default async function CMKDosyalariSayfasi({
             )}
             <div className="mt-3 flex items-center gap-3">
               <Link
-                href={`/kokpit/cmk-dosyalari/${dosya.id}`}
+                href={`/kokpit/dava-dosyalari/${dosya.id}?sekme=evrak`}
                 className="flex-1 rounded-full bg-[var(--accent)] px-4 py-2.5 text-center text-sm font-medium text-white"
               >
                 Dosyayı Aç · Evraklar ›
@@ -184,7 +184,7 @@ export default async function CMKDosyalariSayfasi({
                 >
                   <td className="px-4 py-3">
                     <Link
-                      href={`/kokpit/cmk-dosyalari/${dosya.id}`}
+                      href={`/kokpit/dava-dosyalari/${dosya.id}?sekme=evrak`}
                       className="whitespace-nowrap rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs font-medium text-[#6db8ff] hover:bg-[var(--accent)] hover:text-white"
                     >
                       Aç · Evraklar ›
@@ -202,7 +202,7 @@ export default async function CMKDosyalariSayfasi({
                   </td>
                   <td className="min-w-[11rem] px-4 py-3">
                     <Link
-                      href={`/kokpit/cmk-dosyalari/${dosya.id}`}
+                      href={`/kokpit/dava-dosyalari/${dosya.id}`}
                       className="font-medium text-white hover:text-[#6db8ff] hover:underline"
                     >
                       {dosya.adSoyad}

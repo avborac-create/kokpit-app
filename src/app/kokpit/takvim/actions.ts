@@ -37,8 +37,8 @@ function dogrula(v: OgeGirdisi) {
     icerik: v.icerik.trim().slice(0, 20000) || null,
     tekrar: TEKRARLAR.find((t) => t.kod === v.tekrar)?.kod ?? null,
     tekrarBitis: v.tekrar && gunMu(v.tekrarBitis) ? gun(v.tekrarBitis) : null,
-    davaDosyasiId: v.dosya?.startsWith("d:") ? v.dosya.slice(2) : null,
-    cmkDosyasiId: v.dosya?.startsWith("c:") ? v.dosya.slice(2) : null,
+    davaDosyasiId: v.dosya?.startsWith("d:") || v.dosya?.startsWith("c:") ? v.dosya.slice(2) : null,
+    cmkDosyasiId: null,
   };
 }
 

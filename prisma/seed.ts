@@ -158,6 +158,9 @@ const SECENEK_LISTELERI: {
       // Dava Dosyasi: Hukuk/Ceza/Idari ayrimi burada DEGIL, ayri bir
       // "yargi_kolu" listesinde (DavaDosyasi.yargiKoluId).
       { kod: "dava_dosyasi", etiket: "Dava Dosyası" },
+      // CMK Dosyasi: diger yargi dosyalariyla ayni kart/sekmeler; yalniz CMK'ya ozgu
+      // ek modul (nufus bilgileri, dosya ozeti, hukum/ceza) bu turde gorunur.
+      { kod: "cmk_dosyasi", etiket: "CMK Dosyası" },
       // Eski degerler: gecmis kayitlarin bozulmamasi icin silinmiyor, yeni
       // giriste secilemesin diye pasife alindi (bkz. 20260918120000
       // migration'i - bu satirlar sadece dokumantasyon amacli, seed var

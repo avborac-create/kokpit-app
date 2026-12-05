@@ -3,6 +3,44 @@ import { unstable_cache } from "next/cache";
 import { prisma } from "@/core/db/prisma";
 import type { CMKDosyaDurumu, Prisma } from "@prisma/client";
 
+// CMK dosyalari artik diger yargi dosyalariyla AYNI tabloda (DavaDosyasi, tur kodu "cmk_dosyasi");
+// CMK'ya ozgu bilgiler 1:1 ek tabloda (CMKDosyaEki). Bu dosyadaki sorgular eski ekranlarin bekledigi
+// duz sekli (adSoyad, suc, birim...) uretir, boylece liste/form ayni kalir.
+export const CMK_TUR_KODU = "cmk_dosyasi";
+const cmkOlanlar: Prisma.DavaDosyasiWhereInput = { tur: { is: { kod: CMK_TUR_KODU } } };
+
+const cmkInclude = {
+  cmkEki: true,
+  muvekkiller: { orderBy: { olusturmaTarihi: "asc" as const }, include: { musteri: { select: { id: true, adSoyadUnvan: true, telefon: true } } } },
+} satisfies Prisma.DavaDosyasiInclude;
+
+type CmkKayit = Prisma.DavaDosyasiGetPayload<{ include: typeof cmkInclude }>;
+
+export function cmkDuzles(d: CmkKayit) {
+  const e = d.cmkEki;
+  const m = d.muvekkiller[0]?.musteri ?? null;
+  return {
+    id: d.id,
+    musteriId: m?.id ?? null,
+    musteri: m ? { id: m.id, adSoyadUnvan: m.adSoyadUnvan } : null,
+    adSoyad: e?.muvekkilAdi ?? m?.adSoyadUnvan ?? "—",
+    telefon: e?.telefon ?? m?.telefon ?? null,
+    tckn: e?.tckn ?? null,
+    smsGonderilebilirMi: e?.smsGonderilebilirMi ?? false,
+    cmkGorevlendirmeVarMi: e?.cmkGorevlendirmeVarMi ?? true,
+    suc: d.konu,
+    birim: d.birimAdi ?? "",
+    dosyaNo: d.dosyaNo ?? "",
+    durusmaTarihi: d.durusmaTarihi,
+    dosyaDurumu: (e?.cmkDurumu ?? "AKTIF") as CMKDosyaDurumu,
+    hukum: e?.hukum ?? null,
+    cezaMiktari: e?.cezaMiktari ?? null,
+    sonrakiKontrolTarihi: d.sonrakiKontrolTarihi,
+    notlar: e?.notlar ?? null,
+    nufusNotu: e?.nufusNotu ?? null,
+  };
+}
+
 // CMK dosyasi formundaki "mevcut musteriye bagla" secicisini doldurmak
 // icin hafif liste - bkz. cmk-formu.tsx.
 export async function musterileriCMKIcinListele() {
@@ -15,12 +53,13 @@ export async function musterileriCMKIcinListele() {
 // Birim filtresini serbest metin yerine mevcut kayitlardaki degerlerden
 // bir acilir listeye cevirir - yazim hatasini/tutarsizligi onler.
 export async function cmkBirimleriListele() {
-  const satirlar = await prisma.cMKDosyasi.findMany({
-    distinct: ["birim"],
-    select: { birim: true },
-    orderBy: { birim: "asc" },
+  const satirlar = await prisma.davaDosyasi.findMany({
+    where: { ...cmkOlanlar, birimAdi: { not: null } },
+    distinct: ["birimAdi"],
+    select: { birimAdi: true },
+    orderBy: { birimAdi: "asc" },
   });
-  return satirlar.map((s) => s.birim);
+  return satirlar.map((s) => s.birimAdi as string);
 }
 
 export type CMKDosyaFiltre = {
@@ -41,35 +80,34 @@ function gunAraligi(gun: string): { gte: Date; lt: Date } {
 }
 
 export async function cmkDosyalariniListele(filtre: CMKDosyaFiltre = {}) {
-  const where: Prisma.CMKDosyasiWhereInput = {
+  const where: Prisma.DavaDosyasiWhereInput = {
+    ...cmkOlanlar,
     ...(filtre.arama
       ? {
           OR: [
-            ...varyantlarla(filtre.arama, (v) => ({ adSoyad: { contains: v, mode: "insensitive" as const } })),
-            ...varyantlarla(filtre.arama, (v) => ({ musteri: { adSoyadUnvan: { contains: v, mode: "insensitive" as const } } })),
+            ...varyantlarla(filtre.arama, (v) => ({ cmkEki: { is: { muvekkilAdi: { contains: v, mode: "insensitive" as const } } } })),
+            ...varyantlarla(filtre.arama, (v) => ({ muvekkiller: { some: { musteri: { adSoyadUnvan: { contains: v, mode: "insensitive" as const } } } } })),
             ...varyantlarla(filtre.arama, (v) => ({ dosyaNo: { contains: v, mode: "insensitive" as const } })),
-            ...varyantlarla(filtre.arama, (v) => ({ birim: { contains: v, mode: "insensitive" as const } })),
-            ...varyantlarla(filtre.arama, (v) => ({ suc: { contains: v, mode: "insensitive" as const } })),
+            ...varyantlarla(filtre.arama, (v) => ({ birimAdi: { contains: v, mode: "insensitive" as const } })),
+            ...varyantlarla(filtre.arama, (v) => ({ konu: { contains: v, mode: "insensitive" as const } })),
           ],
         }
       : {}),
-    ...(filtre.dosyaDurumu ? { dosyaDurumu: filtre.dosyaDurumu } : {}),
-    ...(filtre.birim ? { birim: filtre.birim } : {}),
+    ...(filtre.dosyaDurumu ? { cmkEki: { is: { cmkDurumu: filtre.dosyaDurumu } } } : {}),
+    ...(filtre.birim ? { birimAdi: filtre.birim } : {}),
     ...(filtre.durusmaTarihi ? { durusmaTarihi: gunAraligi(filtre.durusmaTarihi) } : {}),
     ...(filtre.sonrakiKontrolTarihiKadar
       ? { sonrakiKontrolTarihi: { lte: gunAraligi(filtre.sonrakiKontrolTarihiKadar).lt } }
       : {}),
   };
 
-  return prisma.cMKDosyasi.findMany({
-    where,
-    include: { musteri: { select: { id: true, adSoyadUnvan: true } } },
-    orderBy: { createdAt: "desc" },
-  });
+  const kayitlar = await prisma.davaDosyasi.findMany({ where, include: cmkInclude, orderBy: { olusturmaTarihi: "desc" } });
+  return kayitlar.map(cmkDuzles);
 }
 
 export async function cmkDosyasiGetir(id: string) {
-  return prisma.cMKDosyasi.findUnique({ where: { id } });
+  const d = await prisma.davaDosyasi.findFirst({ where: { id, ...cmkOlanlar }, include: cmkInclude });
+  return d ? cmkDuzles(d) : null;
 }
 
 // Ana ekranin ust seridinde "yaklasan durusma"/"gecikmis kontrol" sayilarini
@@ -90,11 +128,11 @@ export const cmkOzetSayilariniHesapla = unstable_cache(
     yediGunSonra.setDate(yediGunSonra.getDate() + 7);
 
     const [yaklasanDurusma, gecikmisKontrol] = await Promise.all([
-      prisma.cMKDosyasi.count({
-        where: { durusmaTarihi: { gte: simdi, lte: yediGunSonra } },
+      prisma.davaDosyasi.count({
+        where: { ...cmkOlanlar, durusmaTarihi: { gte: simdi, lte: yediGunSonra } },
       }),
-      prisma.cMKDosyasi.count({
-        where: { sonrakiKontrolTarihi: { lt: simdi } },
+      prisma.davaDosyasi.count({
+        where: { ...cmkOlanlar, sonrakiKontrolTarihi: { lt: simdi } },
       }),
     ]);
 

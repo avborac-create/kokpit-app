@@ -15,7 +15,7 @@ const tarih = (f: FormData, a: string) => {
   const m = metin(f, a);
   return m ? new Date(`${m}T12:00:00Z`) : null;
 };
-const yol = (id: string) => `/kokpit/cmk-dosyalari/${id}`;
+const yol = (id: string) => `/kokpit/dava-dosyalari/${id}`;
 
 function kisiVerisi(f: FormData) {
   const ad = metin(f, "ad");
@@ -45,23 +45,23 @@ function kisiVerisi(f: FormData) {
 
 export async function nufusKisisiEkle(dosyaId: string, formData: FormData) {
   const k = await oturumSart();
-  await prisma.cMKNufusKisisi.create({ data: { cmkDosyasiId: dosyaId, ...kisiVerisi(formData), degistirenAd: k.adSoyad } });
+  await prisma.cMKNufusKisisi.create({ data: { davaDosyasiId: dosyaId, ...kisiVerisi(formData), degistirenAd: k.adSoyad } });
   redirect(yol(dosyaId));
 }
 
 export async function nufusKisisiGuncelle(dosyaId: string, kisiId: string, formData: FormData) {
   const k = await oturumSart();
-  await prisma.cMKNufusKisisi.update({ where: { id: kisiId, cmkDosyasiId: dosyaId }, data: { ...kisiVerisi(formData), degistirenAd: k.adSoyad } });
+  await prisma.cMKNufusKisisi.update({ where: { id: kisiId, davaDosyasiId: dosyaId }, data: { ...kisiVerisi(formData), degistirenAd: k.adSoyad } });
   redirect(yol(dosyaId));
 }
 
 export async function nufusKisisiSil(dosyaId: string, kisiId: string) {
   await oturumSart();
-  await prisma.cMKNufusKisisi.deleteMany({ where: { id: kisiId, cmkDosyasiId: dosyaId } });
+  await prisma.cMKNufusKisisi.deleteMany({ where: { id: kisiId, davaDosyasiId: dosyaId } });
 }
 
 export async function nufusNotuKaydet(dosyaId: string, formData: FormData) {
   await oturumSart();
-  await prisma.cMKDosyasi.update({ where: { id: dosyaId }, data: { nufusNotu: metin(formData, "nufusNotu") } });
+  await prisma.cMKDosyaEki.upsert({ where: { davaDosyasiId: dosyaId }, create: { davaDosyasiId: dosyaId, nufusNotu: metin(formData, "nufusNotu") }, update: { nufusNotu: metin(formData, "nufusNotu") } });
   redirect(yol(dosyaId));
 }

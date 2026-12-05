@@ -25,6 +25,7 @@ import { AkisBandi } from "@/modules/akis/components/akis-bandi";
 import { AkisSecimi } from "@/modules/akis/components/akis-secimi";
 import { IHTAR, OZEL_ON_EKI, YARGILAMA, akisAdi, akisBelirle, type AkisIzi } from "@/modules/akis/lib/tanim";
 import { EvrakPaneli, type EvrakKaydi } from "@/modules/cmk-dosyalari/components/evrak-paneli";
+import { CMKEkModulu } from "@/modules/cmk-dosyalari/components/cmk-ek-modulu";
 import { DosyaBaglayici } from "@/modules/dava-dosyasi/components/dosya-baglayici";
 import { kokpitNoGoster, kayitNoGoster, buroNoGoster } from "@/modules/dava-dosyasi/lib/kokpit-no";
 import { Dugme } from "@/core/ui/button";
@@ -86,8 +87,8 @@ function NumaraliAdlar({ adlar }: { adlar: string[] }) {
   );
 }
 
-function MuvekkilAdlari({ muvekkiller }: { muvekkiller: { id: string; ad: string }[] }) {
-  if (muvekkiller.length === 0) return <>—</>;
+function MuvekkilAdlari({ muvekkiller, serbestAd }: { muvekkiller: { id: string; ad: string }[]; serbestAd?: string | null }) {
+  if (muvekkiller.length === 0) return <>{serbestAd || "—"}</>;
   return (
     <>
       {muvekkiller.map((m, i) => (
@@ -164,6 +165,9 @@ export default async function DavaDosyasiDetaySayfasi({
     adliBirimleriListele(),
   ]);
   if (!dosya) notFound();
+  const cmkNufusKisileri = dosya.tur?.kod === "cmk_dosyasi" && aktifSekme === "genel"
+    ? await prisma.cMKNufusKisisi.findMany({ where: { davaDosyasiId: id }, orderBy: [{ sira: "asc" }, { createdAt: "asc" }] })
+    : [];
   const istenenOzet = dosya.muvekkiller.length > 0
     ? await prisma.hesapOzetiKaydi.findFirst({
         where: { musteriId: { in: dosya.muvekkiller.map((m) => m.musteriId) }, sonuc: "GONDERILDI" },
@@ -247,7 +251,9 @@ export default async function DavaDosyasiDetaySayfasi({
   const ekonomiYetkisiVar = await ekonomiDuzenleyebilirMi();
   // Baslik/etiket degisikligi tum kullanicilari etkiledigi icin yalniz yonetici.
   const etiketDuzenleyebilir = silmeYetkisiVar;
-  const davaMi = dosya.tur?.kod === "dava_dosyasi";
+  const cmkMi = dosya.tur?.kod === "cmk_dosyasi";
+  // Yargi Kolu alani dava ve CMK dosyalarinda anlamlidir.
+  const davaMi = dosya.tur?.kod === "dava_dosyasi" || cmkMi;
   const bosSecenekli = (liste: { id: string; etiket: string }[], bosEtiket: string) => [
     { value: "", label: bosEtiket },
     ...liste.map((o) => ({ value: o.id, label: o.etiket })),
@@ -257,7 +263,9 @@ export default async function DavaDosyasiDetaySayfasi({
       anahtar: "muvekkiller",
       varsayilanEtiket: "Müvekkil",
       tip: "salt",
-      gosterim: (
+      gosterim: dosya.muvekkiller.length === 0 && dosya.cmkEki?.muvekkilAdi ? (
+        <>{dosya.cmkEki.muvekkilAdi}</>
+      ) : (
         <SiraliListe>
           {dosya.muvekkiller.map((m) => (
             <Link
@@ -491,7 +499,7 @@ export default async function DavaDosyasiDetaySayfasi({
           {dosya.dosyaNo ? ` · ${dosya.dosyaNo}` : ""}
         </p>
         <p className="truncate text-xs font-normal text-white/70">
-          {dosya.muvekkiller.map((m) => m.musteri.adSoyadUnvan).join(", ") || "—"}
+          {dosya.muvekkiller.map((m) => m.musteri.adSoyadUnvan).join(", ") || dosya.cmkEki?.muvekkilAdi || "—"}
           {" ↔ "}
           {dosya.karsiTaraflar.map((kt) => kt.karsiTaraf.ad).join(", ") || "—"}
         </p>
@@ -547,7 +555,7 @@ export default async function DavaDosyasiDetaySayfasi({
                     Müvekkil{dosya.muvekkilSifatiDegeri && !(dosya.muvekkilSifati === "BORCLU" && dosya.tur?.kod !== "icra_dosyasi") ? ` · ${dosya.muvekkilSifatiDegeri.etiket}` : ""}
                   </span>
                   <span className="break-words text-sm font-medium text-white sm:text-base">
-                    <MuvekkilAdlari muvekkiller={dosya.muvekkiller.map((m) => ({ id: m.musteriId, ad: m.musteri.adSoyadUnvan }))} />
+                    <MuvekkilAdlari muvekkiller={dosya.muvekkiller.map((m) => ({ id: m.musteriId, ad: m.musteri.adSoyadUnvan }))} serbestAd={dosya.cmkEki?.muvekkilAdi} />
                   </span>
                 </div>
               </div>
@@ -662,11 +670,11 @@ export default async function DavaDosyasiDetaySayfasi({
           </>
         }
         kimlik={`${kokpitNoGoster(dosya)}${dosya.birimAdi ? ` · ${dosya.birimAdi}` : ""}${dosya.dosyaNo ? ` · ${dosya.dosyaNo}` : ""}`}
-        taraflar={`Müvekkil ${dosya.muvekkiller.map((m) => m.musteri.adSoyadUnvan).join(", ") || "—"} · Karşı Taraf ${dosya.karsiTaraflar.map((kt) => kt.karsiTaraf.ad).join(", ") || "—"} · Konu ${dosya.hukukiIliskiTuru?.etiket ?? (dosya.davaKonusu || dosya.konu)}`}
+        taraflar={`Müvekkil ${dosya.muvekkiller.map((m) => m.musteri.adSoyadUnvan).join(", ") || dosya.cmkEki?.muvekkilAdi || "—"} · Karşı Taraf ${dosya.karsiTaraflar.map((kt) => kt.karsiTaraf.ad).join(", ") || "—"} · Konu ${dosya.hukukiIliskiTuru?.etiket ?? (dosya.davaKonusu || dosya.konu)}`}
       />
 
       {aktifSekme === "evrak" ? (
-        <EvrakPaneli dosyaId={id} evraklar={evrakKayitlari} hedef="dava" />
+        <EvrakPaneli dosyaId={id} evraklar={evrakKayitlari} hedef={cmkMi ? "cmk" : "dava"} />
       ) : aktifSekme === "tebligat" ? (
         <TebligatPaneli dosyaId={id} tebligatlar={tebligatKayitlari} karsiTaraflar={dosya.karsiTaraflar.map((kt) => kt.karsiTaraf.ad)} />
       ) : aktifSekme === "gorevler" ? (
@@ -796,6 +804,12 @@ export default async function DavaDosyasiDetaySayfasi({
               <FormKarti baslik={dEtiket.kalemKarti}>
                 <TalepKalemleriPaneli icraMi={icraMi} dosyaId={id} maddeler={talepMaddeleri} baslangic={talepEkstralari} />
               </FormKarti>
+            </div>
+          )}
+
+          {cmkMi && (
+            <div className="order-4 min-w-0" style={{ "--kart-renk": "#e5373d" } as React.CSSProperties}>
+              <CMKEkModulu dosyaId={id} ek={dosya.cmkEki} kisiler={cmkNufusKisileri} />
             </div>
           )}
 
