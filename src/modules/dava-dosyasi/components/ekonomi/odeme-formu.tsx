@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Alan, Etiket, Girdi, Secim } from "@/core/ui/form";
 import { DosyaSecici } from "@/core/ui/dosya-secici";
 import { GonderButonu } from "@/core/ui/gonder-butonu";
+import { HataliForm, type FormEylemi } from "@/modules/dava-dosyasi/components/ekonomi/hatali-form";
 import { ParaGirdisi } from "@/core/ui/para-girdisi";
 import { SecenekDuzenleyiciPenceresi } from "@/core/secenek/secenek-duzenleyici-penceresi";
 import type { DosyaSecenegi } from "@/modules/dava-dosyasi/components/ekonomi/formlar";
@@ -34,7 +35,7 @@ export function OdemeFormu({
   sabitVirmanHedefi?: { id: string; etiket: string };
   // 201 (karşı taraf) para trafiğinde para zaten karşı taraftan gelir; kaynak seçimi gösterilmez.
   paraKaynagiGizli?: boolean;
-  action: (formData: FormData) => void;
+  action: FormEylemi;
   dosyalar: DosyaSecenegi[];
   sabitDosyaId?: string;
   yontemler: Yontem[];
@@ -71,7 +72,7 @@ export function OdemeFormu({
   const bugun = new Date().toISOString().slice(0, 10);
 
   return (
-    <form action={action} className="glass grid grid-cols-1 gap-3 rounded-2xl p-4 sm:grid-cols-2 md:grid-cols-4">
+    <HataliForm action={action} className="glass grid grid-cols-1 gap-3 rounded-2xl p-4 sm:grid-cols-2 md:grid-cols-4">
       {sabitDosyaId ? (
         <input type="hidden" name="dosyaId" value={sabitDosyaId} />
       ) : (
@@ -280,6 +281,6 @@ export function OdemeFormu({
       <div className="flex items-end">
         <GonderButonu>{sabitVirmanHedefi ? "Para Girişini Kaydet" : virman ? "Ödemeyi Ekle ve Mahsup Yap" : "Ödemeyi Ekle"}</GonderButonu>
       </div>
-    </form>
+    </HataliForm>
   );
 }

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Alan, Etiket, Girdi, Secim } from "@/core/ui/form";
 import { GonderButonu } from "@/core/ui/gonder-butonu";
+import { HataliForm, type FormEylemi } from "@/modules/dava-dosyasi/components/ekonomi/hatali-form";
 import { ParaGirdisi } from "@/core/ui/para-girdisi";
 import { DosyaSecici } from "@/core/ui/dosya-secici";
 
@@ -43,7 +44,7 @@ export function BorcFormu({
   aciklamaEtiketi = "Neye İstinaden",
   butonMetni = "Borçlandır",
 }: {
-  action: (formData: FormData) => void;
+  action: FormEylemi;
   hesapId: string;
   dosyalar: DosyaSecenegi[];
   sabitDosyaId?: string;
@@ -53,7 +54,7 @@ export function BorcFormu({
   butonMetni?: string;
 }) {
   return (
-    <form action={action} className={kutu}>
+    <HataliForm action={action} className={kutu}>
       <input type="hidden" name="hesapId" value={hesapId} />
       <DosyaAlani id="bf-dosya" dosyalar={dosyalar} sabitDosyaId={sabitDosyaId} />
       <Alan>
@@ -71,7 +72,7 @@ export function BorcFormu({
       <div className="flex items-end">
         <GonderButonu>{butonMetni}</GonderButonu>
       </div>
-    </form>
+    </HataliForm>
   );
 }
 
@@ -89,7 +90,7 @@ export function VirmanFormu({
 }: {
   // Defterde secilen satirlarin toplami bu forma aktarilsin mi ("Seçilenleri mahsup yap").
   disaridanDoldur?: boolean;
-  action: (formData: FormData) => void;
+  action: FormEylemi;
   hedefler: { id: string; etiket: string }[];
   sabitHedefId?: string;
   dosyalar: DosyaSecenegi[];
@@ -149,7 +150,7 @@ export function VirmanFormu({
   }
 
   return (
-    <form ref={formRef} action={action} onSubmit={gonderilirken} className={kutu}>
+    <HataliForm ref={formRef} action={action} onSubmit={gonderilirken} className={kutu}>
       {sabitHedefId ? (
         <input type="hidden" name="hedefHesapId" value={sabitHedefId} />
       ) : (
@@ -279,7 +280,7 @@ export function VirmanFormu({
       <div className="flex items-end">
         <GonderButonu>Mahsup Yap</GonderButonu>
       </div>
-    </form>
+    </HataliForm>
   );
 }
 
@@ -335,13 +336,13 @@ export function DosyalarArasiVirmanFormu({
   hesaplar,
   sabitKaynakDosyaId,
 }: {
-  action: (formData: FormData) => void;
+  action: FormEylemi;
   dosyalar: DosyaSecenegi[];
   hesaplar: { id: string; etiket: string }[];
   sabitKaynakDosyaId?: string;
 }) {
   return (
-    <form action={action} className={kutu}>
+    <HataliForm action={action} className={kutu}>
       {sabitKaynakDosyaId ? (
         <input type="hidden" name="kaynakDosyaId" value={sabitKaynakDosyaId} />
       ) : (
@@ -393,6 +394,6 @@ export function DosyalarArasiVirmanFormu({
       <div className="flex items-end">
         <GonderButonu>Dosyalar Arası Aktar</GonderButonu>
       </div>
-    </form>
+    </HataliForm>
   );
 }

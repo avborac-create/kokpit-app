@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Alan, Etiket, Girdi, Secim } from "@/core/ui/form";
 import { DosyaSecici } from "@/core/ui/dosya-secici";
 import { GonderButonu } from "@/core/ui/gonder-butonu";
+import { HataliForm, type FormEylemi } from "@/modules/dava-dosyasi/components/ekonomi/hatali-form";
 import { ParaGirdisi } from "@/core/ui/para-girdisi";
 import { MUVEKKILE_ODEME } from "@/modules/dava-dosyasi/lib/tasnif-sabitleri";
 import type { DosyaSecenegi } from "@/modules/dava-dosyasi/components/ekonomi/formlar";
@@ -22,7 +23,7 @@ export function TopluTasnifFormu({
   kaynaklar,
   mevcutBakiye,
 }: {
-  action: (formData: FormData) => void;
+  action: FormEylemi;
   hedefler: { id: string; etiket: string }[];
   dosyalar: DosyaSecenegi[];
   sabitDosyaId?: string;
@@ -39,7 +40,7 @@ export function TopluTasnifFormu({
   const bugun = new Date().toISOString().slice(0, 10);
 
   return (
-    <form action={action} className="glass rounded-2xl p-4">
+    <HataliForm action={action} className="glass rounded-2xl p-4">
       <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
         {kaynaklar && (
           <Alan>
@@ -125,6 +126,6 @@ export function TopluTasnifFormu({
         </span>
         <GonderButonu>Tasnif Et</GonderButonu>
       </div>
-    </form>
+    </HataliForm>
   );
 }

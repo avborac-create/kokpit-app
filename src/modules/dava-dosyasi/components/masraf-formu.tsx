@@ -3,6 +3,7 @@ import { HesapSecici } from "@/core/ui/hesap-secici";
 import { aktifHesaplar } from "@/core/hesap/hesaplar";
 import { DosyaSecici } from "@/core/ui/dosya-secici";
 import { GonderButonu } from "@/core/ui/gonder-butonu";
+import { HataliForm, type FormEylemi } from "@/modules/dava-dosyasi/components/ekonomi/hatali-form";
 import { secenekleriGetir } from "@/core/secenek/secenek-service";
 import { MasrafYansitmaSecici } from "@/modules/dava-dosyasi/components/masraf-yansitma-secici";
 import { MasrafTuruTutarAlani } from "@/modules/dava-dosyasi/components/masraf-turu-tutar-alani";
@@ -31,7 +32,7 @@ export async function MasrafFormu({
   // Dar yan panel: tek sutun. idOnEki: sayfada baska masraf formu da varsa kimlikler cakismasin.
   kompakt?: boolean;
   idOnEki?: string;
-  action: (formData: FormData) => void;
+  action: FormEylemi;
   duzenlemeVerisi?: MasrafDuzenlemeVerisi;
   turDuzenleyici?: React.ReactNode;
   // Yeni masrafta on secili gelecek cari kodun `kod` degeri (ör. masraf_hesabi).
@@ -50,7 +51,7 @@ export async function MasrafFormu({
   const bugun = new Date().toISOString().slice(0, 10);
 
   return (
-    <form action={action} className={kompakt ? "flex w-full min-w-0 flex-col gap-1 [&>*]:min-w-0 [&_.col-span-1]:w-full" : "glass grid grid-cols-1 gap-3 rounded-2xl p-4 sm:grid-cols-2 md:grid-cols-4"}>
+    <HataliForm action={action} className={kompakt ? "flex w-full min-w-0 flex-col gap-1 [&>*]:min-w-0 [&_.col-span-1]:w-full" : "glass grid grid-cols-1 gap-3 rounded-2xl p-4 sm:grid-cols-2 md:grid-cols-4"}>
       {dosyaSecimi?.sabitDosyaId && <input type="hidden" name="dosyaId" value={dosyaSecimi.sabitDosyaId} />}
       {dosyaSecimi && !dosyaSecimi.sabitDosyaId && (
         <Alan>
@@ -101,6 +102,6 @@ export async function MasrafFormu({
       <div className="col-span-1 sm:col-span-2 md:col-span-4">
         <GonderButonu>{duzenlemeVerisi ? "Para Çıkışını Güncelle" : "Para Çıkışı Ekle"}</GonderButonu>
       </div>
-    </form>
+    </HataliForm>
   );
 }

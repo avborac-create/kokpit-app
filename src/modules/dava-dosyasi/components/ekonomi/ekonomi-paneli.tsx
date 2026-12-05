@@ -11,6 +11,7 @@ import { AdliBirimHareketFormu } from "@/modules/dava-dosyasi/components/adli-bi
 import { KarsiTarafAlacagiFormu } from "@/modules/dava-dosyasi/components/karsi-taraf-alacagi-formu";
 import { Defter } from "@/modules/dava-dosyasi/components/ekonomi/defter";
 import { HesapListesiDuzenle } from "@/modules/dava-dosyasi/components/ekonomi/hesap-listesi-duzenle";
+import { HataliForm } from "@/modules/dava-dosyasi/components/ekonomi/hatali-form";
 import { HizliIslemler } from "@/modules/dava-dosyasi/components/ekonomi/hizli-islemler";
 import { MusteriEkstresi } from "@/modules/dava-dosyasi/components/ekonomi/musteri-ekstresi";
 import { GenelHesapOzeti } from "@/modules/dava-dosyasi/components/ekonomi/genel-hesap-ozeti";
@@ -33,22 +34,21 @@ import {
   type Kapsam,
 } from "@/modules/dava-dosyasi/lib/cari-sistem";
 import {
-  borcEkle,
-  dosyalarArasiVirman,
+  borcEkleSonuclu,
+  dosyalarArasiVirmanSonuclu,
+  karsiOdemeEkleSonuclu,
+  masrafEkleSonuclu,
+  odemeEkleSonuclu,
+  topluTasnifSonuclu,
   hesapGuncelle,
   hesapAktifligiDegistir,
   hesapEkle,
   hesapSil,
   dosyaEkonomiDurumuDegistir,
-  masrafEkle,
-  odemeEkle,
-  karsiOdemeEkle,
-  karsiTopluTasnif,
   karsiVirmanYap,
+  virmanYap,
   virmanYapSonuclu,
   dagitimYap,
-  topluTasnif,
-  virmanYap,
 } from "@/modules/dava-dosyasi/lib/cari-sistem-actions";
 import { adliBirimHareketiEkle, karsiTarafAlacagiEkle } from "@/modules/dava-dosyasi/lib/actions";
 import { prisma } from "@/core/db/prisma";
@@ -626,7 +626,7 @@ async function OzetSekmesi({
             Kaynakta borç, hedefte alacak olarak iki satır yazılır; kaynakta aktarılabilir tutarı aşamazsınız.
           </p>
           <DosyalarArasiVirmanFormu
-            action={dosyalarArasiVirman.bind(null, kapsam.musteriId)}
+            action={dosyalarArasiVirmanSonuclu.bind(null, kapsam.musteriId)}
             dosyalar={dosyalar}
             sabitKaynakDosyaId={kapsam.dosyaId}
             hesaplar={ozet.hesaplar.map((h) => ({ id: h.hesapId, etiket: `${h.no} - ${h.ad}` }))}
@@ -665,9 +665,9 @@ function AvansMahsupDugmeleri({
   return (
     <>
       {borclar.map((m) => (
-        <form
+        <HataliForm
           key={m.id}
-          action={virmanYap.bind(null, kapsam.musteriId, kapsam.dosyaId!)}
+          action={virmanYapSonuclu.bind(null, false, kapsam.musteriId, kapsam.dosyaId!)}
           className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#ffd08a]/40 bg-[#ffd08a]/[0.08] px-4 py-3 text-sm text-white/90"
         >
           <input type="hidden" name="hedefHesapId" value={m.id} />
@@ -680,7 +680,7 @@ function AvansMahsupDugmeleri({
           <GonderButonu boyut="kompakt" bekleyenMetin="Mahsup ediliyor…">
             Avanstan {para.format(m.tutar)} mahsup et
           </GonderButonu>
-        </form>
+        </HataliForm>
       ))}
     </>
   );
@@ -950,7 +950,7 @@ async function HesapSekmesi({
             + Alacak Kaydı (Ödeme Geldi){musteriDuzeyi ? " (dosya seçerseniz o dosyaya da işlenir)" : " (müvekkil ekonomisinde de görünür)"}
           </h3>
           <OdemeFormu
-            action={(karsiPara ? karsiOdemeEkle : odemeEkle).bind(null, kapsam.musteriId)}
+            action={(karsiPara ? karsiOdemeEkleSonuclu : odemeEkleSonuclu).bind(null, kapsam.musteriId)}
             paraKaynagiGizli={karsiPara}
             dosyalar={dosyalar}
             sabitDosyaId={kapsam.dosyaId}
@@ -963,7 +963,7 @@ async function HesapSekmesi({
             ipucu="Para trafiğindeki (henüz dağıtılmamış) parayı bir hesaba aktarır, ya da bir hesaptaki fazla ödemeyi başka hesaba taşır. Örn. müvekkilden gelen 5.000 TL'yi 102 - Harcama hesabına aktararak masrafı karşılarsınız. Para Nereden: 'Tüm dosyalar' müvekkilin bütün dosyalarındaki bekleyen parayı, 'Bu dosya' yalnızca bu dosyaya girilen parayı gösterir."
           />
           <VirmanFormu
-            action={(karsiPara ? karsiVirmanYap : virmanYap).bind(null, kapsam.musteriId, kapsamDosyaId)}
+            action={virmanYapSonuclu.bind(null, karsiPara, kapsam.musteriId, kapsamDosyaId)}
             hedefler={hedefler}
             dosyalar={dosyalar}
             sabitDosyaId={kapsam.dosyaId}
@@ -976,7 +976,7 @@ async function HesapSekmesi({
             ipucu={'Bir parayı birden fazla dosya / hesaba böler. Örn. karşı taraftan gelen 50.000 TL: 36.000 masraf iadesi (Harcama), 14.000 vekalet ücreti kesintisi (Akdi Vekalet); ya da kalanı müvekkile ödeme. Her satıra "neye mahsup edildiğini" yazın.'}
           />
           <TopluTasnifFormu
-            action={(karsiPara ? karsiTopluTasnif : topluTasnif).bind(null, kapsam.musteriId, kapsamDosyaId)}
+            action={topluTasnifSonuclu.bind(null, karsiPara, kapsam.musteriId, kapsamDosyaId)}
             hedefler={hedefler}
             dosyalar={dosyalar}
             sabitDosyaId={kapsam.dosyaId}
@@ -998,7 +998,7 @@ async function HesapSekmesi({
             Hedefte açık borç varsa işlem <b>mahsup</b> (borca sayılır), yoksa <b>virman</b> (para yalnız hesap değiştirir) olur. Yanlış girerseniz satırdaki Düzenle / Sil ile düzeltilir.
           </p>
           <VirmanFormu
-            action={virmanYap.bind(null, kapsam.musteriId, kapsamDosyaId)}
+            action={virmanYapSonuclu.bind(null, false, kapsam.musteriId, kapsamDosyaId)}
             hedefler={hedefler
               .filter((h) => h.id !== hesap.id)
               .map((h) => ({ id: h.id, etiket: h.acik > 0.001 ? `${h.etiket} — açık borç ${para.format(h.acik)} (mahsup)` : `${h.etiket} (virman)` }))
@@ -1027,7 +1027,7 @@ async function HesapSekmesi({
                 düzenleyebilirsiniz. Yanlış girdiyseniz satırdaki Düzenle / Sil ile düzeltilir.
               </p>
               <BorcFormu
-                action={borcEkle.bind(null, kapsam.musteriId)}
+                action={borcEkleSonuclu.bind(null, kapsam.musteriId)}
                 hesapId={hesap.id}
                 dosyalar={dosyalar}
                 sabitDosyaId={kapsam.dosyaId}
@@ -1045,7 +1045,7 @@ async function HesapSekmesi({
                 Kayıt arka planda Para Trafiği üzerinden yapılır: para önce Para Trafiği’ne girer (Kasa ve ödeme şekli dahil), ardından bu hesaba mahsup edilir.
               </p>
               <OdemeFormu
-                action={(karsiPara ? karsiOdemeEkle : odemeEkle).bind(null, kapsam.musteriId)}
+                action={(karsiPara ? karsiOdemeEkleSonuclu : odemeEkleSonuclu).bind(null, kapsam.musteriId)}
                 paraKaynagiGizli={karsiPara}
                 dosyalar={dosyalar}
                 sabitDosyaId={kapsam.dosyaId}
@@ -1061,7 +1061,7 @@ async function HesapSekmesi({
           {hesap.tutulanHesapMi ? null : hesap.masrafHesabiMi ? (
             <>
               <MasrafFormu
-                action={masrafEkle.bind(null, kapsam.musteriId)}
+                action={masrafEkleSonuclu.bind(null, kapsam.musteriId)}
                 varsayilanCariKod={hesap.eskiKod ?? undefined}
                 dosyaSecimi={{ sabitDosyaId: kapsam.dosyaId, dosyalar }}
                 karsiTaraflar={karsiTaraflar}
@@ -1081,7 +1081,7 @@ async function HesapSekmesi({
             </>
           ) : (
             <BorcFormu
-              action={borcEkle.bind(null, kapsam.musteriId)}
+              action={borcEkleSonuclu.bind(null, kapsam.musteriId)}
               hesapId={hesap.id}
               dosyalar={dosyalar}
               sabitDosyaId={kapsam.dosyaId}
@@ -1090,7 +1090,7 @@ async function HesapSekmesi({
           )}
           <h3 id="mahsup-yap" className="mb-2 mt-6 scroll-mt-20 text-sm font-semibold text-white">⇄ Para Trafiğinden Mahsup (ya da başka hesaptan)</h3>
           <VirmanFormu
-            action={(karsiPara ? karsiVirmanYap : virmanYap).bind(null, kapsam.musteriId, kapsamDosyaId)}
+            action={virmanYapSonuclu.bind(null, karsiPara, kapsam.musteriId, kapsamDosyaId)}
             hedefler={hedefler}
             sabitHedefId={hesap.id}
             dosyalar={dosyalar}

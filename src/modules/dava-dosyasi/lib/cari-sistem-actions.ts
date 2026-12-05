@@ -895,6 +895,21 @@ export async function virmanYapSonuclu(karsi: boolean, musteriId: string, kapsam
     await (karsi ? karsiVirmanYap : virmanYap)(musteriId, kapsamDosyaId, formData);
   });
 }
+export async function karsiOdemeEkleSonuclu(musteriId: string, formData: FormData): Promise<{ hata?: string }> {
+  return hataDondur(async () => {
+    await karsiOdemeEkle(musteriId, formData);
+  });
+}
+export async function dosyalarArasiVirmanSonuclu(musteriId: string, formData: FormData): Promise<{ hata?: string }> {
+  return hataDondur(async () => {
+    await dosyalarArasiVirman(musteriId, formData);
+  });
+}
+export async function topluTasnifSonuclu(karsi: boolean, musteriId: string, kapsamDosyaId: string, formData: FormData): Promise<{ hata?: string }> {
+  return hataDondur(async () => {
+    await (karsi ? karsiTopluTasnif : topluTasnif)(musteriId, kapsamDosyaId, formData);
+  });
+}
 // Hizli islem cubugunun tek adimli girisleri: hata sayfayi bozmadan geri doner.
 export async function odemeEkleSonuclu(musteriId: string, formData: FormData): Promise<{ hata?: string }> {
   return hataDondur(async () => {
