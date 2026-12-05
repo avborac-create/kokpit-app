@@ -96,6 +96,7 @@ export function KenarCubugu({
   const anaSayfa = modulHaritasi.get("ana-sayfa")!;
   const ayarlar = gorunurMu("ayarlar") ? modulHaritasi.get("ayarlar") : undefined;
   const dosyaOgesiVar = gorunurMu("dava-dosyalari") || gorunurMu("cmk-dosyalari");
+  const dosyaBolumuAktif = yol.startsWith("/kokpit/dava-dosyalari") || yol.startsWith("/kokpit/cmk-dosyalari");
   const modulGrubuVar = gorunurMu("musteriler") || dosyaOgesiVar || gorunurMu("finans") || gorunurMu("avukat");
 
   return (
@@ -121,11 +122,29 @@ export function KenarCubugu({
               {gorunurMu("musteriler") && (
                 <MenuBagi modul={modulHaritasi.get("musteriler")!} ikon={MuvekkillerIkonu} renk="#8b6cf0" seciliMi={yol.startsWith("/kokpit/musteriler")} sonMu={sonMu(modulHaritasi.get("musteriler")!.yol)} />
               )}
-              {gorunurMu("dava-dosyalari") && (
-                <MenuBagi modul={modulHaritasi.get("dava-dosyalari")!} ikon={HukukDosyalariIkonu} renk="#e8a33d" seciliMi={yol.startsWith("/kokpit/dava-dosyalari")} sonMu={sonMu(modulHaritasi.get("dava-dosyalari")!.yol)} />
-              )}
-              {gorunurMu("cmk-dosyalari") && (
-                <MenuBagi modul={modulHaritasi.get("cmk-dosyalari")!} ikon={CezaDosyalariIkonu} renk="#e5373d" seciliMi={yol.startsWith("/kokpit/cmk-dosyalari")} sonMu={sonMu(modulHaritasi.get("cmk-dosyalari")!.yol)} rozetSayisi={cmkDikkatSayisi} />
+              {dosyaOgesiVar && (
+                <details
+                  key={String(dosyaBolumuAktif)}
+                  open={dosyaBolumuAktif}
+                  className="group/dosyalar menu-satir"
+                >
+                  <summary className="flex cursor-pointer list-none items-center gap-3 px-3 py-2.5 text-[15px] text-white/85 outline-none transition-colors hover:bg-white/[0.06] md:group-data-[dar=true]/menu:justify-center md:group-data-[dar=true]/menu:px-0 [&::-webkit-details-marker]:hidden">
+                    <span aria-hidden="true" className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-white" style={{ backgroundColor: "#e8a33d" }}>
+                      <HukukDosyalariIkonu className="h-4 w-4" />
+                    </span>
+                    <span className="flex-1 truncate font-medium md:group-data-[dar=true]/menu:hidden">Dosyalar</span>
+                    {cmkDikkatSayisi > 0 && <span className="h-2 w-2 rounded-full bg-[#e7222e] group-open/dosyalar:hidden md:group-data-[dar=true]/menu:hidden" />}
+                    <OkKirilimIkonu className="h-3.5 w-3.5 shrink-0 text-white/30 transition-transform group-open/dosyalar:rotate-90 md:group-data-[dar=true]/menu:hidden" />
+                  </summary>
+                  <div className="border-t border-white/[0.06] bg-black/10 md:group-data-[dar=true]/menu:bg-transparent">
+                {gorunurMu("dava-dosyalari") && (
+                  <MenuBagi modul={modulHaritasi.get("dava-dosyalari")!} ikon={HukukDosyalariIkonu} renk="#e8a33d" seciliMi={yol.startsWith("/kokpit/dava-dosyalari")} sonMu={sonMu(modulHaritasi.get("dava-dosyalari")!.yol)} />
+                )}
+                {gorunurMu("cmk-dosyalari") && (
+                  <MenuBagi modul={modulHaritasi.get("cmk-dosyalari")!} ikon={CezaDosyalariIkonu} renk="#e5373d" seciliMi={yol.startsWith("/kokpit/cmk-dosyalari")} sonMu={sonMu(modulHaritasi.get("cmk-dosyalari")!.yol)} rozetSayisi={cmkDikkatSayisi} />
+                )}
+                  </div>
+                </details>
               )}
               {gorunurMu("finans") && (
                 <MenuBagi modul={modulHaritasi.get("finans")!} ikon={FinansIkonu} renk="#a3c639" seciliMi={yol.startsWith("/kokpit/finans")} sonMu={sonMu(modulHaritasi.get("finans")!.yol)} />
