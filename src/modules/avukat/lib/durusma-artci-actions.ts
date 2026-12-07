@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { ilkIsGununeUzat } from "@/core/tarih/is-gunu";
 import { prisma } from "@/core/db/prisma";
 import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
 import { modulErisimiVarMi } from "@/core/auth/modul-izni";
@@ -107,7 +108,7 @@ export async function durusmaSonucuKaydet(dosyaId: string, durusmaTarihiMs: numb
   const yargiKolu = metin(formData, "yargiKolu") === "CEZA" ? "CEZA" : "HUKUK";
   const yasalGun = yargiKolu === "CEZA" ? 15 : 30;
   const kararGunu = gunOlarak(new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Istanbul" }).format(durusmaTarihi)) ?? durusmaTarihi;
-  const yasalSureSonu = gunEkle(kararGunu, yasalGun);
+  const yasalSureSonu = ilkIsGununeUzat(gunEkle(kararGunu, yasalGun));
   const ilkKontrolGun = Math.max(0, Math.min(Number(metin(formData, "ilkKontrolGun") || 3) || 3, yasalGun));
   const ilkKontrol = gunEkle(kararGunu, ilkKontrolGun);
   const sikiPeriyot = [1, 2, 7].includes(Number(metin(formData, "sikiPeriyot"))) ? Number(metin(formData, "sikiPeriyot")) : null;

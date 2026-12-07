@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/core/db/prisma";
 import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
+import { ilkIsGununeUzat } from "@/core/tarih/is-gunu";
 
 const YOLLAR = ["UYAP", "PTT", "KEP", "NOTER", "ELDEN", "DIGER"];
 const DURUMLAR = ["BEKLIYOR", "TEBLIG_EDILDI", "IADE", "GECERSIZ"];
@@ -35,7 +36,7 @@ export async function tebligatKaydet(dosyaId: string, tebligatId: string | null,
     let sonTarih = tarih(f, "sonTarih");
     // Son tarih bos ama teblig tarihi + sure varsa otomatik hesaplanir.
     if (!sonTarih && tebligTarihi && sureGun !== null) {
-      sonTarih = new Date(tebligTarihi.getTime() + sureGun * 86400000);
+      sonTarih = ilkIsGununeUzat(new Date(tebligTarihi.getTime() + sureGun * 86400000));
     }
     const veri = {
       yon: metin(f, "yon") === "GIDEN" ? "GIDEN" : "GELEN",
@@ -95,7 +96,7 @@ export async function tebligatDurumGuncelle(dosyaId: string, tebligatId: string,
   const mevcut = await prisma.dosyaTebligati.findFirst({ where: { id: tebligatId, dosyaId } });
   if (!mevcut) return { hata: "Kayıt bulunamadı." };
   const teblig = tebligTarihi ? new Date(`${tebligTarihi}T00:00:00.000Z`) : null;
-  const sonTarih = mevcut.sonTarih ?? (teblig && mevcut.sureGun !== null ? new Date(teblig.getTime() + mevcut.sureGun * 86400000) : null);
+  const sonTarih = mevcut.sonTarih ?? (teblig && mevcut.sureGun !== null ? ilkIsGununeUzat(new Date(teblig.getTime() + mevcut.sureGun * 86400000)) : null);
   await prisma.dosyaTebligati.update({ where: { id: tebligatId }, data: { durum, tebligTarihi: teblig, sonTarih } });
   revalidatePath(`/kokpit/dava-dosyalari/${dosyaId}`);
   return {};

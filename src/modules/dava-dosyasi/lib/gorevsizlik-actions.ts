@@ -4,6 +4,7 @@
 // dosyanin `birimGecmisi` alaninda tutulur; kayit silinmez, geri alinir
 // (iptal isareti) ve duzeltilir (eskisi iptal, yenisi eklenir).
 import { randomUUID } from "node:crypto";
+import { ilkIsGununeUzat } from "@/core/tarih/is-gunu";
 import { revalidatePath } from "next/cache";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/core/db/prisma";
@@ -183,9 +184,9 @@ export async function gorevsizlikKaydet(
             ...ortak,
             baslik: "Dosyanın görevli/yetkili mahkemeye gönderilmesini talep et (HMK m.20)",
             aciklama:
-              "Süre iki haftadır; yapılmazsa dava açılmamış sayılır. Son gün, girilen kesinleşme/tebliğ tarihine 14 gün eklenerek hesaplandı: tarihi ve tatil / adli tatil etkisini ayrıca kontrol edin. Talep yapılınca dosyadaki kaydı “Düzelt” ile güncelleyin; görev kendiliğinden kapanır.",
+              "Süre iki haftadır; yapılmazsa dava açılmamış sayılır. Son gün, girilen kesinleşme/tebliğ tarihine 14 gün eklenerek hesaplandı (son gün tatilse ilk iş gününe uzatıldı): tarihi ve adli tatil etkisini ayrıca kontrol edin. Talep yapılınca dosyadaki kaydı “Düzelt” ile güncelleyin; görev kendiliğinden kapanır.",
             zamanBaskisi: "SON_GUN",
-            vade: son,
+            vade: ilkIsGununeUzat(son),
           },
         });
       } else if (!kayit.gondermeTalebiTarihi) {

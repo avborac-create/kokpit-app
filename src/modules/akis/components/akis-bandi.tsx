@@ -59,6 +59,8 @@ export function AkisBandi({
   const son = sureSonu(veri?.tebligTarihi ?? null, veri?.cevapSuresiGun ?? null);
   const kalan = son ? Math.round((Date.parse(son) - Date.parse(bugun)) / 86_400_000) : null;
   const sureAsamasiGecildi = sira >= 0 && yol.findIndex((a) => a.kod === "sure_doldu") >= 0 && sira >= yol.findIndex((a) => a.kod === "sure_doldu");
+  // Sure dolduysa "Yasal Sure Doldu" adimi yesil yanar (cevap gelmediyse).
+  const yesilIsik = ihtar && kalan !== null && kalan < 0 && !veri?.cevapGeldi && !sureAsamasiGecildi;
   // Geri alinmamis en az bir gecis varsa geri alinabilir.
   const ozelKod = ihtar ? acik?.kod : undefined;
   const geriAlinabilir = Boolean(seciliId) && akisIzleri.reduce((n, g) => n + (g.islem === "gecis" ? 1 : g.islem === "geri" ? -1 : 0), 0) > 0;
@@ -106,8 +108,8 @@ export function AkisBandi({
           {veri?.cevapGeldi ? (
             <p className="text-[11px] font-semibold text-emerald-300">Cevap geldi</p>
           ) : kalan !== null && !sureAsamasiGecildi ? (
-            <p className={`text-[11px] font-semibold ${kalan < 0 ? "text-[#ff7a70]" : "text-amber-200"}`}>
-              {kalan > 0 ? `Cevap süresine ${kalan} gün` : kalan === 0 ? "Cevap süresinin son günü" : "Süre doldu — adımı işaretleyin"}
+            <p className={`text-[11px] font-semibold ${kalan < 0 ? "text-emerald-300" : "text-amber-200"}`}>
+              {kalan > 0 ? `Cevap süresine ${kalan} gün` : kalan === 0 ? "Cevap süresinin son günü" : "● Süre doldu — harekete geçilebilir"}
             </p>
           ) : null}
         </div>
@@ -130,7 +132,7 @@ export function AkisBandi({
                   aria-expanded={acikId === a.id}
                   className="group relative flex w-full flex-col items-center gap-1 px-1 text-center"
                 >
-                  <span className={`relative z-[1] h-[17px] w-[17px] rounded-full border-[3px] ${aktif ? "border-[var(--accent)] bg-[var(--accent)] shadow-[0_0_0_4px_rgba(143,180,232,0.25)]" : gecildi ? "border-[var(--accent)] bg-[var(--accent)]" : "border-white/25 bg-[#2f343c] group-hover:border-[#8fb4e8]"}`} />
+                  <span className={`relative z-[1] h-[17px] w-[17px] rounded-full border-[3px] ${yesilIsik && a.kod === "sure_doldu" ? "border-emerald-400 bg-emerald-400 shadow-[0_0_0_4px_rgba(52,211,153,0.3)]" : aktif ? "border-[var(--accent)] bg-[var(--accent)] shadow-[0_0_0_4px_rgba(143,180,232,0.25)]" : gecildi ? "border-[var(--accent)] bg-[var(--accent)]" : "border-white/25 bg-[#2f343c] group-hover:border-[#8fb4e8]"}`} />
                   <span className={`text-[11px] leading-tight sm:text-xs ${aktif ? "font-bold text-white" : "font-medium text-white/60 group-hover:text-white"} ${acikId === a.id ? "underline underline-offset-4" : ""}`}>{a.etiket}</span>
                   <span className="text-[10px] leading-tight text-white/45">
                     {altBilgi(a)}
@@ -243,7 +245,7 @@ export function AkisBandi({
             )}
           </div>
           {(ozelKod === "teblig_edildi" || ozelKod === "sure_doldu") && son && (
-            <p className="mb-2 text-xs text-white/60">Kayıtlı bilgiye göre sürenin son günü {trTarih(son)}. Hafta sonu ve resmî tatil uzaması hesaba katılmaz.</p>
+            <p className="mb-2 text-xs text-white/60">Kayıtlı bilgiye göre sürenin son günü {trTarih(son)}. Son gün hafta sonuna ya da resmî tatile rastlarsa ilk iş gününe uzatılmıştır (idari izinler hariç).</p>
           )}
           <Alan>
             <Etiket htmlFor="ih-not">Not</Etiket>

@@ -1,3 +1,5 @@
+import { ilkIsGunu } from "@/core/tarih/is-gunu";
+
 // Dosya akislarinin istemci ve sunucuda ortak tipleri ve kurallari.
 // Bir akis = bir secenek listesi. YARGILAMA mevcut "Dosya durumu" cizgisidir; IHTAR hazir
 // gelir; yonetici "akis_..." anahtarli yeni akislar kurabilir.
@@ -52,10 +54,10 @@ export type IhtarVerisi = {
 
 export type AkisAsamasi = { id: string; kod: string; etiket: string; aktifMi: boolean };
 
-// Teblig tarihine cevap suresi eklenir (teblig gunu sayilmaz). Resmi tatil hesabi YOK.
+// Teblig tarihine cevap suresi eklenir (teblig gunu sayilmaz); son gun tatilse ilk is gunune uzar.
 export function sureSonu(tebligTarihi: string | null, gun: number | null): string | null {
   if (!tebligTarihi || gun === null) return null;
   const t = new Date(`${tebligTarihi}T12:00:00Z`);
   t.setUTCDate(t.getUTCDate() + gun);
-  return t.toISOString().slice(0, 10);
+  return ilkIsGunu(t.toISOString().slice(0, 10));
 }
