@@ -16,6 +16,7 @@ import { HataliForm } from "@/modules/dava-dosyasi/components/ekonomi/hatali-for
 import { HizliIslemler } from "@/modules/dava-dosyasi/components/ekonomi/hizli-islemler";
 import { MusteriEkstresi } from "@/modules/dava-dosyasi/components/ekonomi/musteri-ekstresi";
 import { GenelHesapOzeti } from "@/modules/dava-dosyasi/components/ekonomi/genel-hesap-ozeti";
+import { tahsilatDagit } from "@/modules/dava-dosyasi/lib/anlasma";
 import { DosyaNotlari } from "@/modules/dava-dosyasi/components/ekonomi/dosya-notlari";
 import { AcilirHesapSatiri } from "@/modules/dava-dosyasi/components/ekonomi/acilir-hesap-satiri";
 import {
@@ -457,19 +458,23 @@ async function OzetSekmesi({
   // Muvekkil Ozeti (100) yalniz 1xx hesaplari gosterir; 200 (karsi taraf) ve 300 (adliye) kendi ozetlerindedir.
   const ozetHesaplari = ozet.hesaplar.filter((h) => h.no < 200);
   const digerHesaplar = ozetHesaplari.filter((h) => !h.paraHesabiMi && !h.tutulanHesapMi);
-  // Dosya özetinde her vekalet borçlandırmasının ne için yapıldığı tutarıyla görünür.
-  const vekaletKayitlari = kapsam.dosyaId
+  // Dosya özetinde her vekalet borçlandırması ayrı satırdır: ne için, tutarı ve tahsil edilip edilmediği.
+  const vekaletHareketleri = kapsam.dosyaId
     ? await prisma.cariHareketi.findMany({
-        where: { musteriId: kapsam.musteriId, dosyaId: kapsam.dosyaId, yon: "BORC", virmanId: null, hesapId: { in: ozetHesaplari.filter((h) => /akdi vekalet/i.test(h.ad)).map((h) => h.hesapId) } },
-        orderBy: { tarih: "asc" },
-        select: { id: true, hesapId: true, tutar: true, aciklama: true },
+        where: { musteriId: kapsam.musteriId, dosyaId: kapsam.dosyaId, hesapId: { in: ozetHesaplari.filter((h) => /akdi vekalet/i.test(h.ad)).map((h) => h.hesapId) } },
+        orderBy: [{ tarih: "asc" }, { olusturmaTarihi: "asc" }],
+        select: { id: true, hesapId: true, yon: true, tarih: true, tutar: true, aciklama: true, virmanId: true },
       })
     : [];
+  const odemeler = tahsilatDagit(vekaletHareketleri);
+  const amaclar = vekaletHareketleri
+    .filter((k) => k.yon === "BORC" && !k.virmanId)
+    .map((k) => ({ id: k.id, hesapId: k.hesapId, tutar: Number(k.tutar), aciklama: k.aciklama, tahsil: odemeler.get(k.id)?.tahsil ?? 0 }));
 
   return (
     <div>
       {kapsam.dosyaId && <HizliIslemler kapsam={kapsam} dosyaId={kapsam.dosyaId} ozet={ozet} hesapNesneleri={hesapNesneleri} />}
-      <GenelHesapOzeti ozet={ozet} hrefYaz={hrefYaz} amaclar={vekaletKayitlari.map((k) => ({ id: k.id, hesapId: k.hesapId, tutar: Number(k.tutar), aciklama: k.aciklama }))} />
+      <GenelHesapOzeti ozet={ozet} hrefYaz={hrefYaz} amaclar={amaclar} />
       {!kapsam.dosyaId && (
         <>
       {kirilim.length > 0 && (

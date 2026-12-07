@@ -108,21 +108,12 @@ export type BorcDurumu = {
   tahsilTarihi: Date | null; // tamamı tahsil edildiyse son tahsilatın tarihi
 };
 
-// Dosyanin Akdi Vekalet hesabindan her anlasmanin "borclandirildi mi, tahsil edildi mi" cevabi.
-// Borc: anlasmaya bagli kayit; yoksa ayni tutarda, elle yazilmis ve baska anlasmaya sayilmamis kayit.
-// Tahsilat (hesaba gelen mahsuplar) borclara eskiden yeniye dagitilir.
-export async function akdiVekaletDurumu(musteriId: string, dosyaId: string, anlasmalar: AnlasmaVerisi[]) {
-  const hareketler = await prisma.cariHareketi.findMany({
-    where: { musteriId, dosyaId, hesap: { eskiKod: "akdi_vekalet_hesabi" } },
-    select: { id: true, yon: true, tarih: true, tutar: true, hesap: { select: { no: true } } },
-    orderBy: [{ tarih: "asc" }, { olusturmaTarihi: "asc" }],
-  });
-  const borclar = hareketler.filter((h) => h.yon === "BORC");
+// Hesaba gelen tahsilatlari (ALACAK) borclara eskiden yeniye dagitir; hareketler tarih sirasinda verilir.
+export function tahsilatDagit(hareketler: { id: string; yon: string; tarih: Date; tutar: unknown }[]) {
   const tahsilatlar = hareketler.filter((h) => h.yon === "ALACAK").map((h) => ({ tarih: h.tarih, kalan: Number(h.tutar) }));
-
   const odeme = new Map<string, { tahsil: number; tahsilTarihi: Date | null }>();
   let sira = 0;
-  for (const b of borclar) {
+  for (const b of hareketler.filter((h) => h.yon === "BORC")) {
     let acik = Number(b.tutar);
     let son: Date | null = null;
     while (acik > 0.005 && sira < tahsilatlar.length) {
@@ -135,6 +126,19 @@ export async function akdiVekaletDurumu(musteriId: string, dosyaId: string, anla
     }
     odeme.set(b.id, { tahsil: yuvarla(Number(b.tutar) - acik), tahsilTarihi: acik <= 0.005 ? son : null });
   }
+  return odeme;
+}
+
+// Dosyanin Akdi Vekalet hesabindan her anlasmanin "borclandirildi mi, tahsil edildi mi" cevabi.
+// Borc: anlasmaya bagli kayit; yoksa ayni tutarda, elle yazilmis ve baska anlasmaya sayilmamis kayit.
+export async function akdiVekaletDurumu(musteriId: string, dosyaId: string, anlasmalar: AnlasmaVerisi[]) {
+  const hareketler = await prisma.cariHareketi.findMany({
+    where: { musteriId, dosyaId, hesap: { eskiKod: "akdi_vekalet_hesabi" } },
+    select: { id: true, yon: true, tarih: true, tutar: true, hesap: { select: { no: true } } },
+    orderBy: [{ tarih: "asc" }, { olusturmaTarihi: "asc" }],
+  });
+  const borclar = hareketler.filter((h) => h.yon === "BORC");
+  const odeme = tahsilatDagit(hareketler);
 
   const gecerli = anlasmalar.filter((a) => !a.iptalTarihi);
   const eslesen = new Map<string, (typeof borclar)[number]>();

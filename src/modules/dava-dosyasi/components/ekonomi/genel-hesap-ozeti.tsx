@@ -18,7 +18,7 @@ export function GenelHesapOzeti({
   hrefYaz,
   amaclar = [],
 }: {
-  amaclar?: { id: string; hesapId: string; tutar: number; aciklama: string | null }[];
+  amaclar?: { id: string; hesapId: string; tutar: number; aciklama: string | null; tahsil: number }[];
   ozet: KapsamOzeti;
   hrefYaz: (p: { sayfa?: string; alt?: string }) => string;
 }) {
@@ -64,26 +64,33 @@ export function GenelHesapOzeti({
 
         <p className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-white/45">Borçlandırıcı işlemler</p>
         {borclandirilan === 0 && <p className="text-white/45">Henüz borçlandırma kaydı yok.</p>}
-        {borclananlar.filter((h) => h.borc > 0.001).map((h) => {
-          // Dökümü olan hesapta tutar yalnız alt satırlarda yazar (aynı rakam iki kez görünmesin).
-          const satirlar = amaclar.filter((a) => a.hesapId === h.hesapId);
-          const dokumTam = satirlar.length > 0 && Math.abs(satirlar.reduce((t, a) => t + a.tutar, 0) - h.borc) < 0.01;
-          return (
-            <div key={h.hesapId}>
-              <p className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                <Link href={hrefYaz({ alt: String(h.no) })} className="text-white/85 hover:underline">
-                  {h.no} - {h.ad}
-                </Link>
-                {!dokumTam && <span className="tabular-nums text-[#ff7a70]">−{tl.format(h.borc)}</span>}
-              </p>
-              {satirlar.map((a) => (
-                <Link key={a.id} href={hrefYaz({ alt: String(h.no) })} title="Düzeltmek için hesabı aç" className="flex justify-between gap-3 py-0.5 pl-4 text-sm text-white/70 hover:text-white">
-                  <span>{a.aciklama || "Ne için olduğu yazılmamış · ekle"}</span>
-                  <span className={`tabular-nums ${dokumTam ? "text-[#ff7a70]" : ""}`}>{dokumTam ? "−" : ""}{tl.format(a.tutar)}</span>
-                </Link>
-              ))}
-            </div>
+        {borclananlar.filter((h) => h.borc > 0.001).flatMap((h) => {
+          // Her vekalet borcu tek satır; dökümü olmayan (ya da toplamı tutmayan) hesap tek satırda toplamıyla yazar.
+          const kalemler = amaclar.filter((a) => a.hesapId === h.hesapId);
+          const dokumTam = kalemler.length > 0 && Math.abs(kalemler.reduce((t, a) => t + a.tutar, 0) - h.borc) < 0.01;
+          const satir = (anahtar: string, ad: React.ReactNode, tutar: number) => (
+            <Link key={anahtar} href={hrefYaz({ alt: String(h.no) })} title="Düzeltmek için hesabı aç" className="flex justify-between gap-3 text-white/85 hover:text-white">
+              <span>{ad}</span>
+              <span className="whitespace-nowrap tabular-nums text-[#ff7a70]">−{tl.format(tutar)}</span>
+            </Link>
           );
+          if (!dokumTam) return [satir(h.hesapId, h.ad, h.borc)];
+          return kalemler.map((a) => {
+            const konu = (a.aciklama ?? "").replace(/^akd[iİ]\s+vekalet\s*[—–:-]*\s*/i, "").replace(" (anlaşma)", "").trim();
+            const kalan = yuvarla(a.tutar - a.tahsil);
+            return satir(
+              a.id,
+              <>
+                Vekalet: {konu || "ne için olduğu yazılmamış · ekle"}{" "}
+                {kalan <= 0 ? (
+                  <span className="text-xs text-[#32d74b]">· tahsil edildi</span>
+                ) : (
+                  <span className="text-xs text-[#ffb340]">· {a.tahsil > 0 ? `${tl.format(kalan)} bekliyor` : "bekliyor"}</span>
+                )}
+              </>,
+              a.tutar,
+            );
+          });
         })}
         <p className="flex justify-between gap-3 border-t border-white/10 pt-1.5 font-medium text-white">
           <span>Toplam borçlandırılan</span>
