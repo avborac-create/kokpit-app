@@ -64,13 +64,6 @@ const adBicimle = (ad: string) =>
     .split(/\s+/)
     .map((p) => p.charAt(0).toLocaleUpperCase("tr") + p.slice(1).toLocaleLowerCase("tr"))
     .join(" ");
-// Aciklama zaten turle basliyorsa ("Pul — Pul ...") turu tekrar yazma.
-const giderMetni = (m: { tur: string; aciklama: string }) =>
-  !m.aciklama
-    ? m.tur
-    : m.aciklama.toLocaleLowerCase("tr").startsWith(m.tur.toLocaleLowerCase("tr"))
-      ? m.aciklama
-      : `${m.tur} — ${m.aciklama}`;
 const tarihYaz = (iso: string) => {
   const [y, a, g] = iso.slice(0, 10).split("-");
   return `${g}.${a}.${y}`;
@@ -116,7 +109,8 @@ function MasrafDokumuTablosu({ v }: { v: OdemeTalebiVerisi }) {
             <Text>{m.dosya}</Text>
             {m.karsiTaraf ? <Text style={{ fontSize: 9, color: R.ikincil, marginTop: 1 }}>Karşı taraf: {m.karsiTaraf}</Text> : null}
           </View>
-          <Text style={{ flex: 1 }}>{giderMetni(m)}</Text>
+          {/* Masrafin serbest aciklamasi buro ici nottur (kisi adi vb.); muvekkile yalniz gider turu yazilir. */}
+          <Text style={{ flex: 1 }}>{m.tur}</Text>
           <Text style={{ width: 82, textAlign: "right" }}>{tl(m.tutar)}</Text>
         </View>
       ))}
