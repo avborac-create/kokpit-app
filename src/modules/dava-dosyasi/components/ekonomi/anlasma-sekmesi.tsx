@@ -170,7 +170,7 @@ function AnlasmaFormu({ musteriId, dosyaId, anlasma: on }: { musteriId: string; 
     notlar: on?.notlar ?? "",
   };
   return (
-    <form action={anlasmaKaydet.bind(null, musteriId, dosyaId ?? "", on?.id ?? "")} className="glass mt-2 grid grid-cols-1 gap-3 rounded-2xl p-4 sm:grid-cols-2">
+    <form action={anlasmaKaydet.bind(null, musteriId, dosyaId ?? "", on?.id ?? "")} className="glass mt-2 grid max-w-xl grid-cols-1 gap-3 rounded-2xl p-4">
       {Object.entries(korunan).map(([ad, deger]) => (
         <input key={ad} type="hidden" name={ad} value={deger} />
       ))}
@@ -178,13 +178,13 @@ function AnlasmaFormu({ musteriId, dosyaId, anlasma: on }: { musteriId: string; 
         <Etiket htmlFor={`an-tarih-${k}`}>Anlaşma tarihi (isteğe bağlı)</Etiket>
         <Girdi id={`an-tarih-${k}`} name="anlasmaTarihi" type="date" defaultValue={on?.anlasmaTarihi ? on.anlasmaTarihi.toISOString().slice(0, 10) : ""} />
       </Alan>
+      <div className="col-span-full">
+        <NeIcin ad="konu" soru="Anlaşma sağlanan konu" secenekler={KONULAR} ilk={on?.konu ?? ""} />
+      </div>
       <Alan>
         <Etiket htmlFor={`an-bedel-${k}`}>Tutar</Etiket>
         <ParaGirdisi id={`an-bedel-${k}`} name="hizmetBedeli" defaultValue={on?.hizmetBedeli ?? undefined} />
       </Alan>
-      <div className="col-span-full">
-        <NeIcin ad="konu" soru="Anlaşma sağlanan konu" secenekler={KONULAR} ilk={on?.konu ?? ""} />
-      </div>
       <div className="col-span-full">
         <GonderButonu>{on ? "Değişikliği Kaydet" : "Anlaşmayı Ekle"}</GonderButonu>
       </div>
