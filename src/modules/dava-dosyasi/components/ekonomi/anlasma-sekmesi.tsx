@@ -49,14 +49,18 @@ export async function AnlasmaSekmesi({
         if (yeni || (tek && a.id !== tek.id)) return null;
         return (
           <div key={a.id} className="mb-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <h3 className="text-base font-semibold text-white">{a.konu ? `Anlaşma ${i + 1}: ${a.konu}` : `Anlaşma ${i + 1}`}</h3>
-              <p className="text-base font-semibold tabular-nums text-white">{bedelYazi(a)}</p>
-            </div>
-            {a.anlasmaTarihi && <p className="mt-1 text-sm text-white/60">{tarih.format(a.anlasmaTarihi)}</p>}
+            <h3 className="mb-2 text-sm font-semibold text-white/55">Anlaşma {i + 1}</h3>
+            <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-6 gap-y-1.5">
+              <dt className="text-sm text-white/55">Konu</dt>
+              <dd className={`text-base font-semibold ${a.konu ? "text-white" : "text-[#ffb340]"}`}>{a.konu || "Girilmemiş"}</dd>
+              <dt className="text-sm text-white/55">Anlaşma tarihi</dt>
+              <dd className="text-base text-white">{a.anlasmaTarihi ? tarih.format(a.anlasmaTarihi) : "—"}</dd>
+              <dt className="text-sm text-white/55">Tutar</dt>
+              <dd className="text-base font-semibold tabular-nums text-white">{bedelYazi(a)}</dd>
+            </dl>
 
             <details className="mt-3">
-              <summary className="cursor-pointer text-xs text-[#6db8ff]">Düzenle</summary>
+              <summary className="cursor-pointer text-sm text-[#6db8ff]">{a.konu ? "Düzenle" : "Konu ekle / Düzenle"}</summary>
               <AnlasmaFormu musteriId={musteriId} dosyaId={dosyaId} anlasma={a} />
               {silmeYetkisiVar && (
                 <form action={anlasmaIptalDurumu.bind(null, a.id, true)} className="mt-2">
@@ -179,7 +183,7 @@ function AnlasmaFormu({ musteriId, dosyaId, anlasma: on }: { musteriId: string; 
         <ParaGirdisi id={`an-bedel-${k}`} name="hizmetBedeli" defaultValue={on?.hizmetBedeli ?? undefined} />
       </Alan>
       <div className="col-span-full">
-        <NeIcin ad="konu" soru="Anlaşma sağlanan konu" secenekler={KONULAR} zorunlu={false} ilk={on?.konu ?? ""} />
+        <NeIcin ad="konu" soru="Anlaşma sağlanan konu" secenekler={KONULAR} ilk={on?.konu ?? ""} />
       </div>
       <div className="col-span-full">
         <GonderButonu>{on ? "Değişikliği Kaydet" : "Anlaşmayı Ekle"}</GonderButonu>
