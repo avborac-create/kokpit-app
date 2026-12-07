@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { avansAkisi } from "@/modules/dava-dosyasi/lib/avans-durumu";
 import { OnayliButon } from "@/core/ui/onayli-buton";
 import { DefterGorunumSecici } from "@/modules/dava-dosyasi/components/ekonomi/defter-gorunum-secici";
 import { TopluSecim } from "@/modules/dava-dosyasi/components/ekonomi/toplu-secim";
@@ -98,9 +99,12 @@ export function Defter({
 
   const tersBakiye = paraHesabiMi || tutulanHesapMi || muvekkilCarisi;
   const isaret = tersBakiye ? -1 : 1;
+  const avans = satirlar.some((s) => s.avansOlayi)
+    ? avansAkisi(satirlar.map((s) => ({ tur: s.avansOlayi ?? (s.alacak > 0 ? "giris" : "talep"), tutar: s.alacak || s.borc })))
+    : null;
   const hesaplanan = satirlar.map((s, i) => ({
     ...s,
-    bakiye: isaret * satirlar.slice(0, i + 1).reduce((t, x) => t + x.borc - x.alacak, 0) || 0,
+    bakiye: (avans ? -avans[i].bakiye : isaret * satirlar.slice(0, i + 1).reduce((t, x) => t + x.borc - x.alacak, 0)) || 0,
     sira: i + 1,
   }));
   const birikim = hesaplanan[hesaplanan.length - 1].bakiye;

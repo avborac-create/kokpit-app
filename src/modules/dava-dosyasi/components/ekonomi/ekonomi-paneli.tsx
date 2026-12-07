@@ -25,7 +25,7 @@ import {
   VirmanFormu,
   type DosyaSecenegi,
 } from "@/modules/dava-dosyasi/components/ekonomi/formlar";
-import { avansDurumu } from "@/modules/dava-dosyasi/lib/avans-durumu";
+import { aktarilabilirTutar, avansDurumu } from "@/modules/dava-dosyasi/lib/avans-durumu";
 import { adliyeDefteri, borcluDefteri } from "@/modules/dava-dosyasi/lib/cari-defter";
 import type { DefterSatiri } from "@/modules/dava-dosyasi/lib/cari-sistem";
 import {
@@ -698,7 +698,7 @@ function AvansMahsupDugmeleri({
   const avans = muvekkil.find((h) => /avans/i.test(h.ad));
   const bakiye = (id: string) => ozet.hesaplar.find((o) => o.hesapId === id)?.bakiye ?? 0;
   const yuvarla = (n: number) => Math.round(n * 100) / 100;
-  const avansta = avans ? Math.max(0, yuvarla(-bakiye(avans.id))) : 0;
+  const avansta = aktarilabilirTutar(ozet.hesaplar.find((o) => o.hesapId === avans?.id), false);
   if (!kapsam.dosyaId || !avans || avansta <= 0.001) return null;
   const bugun = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(new Date());
   const borclar = muvekkil
@@ -760,8 +760,7 @@ async function HesapSekmesi({
   const digerKaynaklar = aktifHesaplar
     .filter((h) => !h.paraHesabiMi && h.id !== hesap.id)
     .map((h) => {
-      const bakiye = ozetHesaplar.find((o) => o.hesapId === h.id)?.bakiye ?? 0;
-      const tutar = Math.max(0, h.tutulanHesapMi ? bakiye : -bakiye);
+      const tutar = aktarilabilirTutar(ozetHesaplar.find((o) => o.hesapId === h.id), h.tutulanHesapMi);
       const tur = h.iadeHesabiMi ? "iade edilecek tutar" : h.tutulanHesapMi ? "orada duran tutar" : "fazla ödeme";
       return {
         tutar,
@@ -781,9 +780,8 @@ async function HesapSekmesi({
     : digerKaynaklar.length > 0
       ? [{ deger: "havuz", etiket: `Para Trafiği — ${karsiPara ? "karşı taraf havuzu" : "müvekkil havuzu"} (${para.format(paraBakiyesi)})` }, ...digerKaynaklar]
       : undefined;
-  const kendiBakiyesi = ozetHesaplar.find((o) => o.hesapId === hesap.id)?.bakiye ?? 0;
   // Bu hesapta duran (başka hesaba mahsup / virman edilebilecek) artı bakiye.
-  const aktarilabilir = hesap.paraHesabiMi ? 0 : Math.max(0, Math.round((hesap.tutulanHesapMi ? kendiBakiyesi : -kendiBakiyesi) * 100) / 100);
+  const aktarilabilir = hesap.paraHesabiMi ? 0 : aktarilabilirTutar(ozetHesaplar.find((o) => o.hesapId === hesap.id), hesap.tutulanHesapMi);
   const satirlar = await hesapDefteri(kapsam, { ...hesap, no: hesap.no, ad: hesap.ad });
   // Para Trafigi: odeme yontemleri (Nakit / Banka / ...), yoneticiye yerinde duzenleme penceresi
   // Vekalet vb. hesaplarin "Para Girisi" formu da odeme sekillerini kullanir.
@@ -1064,10 +1062,10 @@ async function HesapSekmesi({
               {
                 deger: `hesap:${hesap.id}`,
                 bakiye: kapsam.dosyaId
-                  ? Math.max(0, hesap.tutulanHesapMi ? (ozetHesaplar.find((o) => o.hesapId === hesap.id)?.bakiye ?? 0) : -(ozetHesaplar.find((o) => o.hesapId === hesap.id)?.bakiye ?? 0))
+                  ? aktarilabilir
                   : undefined,
                 etiket: kapsam.dosyaId
-                  ? `${hesap.no} - ${hesap.ad} — aktarılabilir ${para.format(Math.max(0, hesap.tutulanHesapMi ? (ozetHesaplar.find((o) => o.hesapId === hesap.id)?.bakiye ?? 0) : -(ozetHesaplar.find((o) => o.hesapId === hesap.id)?.bakiye ?? 0)))}`
+                  ? `${hesap.no} - ${hesap.ad} — aktarılabilir ${para.format(aktarilabilir)}`
                   : `${hesap.no} - ${hesap.ad} — seçilen dosyadaki tutar`,
               },
             ]}

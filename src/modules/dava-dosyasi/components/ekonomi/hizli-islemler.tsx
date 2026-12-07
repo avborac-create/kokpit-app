@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { secenekleriGetir } from "@/core/secenek/secenek-service";
 import { aktifHesaplar } from "@/core/hesap/hesaplar";
-import { avansDurumu } from "@/modules/dava-dosyasi/lib/avans-durumu";
+import { aktarilabilirTutar, avansDurumu } from "@/modules/dava-dosyasi/lib/avans-durumu";
 import type { Kapsam, KapsamOzeti, hesaplariGetir } from "@/modules/dava-dosyasi/lib/cari-sistem";
 import { borcEkleSonuclu, harcamayaCevirSonuclu, masrafEkleSonuclu, odemeEkleSonuclu, virmanYapSonuclu } from "@/modules/dava-dosyasi/lib/cari-sistem-actions";
 import { HizliGiris, ParaCikisi } from "@/modules/dava-dosyasi/components/ekonomi/hizli-dugmeler";
@@ -38,7 +38,7 @@ export async function HizliIslemler({
 
   const bekleyen = yuvarla(Math.max(0, ozet.paraBakiyesi));
   const yazilanVekalet = yuvarla(ozet.hesaplar.find((o) => o.hesapId === vekalet?.id)?.borc ?? 0);
-  const avansta = avans ? yuvarla(Math.max(0, -bakiye(avans.id))) : 0;
+  const avansta = aktarilabilirTutar(ozet.hesaplar.find((o) => o.hesapId === avans?.id), false);
   const yatirmaKaynaklari = [
     ...(avans && avansta > 0.001 ? [{ id: `hesap:${avans.id}`, etiket: `Avanstan (${tl(avansta)} bakiye)` }] : []),
     ...(bekleyen > 0.001 ? [{ id: "dosya", etiket: `Yeni gelen paradan (${tl(bekleyen)})` }] : []),

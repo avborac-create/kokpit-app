@@ -1,4 +1,5 @@
 import { prisma } from "@/core/db/prisma";
+import { avansAkisi, masrafHesabiSayilir, type AvansOlayi } from "./avans-durumu";
 import { dosyaKisaNo } from "@/modules/dava-dosyasi/lib/kokpit-no";
 import { dosyaAgaciCariHesapOzeti } from "@/modules/dava-dosyasi/lib/queries";
 
@@ -48,6 +49,8 @@ export type DefterSatiri = {
   // Defterde sayfa acmadan (yerinde) duzenleme icin; virmanda yalniz tarih + tutar
   duzenle?: SatirDuzenleme;
   turetilmis?: boolean;
+  // Avans hesabi satiri: yuruyen bakiye bu turlere gore hesaplanir (bkz. avans-durumu).
+  avansOlayi?: AvansOlayi["tur"];
   // Para Trafigi'nde gelen para satiri: bu paradan mahsup/virmanla ayrilan tutar ve kalan (yalniz 'hangi gelen paradan' secilerek yapilan islemler).
   mahsupEdilen?: number;
   mahsupKalan?: number;
@@ -79,6 +82,8 @@ export type HesapOzeti = {
   borc: number;
   alacak: number;
   bakiye: number;
+  // Yalniz muvekkil Avans hesabinda: avansta fiilen duran para (bakiye = istenen avans ya da eksi duran para).
+  avansta?: number;
 };
 
 export type KapsamOzeti = {
@@ -162,6 +167,21 @@ export async function kapsamDosyaIdleri(kapsam: Kapsam): Promise<string[]> {
   return dosyalar.map((d) => d.id);
 }
 
+// Avanstan cikan mahsuplarin karsi hesabi: masrafa mi, baska yere mi gitti?
+async function virmanHedefleri(satirlar: { yon: string; virmanId: string | null }[]) {
+  const idler = satirlar.flatMap((x) => (x.yon === "BORC" && x.virmanId ? [x.virmanId] : []));
+  const karsilar = idler.length
+    ? await prisma.cariHareketi.findMany({ where: { virmanId: { in: idler }, yon: "ALACAK" }, select: { virmanId: true, hesap: true } })
+    : [];
+  return new Map(karsilar.map((k) => [k.virmanId, masrafHesabiSayilir(k.hesap)]));
+}
+
+function avansOlayTuru(x: { yon: string; virmanId: string | null }, hedefler: Map<string | null, boolean>): AvansOlayi["tur"] {
+  if (x.yon === "ALACAK") return "giris";
+  if (!x.virmanId) return "talep";
+  return hedefler.get(x.virmanId) ? "harcama" : "cikis";
+}
+
 // Hesap bazinda Borc/Alacak/Bakiye (groupBy ile; satirlari tek tek cekmez).
 export async function kapsamOzeti(kapsam: Kapsam): Promise<KapsamOzeti> {
   const dosyaIdleri = await kapsamDosyaIdleri(kapsam);
@@ -229,6 +249,19 @@ export async function kapsamOzeti(kapsam: Kapsam): Promise<KapsamOzeti> {
       bakiye: h.paraHesabiMi || h.tutulanHesapMi ? alacak - borc : borc - alacak,
     };
   });
+
+  for (const o of ozetler) {
+    if (o.grup !== "MUVEKKIL" || o.paraHesabiMi || o.tutulanHesapMi || !/avans/i.test(o.ad)) continue;
+    const satirlar = await prisma.cariHareketi.findMany({
+      where: { ...hareketKosulu, hesapId: o.hesapId },
+      orderBy: [{ tarih: "asc" }, { olusturmaTarihi: "asc" }],
+      select: { yon: true, tutar: true, virmanId: true },
+    });
+    const hedefler = await virmanHedefleri(satirlar);
+    const son = avansAkisi(satirlar.map((x) => ({ tur: avansOlayTuru(x, hedefler), tutar: sayi(x.tutar) }))).at(-1);
+    o.bakiye = son?.bakiye ?? 0;
+    o.avansta = son?.avansta ?? 0;
+  }
 
   const paraBakiyesi = ozetler.filter((o) => o.paraHesabiMi && o.grup === "MUVEKKIL").reduce((t, o) => t + o.bakiye, 0);
   const digerBorclar = ozetler.filter((o) => !o.paraHesabiMi && !o.tutulanHesapMi).reduce((t, o) => t + o.bakiye, 0);
@@ -341,6 +374,7 @@ export async function hesapDefteri(kapsam: Kapsam, hesap: { id: string; paraHesa
     return karsi ? virmanBasligiYenile(h.aciklama ?? "", karsi.hesap) : (h.aciklama ?? "");
   };
   const satirlar: DefterSatiri[] = [];
+  const avansHedefleri = /avans/i.test(hesap.ad ?? "") && !hesap.paraHesabiMi ? await virmanHedefleri(hareketler) : null;
   const turetilenler = kapsam.dosyaId && hesap.paraHesabiMi ? havuzTuretimleri(hareketler) : new Map<string, number>();
   const etiket = (d: Parameters<typeof dosyaEtiketiYaz>[0] | null | undefined) => (d ? dosyaEtiketiYaz(d) : null);
 
@@ -384,6 +418,7 @@ export async function hesapDefteri(kapsam: Kapsam, hesap: { id: string; paraHesa
       detayNotu: virmanMi ? virmanAciklamasi(guncelAciklama(h), h.yon, hesapTurleri, hesapTurleri.get(Number(hesap.no))?.borclandirici ?? false).not : undefined,
       odemeYontemi: h.odemeYontemi?.etiket,
       borcludan: h.borcludanMi,
+      avansOlayi: avansHedefleri ? avansOlayTuru(h, avansHedefleri) : undefined,
       borc: h.yon === "BORC" ? sayi(h.tutar) : 0,
       alacak: h.yon === "ALACAK" ? sayi(h.tutar) : 0,
       olusturma: h.olusturmaTarihi,

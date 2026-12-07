@@ -74,7 +74,9 @@ export async function odemeTalebiVarsayilanlari(musteriId: string) {
 
   const satirlar: TalepSatiri[] = [];
   for (const h of [...hesaplar].sort((a, b) => sira(a.ad) - sira(b.ad))) {
-    const tutar = para2(h.borc - (mahsup.get(h.hesapId) ?? 0));
+    // Avansta yalniz ACIK talep yazilir (kapanmis talepler tekrar istenmez); talebe karsilik gelip avansta
+    // duran para "Odediginiz" icinde gorunsun diye kaleme eklenir.
+    const tutar = h.avansta !== undefined ? para2(h.bakiye > 0 ? h.bakiye + h.avansta : 0) : para2(h.borc - (mahsup.get(h.hesapId) ?? 0));
     if (tutar <= 0.009) continue;
     const tanim = HESAP_ACIKLAMALARI[sira(h.ad)];
     const altSatirlar = /vekalet|vekâlet/i.test(h.ad) ? await hizmetDokumu(musteriId, h.hesapId, tutar) : undefined;

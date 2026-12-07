@@ -1,5 +1,6 @@
 "use server";
 
+import { aktarilabilirTutar } from "./avans-durumu";
 import { randomUUID } from "crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -239,9 +240,8 @@ async function virmanYap_(musteriId: string, kapsamDosyaId: string, formData: Fo
       if (!kaynakHesap || kaynakHesap.paraHesabiMi) throw new Error("Geçerli bir kaynak hesap seçin.");
       if (kaynakHesap.id === hedef.id) throw new Error("Kaynak ve hedef hesap aynı olamaz.");
       const ozet = await kapsamOzeti({ musteriId, dosyaId });
-      const kaynakBakiye = ozet.hesaplar.find((h) => h.hesapId === kaynakHesap.id)?.bakiye ?? 0;
-      // Normal hesap: fazla odeme (= -bakiye). Tutulan hesap (adliye): orada duran tutar (= +bakiye).
-      const mevcut = Math.max(0, kaynakHesap.tutulanHesapMi ? kaynakBakiye : -kaynakBakiye);
+      // Normal hesap: fazla odeme. Avans: orada duran para. Tutulan hesap (adliye): orada duran tutar.
+      const mevcut = aktarilabilirTutar(ozet.hesaplar.find((h) => h.hesapId === kaynakHesap.id), kaynakHesap.tutulanHesapMi);
       if (tutar > mevcut + 0.001) {
         throw new Error(
           `${kaynakHesap.no} - ${kaynakHesap.ad} hesabında bu dosyada aktarılabilir tutar ${mevcut.toLocaleString("tr-TR")} TL; daha fazlası aktarılamaz.`,
@@ -851,8 +851,7 @@ async function dosyalarArasiVirman_(musteriId: string, formData: FormData) {
       mevcut = Math.max(0, await paraBakiyesi(tx, musteriId, kaynakDosyaId, kaynakHesap.grup === "BORCLU" ? "BORCLU" : "MUVEKKIL"));
     } else {
       const ozet = await kapsamOzeti({ musteriId, dosyaId: kaynakDosyaId });
-      const bakiye = ozet.hesaplar.find((h) => h.hesapId === kaynakHesap.id)?.bakiye ?? 0;
-      mevcut = Math.max(0, kaynakHesap.tutulanHesapMi ? bakiye : -bakiye);
+      mevcut = aktarilabilirTutar(ozet.hesaplar.find((h) => h.hesapId === kaynakHesap.id), kaynakHesap.tutulanHesapMi);
     }
     if (tutar > mevcut + 0.001) {
       throw new Error(
