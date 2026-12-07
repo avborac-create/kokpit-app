@@ -16,7 +16,9 @@ const cumle = (b: number) =>
 export function GenelHesapOzeti({
   ozet,
   hrefYaz,
+  amaclar = [],
 }: {
+  amaclar?: { id: string; hesapId: string; tutar: number; aciklama: string | null }[];
   ozet: KapsamOzeti;
   hrefYaz: (p: { sayfa?: string; alt?: string }) => string;
 }) {
@@ -64,7 +66,8 @@ export function GenelHesapOzeti({
         {borclandirilan === 0 && <p className="text-white/45">Henüz borçlandırma kaydı yok.</p>}
         {borclananlar.filter((h) => h.borc > 0.001).map((h) => {
           return (
-            <p key={h.hesapId} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <div key={h.hesapId}>
+            <p className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
               <span className="text-white/85">
                 <Link href={hrefYaz({ alt: String(h.no) })} className="hover:underline">
                   {h.no} - {h.ad}
@@ -72,6 +75,15 @@ export function GenelHesapOzeti({
               </span>
               <span className={`tabular-nums ${h.borc ? "text-[#ff7a70]" : "text-white/40"}`}>{h.borc ? `−${tl.format(h.borc)}` : "—"}</span>
             </p>
+            {amaclar
+              .filter((a) => a.hesapId === h.hesapId)
+              .map((a) => (
+                <Link key={a.id} href={hrefYaz({ alt: String(h.no) })} title="Düzeltmek için hesabı aç" className="flex justify-between gap-3 py-0.5 pl-4 text-sm text-white/70 hover:text-white">
+                  <span>{a.aciklama || "Ne için olduğu yazılmamış · ekle"}</span>
+                  <span className="tabular-nums">{tl.format(a.tutar)}</span>
+                </Link>
+              ))}
+            </div>
           );
         })}
         <p className="flex justify-between gap-3 border-t border-white/10 pt-1.5 font-medium text-white">

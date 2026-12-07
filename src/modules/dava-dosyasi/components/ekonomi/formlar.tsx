@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { NeIcin } from "./ne-icin";
 import { Alan, Etiket, Girdi, Secim } from "@/core/ui/form";
 import { GonderButonu } from "@/core/ui/gonder-butonu";
 import { HataliForm, type FormEylemi } from "@/modules/dava-dosyasi/components/ekonomi/hatali-form";
@@ -43,6 +44,7 @@ export function BorcFormu({
   tutarEtiketi = "Borç Tutarı",
   aciklamaEtiketi = "Neye İstinaden",
   butonMetni = "Borçlandır",
+  neIcin,
 }: {
   action: FormEylemi;
   hesapId: string;
@@ -52,6 +54,7 @@ export function BorcFormu({
   tutarEtiketi?: string;
   aciklamaEtiketi?: string;
   butonMetni?: string;
+  neIcin?: boolean;
 }) {
   return (
     <HataliForm action={action} className={kutu}>
@@ -65,10 +68,16 @@ export function BorcFormu({
         <Etiket htmlFor="bf-tutar">{tutarEtiketi}</Etiket>
         <ParaGirdisi id="bf-tutar" name="tutar" required />
       </Alan>
-      <Alan>
-        <Etiket htmlFor="bf-aciklama">{aciklamaEtiketi}</Etiket>
-        <Girdi id="bf-aciklama" name="aciklama" placeholder={aciklamaIpucu ?? "ör. dosyanın hizmet bedeli"} />
-      </Alan>
+      {neIcin ? (
+        <div className="col-span-full">
+          <NeIcin />
+        </div>
+      ) : (
+        <Alan>
+          <Etiket htmlFor="bf-aciklama">{aciklamaEtiketi}</Etiket>
+          <Girdi id="bf-aciklama" name="aciklama" placeholder={aciklamaIpucu ?? "ör. dosyanın hizmet bedeli"} />
+        </Alan>
+      )}
       <div className="flex items-end">
         <GonderButonu>{butonMetni}</GonderButonu>
       </div>

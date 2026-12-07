@@ -432,11 +432,19 @@ async function OzetSekmesi({
   // Muvekkil Ozeti (100) yalniz 1xx hesaplari gosterir; 200 (karsi taraf) ve 300 (adliye) kendi ozetlerindedir.
   const ozetHesaplari = ozet.hesaplar.filter((h) => h.no < 200);
   const digerHesaplar = ozetHesaplari.filter((h) => !h.paraHesabiMi && !h.tutulanHesapMi);
+  // Dosya özetinde her vekalet borçlandırmasının ne için yapıldığı tutarıyla görünür.
+  const vekaletKayitlari = kapsam.dosyaId
+    ? await prisma.cariHareketi.findMany({
+        where: { musteriId: kapsam.musteriId, dosyaId: kapsam.dosyaId, yon: "BORC", virmanId: null, hesapId: { in: ozetHesaplari.filter((h) => /akdi vekalet/i.test(h.ad)).map((h) => h.hesapId) } },
+        orderBy: { tarih: "asc" },
+        select: { id: true, hesapId: true, tutar: true, aciklama: true },
+      })
+    : [];
 
   return (
     <div>
       {kapsam.dosyaId && <HizliIslemler kapsam={kapsam} dosyaId={kapsam.dosyaId} ozet={ozet} hesapNesneleri={hesapNesneleri} />}
-      <GenelHesapOzeti ozet={ozet} hrefYaz={hrefYaz} />
+      <GenelHesapOzeti ozet={ozet} hrefYaz={hrefYaz} amaclar={vekaletKayitlari.map((k) => ({ id: k.id, hesapId: k.hesapId, tutar: Number(k.tutar), aciklama: k.aciklama }))} />
       {!kapsam.dosyaId && (
         <>
       {kirilim.length > 0 && (
@@ -1089,6 +1097,7 @@ async function HesapSekmesi({
               hesapId={hesap.id}
               dosyalar={dosyalar}
               sabitDosyaId={kapsam.dosyaId}
+              neIcin={/akdi vekalet/i.test(hesap.ad)}
               aciklamaIpucu={/akdi vekalet/i.test(hesap.ad) ? "ör. dosyanın hizmet bedeli" : /avans/i.test(hesap.ad) ? "ör. dosya giderleri için istenen avans" : undefined}
             />
           )}

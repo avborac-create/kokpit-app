@@ -4,6 +4,7 @@ import { useState, useTransition, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { ParaGirdisi } from "@/core/ui/para-girdisi";
+import { NeIcin } from "./ne-icin";
 
 // Hızlı işlem çubuğunun etkileşimli parçaları: küçük düğmeler, formlar ortada küçük pencerede açılır.
 // Sunucu hatası sayfayı bozmaz, pencerede okunur. Renkler uygulamanın temasından gelir.
@@ -63,9 +64,10 @@ type KutuAyari = {
   sabit: Record<string, string>;
   bugun: string;
   secimler?: Secim[];
+  neIcin?: boolean; // not alanı yerine zorunlu "Ne için?"
 };
 
-function GirisFormu({ eylem, sabit, bugun, secimler = [], kapat }: KutuAyari & { kapat: () => void }) {
+function GirisFormu({ eylem, sabit, bugun, secimler = [], neIcin, kapat }: KutuAyari & { kapat: () => void }) {
   const { gonder, beklemede, hata } = useGonder(eylem, kapat);
   return (
     <form
@@ -108,10 +110,14 @@ function GirisFormu({ eylem, sabit, bugun, secimler = [], kapat }: KutuAyari & {
         Tarih
         <input type="date" name="tarih" defaultValue={bugun} required className={alan} />
       </label>
-      <label className="block text-xs text-white/60">
-        Not (istersen)
-        <input type="text" name="aciklama" className={alan} />
-      </label>
+      {neIcin ? (
+        <NeIcin />
+      ) : (
+        <label className="block text-xs text-white/60">
+          Not (istersen)
+          <input type="text" name="aciklama" className={alan} />
+        </label>
+      )}
       <div className="flex justify-end gap-2">
         <button type="button" onClick={kapat} className={ikincil}>
           Vazgeç

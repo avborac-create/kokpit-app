@@ -122,7 +122,7 @@ export async function HizliIslemler({
         )}
         {vekalet && (
           <Grup baslik="Borçlandırıcı">
-            <HizliGiris dugme="+ Vekalet ücreti" soru="Vekalet ücreti" eylem={borcEkleSonuclu.bind(null, kapsam.musteriId)} sabit={{ dosyaId, hesapId: vekalet.id }} bugun={bugun} />
+            <HizliGiris neIcin dugme="+ Vekalet ücreti" soru="Vekalet ücreti" eylem={borcEkleSonuclu.bind(null, kapsam.musteriId)} sabit={{ dosyaId, hesapId: vekalet.id }} bugun={bugun} />
           </Grup>
         )}
       </div>
