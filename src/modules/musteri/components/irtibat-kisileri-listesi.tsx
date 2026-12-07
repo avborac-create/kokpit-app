@@ -18,9 +18,9 @@ export function IrtibatKisileriListesi({
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col divide-y divide-white/[0.06]">
       {kisiler.map((kisi) => (
-        <div key={kisi.id} className="glass rounded-2xl p-4">
+        <div key={kisi.id} className="py-2">
           <div className="flex items-start justify-between gap-3">
             <div>
               <div className="flex flex-wrap items-center gap-2">
@@ -38,25 +38,11 @@ export function IrtibatKisileriListesi({
             )}
           </div>
 
-          <div className="mt-3 grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
-            <div>
-              <p className="text-white/45">Telefon</p>
-              <p className="text-white">{telefonGorunur ? (kisi.telefon ?? "—") : telefonuMaskele(kisi.telefon)}</p>
-            </div>
-            <div>
-              <p className="text-white/45">E-posta</p>
-              <p className="text-white">{kisi.eposta ?? "—"}</p>
-            </div>
-            <div className="col-span-2">
-              <p className="text-white/45">Hangi Konularda</p>
-              <p className="text-white">{kisi.konuBasligi ?? "—"}</p>
-            </div>
-            {kisi.notlar && (
-              <div className="col-span-2 md:col-span-4">
-                <p className="text-white/45">Notlar</p>
-                <p className="whitespace-pre-wrap text-white">{kisi.notlar}</p>
-              </div>
-            )}
+          <div className="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+            {kisi.telefon && <span className="text-white">{telefonGorunur ? kisi.telefon : telefonuMaskele(kisi.telefon)}</span>}
+            {kisi.eposta && <span className="text-white">{kisi.eposta}</span>}
+            {kisi.konuBasligi && <span className="text-white/70">Konu: {kisi.konuBasligi}</span>}
+            {kisi.notlar && <span className="w-full whitespace-pre-wrap text-white/60">{kisi.notlar}</span>}
           </div>
         </div>
       ))}

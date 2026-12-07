@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { prisma } from "@/core/db/prisma";
+import { KimlikNoKutusu } from "@/modules/musteri/components/kimlik-no-kutusu";
 import { dosyaDurumSinifi } from "@/modules/dava-dosyasi/lib/durum-rengi";
 import { KunyeSeridi } from "@/core/ui/kunye-seridi";
 import { kokpitNoGoster } from "@/modules/dava-dosyasi/lib/kokpit-no";
@@ -33,6 +35,8 @@ export default async function MusteriDetaySayfasi({
   ]);
   if (!musteri) notFound();
 
+  const eksikGorevi = await prisma.is.findFirst({ where: { kaynak: `eksik:${id}`, durum: { not: "TAMAMLANDI" } }, select: { id: true } });
+
   const silmeYetkisiVar = Boolean(kullanici && silebilirMi(kullanici.rol));
   const bilgiAlanlari: KartAlani[] = [
     { anahtar: "telefon", varsayilanEtiket: "Genel Telefon", tip: "metin", deger: musteri.telefon ?? "", gosterim: musteri.telefon ?? "—" },
@@ -61,7 +65,7 @@ export default async function MusteriDetaySayfasi({
 
   return (
     <div className="pt-3">
-      <KunyeSeridi className="mb-6 flex items-start justify-between">
+      <KunyeSeridi className="mb-3 flex items-start justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-white">{musteri.adSoyadUnvan}</h1>
           <p className="mt-1 text-sm text-white/55">
@@ -82,67 +86,78 @@ export default async function MusteriDetaySayfasi({
         </div>
       </KunyeSeridi>
 
-      <div className="mb-8 max-w-2xl">
-        <DuzenlenebilirKart
-          etiketOnEki="musteri-detay.genel-bilgiler"
-          varsayilanBaslik="Genel Bilgiler"
-          etiketler={etiketler}
-          alanlar={gorunenAlanlar}
-          etiketDuzenleyebilir={silmeYetkisiVar}
-          onKaydet={musteriAlanlariniGuncelle.bind(null, id)}
-        />
-      </div>
-
-      {musteri.telefonlar.length > 0 && (
-        <div className="mb-8 max-w-2xl">
-          <div className="mb-3 flex flex-wrap items-center gap-3">
-            <h2 className="text-lg font-semibold tracking-tight text-white">Telefonlar</h2>
-            {!erisim.gorebilir && <TelefonErisimDugmesi musteriId={id} bekliyor={erisim.bekleyenTalepVar} />}
-            {erisim.gorebilir && erisim.bitisZamani && (
-              <span className="text-xs text-white/45">
-                Erişiminiz {new Intl.DateTimeFormat("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(erisim.bitisZamani)} tarihine kadar açık
-              </span>
-            )}
+      <div className="mb-3 grid items-start gap-3 lg:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-3">
+          <KimlikNoKutusu key={musteri.kimlikNo ?? "bos"} musteriId={id} kimlikNo={musteri.kimlikNo} iz={musteri.kimlikNoIzi} tuzel={musteri.tip.kod === "tuzel_kisi"} gorevAcik={!!eksikGorevi} />
+          <div className="[&>div]:!mb-0">
+            <DuzenlenebilirKart
+              duz
+              etiketOnEki="musteri-detay.genel-bilgiler"
+              varsayilanBaslik="Genel Bilgiler"
+              etiketler={etiketler}
+              alanlar={gorunenAlanlar}
+              etiketDuzenleyebilir={silmeYetkisiVar}
+              onKaydet={musteriAlanlariniGuncelle.bind(null, id)}
+            />
           </div>
-          <div className="glass divide-y divide-white/[0.06] rounded-2xl">
-            {musteri.telefonlar.map((t) => (
-              <div key={t.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm">
-                {erisim.gorebilir ? (
-                  <a href={`tel:${t.telefon.replace(/\s+/g, "")}`} className="font-medium text-white hover:text-[#6db8ff] hover:underline">
-                    {t.telefon}
-                  </a>
-                ) : (
-                  <span className="font-medium text-white/70" title="Numarayı görmek için yönetici onayı gerekir">{telefonuMaskele(t.telefon)}</span>
-                )}
-                {t.telefonTipi && (
-                  <span className="rounded-full bg-white/[0.07] px-2 py-0.5 text-xs text-white/70">
-                    {t.telefonTipi === "CEP" ? "Cep" : "Sabit"}
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-3">
+          {musteri.telefonlar.length > 0 && (
+            <div className="glass rounded-2xl px-4 py-3">
+              <div className="mb-1 flex flex-wrap items-center gap-3">
+                <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-white/85">Telefonlar</h2>
+                {!erisim.gorebilir && <TelefonErisimDugmesi musteriId={id} bekliyor={erisim.bekleyenTalepVar} />}
+                {erisim.gorebilir && erisim.bitisZamani && (
+                  <span className="text-xs text-white/45">
+                    Erişiminiz {new Intl.DateTimeFormat("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(erisim.bitisZamani)} tarihine kadar açık
                   </span>
                 )}
-                {t.aidiyet && <span className="text-white/85">{t.aidiyet}</span>}
-                {t.sifat && <span className="text-white/50">· {t.sifat}</span>}
               </div>
-            ))}
+              <div className="divide-y divide-white/[0.06]">
+                {musteri.telefonlar.map((t) => (
+                  <div key={t.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5 text-sm">
+                    {erisim.gorebilir ? (
+                      <a href={`tel:${t.telefon.replace(/\s+/g, "")}`} className="font-medium text-white hover:text-[#6db8ff] hover:underline">
+                        {t.telefon}
+                      </a>
+                    ) : (
+                      <span className="font-medium text-white/70" title="Numarayı görmek için yönetici onayı gerekir">{telefonuMaskele(t.telefon)}</span>
+                    )}
+                    {t.telefonTipi && (
+                      <span className="rounded-full bg-white/[0.07] px-2 py-0.5 text-xs text-white/70">
+                        {t.telefonTipi === "CEP" ? "Cep" : "Sabit"}
+                      </span>
+                    )}
+                    {t.aidiyet && <span className="text-white/85">{t.aidiyet}</span>}
+                    {t.sifat && <span className="text-white/50">· {t.sifat}</span>}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="glass rounded-2xl px-4 py-3">
+            <h2 className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-white/85">İrtibat Kişileri</h2>
+            <IrtibatKisileriListesi
+              kisiler={musteri.irtibatKisileri}
+              musteriId={id}
+              silmeYetkisiVar={silmeYetkisiVar}
+              telefonGorunur={erisim.gorebilir}
+            />
+            <details className="mt-2">
+              <summary className="cursor-pointer text-sm font-semibold text-[#6db8ff]">+ Kişi ekle</summary>
+              <div className="mt-2">
+                <IrtibatKisisiFormu action={irtibatKisisiEkle.bind(null, id)} />
+              </div>
+            </details>
           </div>
         </div>
-      )}
-
-      <div className="mb-8">
-        <h2 className="mb-3 text-lg font-semibold tracking-tight text-white">İrtibat Kişileri</h2>
-        <div className="mb-4">
-          <IrtibatKisisiFormu action={irtibatKisisiEkle.bind(null, id)} />
-        </div>
-        <IrtibatKisileriListesi
-          kisiler={musteri.irtibatKisileri}
-          musteriId={id}
-          silmeYetkisiVar={silmeYetkisiVar}
-          telefonGorunur={erisim.gorebilir}
-        />
       </div>
 
-      <div className="mb-8">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-semibold tracking-tight text-white">Dava Dosyaları</h2>
+      <div className="mb-3">
+        <div className="mb-2 flex items-center justify-between">
+          <h2 className="text-base font-semibold text-white">Dava Dosyaları</h2>
           <Link href={`/kokpit/dava-dosyalari/yeni?musteriId=${id}`}>
             <Dugme varyant="ikincil">+ Yeni Dosya</Dugme>
           </Link>
@@ -201,10 +216,10 @@ export default async function MusteriDetaySayfasi({
         )}
       </div>
 
-      <div className="glass mb-8 flex items-center justify-between rounded-2xl p-5">
+      <div className="glass mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3">
         <div>
-          <h2 className="text-lg font-semibold tracking-tight text-white">Finansal Kayıtlar</h2>
-          <p className="mt-1 text-sm text-white/45">
+          <h2 className="text-base font-semibold text-white">Finansal Kayıtlar</h2>
+          <p className="text-xs text-white/45">
             Para trafiği ve tasnif kayıtları Finans modülünden yönetilir ({musteri.paraTrafigi.length}{" "}
             kayıt).
           </p>

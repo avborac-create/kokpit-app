@@ -14,6 +14,7 @@ import { KisaUnvanOnayi } from "@/core/unvan/kisa-unvan-onayi";
 import { MersisAra } from "@/core/unvan/mersis-ara";
 import { EksikBilgiOnayi } from "@/core/unvan/eksik-bilgi-onayi";
 import { AdresAlani } from "@/core/adres/adres-alani";
+import { KimlikNoGirdisi } from "@/modules/musteri/components/kimlik-no-girdisi";
 
 const VARSAYILAN_SIFATLAR = ["Firma sahibi", "Firma ortağı", "Genel müdür", "Satış müdürü", "Muhasebe", "Çalışan personel", "Yetkili"];
 
@@ -47,6 +48,7 @@ export async function MusteriFormu({ action, musteri, gonderButonuMetni }: Props
   // formData'da hic gelmez, sunucu tarafi bunu null'a cevirip siler).
   const alanRenderHaritasi: Record<string, (gizli: boolean) => React.ReactNode> = {
     adSoyadUnvan: () => (
+      <>
       <Alan>
         <Etiket htmlFor="adSoyadUnvan">Ad Soyad / Unvan</Etiket>
         <Girdi id="adSoyadUnvan" name="adSoyadUnvan" required defaultValue={musteri?.adSoyadUnvan} />
@@ -55,6 +57,11 @@ export async function MusteriFormu({ action, musteri, gonderButonuMetni }: Props
           <KisaUnvanOnayi adAlaniId="adSoyadUnvan" tipAlaniId="tipId" tuzelTipIdleri={tipler.filter((t) => t.kod === "tuzel_kisi").map((t) => t.id)} />
         </div>
       </Alan>
+      <Alan>
+        <Etiket htmlFor="kimlikNo">T.C. Kimlik No (şirkette Vergi No)</Etiket>
+        <KimlikNoGirdisi varsayilan={musteri?.kimlikNo ?? ""} tuzelTipIdleri={tipler.filter((t) => t.kod === "tuzel_kisi").map((t) => t.id)} />
+      </Alan>
+      </>
     ),
     tipId: () => (
       <Alan>

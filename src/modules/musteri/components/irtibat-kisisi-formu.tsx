@@ -4,7 +4,7 @@ import { GonderButonu } from "@/core/ui/gonder-butonu";
 
 export function IrtibatKisisiFormu({ action }: { action: (formData: FormData) => void }) {
   return (
-    <form action={action} className="glass grid grid-cols-1 gap-3 rounded-2xl p-4 sm:grid-cols-2 md:grid-cols-4">
+    <form action={action} className="grid grid-cols-1 gap-x-3 sm:grid-cols-2 [&>div]:min-w-0 [&_.mb-4]:!mb-2">
       <Alan>
         <Etiket htmlFor="adSoyad">Ad Soyad</Etiket>
         <Girdi id="adSoyad" name="adSoyad" required />
@@ -21,7 +21,7 @@ export function IrtibatKisisiFormu({ action }: { action: (formData: FormData) =>
         <Etiket htmlFor="eposta">E-posta</Etiket>
         <Girdi id="eposta" name="eposta" type="email" />
       </Alan>
-      <div className="col-span-2 md:col-span-4">
+      <div className="sm:col-span-2">
         <Alan>
           <Etiket htmlFor="konuBasligi">Hangi Konularda İrtibat Kurulmalı</Etiket>
           <Girdi
@@ -31,13 +31,13 @@ export function IrtibatKisisiFormu({ action }: { action: (formData: FormData) =>
           />
         </Alan>
       </div>
-      <div className="col-span-2 md:col-span-4">
+      <div className="sm:col-span-2">
         <Alan>
           <Etiket htmlFor="notlar">Notlar</Etiket>
-          <MetinAlani id="notlar" name="notlar" rows={2} />
+          <MetinAlani id="notlar" name="notlar" rows={1} />
         </Alan>
       </div>
-      <div className="col-span-2 flex items-center gap-2 md:col-span-4">
+      <div className="mb-2 flex items-center gap-2 sm:col-span-2">
         <input
           type="checkbox"
           id="birincilMi"
@@ -48,7 +48,7 @@ export function IrtibatKisisiFormu({ action }: { action: (formData: FormData) =>
           Birincil (ilk) irtibat kişisi
         </label>
       </div>
-      <div className="col-span-2 md:col-span-4">
+      <div className="sm:col-span-2">
         <GonderButonu>Kişiyi Ekle</GonderButonu>
       </div>
     </form>

@@ -39,6 +39,7 @@ import { etiketleriGetir } from "@/core/arayuz-etiketi/queries";
 import { FormKarti } from "@/core/ui/form-karti";
 import { DosyaBirlikteUyarisi } from "@/core/birlikte/dosya-birlikte-uyarisi";
 import { TeyitBekleyenOdemeUyarisi } from "@/core/birlikte/teyit-bekleyen-odeme-uyarisi";
+import { MuvekkilAdi } from "@/modules/musteri/components/muvekkil-adi";
 import { TebligatPaneli, type TebligatKaydi } from "@/modules/tebligat/components/tebligat-paneli";
 import { MasrafFormu } from "@/modules/dava-dosyasi/components/masraf-formu";
 import { MasrafPaneliKabugu, MasrafPaneliDugmesi } from "@/modules/dava-dosyasi/components/masraf-paneli-kabugu";
@@ -87,16 +88,14 @@ function NumaraliAdlar({ adlar }: { adlar: string[] }) {
   );
 }
 
-function MuvekkilAdlari({ muvekkiller, serbestAd }: { muvekkiller: { id: string; ad: string }[]; serbestAd?: string | null }) {
-  if (muvekkiller.length === 0) return <>{serbestAd || "—"}</>;
+function MuvekkilAdlari({ muvekkiller, serbestAd, serbestTckn }: { muvekkiller: { id: string; ad: string; kimlikNo: string | null; tuzel: boolean }[]; serbestAd?: string | null; serbestTckn?: string | null }) {
+  if (muvekkiller.length === 0) return serbestAd ? <MuvekkilAdi id={null} ad={serbestAd} kimlikNo={serbestTckn ?? null} /> : <>—</>;
   return (
     <>
       {muvekkiller.map((m, i) => (
         <span key={m.id} className="mr-3 inline-block">
           {muvekkiller.length > 1 && <SiraRozeti no={i + 1} />}
-          <Link href={`/kokpit/musteriler/${m.id}`} className="hover:text-[#6db8ff] hover:underline">
-            {m.ad}
-          </Link>
+          <MuvekkilAdi id={m.id} ad={m.ad} kimlikNo={m.kimlikNo} tuzel={m.tuzel} />
         </span>
       ))}
     </>
@@ -268,17 +267,11 @@ export default async function DavaDosyasiDetaySayfasi({
       varsayilanEtiket: "Müvekkil",
       tip: "salt",
       gosterim: dosya.muvekkiller.length === 0 && dosya.cmkEki?.muvekkilAdi ? (
-        <>{dosya.cmkEki.muvekkilAdi}</>
+        <MuvekkilAdi id={null} ad={dosya.cmkEki.muvekkilAdi} kimlikNo={dosya.cmkEki.tckn} />
       ) : (
         <SiraliListe>
           {dosya.muvekkiller.map((m) => (
-            <Link
-              key={m.musteriId}
-              href={`/kokpit/musteriler/${m.musteriId}`}
-              className="hover:text-[#6db8ff] hover:underline"
-            >
-              {m.musteri.adSoyadUnvan}
-            </Link>
+            <MuvekkilAdi key={m.musteriId} id={m.musteriId} ad={m.musteri.adSoyadUnvan} kimlikNo={m.musteri.kimlikNo} tuzel={m.musteri.tip.kod === "tuzel_kisi"} />
           ))}
         </SiraliListe>
       ),
@@ -559,7 +552,7 @@ export default async function DavaDosyasiDetaySayfasi({
                     Müvekkil{dosya.muvekkilSifatiDegeri && !(dosya.muvekkilSifati === "BORCLU" && dosya.tur?.kod !== "icra_dosyasi") ? ` · ${dosya.muvekkilSifatiDegeri.etiket}` : ""}
                   </span>
                   <span className="break-words text-sm font-medium text-white sm:text-base">
-                    <MuvekkilAdlari muvekkiller={dosya.muvekkiller.map((m) => ({ id: m.musteriId, ad: m.musteri.adSoyadUnvan }))} serbestAd={dosya.cmkEki?.muvekkilAdi} />
+                    <MuvekkilAdlari muvekkiller={dosya.muvekkiller.map((m) => ({ id: m.musteriId, ad: m.musteri.adSoyadUnvan, kimlikNo: m.musteri.kimlikNo, tuzel: m.musteri.tip.kod === "tuzel_kisi" }))} serbestAd={dosya.cmkEki?.muvekkilAdi} serbestTckn={dosya.cmkEki?.tckn} />
                   </span>
                 </div>
               </div>

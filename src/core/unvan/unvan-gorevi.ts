@@ -44,7 +44,7 @@ export async function eksikBilgiGoreviOlustur(opts: { ad: string; eksikler: stri
     data: {
       tur: "PARCA",
       baslik,
-      aciklama: "Müvekkil kaydı eksik bilgiyle açıldı. Telefon ve il / ilçe dahil adres müvekkil kartına girilmelidir.",
+      aciklama: "Müvekkil kaydı eksik bilgiyle açıldı. Telefon, il / ilçe dahil adres ve T.C. kimlik no (şirkette vergi no) müvekkil kartına girilmelidir.",
       kaynak,
       sorumluId: opts.kullaniciId,
       olusturanId: opts.kullaniciId,

@@ -201,6 +201,9 @@ model Musteri {
   id               String        @id @default(cuid())
   hesapOzetleri    HesapOzetiKaydi[]
   adSoyadUnvan     String
+  // T.C. kimlik no (gercek kisi) ya da vergi no (tuzel kisi); iz: son giren ve tarih.
+  kimlikNo         String?
+  kimlikNoIzi      String?
   tipId            String
   tip              SecenekDegeri @relation("MusteriTipi", fields: [tipId], references: [id])
   telefon          String?

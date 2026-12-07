@@ -111,7 +111,7 @@ export async function davaDosyasiGetir(id: string) {
         include: { durum: true, tur: true },
         orderBy: { altSiraNo: "asc" },
       },
-      muvekkiller: { include: { musteri: true } },
+      muvekkiller: { include: { musteri: { include: { tip: true } } } },
       cmkEki: true,
       paraTrafigiKayitlari: {
         include: {

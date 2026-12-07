@@ -133,7 +133,7 @@ export function DuzenlenebilirKart({
 
       {duz && !duzenleniyor ? (
         <>
-          <div className="-mx-4 overflow-hidden border-y border-white/[0.08] sm:-mx-5">
+          <div className={`-mx-4 overflow-hidden border-white/[0.08] sm:-mx-5 ${dolular.length > 0 ? "border-y" : ""}`}>
             {dolular.map((a) => (
               <div
                 key={a.anahtar}

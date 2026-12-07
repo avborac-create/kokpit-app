@@ -19,6 +19,7 @@ export function EksikBilgiOnayi() {
       const yeni: string[] = [];
       if (!telefonVar) yeni.push("Telefon");
       if (!adresVar) yeni.push("Adres");
+      if (alan("kimlikNo").some((e) => e.value.trim() === "")) yeni.push("T.C. kimlik / vergi no");
       setEksikler((onceki) => (onceki.join() === yeni.join() ? onceki : yeni));
     };
     hesapla();

@@ -12,6 +12,7 @@ import { telefonErisimDurumu } from "@/modules/musteri/lib/telefon-erisimi";
 import { KISA_UNVAN_UYARISI, unvanKisaMi } from "@/core/unvan/unvan-kontrol";
 import { unvanGoreviOlustur, unvanGoreviniKapat, eksikBilgiGoreviOlustur, eksikBilgiGoreviniKapat, adresListeGoreviOlustur } from "@/core/unvan/unvan-gorevi";
 import { eksikBilgiUyarisi, telefonBosMu } from "@/core/unvan/eksik-bilgi-kontrol";
+import { kimlikNoAdi, kimlikNoHatasi } from "@/core/metin/kimlik-no";
 
 // Kisa unvan kurali: tuzel kisi ya da firma gibi gorunen ad, onay kutusu isaretli degilse kaydedilmez.
 async function kisaUnvanDurumu(adSoyadUnvan: string, tipId: string, formData: FormData): Promise<boolean> {
@@ -21,15 +22,33 @@ async function kisaUnvanDurumu(adSoyadUnvan: string, tipId: string, formData: Fo
   return kisa;
 }
 
-// Telefon (rehber ya da eski not) ve adres bos mu? Form telefon rehberini hic tasimiyorsa (tel_no yok) kontrol yapilmaz.
-function eksikBilgiler(formData: FormData): string[] {
-  if (!formData.has("tel_no")) return [];
-  const dolu = (d: FormDataEntryValue) => !telefonBosMu(String(d));
+// Telefon (rehber ya da eski not), adres ve kimlik / vergi no bos mu? Form telefon rehberini tasimiyorsa telefon ve adres sorulmaz.
+async function eksikBilgiler(formData: FormData, tipId: string): Promise<string[]> {
   const eksik: string[] = [];
-  if (!formData.getAll("tel_no").some(dolu) && !formData.getAll("telefon").some(dolu)) eksik.push("Telefon");
-  if (["adres", "il", "ilce"].some((a) => String(formData.get(a) ?? "").trim() === "")) eksik.push("Adres (il, ilçe, açık adres)");
+  if (formData.has("tel_no")) {
+    const dolu = (d: FormDataEntryValue) => !telefonBosMu(String(d));
+    if (!formData.getAll("tel_no").some(dolu) && !formData.getAll("telefon").some(dolu)) eksik.push("Telefon");
+    if (["adres", "il", "ilce"].some((a) => String(formData.get(a) ?? "").trim() === "")) eksik.push("Adres (il, ilçe, açık adres)");
+  }
+  if (formData.has("kimlikNo")) {
+    const tuzel = (await prisma.secenekDegeri.findUnique({ where: { id: tipId }, select: { kod: true } }))?.kod === "tuzel_kisi";
+    const no = String(formData.get("kimlikNo") ?? "").trim();
+    const hata = kimlikNoHatasi(no, tuzel);
+    if (hata) throw new Error(hata);
+    if (!no) eksik.push(kimlikNoAdi(tuzel));
+  }
   if (eksik.length > 0 && formData.get("eksikBilgiOnayi") !== "1") throw new Error(eksikBilgiUyarisi(eksik));
   return eksik;
+}
+
+// Kimlik no formdan geldiyse yazilir; degistiyse kimin girdigi kaydedilir.
+async function kimlikVerisi(formData: FormData, eski: string | null) {
+  if (!formData.has("kimlikNo")) return {};
+  const kimlikNo = metinYaAlNull(formData, "kimlikNo");
+  if (kimlikNo === eski) return {};
+  const kullanici = await mevcutKullanici();
+  const tarih = new Intl.DateTimeFormat("tr-TR", { timeZone: "Europe/Istanbul" }).format(new Date());
+  return { kimlikNo, kimlikNoIzi: `${kullanici?.adSoyad ?? "—"} · ${tarih}` };
 }
 
 // "Listede yok" ile elle yazilan il / ilce icin yoneticiye gorev.
@@ -96,9 +115,10 @@ export async function musteriOlustur(formData: FormData) {
   }
 
   const kisaUnvan = await kisaUnvanDurumu(adSoyadUnvan, tipId, formData);
-  const eksikler = eksikBilgiler(formData);
+  const eksikler = await eksikBilgiler(formData, tipId);
   const musteri = await prisma.musteri.create({
     data: {
+      ...(await kimlikVerisi(formData, null)),
       adSoyadUnvan,
       tipId,
       durumId,
@@ -145,10 +165,12 @@ export async function musteriGuncelle(id: string, formData: FormData) {
     formData.delete("tel_aidiyet");
     formData.delete("tel_sifat");
   }
-  const eksikler = eksikBilgiler(formData);
+  const eksikler = await eksikBilgiler(formData, tipId);
+  const onceki = await prisma.musteri.findUnique({ where: { id }, select: { kimlikNo: true } });
   await prisma.musteri.update({
     where: { id },
     data: {
+      ...(await kimlikVerisi(formData, onceki?.kimlikNo ?? null)),
       adSoyadUnvan,
       tipId,
       durumId,
@@ -169,13 +191,11 @@ export async function musteriGuncelle(id: string, formData: FormData) {
   } else {
     await unvanGoreviniKapat(id);
   }
-  if (formData.has("tel_no")) {
-    if (eksikler.length > 0) {
-      const kullanici = await mevcutKullanici();
-      await eksikBilgiGoreviOlustur({ ad: adSoyadUnvan, eksikler, kayitId: id, kullaniciId: kullanici?.kullaniciId ?? null });
-    } else {
-      await eksikBilgiGoreviniKapat(id);
-    }
+  if (eksikler.length > 0) {
+    const kullanici = await mevcutKullanici();
+    await eksikBilgiGoreviOlustur({ ad: adSoyadUnvan, eksikler, kayitId: id, kullaniciId: kullanici?.kullaniciId ?? null });
+  } else if (formData.has("tel_no")) {
+    await eksikBilgiGoreviniKapat(id);
   }
   await telefonSatirlariniYaz(id, formData);
   revalidatePath("/kokpit/musteriler");
@@ -499,7 +519,7 @@ export async function hizliMusteriOlustur(girdi: {
   }
 
   // Hizli formda adres sorulmaz: adres her zaman gorevle takip edilir; telefon bossa ayrica onay gerekir.
-  const eksikler = telefonSatiri ? ["Adres"] : ["Telefon", "Adres"];
+  const eksikler = [...(telefonSatiri ? ["Adres"] : ["Telefon", "Adres"]), kimlikNoAdi(tip?.kod === "tuzel_kisi")];
   if (!telefonSatiri && !girdi.eksikOnay) return { hata: eksikBilgiUyarisi(["Telefon"]) };
 
   const musteri = await prisma.musteri.create({ data: { adSoyadUnvan: ad, tipId: girdi.tipId, durumId: durum.id } });
