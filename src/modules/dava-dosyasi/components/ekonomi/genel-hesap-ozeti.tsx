@@ -65,22 +65,21 @@ export function GenelHesapOzeti({
         <p className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-white/45">Borçlandırıcı işlemler</p>
         {borclandirilan === 0 && <p className="text-white/45">Henüz borçlandırma kaydı yok.</p>}
         {borclananlar.filter((h) => h.borc > 0.001).map((h) => {
+          // Dökümü olan hesapta tutar yalnız alt satırlarda yazar (aynı rakam iki kez görünmesin).
+          const satirlar = amaclar.filter((a) => a.hesapId === h.hesapId);
+          const dokumTam = satirlar.length > 0 && Math.abs(satirlar.reduce((t, a) => t + a.tutar, 0) - h.borc) < 0.01;
           return (
             <div key={h.hesapId}>
-            <p className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-              <span className="text-white/85">
-                <Link href={hrefYaz({ alt: String(h.no) })} className="hover:underline">
+              <p className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                <Link href={hrefYaz({ alt: String(h.no) })} className="text-white/85 hover:underline">
                   {h.no} - {h.ad}
                 </Link>
-              </span>
-              <span className={`tabular-nums ${h.borc ? "text-[#ff7a70]" : "text-white/40"}`}>{h.borc ? `−${tl.format(h.borc)}` : "—"}</span>
-            </p>
-            {amaclar
-              .filter((a) => a.hesapId === h.hesapId)
-              .map((a) => (
+                {!dokumTam && <span className="tabular-nums text-[#ff7a70]">−{tl.format(h.borc)}</span>}
+              </p>
+              {satirlar.map((a) => (
                 <Link key={a.id} href={hrefYaz({ alt: String(h.no) })} title="Düzeltmek için hesabı aç" className="flex justify-between gap-3 py-0.5 pl-4 text-sm text-white/70 hover:text-white">
                   <span>{a.aciklama || "Ne için olduğu yazılmamış · ekle"}</span>
-                  <span className="tabular-nums">{tl.format(a.tutar)}</span>
+                  <span className={`tabular-nums ${dokumTam ? "text-[#ff7a70]" : ""}`}>{dokumTam ? "−" : ""}{tl.format(a.tutar)}</span>
                 </Link>
               ))}
             </div>
