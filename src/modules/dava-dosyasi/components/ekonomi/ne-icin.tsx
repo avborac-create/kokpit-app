@@ -2,20 +2,32 @@
 
 import { useState } from "react";
 
-// Vekalet ucreti borclandirmasinda "Ne icin?": tek dokunusla secilir ya da elle yazilir.
-// Kaydin aciklamasi olur; Genel Ozet'te tutarin yaninda gorunur.
+// Tek dokunusla secilen ya da elle yazilan kisa baslik: vekalet borclandirmasinda "Ne icin?" (kaydin aciklamasi,
+// Genel Ozet'te tutarin yaninda gorunur) ve anlasmada "Anlasmanin konusu".
 const SECENEKLER = ["Dava", "Tedbir dosyası", "İcra takibi", "İhtar", "Arabuluculuk", "İstinaf / Temyiz", "Danışmanlık"];
 
-export function NeIcin() {
-  const [deger, setDeger] = useState("");
+export function NeIcin({
+  ad = "aciklama",
+  soru = "Ne için?",
+  secenekler = SECENEKLER,
+  zorunlu = true,
+  ilk = "",
+}: {
+  ad?: string;
+  soru?: string;
+  secenekler?: string[];
+  zorunlu?: boolean;
+  ilk?: string;
+}) {
+  const [deger, setDeger] = useState(ilk);
   return (
     <div>
       <label className="block text-sm text-white/75">
-        Ne için?
+        {soru}
         <input
           type="text"
-          name="aciklama"
-          required
+          name={ad}
+          required={zorunlu}
           value={deger}
           onChange={(e) => setDeger(e.target.value)}
           placeholder="Aşağıdan seçin ya da yazın"
@@ -23,7 +35,7 @@ export function NeIcin() {
         />
       </label>
       <div className="mt-1.5 flex flex-wrap gap-1.5">
-        {SECENEKLER.map((s) => (
+        {secenekler.map((s) => (
           <button
             key={s}
             type="button"

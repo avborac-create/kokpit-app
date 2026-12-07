@@ -59,6 +59,7 @@ import { OdemeFormu } from "@/modules/dava-dosyasi/components/ekonomi/odeme-form
 import { TopluTasnifFormu } from "@/modules/dava-dosyasi/components/ekonomi/toplu-tasnif-formu";
 import { DosyaSecimi } from "@/modules/dava-dosyasi/components/ekonomi/dosya-secimi";
 import { AnlasmaSekmesi } from "@/modules/dava-dosyasi/components/ekonomi/anlasma-sekmesi";
+import { anlasmaListesi } from "@/modules/dava-dosyasi/lib/anlasma";
 
 const para = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" });
 const paraYaz = para;
@@ -151,8 +152,8 @@ export async function EkonomiPaneli({
   const seciliHesap = aktifHesaplar.find((h) => String(h.no) === altNorm);
   const aktif = seciliHesap
     ? String(seciliHesap.no)
-    : alt === "anlasma"
-      ? "anlasma"
+    : alt === "anlasma" || alt.startsWith("anlasma-")
+      ? alt
       : alt === "not" && kapsam.dosyaId
       ? "not"
       : alt === "dosyalar" && musteriDuzeyi
@@ -216,8 +217,13 @@ export async function EkonomiPaneli({
     },
     { baslik: "Karşı Taraf Hesapları", simge: "karsi", ozetSatiri: bolum("ozet200", "Genel Özet", { no: 200 }), gruplar: [{ kod: "karsi", satirlar: grupSatirlari("BORCLU") }] },
   ];
+  // Her anlaşma menüde ayrı satır: "Anlaşma 1", "Anlaşma 2"…; iptal edilenler sayılmaz.
+  const anlasmalar = (await anlasmaListesi(kapsam.musteriId, kapsam.dosyaId ?? null)).filter((a) => !a.iptalTarihi);
+  const anlasmaSatirlari: MenuSatiri[] = [
+    ...anlasmalar.map((a, i) => bolum(`anlasma-${a.id}`, a.konu ? `Anlaşma ${i + 1}: ${a.konu}` : `Anlaşma ${i + 1}`)),
+    bolum("anlasma-yeni", "＋ Yeni anlaşma"),
+  ];
   const belgeSatirlari: MenuSatiri[] = [
-    bolum("anlasma", "Anlaşma"),
     ...(kapsam.dosyaId ? [bolum("not", "Notlar")] : []),
     ...(musteriDuzeyi ? [bolum("dosyalar", disindakiSayisi > 0 ? `Dosyaları seç (${disindakiSayisi} dışında)` : "Dosyaları seç")] : []),
     { anahtar: "hesap-ozeti", etiket: "Müvekkile hesap özeti", href: `/kokpit/finans/musteri-iliskileri/${kapsam.musteriId}/odeme-talebi` },
@@ -317,14 +323,36 @@ export async function EkonomiPaneli({
                 varsayilanAcik={b.hepAcik || [b.ozetSatiri, ...b.gruplar.flatMap((g) => g.satirlar)].some((m) => m.anahtar === aktif)}
               >
                 {menuBaglantisi(b.ozetSatiri)}
-                {b.gruplar.map((g) => (
-                  <Fragment key={g.kod}>
-                    {g.baslik && g.satirlar.length > 0 && <p className="w-full px-2.5 pb-0.5 pt-3 text-xs font-bold uppercase tracking-wider text-white/55">{g.baslik}</p>}
-                    <SiraliListe grup={g.kod} ogeler={siraliOgeler(g.satirlar)} />
-                  </Fragment>
-                ))}
+                {b.gruplar.map((g) => {
+                  // Sade menü: hareketi olmayan hesaplar tek satırın arkasında durur.
+                  const gorunen = g.satirlar.filter((m) => !m.soluk || m.anahtar === aktif);
+                  const bos = g.satirlar.filter((m) => !gorunen.includes(m));
+                  return (
+                    <Fragment key={g.kod}>
+                      {g.baslik && g.satirlar.length > 0 && <p className="w-full px-2.5 pb-0.5 pt-3 text-xs font-bold uppercase tracking-wider text-white/55">{g.baslik}</p>}
+                      <SiraliListe grup={g.kod} ogeler={siraliOgeler(gorunen)} />
+                      {bos.length > 0 && (
+                        <details className="w-full">
+                          <summary className="cursor-pointer list-none rounded-lg px-2.5 py-1 text-sm text-white/55 hover:bg-white/[0.08] hover:text-white [&::-webkit-details-marker]:hidden">
+                            ＋ {bos.length} hesap daha
+                          </summary>
+                          <div className="flex flex-col gap-0.5">
+                            <SiraliListe grup={`${g.kod}-bos`} ogeler={siraliOgeler(bos)} />
+                          </div>
+                        </details>
+                      )}
+                    </Fragment>
+                  );
+                })}
               </MenuBolumu>
             ))}
+            <MenuBolumu baslik="Anlaşmalar" simge="anlasma" varsayilanAcik>
+              {anlasmaSatirlari.map((m) => (
+                <div key={m.anahtar} lang="tr" className="uppercase lg:w-full">
+                  {menuBaglantisi(m)}
+                </div>
+              ))}
+            </MenuBolumu>
             <MenuBolumu baslik="Belge ve Raporlar" simge="belge" varsayilanAcik>
               <SiraliListe grup="belge" ogeler={siraliOgeler(belgeSatirlari)} />
             </MenuBolumu>
@@ -405,8 +433,8 @@ export async function EkonomiPaneli({
               Karşı taraf ve adliye para trafiği dosya bazındadır. Yukarıdan bir dosya seçin.
             </p>
           )}
-          {aktif === "anlasma" && (
-            <AnlasmaSekmesi musteriId={kapsam.musteriId} dosyaId={kapsam.dosyaId} silmeYetkisiVar={silmeYetkisiVar} />
+          {aktif.startsWith("anlasma") && (
+            <AnlasmaSekmesi musteriId={kapsam.musteriId} dosyaId={kapsam.dosyaId} silmeYetkisiVar={silmeYetkisiVar} secili={aktif.slice("anlasma-".length) || undefined} />
           )}
           {aktif === "not" && kapsam.dosyaId && <NotSekmesi dosyaId={kapsam.dosyaId} />}
           {aktif === "dosyalar" && musteriDuzeyi && <DosyaSecimi musteriId={kapsam.musteriId} />}
@@ -999,7 +1027,7 @@ async function HesapSekmesi({
           />
           <PanelBasligi
             baslik="⇄ Mahsup"
-            ipucu="Para trafiğindeki (henüz dağıtılmamış) parayı bir hesaba aktarır, ya da bir hesaptaki fazla ödemeyi başka hesaba taşır. Örn. müvekkilden gelen 5.000 TL'yi 102 - Harcama hesabına aktararak masrafı karşılarsınız. Para Nereden: 'Tüm dosyalar' müvekkilin bütün dosyalarındaki bekleyen parayı, 'Bu dosya' yalnızca bu dosyaya girilen parayı gösterir."
+            ipucu="Para trafiğindeki (henüz dağıtılmamış) parayı bir hesaba aktarır, ya da bir hesaptaki fazla ödemeyi başka hesaba taşır. Örn. müvekkilden gelen 5.000 TL'yi 105 - Harcama hesabına aktararak masrafı karşılarsınız. Para Nereden: 'Tüm dosyalar' müvekkilin bütün dosyalarındaki bekleyen parayı, 'Bu dosya' yalnızca bu dosyaya girilen parayı gösterir."
           />
           <VirmanFormu
             action={virmanYapSonuclu.bind(null, karsiPara, kapsam.musteriId, kapsamDosyaId)}

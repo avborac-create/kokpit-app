@@ -1,3 +1,4 @@
+import { NeIcin } from "./ne-icin";
 import { Alan, Etiket, Girdi, MetinAlani, Secim } from "@/core/ui/form";
 import { GonderButonu } from "@/core/ui/gonder-butonu";
 import { ParaGirdisi } from "@/core/ui/para-girdisi";
@@ -8,6 +9,7 @@ import { anlasmaBedeli, anlasmaListesi, dosyaAnlasmalari, kdvliTutar, type Anlas
 import { secenekListesiTumDegerlerle } from "@/modules/dava-dosyasi/lib/cari-sistem";
 import { anlasmaAkdiVekaleteYaz, anlasmaBorcBagla, anlasmaDosyayaKopyala, anlasmaIptalDurumu, anlasmaKaydet } from "@/modules/dava-dosyasi/lib/anlasma-actions";
 
+const KONULAR = ["İhtarname gönderimi", "Tedbir talebi", "Dava ikamesi", "İcra takibi", "Arabuluculuk", "İstinaf / Temyiz", "Danışmanlık"];
 const para = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" });
 const tarih = new Intl.DateTimeFormat("tr-TR");
 const kdvYazi = (dahil: boolean | null, oran: number) =>
@@ -32,10 +34,12 @@ export async function AnlasmaSekmesi({
   musteriId,
   dosyaId,
   silmeYetkisiVar,
+  secili,
 }: {
   musteriId: string;
   dosyaId?: string;
   silmeYetkisiVar: boolean;
+  secili?: string; // menüden seçilen: anlaşma id'si ya da "yeni"; boşsa hepsi
 }) {
   const [odemeSekilleri, masrafSorumlulari, odemeListesi, masrafListesi, tumu] = await Promise.all([
     secenekleriGetir("anlasma_odeme_sekli"),
@@ -62,24 +66,28 @@ export async function AnlasmaSekmesi({
   const bagliBorclar = new Set(tumu.map((a) => a.borcHareketiId));
   const serbestBorclar = borclar.filter((b) => !bagliBorclar.has(b.id));
   const toplam = gecerli.reduce((t, a) => t + (kdvliTutar(a) ?? 0), 0);
+  const yeni = secili === "yeni";
+  const tek = gecerli.find((a) => a.id === secili);
+  const hepsi = !yeni && !tek;
 
   return (
     <div>
-      <p className="mb-3 text-sm text-white/55">
+      {hepsi && <p className="mb-3 text-sm text-white/55">
         {dosyaId
           ? "Bu dosya için müvekkil ile yapılan anlaşmalar. Birden fazla anlaşma ekleyebilirsiniz."
           : "Müvekkilin genel anlaşmaları. Dosyaya özel olanlar o dosyanın Ekonomi > Anlaşma bölümünden girilir."}
-      </p>
+      </p>}
 
-      {gecerli.length === 0 && <p className="mb-3 text-sm text-white/45">Henüz anlaşma girilmemiş.</p>}
+      {hepsi && gecerli.length === 0 && <p className="mb-3 text-sm text-white/45">Henüz anlaşma girilmemiş.</p>}
       {gecerli.map((a, i) => {
+        if (yeni || (tek && a.id !== tek.id)) return null;
         const tutar = kdvliTutar(a);
         const bagli = borclar.find((b) => b.id === a.borcHareketiId);
         const adaylar = bagli || tutar === null ? [] : serbestBorclar.filter((b) => Math.abs(b.tutar - tutar) < 0.005);
         return (
           <div key={a.id} className="mb-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <h3 className="text-sm font-semibold text-white">{a.konu || `Anlaşma ${i + 1}`}</h3>
+              <h3 className="text-base font-semibold uppercase text-white">{a.konu ? `Anlaşma ${i + 1}: ${a.konu}` : `Anlaşma ${i + 1}`}</h3>
               <p className="text-base font-semibold tabular-nums text-white">{bedelYazi(a)}</p>
             </div>
             <p className="mt-1 text-xs text-white/55">
@@ -125,11 +133,26 @@ export async function AnlasmaSekmesi({
                         </form>
                       </>
                     )}
-                    <form action={anlasmaAkdiVekaleteYaz.bind(null, a.id)}>
-                      <GonderButonu varyant="ikincil" bekleyenMetin="Yazılıyor…">
-                        {adaylar.length > 0 ? "Yine de yeni borç yaz" : `${para.format(tutar)} Akdi Vekalet'e borç yaz`}
-                      </GonderButonu>
-                    </form>
+                    {/* Hesapta borç varken ikinci kayıt tek tıkla yazılmasın. */}
+                    {borclar.length > 0 ? (
+                      <details>
+                        <summary className="cursor-pointer text-white/55 underline">Yine de yeni borç yaz…</summary>
+                        <p className="my-1 text-[#ffd08a]">
+                          Bu dosyada Akdi Vekalet’e zaten {para.format(borclar.reduce((t, b) => t + b.tutar, 0))} borç yazılı. Bu ayrı bir ücretse devam edin.
+                        </p>
+                        <form action={anlasmaAkdiVekaleteYaz.bind(null, a.id)}>
+                          <GonderButonu varyant="ikincil" bekleyenMetin="Yazılıyor…">
+                            {`${para.format(tutar)} ikinci borç olarak yaz`}
+                          </GonderButonu>
+                        </form>
+                      </details>
+                    ) : (
+                      <form action={anlasmaAkdiVekaleteYaz.bind(null, a.id)}>
+                        <GonderButonu varyant="ikincil" bekleyenMetin="Yazılıyor…">
+                          {`${para.format(tutar)} Akdi Vekalet'e borç yaz`}
+                        </GonderButonu>
+                      </form>
+                    )}
                   </>
                 ) : (
                   <span className="text-white/45">Değer girilince hesaba yazılabilir (görev açıldı).</span>
@@ -154,20 +177,20 @@ export async function AnlasmaSekmesi({
           </div>
         );
       })}
-      {gecerli.length > 1 && (
+      {hepsi && gecerli.length > 1 && (
         <p className="mb-3 text-sm text-white/70">
           Tutarı belli anlaşmaların toplamı: <b className="tabular-nums text-white">{para.format(toplam)}</b>
         </p>
       )}
 
-      <details className="mb-4" open={tumu.length === 0}>
-        <summary className="inline-block cursor-pointer list-none rounded-lg border border-white/20 px-3 py-1.5 text-sm text-white hover:bg-white/[0.08] [&::-webkit-details-marker]:hidden">
-          ＋ Yeni anlaşma ekle
-        </summary>
-        <AnlasmaFormu musteriId={musteriId} dosyaId={dosyaId} secenekler={secenekler} />
-      </details>
+      {(yeni || (hepsi && gecerli.length === 0)) && (
+        <div className="mb-4">
+          <h3 className="mb-1 text-base font-semibold text-white">Yeni anlaşma</h3>
+          <AnlasmaFormu key={tumu.length} musteriId={musteriId} dosyaId={dosyaId} secenekler={secenekler} />
+        </div>
+      )}
 
-      {genel.length > 0 && (
+      {!tek && genel.length > 0 && (
         <div className="mb-4 rounded-2xl border border-white/10 p-4">
           <p className="text-xs font-semibold text-white/55">Müvekkilin genel anlaşmaları</p>
           {genel.map((a) => (
@@ -185,7 +208,7 @@ export async function AnlasmaSekmesi({
         </div>
       )}
 
-      {iptaller.length > 0 && (
+      {hepsi && iptaller.length > 0 && (
         <details className="mb-4 text-sm">
           <summary className="cursor-pointer text-white/45">İptal edilen anlaşmalar ({iptaller.length})</summary>
           {iptaller.map((a) => (
@@ -206,7 +229,7 @@ export async function AnlasmaSekmesi({
         </details>
       )}
 
-      {!dosyaId && dosyalar.length > 0 && (
+      {hepsi && !dosyaId && dosyalar.length > 0 && (
         <div className="mt-6">
           <h3 className="mb-2 text-sm font-semibold text-white">Dosyalara Özel Anlaşmalar</h3>
           <div className="glass overflow-x-auto rounded-2xl">
@@ -253,10 +276,7 @@ function AnlasmaFormu({
   return (
     <form action={anlasmaKaydet.bind(null, musteriId, dosyaId ?? "", on?.id ?? "")} className="glass mt-2 grid grid-cols-1 gap-3 rounded-2xl p-4 sm:grid-cols-2 md:grid-cols-4">
       <div className="col-span-1 sm:col-span-2 md:col-span-4">
-        <Alan>
-          <Etiket htmlFor={`an-konu-${k}`}>Konu</Etiket>
-          <Girdi id={`an-konu-${k}`} name="konu" placeholder="ör. İhtarname · Sözleşme değeri üzerinden" defaultValue={on?.konu ?? ""} />
-        </Alan>
+        <NeIcin ad="konu" soru="Anlaşmanın konusu" secenekler={KONULAR} zorunlu={false} ilk={on?.konu ?? ""} />
       </div>
       <Alan>
         <Etiket htmlFor={`an-bedel-${k}`}>Sabit Bedel</Etiket>
@@ -280,6 +300,13 @@ function AnlasmaFormu({
           <option value="haric">KDV hariç (üstüne eklenir)</option>
         </Secim>
       </Alan>
+      <Alan>
+        <Etiket htmlFor={`an-tarih-${k}`}>Anlaşma Tarihi</Etiket>
+        <Girdi id={`an-tarih-${k}`} name="anlasmaTarihi" type="date" defaultValue={on?.anlasmaTarihi ? on.anlasmaTarihi.toISOString().slice(0, 10) : ""} />
+      </Alan>
+      <details className="col-span-full">
+        <summary className="cursor-pointer text-sm font-medium text-[#6db8ff]">Diğer ayrıntılar (KDV oranı, ödeme, masraf, belge, not)</summary>
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-4">
       <Alan>
         <Etiket htmlFor={`an-oran-${k}`}>KDV Oranı (%)</Etiket>
         <Girdi id={`an-oran-${k}`} name="kdvOrani" type="number" step="0.01" min="0" defaultValue={on?.kdvOrani ?? 20} />
@@ -316,10 +343,6 @@ function AnlasmaFormu({
         <Etiket htmlFor={`an-basari-${k}`}>Başarı Primi</Etiket>
         <Girdi id={`an-basari-${k}`} name="basariPrimi" placeholder="ör. 50.000 TL" defaultValue={on?.basariPrimi ?? ""} />
       </Alan>
-      <Alan>
-        <Etiket htmlFor={`an-tarih-${k}`}>Anlaşma Tarihi</Etiket>
-        <Girdi id={`an-tarih-${k}`} name="anlasmaTarihi" type="date" defaultValue={on?.anlasmaTarihi ? on.anlasmaTarihi.toISOString().slice(0, 10) : ""} />
-      </Alan>
       <div className="col-span-1 sm:col-span-2">
         <Alan>
           <Etiket htmlFor={`an-belge-${k}`}>Belge / Sözleşme Referansı</Etiket>
@@ -338,6 +361,8 @@ function AnlasmaFormu({
           <MetinAlani id={`an-not-${k}`} name="notlar" rows={2} defaultValue={on?.notlar ?? ""} />
         </Alan>
       </div>
+        </div>
+      </details>
       <div className="col-span-1 sm:col-span-2 md:col-span-4">
         <GonderButonu>{on ? "Değişikliği Kaydet" : "Anlaşmayı Ekle"}</GonderButonu>
       </div>

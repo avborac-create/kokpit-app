@@ -47,7 +47,7 @@ export default async function IadeBekleyenlerSayfasi() {
       <Link href="/kokpit/finans" className="text-sm text-[#6db8ff] hover:underline">‹ Finans / Muhasebe</Link>
       <h1 className="mb-1 mt-1 text-2xl font-semibold tracking-tight text-white">İadesi Bekleyen Tutarlar</h1>
       <p className="mb-5 max-w-2xl text-sm text-white/50">
-        Dosyalarda artan ve müvekkile geri ödenmesi gereken paralar (109 - İade Edilecek Tutarlar). Parayı gönderince dosyanın Ekonomi sekmesinde
+        Dosyalarda artan ve müvekkile geri ödenmesi gereken paralar (103 - İade Edilecek Tutarlar). Parayı gönderince dosyanın Ekonomi sekmesinde
         109 hesabına <b>İade Edildi</b> kaydı girin; satır buradan düşer.
       </p>
 

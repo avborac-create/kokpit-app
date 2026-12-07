@@ -111,6 +111,7 @@ const SIMGELER = {
   adliye: { renk: "#f59e0b", cizim: "M3 10 12 4l9 6M5 10v8m5-8v8m4-8v8m5-8v8M3 20h18" },
   karsi: { renk: "#ef4444", cizim: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm-6 9a6 6 0 0 1 12 0m1-15.5a3.5 3.5 0 0 1 0 6.5m2 3.5a6 6 0 0 1 3 5.5" },
   belge: { renk: "#3b82f6", cizim: "M6 3h8l5 5v13H6Zm8 0v5h5M9 13h7m-7 4h7" },
+  anlasma: { renk: "#10b981", cizim: "M4 20l4-1L19 8l-3-3L5 16Zm10-13 3 3M13 20h7" },
   ayar: { renk: "#64748b", cizim: "M4 7h10m4 0h2M4 17h2m4 0h10M16 5v4M8 15v4" },
 };
 

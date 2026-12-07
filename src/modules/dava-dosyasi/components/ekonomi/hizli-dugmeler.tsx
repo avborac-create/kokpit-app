@@ -65,9 +65,10 @@ type KutuAyari = {
   bugun: string;
   secimler?: Secim[];
   neIcin?: boolean; // not alanı yerine zorunlu "Ne için?"
+  uyari?: string; // formun başında dikkat notu (ör. aynı borç iki kez yazılmasın)
 };
 
-function GirisFormu({ eylem, sabit, bugun, secimler = [], neIcin, kapat }: KutuAyari & { kapat: () => void }) {
+function GirisFormu({ eylem, sabit, bugun, secimler = [], neIcin, uyari, kapat }: KutuAyari & { kapat: () => void }) {
   const { gonder, beklemede, hata } = useGonder(eylem, kapat);
   return (
     <form
@@ -83,6 +84,7 @@ function GirisFormu({ eylem, sabit, bugun, secimler = [], neIcin, kapat }: KutuA
       {Object.entries(sabit).map(([ad, deger]) => (
         <input key={ad} type="hidden" name={ad} value={deger} />
       ))}
+      {uyari && <p className="rounded-lg border border-[#f2b04c]/50 bg-[#f2b04c]/15 px-3 py-2 text-sm text-white">⚠ {uyari}</p>}
       <label className="block text-xs text-white/60">
         Tutar
         <div className="mt-1">

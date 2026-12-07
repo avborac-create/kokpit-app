@@ -37,6 +37,7 @@ export async function HizliIslemler({
   const bakiye = (id?: string) => ozet.hesaplar.find((o) => o.hesapId === id)?.bakiye ?? 0;
 
   const bekleyen = yuvarla(Math.max(0, ozet.paraBakiyesi));
+  const yazilanVekalet = yuvarla(ozet.hesaplar.find((o) => o.hesapId === vekalet?.id)?.borc ?? 0);
   const avansta = avans ? yuvarla(Math.max(0, -bakiye(avans.id))) : 0;
   const yatirmaKaynaklari = [
     ...(avans && avansta > 0.001 ? [{ id: `hesap:${avans.id}`, etiket: `Avanstan (${tl(avansta)} bakiye)` }] : []),
@@ -125,7 +126,7 @@ export async function HizliIslemler({
         )}
         {vekalet && (
           <Grup baslik="Borçlandır">
-            <HizliGiris neIcin dugme="+ Vekalet ücreti" soru="Vekalet ücreti" eylem={borcEkleSonuclu.bind(null, kapsam.musteriId)} sabit={{ dosyaId, hesapId: vekalet.id }} bugun={bugun} />
+            <HizliGiris neIcin uyari={yazilanVekalet > 0.001 ? `Bu dosyada zaten ${tl(yazilanVekalet)} vekalet ücreti borcu yazılı. Aynı ücreti ikinci kez yazmayın.` : undefined} dugme="+ Vekalet ücreti" soru="Vekalet ücreti" eylem={borcEkleSonuclu.bind(null, kapsam.musteriId)} sabit={{ dosyaId, hesapId: vekalet.id }} bugun={bugun} />
           </Grup>
         )}
       </div>
