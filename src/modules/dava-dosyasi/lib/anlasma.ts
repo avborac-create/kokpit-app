@@ -100,3 +100,57 @@ export function kdvliTutar(a: Pick<AnlasmaVerisi, "hizmetBedeli" | "yuzde" | "ma
   if (bedel === null) return null;
   return yuvarla(a.kdvDahilMi === false ? bedel * (1 + a.kdvOrani / 100) : bedel);
 }
+
+export type BorcDurumu = {
+  borcTarihi: Date;
+  tutar: number;
+  tahsil: number;
+  tahsilTarihi: Date | null; // tamamı tahsil edildiyse son tahsilatın tarihi
+};
+
+// Dosyanin Akdi Vekalet hesabindan her anlasmanin "borclandirildi mi, tahsil edildi mi" cevabi.
+// Borc: anlasmaya bagli kayit; yoksa ayni tutarda, elle yazilmis ve baska anlasmaya sayilmamis kayit.
+// Tahsilat (hesaba gelen mahsuplar) borclara eskiden yeniye dagitilir.
+export async function akdiVekaletDurumu(musteriId: string, dosyaId: string, anlasmalar: AnlasmaVerisi[]) {
+  const hareketler = await prisma.cariHareketi.findMany({
+    where: { musteriId, dosyaId, hesap: { eskiKod: "akdi_vekalet_hesabi" } },
+    select: { id: true, yon: true, tarih: true, tutar: true, hesap: { select: { no: true } } },
+    orderBy: [{ tarih: "asc" }, { olusturmaTarihi: "asc" }],
+  });
+  const borclar = hareketler.filter((h) => h.yon === "BORC");
+  const tahsilatlar = hareketler.filter((h) => h.yon === "ALACAK").map((h) => ({ tarih: h.tarih, kalan: Number(h.tutar) }));
+
+  const odeme = new Map<string, { tahsil: number; tahsilTarihi: Date | null }>();
+  let sira = 0;
+  for (const b of borclar) {
+    let acik = Number(b.tutar);
+    let son: Date | null = null;
+    while (acik > 0.005 && sira < tahsilatlar.length) {
+      const t = tahsilatlar[sira];
+      const pay = Math.min(acik, t.kalan);
+      acik = yuvarla(acik - pay);
+      t.kalan = yuvarla(t.kalan - pay);
+      son = t.tarih;
+      if (t.kalan <= 0.005) sira++;
+    }
+    odeme.set(b.id, { tahsil: yuvarla(Number(b.tutar) - acik), tahsilTarihi: acik <= 0.005 ? son : null });
+  }
+
+  const gecerli = anlasmalar.filter((a) => !a.iptalTarihi);
+  const eslesen = new Map<string, (typeof borclar)[number]>();
+  const sayilan = new Set<string>();
+  const esle = (anlasmaId: string, b: (typeof borclar)[number] | undefined) => {
+    if (!b) return;
+    eslesen.set(anlasmaId, b);
+    sayilan.add(b.id);
+  };
+  for (const a of gecerli) esle(a.id, borclar.find((b) => b.id === a.borcHareketiId));
+  for (const a of gecerli) {
+    if (!eslesen.has(a.id)) esle(a.id, borclar.find((b) => !sayilan.has(b.id) && Number(b.tutar) === kdvliTutar(a)));
+  }
+
+  const durumlar = new Map<string, BorcDurumu>();
+  for (const [id, b] of eslesen) durumlar.set(id, { borcTarihi: b.tarih, tutar: Number(b.tutar), ...odeme.get(b.id)! });
+  const sahipsizBorc = yuvarla(borclar.filter((b) => !sayilan.has(b.id)).reduce((t, b) => t + Number(b.tutar), 0));
+  return { durumlar, sahipsizBorc };
+}

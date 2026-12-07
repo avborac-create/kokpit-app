@@ -5,7 +5,7 @@ import { prisma } from "@/core/db/prisma";
 import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
 import { ekonomiYetkisiniDogrula } from "@/core/auth/finans-yetki";
 import { cariGunlukle } from "@/core/gunluk/islem-gunlugu";
-import { anlasmaListesi, kdvliTutar } from "@/modules/dava-dosyasi/lib/anlasma";
+import { akdiVekaletDurumu, anlasmaListesi, kdvliTutar } from "@/modules/dava-dosyasi/lib/anlasma";
 
 function yenile() {
   revalidatePath("/kokpit", "layout");
@@ -147,12 +147,13 @@ async function dosyaAnlasmasi(anlasmaId: string) {
 export async function anlasmaAkdiVekaleteYaz(anlasmaId: string) {
   await oturum();
   const a = await dosyaAnlasmasi(anlasmaId);
-  const veri = (await anlasmaListesi(a.musteriId, a.dosyaId)).find((x) => x.id === anlasmaId);
+  const liste = await anlasmaListesi(a.musteriId, a.dosyaId);
+  const veri = liste.find((x) => x.id === anlasmaId);
   const tutar = veri ? kdvliTutar(veri) : null;
   if (!veri || tutar === null || tutar <= 0) throw new Error("Önce bedeli (ya da yüzde ile değeri) girin.");
   const hesap = await prisma.cariHesap.findFirst({ where: { eskiKod: "akdi_vekalet_hesabi" } });
   if (!hesap) throw new Error("Akdi Vekalet hesabı bulunamadı.");
-  if (veri.borcHareketiId && (await prisma.cariHareketi.count({ where: { id: veri.borcHareketiId } })) > 0) {
+  if ((await akdiVekaletDurumu(a.musteriId, a.dosyaId, liste)).durumlar.has(anlasmaId)) {
     throw new Error("Bu anlaşmanın bedeli zaten hesaba yazılmış.");
   }
   const konu = veri.konu ?? "hizmet bedeli";

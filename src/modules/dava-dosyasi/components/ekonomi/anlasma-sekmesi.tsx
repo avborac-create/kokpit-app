@@ -1,9 +1,10 @@
+import Link from "next/link";
 import { NeIcin } from "./ne-icin";
 import { Alan, Etiket, Girdi } from "@/core/ui/form";
 import { GonderButonu } from "@/core/ui/gonder-butonu";
 import { ParaGirdisi } from "@/core/ui/para-girdisi";
-import { anlasmaListesi, dosyaAnlasmalari, kdvliTutar, type AnlasmaVerisi } from "@/modules/dava-dosyasi/lib/anlasma";
-import { anlasmaDosyayaKopyala, anlasmaIptalDurumu, anlasmaKaydet } from "@/modules/dava-dosyasi/lib/anlasma-actions";
+import { akdiVekaletDurumu, anlasmaListesi, dosyaAnlasmalari, kdvliTutar, type AnlasmaVerisi, type BorcDurumu } from "@/modules/dava-dosyasi/lib/anlasma";
+import { anlasmaAkdiVekaleteYaz, anlasmaDosyayaKopyala, anlasmaIptalDurumu, anlasmaKaydet } from "@/modules/dava-dosyasi/lib/anlasma-actions";
 
 const KONULAR = ["İhtarname gönderimi", "Tedbir talebi", "Dava ikamesi", "İcra takibi", "Arabuluculuk", "İstinaf / Temyiz", "Danışmanlık"];
 const para = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" });
@@ -32,6 +33,7 @@ export async function AnlasmaSekmesi({
   const genel = dosyaId ? (await anlasmaListesi(musteriId, null)).filter((a) => !a.iptalTarihi) : [];
   const dosyalar = !dosyaId ? await dosyaAnlasmalari(musteriId) : [];
   const toplam = gecerli.reduce((t, a) => t + (kdvliTutar(a) ?? 0), 0);
+  const vekalet = dosyaId ? await akdiVekaletDurumu(musteriId, dosyaId, tumu) : null;
   const yeni = secili === "yeni";
   const tek = gecerli.find((a) => a.id === secili);
   const hepsi = !yeni && !tek;
@@ -57,6 +59,7 @@ export async function AnlasmaSekmesi({
               <dd className="text-base text-white">{a.anlasmaTarihi ? tarih.format(a.anlasmaTarihi) : "—"}</dd>
               <dt className="text-sm text-white/55">Tutar</dt>
               <dd className="text-base font-semibold tabular-nums text-white">{bedelYazi(a)}</dd>
+              {vekalet && <VekaletSatirlari anlasma={a} dosyaId={dosyaId!} durum={vekalet.durumlar.get(a.id)} sahipsizBorc={vekalet.sahipsizBorc} />}
             </dl>
 
             <details className="mt-3">
@@ -154,6 +157,62 @@ export async function AnlasmaSekmesi({
         </div>
       )}
     </div>
+  );
+}
+
+// "Akdi Vekalet'e borc yazildi mi, tahsil edildi mi?" satirlari.
+function VekaletSatirlari({ anlasma, dosyaId, durum, sahipsizBorc }: { anlasma: AnlasmaVerisi; dosyaId: string; durum?: BorcDurumu; sahipsizBorc: number }) {
+  // 104: Akdi Vekalet hesabinin menu kodu (duzeltme ve mahsup o hesaptan yapilir)
+  const hesap = `/kokpit/dava-dosyalari/${dosyaId}?sekme=ekonomi&alt=104`;
+  const tutarVar = (kdvliTutar(anlasma) ?? 0) > 0;
+  return (
+    <>
+      <dt className="text-sm text-white/55">Akdi Vekalet</dt>
+      <dd className="text-base">
+        {durum ? (
+          <span className="text-white">
+            <b className="text-[#30d158]">✓ Borçlandırıldı</b> · {tarih.format(durum.borcTarihi)}{" "}
+            <Link href={hesap} className="ml-2 text-sm text-[#6db8ff] underline">
+              Hesapta gör
+            </Link>
+          </span>
+        ) : tutarVar ? (
+          <>
+            <form action={anlasmaAkdiVekaleteYaz.bind(null, anlasma.id)}>
+              <GonderButonu varyant="ikincil" bekleyenMetin="Yazılıyor…">
+                Akdi Vekalet’i borçlandır
+              </GonderButonu>
+            </form>
+            {sahipsizBorc > 0 && (
+              <p className="mt-1 text-sm text-[#ffb340]">
+                Dikkat: hesapta {para.format(sahipsizBorc)} borç zaten var.{" "}
+                <Link href={hesap} className="underline">
+                  Önce bakın
+                </Link>
+              </p>
+            )}
+          </>
+        ) : (
+          <span className="text-white/60">Önce tutarı girin</span>
+        )}
+      </dd>
+      <dt className="text-sm text-white/55">Tahsil edildi mi?</dt>
+      <dd className="text-base">
+        {!durum ? (
+          <span className="text-white/60">—</span>
+        ) : durum.tahsil >= durum.tutar ? (
+          <span className="text-white">
+            <b className="text-[#30d158]">✓ Evet</b>
+            {durum.tahsilTarihi && ` · ${tarih.format(durum.tahsilTarihi)}`}
+          </span>
+        ) : (
+          <span className="text-white">
+            <b className="text-[#ffb340]">{durum.tahsil > 0 ? "Kısmen" : "Hayır"}</b>
+            {durum.tahsil > 0 && ` · ${para.format(durum.tahsil)} tahsil edildi`} · {para.format(durum.tutar - durum.tahsil)} bekliyor
+          </span>
+        )}
+      </dd>
+    </>
   );
 }
 
