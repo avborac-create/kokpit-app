@@ -1636,6 +1636,16 @@ model MuvekkilAnlasma {
   dosyaId   String?
   dosya     DavaDosyasi? @relation(fields: [dosyaId], references: [id], onDelete: Cascade)
 
+  // Anlasmanin konusu (ör. "İhtarname"); bir dosyada birden fazla anlasma olabilir.
+  konu           String?
+  // Yuzdeye dayali bedel: matrah (makine / sozlesme degeri) x yuzde / 100
+  yuzde          Decimal?  @db.Decimal(7, 4)
+  matrah         Decimal?  @db.Decimal(16, 2)
+  // Bu anlasma icin hesaba yazilan borc (CariHareketi); iliski tanimlanmaz, silinirse bag yok sayilir
+  borcHareketiId String?
+  iptalTarihi    DateTime?
+  kaydedenAdi    String?
+
   hizmetBedeli Decimal? @db.Decimal(14, 2)
   // true: bedel KDV dahil, false: KDV haric (ustune eklenir), null: belirtilmedi
   kdvDahilMi   Boolean?

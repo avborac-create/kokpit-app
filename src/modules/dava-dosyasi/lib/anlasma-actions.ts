@@ -4,8 +4,8 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/core/db/prisma";
 import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
 import { ekonomiYetkisiniDogrula } from "@/core/auth/finans-yetki";
-import { silmeSifresiniDogrula } from "@/core/auth/silme-dogrulama";
-import { etkinAnlasma, kdvliTutar } from "@/modules/dava-dosyasi/lib/anlasma";
+import { cariGunlukle } from "@/core/gunluk/islem-gunlugu";
+import { anlasmaListesi, kdvliTutar } from "@/modules/dava-dosyasi/lib/anlasma";
 
 function yenile() {
   revalidatePath("/kokpit", "layout");
@@ -15,30 +15,67 @@ const metin = (formData: FormData, alan: string) => String(formData.get(alan) ??
 const metinVeyaNull = (formData: FormData, alan: string) => metin(formData, alan) || null;
 
 function sayiVeyaNull(formData: FormData, alan: string): number | null {
-  const ham = metin(formData, alan).replace(",", ".");
+  const ham = metin(formData, alan).replace("%", "").replace(",", ".").trim();
   if (!ham) return null;
   const n = Number(ham);
   if (!Number.isFinite(n) || n < 0) throw new Error("Tutar geçerli bir sayı olmalıdır.");
-  return Math.round(n * 100) / 100;
+  return n;
 }
 
-// Anlasmayi kaydeder: dosyaId bossa muvekkil geneli, doluysa o dosyaya ozel.
-export async function anlasmaKaydet(musteriId: string, dosyaId: string, formData: FormData) {
+async function oturum() {
   const kullanici = await mevcutKullanici();
   if (!kullanici) throw new Error("Bu işlem için oturum açmalısınız.");
-  const kapsamDosyaId = dosyaId || null;
-  if (kapsamDosyaId) {
-    const sayac = await prisma.dosyaMuvekkili.count({ where: { dosyaId: kapsamDosyaId, musteriId } });
-    if (sayac === 0) throw new Error("Dosya bu müvekkile ait değil.");
+  return kullanici;
+}
+
+async function dosyaMuvekkilinMi(musteriId: string, dosyaId: string) {
+  const sayac = await prisma.dosyaMuvekkili.count({ where: { dosyaId, musteriId } });
+  if (sayac === 0) throw new Error("Dosya bu müvekkile ait değil.");
+}
+
+// Yuzdeli anlasmada matrah henuz bilinmiyorsa "matrahi gir" gorevi acik durur; matrah girilince
+// ya da anlasma iptal edilince kendiliginden kapanir.
+async function matrahGoreviniGuncelle(anlasmaId: string, kullaniciId: string) {
+  const a = await prisma.muvekkilAnlasma.findUnique({ where: { id: anlasmaId } });
+  if (!a) return;
+  const kaynak = `anlasma-matrah:${a.id}`;
+  const acik = await prisma.is.findFirst({ where: { kaynak, durum: { not: "TAMAMLANDI" } }, select: { id: true } });
+  const eksik = a.iptalTarihi === null && a.yuzde !== null && a.matrah === null;
+  if (eksik && !acik) {
+    await prisma.is.create({
+      data: {
+        baslik: `Anlaşma matrahını girin: %${Number(a.yuzde)} ${a.konu ?? ""}`.trim(),
+        aciklama:
+          "Yüzdeye dayalı anlaşmada makine / sözleşme değeri henüz girilmedi. Değer girilince görev kendiliğinden kapanır." +
+          (a.dosyaId ? `\nDosya: /kokpit/dava-dosyalari/${a.dosyaId}?sekme=ekonomi` : ""),
+        tur: "PARCA",
+        kaynak,
+        sorumluId: kullaniciId,
+        olusturanId: kullaniciId,
+      },
+    });
+  } else if (!eksik && acik) {
+    await prisma.is.update({ where: { id: acik.id }, data: { durum: "TAMAMLANDI", tamamlanmaTarihi: new Date(), guncellemeTarihi: new Date() } });
   }
+}
+
+// anlasmaId bossa YENI anlasma ekler, doluysa o anlasmayi duzeltir.
+export async function anlasmaKaydet(musteriId: string, dosyaId: string, anlasmaId: string, formData: FormData) {
+  const kullanici = await oturum();
+  const kapsamDosyaId = dosyaId || null;
+  if (kapsamDosyaId) await dosyaMuvekkilinMi(musteriId, kapsamDosyaId);
 
   const kdv = metin(formData, "kdv");
-  const kdvOrani = sayiVeyaNull(formData, "kdvOrani") ?? 20;
   const tarihHam = metin(formData, "anlasmaTarihi");
+  const yuzde = sayiVeyaNull(formData, "yuzde");
   const veri = {
-    hizmetBedeli: sayiVeyaNull(formData, "hizmetBedeli"),
+    konu: metinVeyaNull(formData, "konu"),
+    // Yuzde girilmisse bedel yuzdeden hesaplanir; sabit bedel tutulmaz.
+    hizmetBedeli: yuzde === null ? sayiVeyaNull(formData, "hizmetBedeli") : null,
+    yuzde,
+    matrah: yuzde === null ? null : sayiVeyaNull(formData, "matrah"),
     kdvDahilMi: kdv === "dahil" ? true : kdv === "haric" ? false : null,
-    kdvOrani,
+    kdvOrani: sayiVeyaNull(formData, "kdvOrani") ?? 20,
     odemeSekliId: metinVeyaNull(formData, "odemeSekliId"),
     odemePlani: metinVeyaNull(formData, "odemePlani"),
     basariPrimi: metinVeyaNull(formData, "basariPrimi"),
@@ -46,55 +83,107 @@ export async function anlasmaKaydet(musteriId: string, dosyaId: string, formData
     anlasmaTarihi: tarihHam ? new Date(tarihHam) : null,
     belgeReferansi: metinVeyaNull(formData, "belgeReferansi"),
     notlar: metinVeyaNull(formData, "notlar"),
+    kaydedenAdi: kullanici.adSoyad,
   };
 
-  const mevcut = await prisma.muvekkilAnlasma.findFirst({ where: { musteriId, dosyaId: kapsamDosyaId } });
-  if (mevcut) {
-    await prisma.muvekkilAnlasma.update({ where: { id: mevcut.id }, data: veri });
+  let id = anlasmaId;
+  if (id) {
+    const { count } = await prisma.muvekkilAnlasma.updateMany({ where: { id, musteriId, dosyaId: kapsamDosyaId }, data: veri });
+    if (count === 0) throw new Error("Anlaşma bulunamadı.");
   } else {
-    await prisma.muvekkilAnlasma.create({ data: { musteriId, dosyaId: kapsamDosyaId, ...veri } });
+    id = (await prisma.muvekkilAnlasma.create({ data: { musteriId, dosyaId: kapsamDosyaId, ...veri } })).id;
   }
+  await matrahGoreviniGuncelle(id, kullanici.kullaniciId);
   yenile();
 }
 
-export async function anlasmaSil(id: string, sifre?: string) {
-  await silmeSifresiniDogrula(sifre);
+// Iptal (silmez) ve geri alma. Hesaba yazilmis borc varsa ona dokunulmaz.
+export async function anlasmaIptalDurumu(anlasmaId: string, iptal: boolean) {
+  const kullanici = await oturum();
   await ekonomiYetkisiniDogrula();
-  await prisma.muvekkilAnlasma.delete({ where: { id } });
+  await prisma.muvekkilAnlasma.update({ where: { id: anlasmaId }, data: { iptalTarihi: iptal ? new Date() : null, kaydedenAdi: kullanici.adSoyad } });
+  await matrahGoreviniGuncelle(anlasmaId, kullanici.kullaniciId);
   yenile();
 }
 
-const AKDI_VEKALET_ISARETI = "AKDİ VEKALET — hizmet bedeli (anlaşma)";
-
-// Hizmet bedelini (KDV'li tutar) dosyanin 101 - Akdi Vekalet hesabina BORC olarak yazar.
-// Ayni dosya icin ikinci kez yazilmaz (yanlis yazildiysa defterden silip yeniden yazin).
-export async function anlasmaAkdiVekaleteYaz(musteriId: string, dosyaId: string) {
-  const kullanici = await mevcutKullanici();
-  if (!kullanici) throw new Error("Bu işlem için oturum açmalısınız.");
-  if (!dosyaId) throw new Error("Borç, bir dosya için yazılır; önce dosya sayfasından/sekmesinden deneyin.");
-  const sayac = await prisma.dosyaMuvekkili.count({ where: { dosyaId, musteriId } });
-  if (sayac === 0) throw new Error("Dosya bu müvekkile ait değil.");
-
-  const { anlasma } = await etkinAnlasma(musteriId, dosyaId);
-  const tutar = anlasma ? kdvliTutar(anlasma) : null;
-  if (!anlasma || tutar === null || tutar <= 0) throw new Error("Önce hizmet bedelini içeren bir anlaşma girin.");
-
-  const hesap = await prisma.cariHesap.findFirst({ where: { eskiKod: "akdi_vekalet_hesabi" } });
-  if (!hesap) throw new Error("Akdi Vekalet hesabı bulunamadı.");
-  const var_ = await prisma.cariHareketi.count({ where: { musteriId, dosyaId, hesapId: hesap.id, aciklama: { startsWith: AKDI_VEKALET_ISARETI } } });
-  if (var_ > 0) throw new Error("Bu dosya için anlaşma bedeli zaten Akdi Vekalet'e yazılmış.");
-
-  const kdvNotu = anlasma.kdvDahilMi === false ? ` (KDV %${anlasma.kdvOrani} dahil)` : anlasma.kdvDahilMi ? " (KDV dahil)" : "";
-  await prisma.cariHareketi.create({
+// Muvekkil genel anlasmasini bu dosyaya kopyalar (borc dosya uzerinden yazilir).
+export async function anlasmaDosyayaKopyala(anlasmaId: string, dosyaId: string) {
+  const kullanici = await oturum();
+  const a = await prisma.muvekkilAnlasma.findUnique({ where: { id: anlasmaId } });
+  if (!a || a.dosyaId !== null) throw new Error("Anlaşma bulunamadı.");
+  await dosyaMuvekkilinMi(a.musteriId, dosyaId);
+  const yeni = await prisma.muvekkilAnlasma.create({
     data: {
-      musteriId,
+      musteriId: a.musteriId,
       dosyaId,
-      hesapId: hesap.id,
-      yon: "BORC",
-      tarih: anlasma.anlasmaTarihi ?? new Date(),
-      tutar,
-      aciklama: AKDI_VEKALET_ISARETI + kdvNotu,
+      konu: a.konu,
+      hizmetBedeli: a.hizmetBedeli,
+      yuzde: a.yuzde,
+      matrah: a.matrah,
+      kdvDahilMi: a.kdvDahilMi,
+      kdvOrani: a.kdvOrani,
+      odemeSekliId: a.odemeSekliId,
+      odemePlani: a.odemePlani,
+      basariPrimi: a.basariPrimi,
+      masrafSorumlusuId: a.masrafSorumlusuId,
+      anlasmaTarihi: a.anlasmaTarihi,
+      belgeReferansi: a.belgeReferansi,
+      notlar: a.notlar,
+      kaydedenAdi: kullanici.adSoyad,
     },
   });
+  await matrahGoreviniGuncelle(yeni.id, kullanici.kullaniciId);
+  yenile();
+}
+
+async function dosyaAnlasmasi(anlasmaId: string) {
+  const a = await prisma.muvekkilAnlasma.findUnique({ where: { id: anlasmaId } });
+  if (!a?.dosyaId || a.iptalTarihi) throw new Error("Anlaşma bulunamadı.");
+  await dosyaMuvekkilinMi(a.musteriId, a.dosyaId);
+  return { ...a, dosyaId: a.dosyaId };
+}
+
+// Anlasma bedelini (KDV'li) dosyanin Akdi Vekalet hesabina BORC olarak yazar; anlasma basina bir kez.
+export async function anlasmaAkdiVekaleteYaz(anlasmaId: string) {
+  await oturum();
+  const a = await dosyaAnlasmasi(anlasmaId);
+  const veri = (await anlasmaListesi(a.musteriId, a.dosyaId)).find((x) => x.id === anlasmaId);
+  const tutar = veri ? kdvliTutar(veri) : null;
+  if (!veri || tutar === null || tutar <= 0) throw new Error("Önce bedeli (ya da yüzde ile değeri) girin.");
+  const hesap = await prisma.cariHesap.findFirst({ where: { eskiKod: "akdi_vekalet_hesabi" } });
+  if (!hesap) throw new Error("Akdi Vekalet hesabı bulunamadı.");
+  if (veri.borcHareketiId && (await prisma.cariHareketi.count({ where: { id: veri.borcHareketiId } })) > 0) {
+    throw new Error("Bu anlaşmanın bedeli zaten hesaba yazılmış.");
+  }
+  const konu = veri.konu ?? "hizmet bedeli";
+  const yuzdeNotu = veri.yuzde !== null ? ` %${veri.yuzde}` : "";
+  const kdvNotu = veri.kdvDahilMi === false ? ` (KDV %${veri.kdvOrani} dahil)` : veri.kdvDahilMi ? " (KDV dahil)" : "";
+  await cariGunlukle("Anlaşma bedeli hesaba yazıldı", [a.musteriId], async () => {
+    const hareket = await prisma.cariHareketi.create({
+      data: {
+        musteriId: a.musteriId,
+        dosyaId: a.dosyaId,
+        hesapId: hesap.id,
+        yon: "BORC",
+        tarih: veri.anlasmaTarihi ?? new Date(),
+        tutar,
+        aciklama: `AKDİ VEKALET — ${konu}${yuzdeNotu} (anlaşma)${kdvNotu}`,
+      },
+    });
+    await prisma.muvekkilAnlasma.update({ where: { id: anlasmaId }, data: { borcHareketiId: hareket.id } });
+  });
+  yenile();
+}
+
+// Hesapta ELLE yazilmis bir borcu anlasmaya baglar (ikinci kez yazilmasin) ya da bagi kaldirir.
+export async function anlasmaBorcBagla(anlasmaId: string, hareketId: string) {
+  await oturum();
+  const a = await dosyaAnlasmasi(anlasmaId);
+  if (hareketId) {
+    const h = await prisma.cariHareketi.count({ where: { id: hareketId, musteriId: a.musteriId, dosyaId: a.dosyaId, yon: "BORC" } });
+    const baskasinda = await prisma.muvekkilAnlasma.count({ where: { borcHareketiId: hareketId, id: { not: anlasmaId } } });
+    if (!h || baskasinda) throw new Error("Bu borç kaydı bağlanamaz.");
+  }
+  await prisma.muvekkilAnlasma.update({ where: { id: anlasmaId }, data: { borcHareketiId: hareketId || null } });
   yenile();
 }
