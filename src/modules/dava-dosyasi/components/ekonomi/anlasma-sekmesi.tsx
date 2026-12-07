@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { NeIcin } from "./ne-icin";
+import { AnlasmaTutari } from "./anlasma-tutari";
 import { Alan, Etiket, Girdi } from "@/core/ui/form";
 import { GonderButonu } from "@/core/ui/gonder-butonu";
-import { ParaGirdisi } from "@/core/ui/para-girdisi";
 import { akdiVekaletDurumu, anlasmaListesi, dosyaAnlasmalari, kdvliTutar, type AnlasmaVerisi, type BorcDurumu } from "@/modules/dava-dosyasi/lib/anlasma";
 import { anlasmaAkdiVekaleteYaz, anlasmaDosyayaKopyala, anlasmaIptalDurumu, anlasmaKaydet } from "@/modules/dava-dosyasi/lib/anlasma-actions";
 
@@ -11,7 +11,10 @@ const para = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY"
 const tarih = new Intl.DateTimeFormat("tr-TR");
 const bedelYazi = (a: AnlasmaVerisi) => {
   const tutar = kdvliTutar(a);
-  return tutar !== null ? para.format(tutar) : "Tutar girilmedi";
+  if (a.yuzde === null) return tutar !== null ? para.format(tutar) : "Tutar girilmedi";
+  const oran = `%${a.yuzde.toLocaleString("tr-TR")}`;
+  if (tutar === null || a.matrah === null) return `${oran} · tutar henüz belli değil`;
+  return `${para.format(tutar)} (${para.format(a.matrah)} üzerinden ${oran})`;
 };
 
 // Muvekkil ile buro arasindaki ucret anlasmalari; bir dosyada birden fazla olabilir
@@ -240,10 +243,7 @@ function AnlasmaFormu({ musteriId, dosyaId, anlasma: on }: { musteriId: string; 
       <div className="col-span-full">
         <NeIcin ad="konu" soru="Anlaşma sağlanan konu" secenekler={KONULAR} ilk={on?.konu ?? ""} />
       </div>
-      <Alan>
-        <Etiket htmlFor={`an-bedel-${k}`}>Tutar</Etiket>
-        <ParaGirdisi id={`an-bedel-${k}`} name="hizmetBedeli" defaultValue={on?.hizmetBedeli ?? undefined} />
-      </Alan>
+      <AnlasmaTutari kimlik={k} bedel={on?.hizmetBedeli ?? null} yuzde={on?.yuzde ?? null} matrah={on?.matrah ?? null} />
       <div className="col-span-full">
         <GonderButonu>{on ? "Değişikliği Kaydet" : "Anlaşmayı Ekle"}</GonderButonu>
       </div>
