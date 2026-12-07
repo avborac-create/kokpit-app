@@ -202,7 +202,7 @@ export function Defter({
   const altBilgi = (s: Satir) => `${gunAy.format(s.tarih)}${dosyaSutunu ? ` · ${s.dosyaEtiketi ?? "havuz"}` : ""}`;
   const kalanSatiri = (
     <div className="mx-1 mt-3 flex items-center justify-between text-sm">
-      <span className="text-white/55">{tutulanHesapMi ? "Şu an duran tutar" : paraHesabiMi ? "Kalan (dağıtılmamış para)" : "Kalan"}</span>
+      <span className="text-white/55">{tutulanHesapMi ? "Bakiye" : paraHesabiMi ? "Kalan (dağıtılmamış para)" : "Kalan"}</span>
       <span className={`font-semibold tabular-nums ${renk(birikim)}`}>{para.format(birikim)}</span>
     </div>
   );

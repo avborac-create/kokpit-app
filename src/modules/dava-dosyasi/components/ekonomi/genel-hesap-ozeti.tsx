@@ -93,7 +93,7 @@ export function GenelHesapOzeti({
 
         {Math.abs(veznede) > 0.001 && (
           <p className="flex justify-between gap-3 text-white/85">
-            <span>Veznede / adliyede duran</span>
+            <span>Veznede / adliyede bakiye</span>
             <span className="tabular-nums text-[#ffb340]">{tl.format(veznede)}</span>
           </p>
         )}
@@ -120,7 +120,7 @@ export function GenelHesapOzeti({
           .filter((h) => Math.abs(h.bakiye) > 0.001)
           .map((h) => (
             <span key={h.hesapId}>
-              {h.ad} {h.bakiye > 0 ? "açık borç" : "· duran para"}: <b className={`tabular-nums ${renk(-h.bakiye)}`}>{tl.format(Math.abs(h.bakiye))}</b>
+              {h.ad} {h.bakiye > 0 ? "açık borç" : "· bakiye"}: <b className={`tabular-nums ${renk(-h.bakiye)}`}>{tl.format(Math.abs(h.bakiye))}</b>
             </span>
           ))}
       </div>

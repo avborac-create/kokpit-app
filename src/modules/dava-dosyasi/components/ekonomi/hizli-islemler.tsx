@@ -38,7 +38,7 @@ export async function HizliIslemler({
   const bekleyen = yuvarla(Math.max(0, ozet.paraBakiyesi));
   const avansta = avans ? yuvarla(Math.max(0, -bakiye(avans.id))) : 0;
   const yatirmaKaynaklari = [
-    ...(avans && avansta > 0.001 ? [{ id: `hesap:${avans.id}`, etiket: `Avanstan (${tl(avansta)} duruyor)` }] : []),
+    ...(avans && avansta > 0.001 ? [{ id: `hesap:${avans.id}`, etiket: `Avanstan (${tl(avansta)} bakiye)` }] : []),
     ...(bekleyen > 0.001 ? [{ id: "dosya", etiket: `Yeni gelen paradan (${tl(bekleyen)})` }] : []),
   ];
   const duranlar = adliye.map((h) => ({ h, duran: yuvarla(bakiye(h.id)) })).filter((x) => x.duran > 0.001);
@@ -101,13 +101,13 @@ export async function HizliIslemler({
                 }
               : undefined
           }
-          yatirmaYok="Bu dosyada müvekkilin elde duran parası yok. Önce gelen parayı kaydedin."
+          yatirmaYok="Bu dosyada müvekkilin kullanılabilecek bakiyesi yok. Önce gelen parayı kaydedin."
         />
         </Grup>
         {avans && (
           <Grup baslik="Avans">
             <span className="text-sm text-white/80">
-              <b className="font-semibold tabular-nums text-white">{tl(avansta)}</b> duruyor
+              <b className="font-semibold tabular-nums text-white">{tl(avansta)}</b> bakiye
             </span>
             {bekleyen > 0.001 && (
               <HizliGiris
@@ -130,7 +130,7 @@ export async function HizliIslemler({
       {duranlar.map((x) => (
         <div key={x.h.id} className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-sm text-white">
           <span className="min-w-0 flex-1">
-            {x.h.ad}: <b className="tabular-nums">{tl(x.duran)}</b> duruyor
+            {x.h.ad}: <b className="tabular-nums">{tl(x.duran)}</b> bakiye
           </span>
           {avans && (
             <HizliGiris
