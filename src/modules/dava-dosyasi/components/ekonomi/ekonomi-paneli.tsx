@@ -24,6 +24,7 @@ import {
   VirmanFormu,
   type DosyaSecenegi,
 } from "@/modules/dava-dosyasi/components/ekonomi/formlar";
+import { avansDurumu } from "@/modules/dava-dosyasi/lib/avans-durumu";
 import { adliyeDefteri, borcluDefteri } from "@/modules/dava-dosyasi/lib/cari-defter";
 import type { DefterSatiri } from "@/modules/dava-dosyasi/lib/cari-sistem";
 import {
@@ -180,7 +181,9 @@ export async function EkonomiPaneli({
   const hesapSatiri = (h: (typeof aktifHesaplar)[number]): MenuSatiri => {
     const o = ozetOf(h.id);
     const karsiTaraf = h.grup === "BORCLU";
-    const bakiye = !o ? 0 : karsiTaraf ? Math.abs(o.bakiye) : isaretliBakiye(o);
+    // Avans: bekleyen harcamayi karsilamiyorsa eksi gorunur.
+    const avansMi = h.grup === "MUVEKKIL" && !h.paraHesabiMi && !h.tutulanHesapMi && /avans/i.test(h.ad);
+    const bakiye = avansMi ? avansDurumu(ozet.hesaplar).durum : !o ? 0 : karsiTaraf ? Math.abs(o.bakiye) : isaretliBakiye(o);
     return {
       anahtar: String(h.no),
       kimlik: h.id, // sıralama koda değil hesaba bağlı: kod değişse de yeri korunur
@@ -838,6 +841,10 @@ async function HesapSekmesi({
   const karsilanan = cariOzeti?.alacak ?? 0;
   const kalanBorc = Math.round((borclandirilan - karsilanan) * 100) / 100;
   const bekleyenPara = Math.round(Math.max(0, paraBakiyesi) * 100) / 100;
+  const muvekkilCarisi = hesap.grup === "MUVEKKIL" && !hesap.paraHesabiMi && !hesap.tutulanHesapMi;
+  const avans = muvekkilCarisi && /avans/i.test(hesap.ad) ? avansDurumu(ozetHesaplar) : null;
+  // Ozet kutusunun ucuncu rakami: eksi = muvekkil bize borclu (kirmizi), arti = parasi var (yesil).
+  const sonBakiye = avans ? avans.durum : Math.round(-kalanBorc * 100) / 100 + 0;
   // Para trafiği özeti: gelen para ne kadar, hangi hesaba ne kadar mahsup / virman edildi, ne kadar işlem bekliyor.
   const paraOzeti = (() => {
     if (!hesap.paraHesabiMi) return null;
@@ -902,16 +909,22 @@ async function HesapSekmesi({
         <div className="mb-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
           <div className="grid grid-cols-3 gap-2 text-center">
             <div>
-              <p className="text-[11px] uppercase tracking-wider text-white/45">Borçlandırılan</p>
-              <p className="text-base font-semibold tabular-nums text-[#ff7a70]">{para.format(borclandirilan)}</p>
+              <p className="text-[11px] uppercase tracking-wider text-white/45">{avans ? "Avansta duran" : "Borçlandırılan"}</p>
+              <p className={`text-base font-semibold tabular-nums ${avans ? "text-[#32d74b]" : "text-[#ff7a70]"}`}>{para.format(avans ? avans.avansta : borclandirilan)}</p>
             </div>
             <div>
-              <p className="text-[11px] uppercase tracking-wider text-white/45">Karşılanan</p>
-              <p className="text-base font-semibold tabular-nums text-[#32d74b]">{para.format(karsilanan)}</p>
+              <p className="text-[11px] uppercase tracking-wider text-white/45">{avans ? "Mahsup bekleyen harcama" : "Karşılanan"}</p>
+              <p className={`text-base font-semibold tabular-nums ${avans ? (avans.bekleyenHarcama > 0.001 ? "text-[#ff7a70]" : "text-white/60") : "text-[#32d74b]"}`}>{para.format(avans ? avans.bekleyenHarcama : karsilanan)}</p>
             </div>
             <div>
-              <p className="text-[11px] uppercase tracking-wider text-white/45">Kalan borç</p>
-              <p className={`text-base font-semibold tabular-nums ${kalanBorc > 0.001 ? "text-[#ff7a70]" : kalanBorc < -0.001 ? "text-[#32d74b]" : "text-white/60"}`}>{para.format(kalanBorc)}</p>
+              <p className="text-[11px] uppercase tracking-wider text-white/45">
+                {!muvekkilCarisi ? "Kalan borç" : avans ? "Avans bakiyesi" : sonBakiye > 0.001 ? "Artı bakiye" : "Kalan borç"}
+              </p>
+              {muvekkilCarisi ? (
+                <p className={`text-base font-semibold tabular-nums ${bakiyeRengi(sonBakiye)}`}>{bakiyeYaz(sonBakiye)}</p>
+              ) : (
+                <p className={`text-base font-semibold tabular-nums ${kalanBorc > 0.001 ? "text-[#ff7a70]" : kalanBorc < -0.001 ? "text-[#32d74b]" : "text-white/60"}`}>{para.format(kalanBorc)}</p>
+              )}
             </div>
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -952,6 +965,7 @@ async function HesapSekmesi({
         satirlar={satirlar}
         paraHesabiMi={hesap.paraHesabiMi}
         tutulanHesapMi={hesap.tutulanHesapMi}
+        muvekkilCarisi={muvekkilCarisi}
         dosyaSutunu={musteriDuzeyi}
         silmeYetkisiVar={silmeYetkisiVar}
         yontemler={yontemler}

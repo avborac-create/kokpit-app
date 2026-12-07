@@ -68,6 +68,7 @@ export function Defter({
   satirlar,
   paraHesabiMi,
   tutulanHesapMi = false,
+  muvekkilCarisi = false,
   dosyaSutunu,
   silmeYetkisiVar,
   bosMesaj,
@@ -87,13 +88,15 @@ export function Defter({
   paraHesabiMi: boolean;
   // Adliyede vb. tutulan para: bakiye = Alacak - Borc (orada duran tutar)
   tutulanHesapMi?: boolean;
+  // Muvekkilin borclandirici carisi (Avans, Akdi Vekalet, Harcama…): EKSI = bize borclu, ARTI = parasi var.
+  muvekkilCarisi?: boolean;
   dosyaSutunu: boolean;
   silmeYetkisiVar: boolean;
   bosMesaj: string;
 }) {
   if (satirlar.length === 0) return <p className="text-sm text-white/40">{bosMesaj}</p>;
 
-  const tersBakiye = paraHesabiMi || tutulanHesapMi;
+  const tersBakiye = paraHesabiMi || tutulanHesapMi || muvekkilCarisi;
   const isaret = tersBakiye ? -1 : 1;
   const hesaplanan = satirlar.map((s, i) => ({
     ...s,
@@ -104,7 +107,9 @@ export function Defter({
   const toplamBorc = satirlar.reduce((t, s) => t + s.borc, 0);
   const toplamAlacak = satirlar.reduce((t, s) => t + s.alacak, 0);
   const renk = (b: number) =>
-    tersBakiye ? (b > 0 ? "text-[#6db8ff]" : "text-white/60") : b > 0 ? "text-[#ff7a70]" : b < 0 ? "text-[#32d74b]" : "text-white/60";
+    muvekkilCarisi
+      ? b > 0.001 ? "text-[#32d74b]" : b < -0.001 ? "text-[#ff7a70]" : "text-white/60"
+      : tersBakiye ? (b > 0 ? "text-[#6db8ff]" : "text-white/60") : b > 0 ? "text-[#ff7a70]" : b < 0 ? "text-[#32d74b]" : "text-white/60";
 
   type Satir = (typeof hesaplanan)[number];
   const ay = new Intl.DateTimeFormat("tr-TR", { month: "long", year: "numeric" });
@@ -259,7 +264,7 @@ export function Defter({
   // E) Gosterge: uc kadran + kenari renkli satirlar
   const yuzde = (pay: number, bolen: number) => (bolen > 0 ? Math.max(0, Math.min(100, (pay / bolen) * 100)) : 0);
   const kisalt = (n: number) => (Math.abs(n) >= 1000 ? `${(Math.abs(n) / 1000).toFixed(1).replace(".0", "")}B` : String(Math.round(Math.abs(n))));
-  const kadranlar = tersBakiye
+  const kadranlar = tersBakiye && !muvekkilCarisi
     ? [
         { e: tutulanHesapMi ? "Giren" : "Gelen", v: toplamAlacak, p: 100, c: "#32d74b" },
         { e: tutulanHesapMi ? "İade" : "Dağıtılan", v: toplamBorc, p: yuzde(toplamBorc, toplamAlacak), c: "#ff7a70" },
@@ -268,7 +273,7 @@ export function Defter({
     : [
         { e: "Borçlandırılan", v: toplamBorc, p: 100, c: "#ff7a70" },
         { e: "Ödenen", v: toplamAlacak, p: yuzde(toplamAlacak, toplamBorc), c: "#32d74b" },
-        { e: "Kalan", v: birikim, p: yuzde(birikim, toplamBorc), c: "#1c69d4" },
+        { e: "Kalan", v: birikim, p: yuzde(Math.abs(birikim), toplamBorc), c: "#1c69d4" },
       ];
   const gosterge = (
     <div className={kompakt ? "" : "glass rounded-2xl p-3"}>
@@ -429,7 +434,9 @@ export function Defter({
         </>
       )}
       <p className="mt-2 text-xs text-white/35">
-        {tutulanHesapMi
+        {muvekkilCarisi
+          ? "Bakiye = Alacak − Borç. Eksi (kırmızı): müvekkil bize borçlu; artı (yeşil): müvekkilin bu hesapta parası var."
+          : tutulanHesapMi
           ? "Bakiye = Alacak − Borç (bu hesapta/adliyede şu an duran tutar; iade edilince Borç olarak düşer)."
           : paraHesabiMi
           ? "Bakiye = Alacak − Borç (müvekkilin henüz dağıtılmamış parası)."

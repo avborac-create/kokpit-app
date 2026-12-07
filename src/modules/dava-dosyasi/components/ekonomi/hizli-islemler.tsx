@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { secenekleriGetir } from "@/core/secenek/secenek-service";
 import { aktifHesaplar } from "@/core/hesap/hesaplar";
+import { avansDurumu } from "@/modules/dava-dosyasi/lib/avans-durumu";
 import type { Kapsam, KapsamOzeti, hesaplariGetir } from "@/modules/dava-dosyasi/lib/cari-sistem";
 import { borcEkleSonuclu, harcamayaCevirSonuclu, masrafEkleSonuclu, odemeEkleSonuclu, virmanYapSonuclu } from "@/modules/dava-dosyasi/lib/cari-sistem-actions";
 import { HizliGiris, ParaCikisi } from "@/modules/dava-dosyasi/components/ekonomi/hizli-dugmeler";
@@ -41,6 +42,8 @@ export async function HizliIslemler({
     ...(avans && avansta > 0.001 ? [{ id: `hesap:${avans.id}`, etiket: `Avanstan (${tl(avansta)} bakiye)` }] : []),
     ...(bekleyen > 0.001 ? [{ id: "dosya", etiket: `Yeni gelen paradan (${tl(bekleyen)})` }] : []),
   ];
+  // Gosterilen avans bakiyesi: bekleyen harcamayi karsilamiyorsa eksi (aktarilabilir para yine "avansta").
+  const avansBakiyesi = avansDurumu(ozet.hesaplar).durum;
   const duranlar = adliye.map((h) => ({ h, duran: yuvarla(bakiye(h.id)) })).filter((x) => x.duran > 0.001);
 
   const [yontemSecenekleri, cariKodlar, masrafTurleri, paraHesaplari] = await Promise.all([
@@ -107,7 +110,7 @@ export async function HizliIslemler({
         {avans && (
           <Grup baslik="Avans">
             <span className="text-sm text-white/80">
-              <b className="font-semibold tabular-nums text-white">{tl(avansta)}</b> bakiye
+              <b className={`font-semibold tabular-nums ${avansBakiyesi < -0.001 ? "text-[#ff7a70]" : "text-white"}`}>{tl(avansBakiyesi)}</b> bakiye
             </span>
             {bekleyen > 0.001 && (
               <HizliGiris
