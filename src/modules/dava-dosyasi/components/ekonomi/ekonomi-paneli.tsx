@@ -347,11 +347,7 @@ export async function EkonomiPaneli({
               </MenuBolumu>
             ))}
             <MenuBolumu baslik="Anlaşmalar" simge="anlasma" varsayilanAcik>
-              {anlasmaSatirlari.map((m) => (
-                <div key={m.anahtar} lang="tr" className="uppercase lg:w-full">
-                  {menuBaglantisi(m)}
-                </div>
-              ))}
+              {anlasmaSatirlari.map(menuBaglantisi)}
             </MenuBolumu>
             <MenuBolumu baslik="Belge ve Raporlar" simge="belge" varsayilanAcik>
               <SiraliListe grup="belge" ogeler={siraliOgeler(belgeSatirlari)} />

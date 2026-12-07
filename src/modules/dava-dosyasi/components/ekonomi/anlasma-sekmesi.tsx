@@ -87,7 +87,7 @@ export async function AnlasmaSekmesi({
         return (
           <div key={a.id} className="mb-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <h3 className="text-base font-semibold uppercase text-white">{a.konu ? `Anlaşma ${i + 1}: ${a.konu}` : `Anlaşma ${i + 1}`}</h3>
+              <h3 className="text-base font-semibold text-white">{a.konu ? `Anlaşma ${i + 1}: ${a.konu}` : `Anlaşma ${i + 1}`}</h3>
               <p className="text-base font-semibold tabular-nums text-white">{bedelYazi(a)}</p>
             </div>
             <p className="mt-1 text-xs text-white/55">
