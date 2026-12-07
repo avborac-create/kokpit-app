@@ -136,12 +136,13 @@ export function KenarCubugu({
                     {cmkDikkatSayisi > 0 && <span className="h-2 w-2 rounded-full bg-[#e7222e] group-open/dosyalar:hidden md:group-data-[dar=true]/menu:hidden" />}
                     <OkKirilimIkonu className="h-3.5 w-3.5 shrink-0 text-white/30 transition-transform group-open/dosyalar:rotate-90 md:group-data-[dar=true]/menu:hidden" />
                   </summary>
-                  <div className="border-t border-white/[0.06] bg-black/10 md:group-data-[dar=true]/menu:bg-transparent">
+                  {/* Alt menuler girintili: ust satirin simgesinden asagi inen ince kilavuz cizgi. Dar menude girinti yok. */}
+                  <div className="relative border-t border-white/[0.06] bg-black/10 py-0.5 before:absolute before:bottom-3 before:left-[26px] before:top-1 before:w-px before:bg-white/20 md:group-data-[dar=true]/menu:bg-transparent md:group-data-[dar=true]/menu:before:hidden">
                 {gorunurMu("dava-dosyalari") && (
-                  <MenuBagi modul={modulHaritasi.get("dava-dosyalari")!} ikon={HukukDosyalariIkonu} renk="#e8a33d" seciliMi={yol.startsWith("/kokpit/dava-dosyalari")} sonMu={sonMu(modulHaritasi.get("dava-dosyalari")!.yol)} />
+                  <MenuBagi alt modul={modulHaritasi.get("dava-dosyalari")!} ikon={HukukDosyalariIkonu} renk="#e8a33d" seciliMi={yol.startsWith("/kokpit/dava-dosyalari")} sonMu={sonMu(modulHaritasi.get("dava-dosyalari")!.yol)} />
                 )}
                 {gorunurMu("cmk-dosyalari") && (
-                  <MenuBagi modul={modulHaritasi.get("cmk-dosyalari")!} ikon={CezaDosyalariIkonu} renk="#e5373d" seciliMi={yol.startsWith("/kokpit/cmk-dosyalari")} sonMu={sonMu(modulHaritasi.get("cmk-dosyalari")!.yol)} rozetSayisi={cmkDikkatSayisi} />
+                  <MenuBagi alt modul={modulHaritasi.get("cmk-dosyalari")!} ikon={CezaDosyalariIkonu} renk="#e5373d" seciliMi={yol.startsWith("/kokpit/cmk-dosyalari")} sonMu={sonMu(modulHaritasi.get("cmk-dosyalari")!.yol)} rozetSayisi={cmkDikkatSayisi} />
                 )}
                   </div>
                 </details>
@@ -200,6 +201,7 @@ function MenuBagi({
   sonMu = false,
   telefondaSoluk = false,
   rozetSayisi = 0,
+  alt = false,
 }: {
   modul: ModulTanimi;
   ikon: (props: { className?: string }) => React.ReactElement;
@@ -210,14 +212,16 @@ function MenuBagi({
   // Telefonda ana sayfa satiri isaretsiz kalir (son modul isaretlidir).
   telefondaSoluk?: boolean;
   rozetSayisi?: number;
+  // Katlanir bir basligin altindaki satir: girintili ve bir boy kucuk.
+  alt?: boolean;
 }) {
   const kutu = (
     <span
       aria-hidden="true"
-      className="relative grid h-7 w-7 shrink-0 place-items-center rounded-lg text-white"
+      className={`relative grid shrink-0 place-items-center text-white ${alt ? "h-6 w-6 rounded-md" : "h-7 w-7 rounded-lg"}`}
       style={{ backgroundColor: renk }}
     >
-      <Ikon className="h-4 w-4" />
+      <Ikon className={alt ? "h-3.5 w-3.5" : "h-4 w-4"} />
       {rozetSayisi > 0 && <span className="absolute -right-1 -top-1 hidden h-2.5 w-2.5 rounded-full bg-[#ff5f56] md:group-data-[dar=true]/menu:block" />}
     </span>
   );
@@ -241,7 +245,7 @@ function MenuBagi({
       href={modul.yol}
       aria-current={seciliMi ? "page" : undefined}
       title={modul.ad}
-      className={`menu-satir flex items-center gap-3 px-3 py-2.5 text-[15px] outline-none md:group-data-[dar=true]/menu:justify-center md:group-data-[dar=true]/menu:px-0 transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)] ${
+      className={`menu-satir flex items-center gap-3 outline-none ${alt ? "py-2 pl-10 pr-3 text-[14px]" : "px-3 py-2.5 text-[15px]"} md:group-data-[dar=true]/menu:justify-center md:group-data-[dar=true]/menu:px-0 transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)] ${
         secili ? seciliSinif : "text-white/85 hover:bg-white/[0.06]"
       }`}
     >
@@ -250,7 +254,7 @@ function MenuBagi({
       {rozetSayisi > 0 && (
         <span className="min-w-[1.375rem] rounded-full bg-[#e7222e] px-1.5 py-0.5 text-center text-xs font-bold leading-4 text-white md:group-data-[dar=true]/menu:hidden">{rozetSayisi}</span>
       )}
-      <OkKirilimIkonu className="h-3.5 w-3.5 shrink-0 text-white/30 md:group-data-[dar=true]/menu:hidden" />
+      {!alt && <OkKirilimIkonu className="h-3.5 w-3.5 shrink-0 text-white/30 md:group-data-[dar=true]/menu:hidden" />}
     </Link>
   );
 }
