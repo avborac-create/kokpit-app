@@ -69,7 +69,13 @@ export async function POST(request: Request) {
   const ayar = await odemeAyariGetir();
   const qr = hesapBul(ayar, metin(fd, "iban"))?.qr ?? null;
 
+  // Belge ve dosya adi: "Müv. Hesap Özeti - Ad Soyad - 07.12.26"
+  const kisaTarih = new Intl.DateTimeFormat("tr-TR", { timeZone: "Europe/Istanbul", day: "2-digit", month: "2-digit", year: "2-digit" }).format(new Date());
+  const adParcasi = musteri.adSoyadUnvan.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
+  const belgeAdi = `Müv. Hesap Özeti - ${adParcasi} - ${kisaTarih}`;
+
   const anaPdf = await odemeTalebiPdfUret({
+    belgeAdi,
     musteriAdi: musteri.adSoyadUnvan,
     hitap: ["Bey", "Hanım"].includes(metin(fd, "hitap")) ? metin(fd, "hitap") : "",
     olusturmaTarihi: new Date().toISOString(),
@@ -93,14 +99,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ hata: "Bir ek okunamadı (şifreli ya da bozuk PDF olabilir)." }, { status: 422 });
   }
 
-  const dosyaAdi = `Muvekkil-Hesap-Ozeti-${musteri.adSoyadUnvan
-    .replace(/ı/g, "i")
-    .replace(/İ/g, "I")
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/[^A-Za-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "")
-    .slice(0, 40)}.pdf`;
   const kullanici = await mevcutKullanici();
   const kayit = await prisma.hesapOzetiKaydi.create({
     data: { musteriId, olusturanId: kullanici?.kullaniciId ?? null, sorumluId: kullanici?.kullaniciId ?? null, konu: satirlar.filter((x) => x.tutar > 0).map((x) => x.baslik).join(", ").slice(0, 300), toplam: Math.round(satirlar.reduce((t, x) => t + x.tutar, 0) * 100) / 100 },
@@ -110,7 +108,8 @@ export async function POST(request: Request) {
     headers: {
       "X-Hesap-Ozeti-Id": kayit.id,
       "Content-Type": "application/pdf",
-      "Content-Disposition": `inline; filename="${dosyaAdi}"`,
+      // Basliklar yalniz ASCII tasir; Turkce ad filename* ile gider.
+      "Content-Disposition": `inline; filename="Muv-Hesap-Ozeti.pdf"; filename*=UTF-8''${encodeURIComponent(`${belgeAdi}.pdf`)}`,
       "Cache-Control": "no-store",
     },
   });

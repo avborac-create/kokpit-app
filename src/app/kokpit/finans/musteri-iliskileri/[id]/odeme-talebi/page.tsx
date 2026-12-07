@@ -7,12 +7,20 @@ import { prisma } from "@/core/db/prisma";
 import { OdemeTalebiFormu } from "@/modules/dava-dosyasi/components/ekonomi/odeme-talebi-formu";
 import { odemeAyariGetir } from "@/modules/dava-dosyasi/lib/odeme-ayari-actions";
 import { ekonomiDuzenleyebilirMi } from "@/core/auth/finans-yetki";
+import { telefonErisimDurumu } from "@/modules/musteri/lib/telefon-erisimi";
 
 export default async function OdemeTalebiSayfasi({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const [varsayilan, dokum] = await Promise.all([odemeTalebiVarsayilanlari(id), masrafDokumu(id)]);
   if (!varsayilan.musteriAdi) notFound();
-  const iletisim = await prisma.musteri.findUnique({ where: { id }, select: { eposta: true, telefon: true } });
+  const [iletisim, erisim] = await Promise.all([
+    prisma.musteri.findUnique({ where: { id }, select: { eposta: true, telefon: true, adSoyadUnvan: true, telefonlar: { select: { telefon: true, telefonTipi: true, aidiyet: true } } } }),
+    telefonErisimDurumu(id),
+  ]);
+  // WhatsApp numarasi: eski alan bossa rehberdeki muvekkile ait cep (baskasina ait numara secilmez; erisim kurali gecerli).
+  const rehberCebi = erisim.gorebilir
+    ? iletisim?.telefonlar.find((t) => t.telefonTipi === "CEP" && (!t.aidiyet || t.aidiyet.toLocaleUpperCase("tr") === iletisim.adSoyadUnvan.toLocaleUpperCase("tr")))?.telefon
+    : undefined;
   const [talepler, bankalar] = await Promise.all([paraTalebiVerileri({ musteriId: id, NOT: { sonuc: "VAZGECILDI" } }), kullanilmisBankalar()]);
   const [odemeAyari, hesapDuzenleyebilir] = await Promise.all([odemeAyariGetir(), ekonomiDuzenleyebilirMi()]);
   const acikTalepler = talepler.filter((t) => !t.geldiMi || !t.geldiTarihi || !t.bankaHesabi);
@@ -43,7 +51,7 @@ export default async function OdemeTalebiSayfasi({ params }: { params: Promise<{
         hesapDuzenleyebilir={hesapDuzenleyebilir}
         musteriAdi={varsayilan.musteriAdi}
         musteriEposta={iletisim?.eposta ?? ""}
-        musteriTelefon={iletisim?.telefon ?? ""}
+        musteriTelefon={iletisim?.telefon || rehberCebi || ""}
         baslangicSatirlari={varsayilan.satirlar}
         dokumSayisi={dokum.length}
         dokumToplami={Math.round(dokum.reduce((t, m) => t + m.tutar, 0) * 100) / 100}

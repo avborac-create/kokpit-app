@@ -126,7 +126,8 @@ export function OdemeTalebiFormu({
         throw new Error(mesaj);
       }
       const blob = await yanit.blob();
-      const ad = yanit.headers.get("content-disposition")?.match(/filename="([^"]+)"/)?.[1] ?? "Muvekkil-Hesap-Ozeti.pdf";
+      const kodlu = yanit.headers.get("content-disposition")?.match(/filename\*=UTF-8''([^;]+)/)?.[1];
+      const ad = kodlu ? decodeURIComponent(kodlu) : "Müv. Hesap Özeti.pdf";
       if (sonuc) URL.revokeObjectURL(sonuc.url);
       const yeniSonuc = { url: URL.createObjectURL(blob), ad, boyut: blob.size, dosya: new File([blob], ad, { type: "application/pdf" }), kayitId: yanit.headers.get("x-hesap-ozeti-id") ?? "", imza };
       setSonuc(yeniSonuc);
@@ -380,6 +381,11 @@ export function OdemeTalebiFormu({
             <p className="text-[11px] text-white/50">Toplam</p>
             <p className="text-lg font-semibold tabular-nums text-white">{para.format(toplam)} TL</p>
           </div>
+          {bolum !== "gonder" && (
+            <button type="button" onClick={() => setBolum("gonder")} className="mt-1 block w-full rounded-xl bg-[var(--accent)] px-3 py-2.5 text-sm font-semibold text-[#ffffff] shadow-md transition hover:brightness-110 active:scale-[0.98]">
+              Hesap özetini oluştur →
+            </button>
+          )}
         </nav>
         <div className="min-w-0 space-y-4">
           {(sonuc || hata) && (
@@ -392,10 +398,8 @@ export function OdemeTalebiFormu({
                     {sonuc.ad} · {sonuc.boyut >= 1048576 ? `${(sonuc.boyut / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(sonuc.boyut / 1024))} KB`}
                   </p>
                   <div className="mt-4 flex flex-wrap gap-2">
-                    <a href={sonuc.url} target="_blank" rel="noreferrer" onClick={(e) => belgeEskidi() && e.preventDefault()} className="rounded-full bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90">
-                      Aç
-                    </a>
-                    <a href={sonuc.url} download={sonuc.ad} onClick={(e) => belgeEskidi() && e.preventDefault()} className="rounded-full border border-white/20 bg-white/[0.06] px-5 py-2.5 text-sm font-medium text-white hover:bg-white/10">
+                    {/* "Ac" yok: tarayici goruntuleyicisinden kaydedilen belge anlamsiz bir adla iniyor. */}
+                    <a href={sonuc.url} download={sonuc.ad} onClick={(e) => belgeEskidi() && e.preventDefault()} className="rounded-full bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[#ffffff] hover:opacity-90">
                       İndir
                     </a>
                     {paylasilabilir && (

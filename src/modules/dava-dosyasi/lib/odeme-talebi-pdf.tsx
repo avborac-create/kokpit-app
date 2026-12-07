@@ -70,6 +70,7 @@ const tarihYaz = (iso: string) => {
 };
 
 export type OdemeTalebiVerisi = {
+  belgeAdi: string;
   musteriAdi: string;
   hitap: string; // "Bey" | "Hanım" | ""
   olusturmaTarihi: string; // ISO
@@ -148,7 +149,7 @@ function MuvekkilHesapOzeti({ v }: { v: OdemeTalebiVerisi }) {
   const odemeBilgisiVar = v.banka || v.iban || v.hesapSahibi;
 
   return (
-    <Document title="Müvekkil Hesap Özeti">
+    <Document title={v.belgeAdi}>
       <Page size="A4" style={s.sayfa}>
         <View style={s.ustSatir}>
           <View style={s.logoBaslik}>
