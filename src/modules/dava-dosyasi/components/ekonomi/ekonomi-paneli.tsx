@@ -194,10 +194,10 @@ export async function EkonomiPaneli({
   };
   const grupSatirlari = (grup: "BORCLU" | "ADLIYE") => aktifHesaplar.filter((h) => h.grup === grup).map(hesapSatiri);
   const bolum = (anahtar: string, etiket: string, ek: Partial<MenuSatiri> = {}): MenuSatiri => ({ anahtar, etiket, href: hrefYaz({ alt: anahtar }), ...ek });
-  // Müvekkil hesapları üç türde: para trafiği, müvekkil varlıkları (avans, iade), borçlandırıcı.
+  // Müvekkil hesapları üç türde: para trafiği, müvekkil alacakları (avans, iade), borçlandırıcı.
   const muvekkilHesaplari = aktifHesaplar.filter((h) => h.grup === "MUVEKKIL");
   const turu = (h: (typeof aktifHesaplar)[number]) => (h.paraHesabiMi ? 0 : h.tutulanHesapMi || /avans/i.test(h.ad) ? 1 : 2);
-  const turGruplari = ["Para Trafiği", "Müvekkil Varlıkları", "Borçlandırıcı Hesaplar"].map((baslik, tur) => ({
+  const turGruplari = ["Para Trafiği", "Müvekkil Alacakları", "Borçlandırıcı Hesaplar"].map((baslik, tur) => ({
     kod: `muvekkil-${tur}`,
     baslik,
     satirlar: muvekkilHesaplari.filter((h) => turu(h) === tur).map(hesapSatiri),
