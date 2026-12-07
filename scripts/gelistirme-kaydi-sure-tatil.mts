@@ -1,4 +1,4 @@
-// @ts-ignore - .mts uzantili ortak istemci (tsx ile calisir)
+// @ts-nocheck - yerel betik: _istemci.mts depoda yok, yayin derlemesinde denetlenmez (tsx ile calisir)
 import { prisma } from "./_istemci.mts";
 
 // Kullanim: npx tsx scripts/gelistirme-kaydi-sure-tatil.mts [YAYINDA]
