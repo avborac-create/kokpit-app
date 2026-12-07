@@ -104,7 +104,7 @@ function bakiyeAcikla(b: number) {
   return b < -0.001 ? "Müvekkil bize borçlu" : b > 0.001 ? "Müvekkil bizden alacaklı" : "Bakiye yok";
 }
 
-type MenuSatiri = { anahtar: string; no?: number; etiket: string; href: string; bakiye?: number; renk?: string; soluk?: boolean };
+type MenuSatiri = { anahtar: string; no?: number; etiket: string; href: string; bakiye?: number; renk?: string; soluk?: boolean; ustBaslik?: string };
 
 export type SayfaSekmesi = { anahtar: string; etiket: string; baslik?: string };
 
@@ -191,10 +191,16 @@ export async function EkonomiPaneli({
       soluk: !(o?.borc || o?.alacak),
     };
   };
-  const grupSatirlari = (grup: "MUVEKKIL" | "BORCLU" | "ADLIYE") => aktifHesaplar.filter((h) => h.grup === grup).map(hesapSatiri);
+  const grupSatirlari = (grup: "BORCLU" | "ADLIYE") => aktifHesaplar.filter((h) => h.grup === grup).map(hesapSatiri);
   const bolum = (anahtar: string, etiket: string, ek: Partial<MenuSatiri> = {}): MenuSatiri => ({ anahtar, etiket, href: hrefYaz({ alt: anahtar }), ...ek });
+  // Müvekkil hesapları üç türde: para trafiği, avans (elde duran para), borçlandırıcı. Her türde kod sırası korunur.
+  const muvekkilHesaplari = aktifHesaplar.filter((h) => h.grup === "MUVEKKIL");
+  const turu = (h: (typeof aktifHesaplar)[number]) => (h.paraHesabiMi ? 0 : h.tutulanHesapMi || /avans/i.test(h.ad) ? 1 : 2);
+  const turSatirlari = ["Para Trafiği", "Avans", "Borçlandırıcı Hesaplar"].flatMap((baslik, tur) =>
+    muvekkilHesaplari.filter((h) => turu(h) === tur).map((h, i): MenuSatiri => ({ ...hesapSatiri(h), ustBaslik: i === 0 ? baslik : undefined })),
+  );
   const hesapBolumleri: { baslik: string; hepAcik?: boolean; satirlar: MenuSatiri[] }[] = [
-    { baslik: "Müvekkil Hesapları", hepAcik: true, satirlar: [bolum("ozet100", "Genel Özet", { no: 100 }), ...grupSatirlari("MUVEKKIL")] },
+    { baslik: "Müvekkil Hesapları", hepAcik: true, satirlar: [bolum("ozet100", "Genel Özet", { no: 100 }), ...turSatirlari] },
     {
       baslik: "Büro – Adliye Hesapları",
       satirlar: [
@@ -295,7 +301,12 @@ export async function EkonomiPaneli({
           <>
             {hesapBolumleri.map((g) => (
               <MenuBolumu key={g.baslik} baslik={g.baslik} varsayilanAcik={g.hepAcik || g.satirlar.some((m) => m.anahtar === aktif)}>
-                {g.satirlar.map(menuBaglantisi)}
+                {g.satirlar.map((m) => (
+                  <Fragment key={m.anahtar}>
+                    {m.ustBaslik && <p className="w-full px-2.5 pb-0.5 pt-2.5 text-[13px] font-semibold text-white/50">{m.ustBaslik}</p>}
+                    {menuBaglantisi(m)}
+                  </Fragment>
+                ))}
               </MenuBolumu>
             ))}
             <MenuBolumu baslik="Belge ve Raporlar" varsayilanAcik>

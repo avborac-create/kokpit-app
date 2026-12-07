@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { secenekleriGetir } from "@/core/secenek/secenek-service";
 import { aktifHesaplar } from "@/core/hesap/hesaplar";
 import type { Kapsam, KapsamOzeti, hesaplariGetir } from "@/modules/dava-dosyasi/lib/cari-sistem";
@@ -5,9 +6,16 @@ import { borcEkleSonuclu, harcamayaCevirSonuclu, masrafEkleSonuclu, odemeEkleSon
 import { HizliGiris, ParaCikisi } from "@/modules/dava-dosyasi/components/ekonomi/hizli-dugmeler";
 
 // Dosya Genel Özeti'nin üstündeki araç çubuğu (muhasebe programlarındaki "hızlı işlem" düğmeleri gibi):
-// Para girişi · Para çıkışı (harcandı / yatırıldı) · Vekalet ücreti. Vezne/adliyede para duruyorsa altında satır olarak görünür.
+// Düğmeler üç grupta: Para trafiği (giriş / çıkış) · Avans · Borçlandırıcı (vekalet ücreti). Vezne/adliyede para duruyorsa altında satır olarak görünür.
 const tl = (n: number) => `${new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 2 }).format(n)} TL`;
 const yuvarla = (n: number) => Math.round(n * 100) / 100 + 0;
+
+const Grup = ({ baslik, children }: { baslik: string; children: ReactNode }) => (
+  <div className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2">
+    <p className="mb-1.5 text-[13px] font-semibold uppercase tracking-wide text-white/65">{baslik}</p>
+    <div className="flex min-h-9 flex-wrap items-center gap-2">{children}</div>
+  </div>
+);
 
 export async function HizliIslemler({
   kapsam,
@@ -48,7 +56,8 @@ export async function HizliIslemler({
 
   return (
     <div className="mb-4">
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-stretch gap-2">
+        <Grup baslik="Para Trafiği">
         <HizliGiris
           birincil
           dugme="+ Para girişi"
@@ -94,8 +103,27 @@ export async function HizliIslemler({
           }
           yatirmaYok="Bu dosyada müvekkilin elde duran parası yok. Önce gelen parayı kaydedin."
         />
+        </Grup>
+        {avans && (
+          <Grup baslik="Avans">
+            <span className="text-sm text-white/80">
+              <b className="font-semibold tabular-nums text-white">{tl(avansta)}</b> duruyor
+            </span>
+            {bekleyen > 0.001 && (
+              <HizliGiris
+                dugme="+ Avansa ayır"
+                soru={`Avansa ayır (en çok ${tl(bekleyen)})`}
+                eylem={virmanYapSonuclu.bind(null, false, kapsam.musteriId, dosyaId)}
+                sabit={{ hedefHesapId: avans.id, kaynak: "dosya" }}
+                bugun={bugun}
+              />
+            )}
+          </Grup>
+        )}
         {vekalet && (
-          <HizliGiris dugme="+ Vekalet ücreti" soru="Vekalet ücreti" eylem={borcEkleSonuclu.bind(null, kapsam.musteriId)} sabit={{ dosyaId, hesapId: vekalet.id }} bugun={bugun} />
+          <Grup baslik="Borçlandırıcı">
+            <HizliGiris dugme="+ Vekalet ücreti" soru="Vekalet ücreti" eylem={borcEkleSonuclu.bind(null, kapsam.musteriId)} sabit={{ dosyaId, hesapId: vekalet.id }} bugun={bugun} />
+          </Grup>
         )}
       </div>
 
