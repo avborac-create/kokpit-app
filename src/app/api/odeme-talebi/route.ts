@@ -32,19 +32,19 @@ export async function POST(request: Request) {
   const basliklar = fd.getAll("satirBaslik").map(String);
   const aciklamalar = fd.getAll("satirAciklama").map(String);
   const tutarlar = fd.getAll("satirTutar").map((t) => Number(String(t).replace(",", ".")));
-  const opsiyonelSayi = (alan: string) => fd.getAll(alan).map((t) => (String(t).trim() === "" ? undefined : Number(t)));
-  const tahakkuklar = opsiyonelSayi("satirTahakkuk");
-  const odenenler = opsiyonelSayi("satirOdenen");
-  const kalanlar = opsiyonelSayi("satirKalan");
+  // Kalemin dokumu: toplami kalem tutariyla tutmuyorsa (tutar elle degistirildiyse) yazilmaz.
+  const altlar = fd.getAll("satirAlt").map(String);
+  const altSatirlar = (i: number) => {
+    try {
+      const liste = JSON.parse(altlar[i] || "[]") as { ad?: unknown; tutar?: unknown }[];
+      const temiz = liste.slice(0, 20).map((x) => ({ ad: String(x.ad ?? "").slice(0, 200), tutar: Number(x.tutar) }));
+      return temiz.length && Math.abs(temiz.reduce((t, x) => t + x.tutar, 0) - tutarlar[i]) < 0.01 ? temiz : undefined;
+    } catch {
+      return undefined;
+    }
+  };
   const satirlar = basliklar
-    .map((baslik, i) => ({
-      baslik: baslik.trim(),
-      aciklama: (aciklamalar[i] ?? "").trim(),
-      tutar: tutarlar[i],
-      tahakkuk: Number.isFinite(tahakkuklar[i]) ? tahakkuklar[i] : undefined,
-      odenen: Number.isFinite(odenenler[i]) ? odenenler[i] : undefined,
-      kalan: Number.isFinite(kalanlar[i]) ? kalanlar[i] : undefined,
-    }))
+    .map((baslik, i) => ({ baslik: baslik.trim(), aciklama: (aciklamalar[i] ?? "").trim(), tutar: tutarlar[i], altSatirlar: altSatirlar(i) }))
     .filter((x) => x.baslik && Number.isFinite(x.tutar) && x.tutar !== 0)
     .slice(0, 30);
   if (satirlar.length === 0) return NextResponse.json({ hata: "En az bir tutar satırı gerekli." }, { status: 400 });
@@ -103,7 +103,7 @@ export async function POST(request: Request) {
     .slice(0, 40)}.pdf`;
   const kullanici = await mevcutKullanici();
   const kayit = await prisma.hesapOzetiKaydi.create({
-    data: { musteriId, olusturanId: kullanici?.kullaniciId ?? null, sorumluId: kullanici?.kullaniciId ?? null, konu: satirlar.map((x) => x.baslik).filter((b) => !/bekleyen/i.test(b)).join(", ").slice(0, 300), toplam: Math.round(satirlar.reduce((t, x) => t + x.tutar, 0) * 100) / 100 },
+    data: { musteriId, olusturanId: kullanici?.kullaniciId ?? null, sorumluId: kullanici?.kullaniciId ?? null, konu: satirlar.filter((x) => x.tutar > 0).map((x) => x.baslik).join(", ").slice(0, 300), toplam: Math.round(satirlar.reduce((t, x) => t + x.tutar, 0) * 100) / 100 },
     select: { id: true },
   });
   return new NextResponse(pdf as unknown as BodyInit, {

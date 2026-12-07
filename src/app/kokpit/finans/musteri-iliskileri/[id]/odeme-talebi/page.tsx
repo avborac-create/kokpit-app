@@ -17,16 +17,6 @@ export default async function OdemeTalebiSayfasi({ params }: { params: Promise<{
   const [odemeAyari, hesapDuzenleyebilir] = await Promise.all([odemeAyariGetir(), ekonomiDuzenleyebilirMi()]);
   const acikTalepler = talepler.filter((t) => !t.geldiMi || !t.geldiTarihi || !t.bankaHesabi);
 
-  // Muvekkilin bizde bekleyen parasi varsa, toplamdan dusulecek eksi tutarli bir satir olarak onerilir.
-  const satirlar = [...varsayilan.satirlar];
-  if (varsayilan.bekleyenPara > 0) {
-    satirlar.push({
-      baslik: "Hesabınızda bekleyen ödemeniz",
-      aciklama: "Büroya daha önce ulaşan, henüz bir kaleme mahsup edilmemiş tutar (düşülür)",
-      tutar: -varsayilan.bekleyenPara,
-    });
-  }
-
   return (
     <div className="max-w-4xl pt-3">
       <Link
@@ -54,7 +44,7 @@ export default async function OdemeTalebiSayfasi({ params }: { params: Promise<{
         musteriAdi={varsayilan.musteriAdi}
         musteriEposta={iletisim?.eposta ?? ""}
         musteriTelefon={iletisim?.telefon ?? ""}
-        baslangicSatirlari={satirlar}
+        baslangicSatirlari={varsayilan.satirlar}
         dokumSayisi={dokum.length}
         dokumToplami={Math.round(dokum.reduce((t, m) => t + m.tutar, 0) * 100) / 100}
       />

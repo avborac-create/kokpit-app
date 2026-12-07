@@ -7,7 +7,7 @@ import { EkBelgePaneli } from "@/modules/dava-dosyasi/components/ekonomi/ek-belg
 import { OdemeHesaplariPaneli } from "@/modules/dava-dosyasi/components/ekonomi/odeme-hesaplari-paneli";
 import { hesapBul, type OdemeAyari } from "@/modules/dava-dosyasi/lib/odeme-ayari";
 
-type Satir = { anahtar: number; dahil: boolean; baslik: string; aciklama: string; tutar: string; tahakkuk?: number; odenen?: number; kalan?: number };
+type Satir = { anahtar: number; dahil: boolean; baslik: string; aciklama: string; tutar: string; altSatirlar?: { ad: string; tutar: number }[] };
 
 const BANKA_ANAHTARI = "kokpit-odeme-talebi-banka";
 const para = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -64,7 +64,7 @@ export function OdemeTalebiFormu({
   musteriAdi: string;
   musteriEposta: string;
   musteriTelefon: string;
-  baslangicSatirlari: { baslik: string; aciklama: string; tutar: number; tahakkuk?: number; odenen?: number; kalan?: number }[];
+  baslangicSatirlari: { baslik: string; aciklama: string; tutar: number; altSatirlar?: { ad: string; tutar: number }[] }[];
   dokumSayisi: number;
   dokumToplami: number;
   baslangicAyari: OdemeAyari;
@@ -78,9 +78,7 @@ export function OdemeTalebiFormu({
       baslik: s.baslik,
       aciklama: s.aciklama,
       tutar: s.tutar.toFixed(2),
-      tahakkuk: s.tahakkuk,
-      odenen: s.odenen,
-      kalan: s.kalan,
+      altSatirlar: s.altSatirlar,
     })),
   );
   const [sonOdeme, setSonOdeme] = useState("");
@@ -413,7 +411,7 @@ export function OdemeTalebiFormu({
           <section className={`${kart} ${bolum === "kalem" ? "" : "hidden"}`}>
             <h2 className={baslikStili}>Ne için, ne kadar?</h2>
             <p className={altYazi}>
-              İstemediğiniz satırın işaretini kaldırın. Açıklamaları müvekkil okuyacak.
+              İstemediğiniz satırın işaretini kaldırın. Yalnız avans isteyecekseniz “Ödediğiniz” dahil diğer satırları kapatın.
             </p>
             <div className="mt-5 divide-y divide-white/[0.08] overflow-hidden rounded-2xl border border-white/10 bg-black/10">
               {satirlar.map((s) => (
@@ -462,25 +460,16 @@ export function OdemeTalebiFormu({
                       placeholder="Kısa açıklama"
                       className={girdiStili}
                     />
-                    {s.tahakkuk !== undefined && (
-                      <p className="mt-1.5 flex flex-wrap gap-x-3 text-xs text-white/50 tabular-nums">
-                        <span>
-                          Tahakkuk eden <b className="text-white/90">{para.format(s.tahakkuk)}</b>
-                        </span>
-                        <span>
-                          Önceden ödenen <b className="text-[#32d74b]">{para.format(s.odenen ?? 0)}</b>
-                        </span>
-                        <span>
-                          Güncel bakiye <b className="text-[#ff7a70]">{para.format(s.kalan ?? 0)}</b>
-                        </span>
+                    {s.altSatirlar?.map((a) => (
+                      <p key={a.ad} className="mt-1.5 flex justify-between gap-3 text-xs text-white/55 tabular-nums">
+                        <span>{a.ad}</span>
+                        <span className="shrink-0">{para.format(a.tutar)} TL</span>
                       </p>
-                    )}
+                    ))}
                   </div>
                   {s.dahil && s.baslik.trim() && sayi(s.tutar) !== 0 && (
                     <>
-                      <input type="hidden" name="satirTahakkuk" value={s.tahakkuk ?? ""} />
-                      <input type="hidden" name="satirOdenen" value={s.odenen ?? ""} />
-                      <input type="hidden" name="satirKalan" value={s.kalan ?? ""} />
+                      <input type="hidden" name="satirAlt" value={s.altSatirlar ? JSON.stringify(s.altSatirlar) : ""} />
                       <input type="hidden" name="satirBaslik" value={s.baslik} />
                       <input type="hidden" name="satirAciklama" value={s.aciklama} />
                       <input type="hidden" name="satirTutar" value={s.tutar} />
@@ -600,28 +589,28 @@ export function OdemeTalebiFormu({
                 {hitap ? ` ${hitap}` : ""}
               </p>
             </div>
-            <div className="mx-4 rounded-2xl bg-[#f5f5f7] px-4 py-4">
-              <p className="text-[11px] text-[#6e6e73]">Ödemeniz gereken toplam tutar</p>
-              <p className="text-3xl font-bold tracking-tight">{para.format(toplam)} TL</p>
-              {sonOdeme && <p className="mt-1 text-xs font-semibold text-[#0071e3]">Son ödeme tarihi: {tarihYazi(sonOdeme)}</p>}
-            </div>
             <div className="px-6 py-4">
-              <p className="mb-1 text-xs font-bold">Bu tutar neye ilişkin?</p>
               {dahilSatirlar.length === 0 && <p className="py-3 text-xs text-[#6e6e73]">Henüz satır yok.</p>}
-              {dahilSatirlar.map((x) => (
-                <div key={x.anahtar} className="flex items-start justify-between gap-3 border-t border-[#d2d2d7] py-2">
-                  <div className="min-w-0">
-                    <p className="truncate text-xs font-bold">{x.baslik}</p>
-                    {x.aciklama && <p className="truncate text-[10px] text-[#6e6e73]">{x.aciklama}</p>}
-                    {x.tahakkuk !== undefined && (
-                      <p className="text-[9px] text-[#6e6e73]">
-                        Tahakkuk {para.format(x.tahakkuk)} · Ödenen {para.format(x.odenen ?? 0)} · Bakiye {para.format(x.kalan ?? 0)}
-                      </p>
-                    )}
+              {[...dahilSatirlar].sort((a, b) => Number(sayi(a.tutar) < 0) - Number(sayi(b.tutar) < 0)).map((x) => (
+                <div key={x.anahtar} className="border-t border-[#d2d2d7] py-2">
+                  <div className="flex items-start justify-between gap-3 text-xs font-bold">
+                    <p className="min-w-0">{x.baslik}</p>
+                    <p className={`shrink-0 tabular-nums ${sayi(x.tutar) < 0 ? "text-[#1e8e3e]" : ""}`}>{para.format(sayi(x.tutar))} TL</p>
                   </div>
-                  <p className="shrink-0 text-xs font-bold">{para.format(sayi(x.tutar))} TL</p>
+                  {x.aciklama && <p className="text-[10px] text-[#6e6e73]">{x.aciklama}</p>}
+                  {x.altSatirlar?.map((a) => (
+                    <div key={a.ad} className="mt-0.5 flex justify-between gap-3 pl-2 text-[10px] text-[#6e6e73] tabular-nums">
+                      <p className="min-w-0">{a.ad}</p>
+                      <p className="shrink-0">{para.format(a.tutar)}</p>
+                    </div>
+                  ))}
                 </div>
               ))}
+              <div className="rounded-xl bg-[#f5f5f7] px-3 py-3">
+                <p className="text-[11px] text-[#6e6e73]">Ödemeniz gereken</p>
+                <p className="text-2xl font-bold tracking-tight">{para.format(toplam)} TL</p>
+                {sonOdeme && <p className="mt-1 text-xs font-semibold text-[#0071e3]">Son ödeme tarihi: {tarihYazi(sonOdeme)}</p>}
+              </div>
               {banka.iban && (
                 <div className="mt-3 rounded-xl border border-[#d2d2d7] p-3 text-[11px]">
                   <p className="mb-1 font-bold">Nasıl ödeyebilirsiniz?</p>

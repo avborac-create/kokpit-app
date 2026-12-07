@@ -26,10 +26,7 @@ const s = StyleSheet.create({
   tarihEtiket: { fontSize: 10, color: R.ikincil },
   tarihDeger: { fontSize: 12, marginTop: 2 },
   selam: { fontSize: 13, lineHeight: 1.5, marginBottom: 18 },
-  ozetKart: { backgroundColor: R.zemin, borderRadius: 16, padding: 22, marginBottom: 24 },
-  ozetEtiket: { fontSize: 12, color: R.ikincil, marginBottom: 6 },
-  ozetTutar: { fontSize: 42, fontWeight: 700 },
-  sonOdeme: { marginTop: 10, fontSize: 13, color: R.vurgu, fontWeight: 700 },
+  sonOdeme: { marginTop: 8, fontSize: 13, color: R.vurgu, fontWeight: 700, textAlign: "right" },
   bolumBaslik: { fontSize: 16, fontWeight: 700, marginBottom: 8 },
   satir: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 11, borderTopWidth: 0.5, borderTopColor: R.cizgi },
   satirSol: { flex: 1, paddingRight: 16 },
@@ -37,10 +34,12 @@ const s = StyleSheet.create({
   satirAciklama: { fontSize: 11, color: R.ikincil, lineHeight: 1.4 },
   satirTutar: { fontSize: 14, fontWeight: 700 },
   toplamSatir: { flexDirection: "row", justifyContent: "space-between", paddingTop: 11, borderTopWidth: 1, borderTopColor: R.yazi },
-  trio: { flexDirection: "row", marginTop: 7 },
-  trioKutu: { marginRight: 22 },
-  trioEtiket: { fontSize: 9.5, color: R.ikincil, marginBottom: 1 },
-  trioDeger: { fontSize: 11.5, fontWeight: 700 },
+  altSatir: { flexDirection: "row", justifyContent: "space-between", paddingLeft: 12, marginTop: 4 },
+  altMetin: { flex: 1, paddingRight: 12, fontSize: 11, color: R.ikincil, lineHeight: 1.4 },
+  altTutar: { fontSize: 11, color: R.ikincil },
+  sonucSatir: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", backgroundColor: R.zemin, borderRadius: 12, paddingVertical: 14, paddingHorizontal: 16, marginTop: 10 },
+  sonucEtiket: { fontSize: 15, fontWeight: 700 },
+  sonucTutar: { fontSize: 24, fontWeight: 700 },
   dokumBaslik: { fontSize: 14, fontWeight: 700, marginTop: 22, marginBottom: 8 },
   dokumSatir: { flexDirection: "row", paddingVertical: 5, borderTopWidth: 0.5, borderTopColor: R.cizgi, fontSize: 10.5 },
   dokumToplam: { flexDirection: "row", paddingTop: 6, borderTopWidth: 1, borderTopColor: R.yazi, fontSize: 11 },
@@ -131,6 +130,27 @@ function MasrafDokumuTablosu({ v }: { v: OdemeTalebiVerisi }) {
 
 function MuvekkilHesapOzeti({ v }: { v: OdemeTalebiVerisi }) {
   const toplam = v.satirlar.reduce((t, x) => t + x.tutar, 0);
+  const kalemler = v.satirlar.filter((x) => x.tutar > 0);
+  const dusulenler = v.satirlar.filter((x) => x.tutar < 0);
+  const kalem = (x: TalepSatiri, i: number) => (
+    <View key={i} style={s.satir} wrap={false}>
+      <View style={{ flex: 1 }}>
+        <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+          <Text style={[s.satirBaslik, s.satirSol]}>{x.baslik}</Text>
+          <Text style={x.tutar < 0 ? [s.satirTutar, { color: "#1E8E3E" }] : s.satirTutar}>
+            {x.tutar < 0 ? `- ${tl(-x.tutar)}` : tl(x.tutar)}
+          </Text>
+        </View>
+        {x.aciklama ? <Text style={s.satirAciklama}>{x.aciklama}</Text> : null}
+        {x.altSatirlar?.map((a, j) => (
+          <View key={j} style={s.altSatir}>
+            <Text style={s.altMetin}>{a.ad}</Text>
+            <Text style={s.altTutar}>{tl(a.tutar)}</Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
   const odemeBilgisiVar = v.banka || v.iban || v.hesapSahibi;
 
   return (
@@ -156,45 +176,20 @@ function MuvekkilHesapOzeti({ v }: { v: OdemeTalebiVerisi }) {
           özetlenmiştir.
         </Text>
 
-        <View style={s.ozetKart}>
-          <Text style={s.ozetEtiket}>Ödemeniz gereken toplam tutar</Text>
-          <Text style={s.ozetTutar}>{tl(toplam)}</Text>
-          {v.sonOdemeTarihi && <Text style={s.sonOdeme}>Son ödeme tarihi: {tarihYaz(v.sonOdemeTarihi)}</Text>}
-        </View>
-
-        <Text style={s.bolumBaslik}>Bu tutar neye ilişkin?</Text>
-        {v.satirlar.map((x, i) => (
-          <View key={i} style={s.satir} wrap={false}>
-            <View style={s.satirSol}>
-              <Text style={s.satirBaslik}>{x.baslik}</Text>
-              {x.aciklama ? <Text style={s.satirAciklama}>{x.aciklama}</Text> : null}
-              {x.tahakkuk !== undefined ? (
-                <View style={s.trio}>
-                  <View style={s.trioKutu}>
-                    <Text style={s.trioEtiket}>Tahakkuk eden</Text>
-                    <Text style={s.trioDeger}>{tl(x.tahakkuk)}</Text>
-                  </View>
-                  <View style={s.trioKutu}>
-                    <Text style={s.trioEtiket}>Önceden ödenen</Text>
-                    <Text style={[s.trioDeger, { color: "#1E8E3E" }]}>{tl(x.odenen ?? 0)}</Text>
-                  </View>
-                  <View style={s.trioKutu}>
-                    <Text style={s.trioEtiket}>Güncel bakiye</Text>
-                    <Text style={s.trioDeger}>{tl(x.kalan ?? 0)}</Text>
-                  </View>
-                </View>
-              ) : null}
-            </View>
-            <View style={{ alignItems: "flex-end" }}>
-              <Text style={s.satirAciklama}>Ödenmesi gerekli</Text>
-              <Text style={s.satirTutar}>{tl(x.tutar)}</Text>
-            </View>
+        <Text style={s.bolumBaslik}>Hesabınız</Text>
+        {kalemler.map(kalem)}
+        {dusulenler.length > 0 && kalemler.length > 0 && (
+          <View style={s.toplamSatir}>
+            <Text style={s.satirBaslik}>Toplam</Text>
+            <Text style={s.satirBaslik}>{tl(kalemler.reduce((t, x) => t + x.tutar, 0))}</Text>
           </View>
-        ))}
-        <View style={s.toplamSatir}>
-          <Text style={s.satirBaslik}>Toplam</Text>
-          <Text style={s.satirBaslik}>{tl(toplam)}</Text>
+        )}
+        {dusulenler.map(kalem)}
+        <View style={s.sonucSatir} wrap={false}>
+          <Text style={s.sonucEtiket}>Ödemeniz gereken</Text>
+          <Text style={s.sonucTutar}>{tl(toplam)}</Text>
         </View>
+        {v.sonOdemeTarihi && <Text style={s.sonOdeme}>Son ödeme tarihi: {tarihYaz(v.sonOdemeTarihi)}</Text>}
         {(v.masrafDokumu?.length ?? 0) > 8 && (
           <Text style={[s.satirAciklama, { marginTop: 6 }]}>Masrafların kalem kalem dökümü bu belgenin devamındadır.</Text>
         )}
