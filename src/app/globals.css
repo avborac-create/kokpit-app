@@ -621,18 +621,9 @@ html[data-palet] .tsatir { border-radius: 6px; box-shadow: none; }
 html[data-palet] .alan-hucre { border-radius: 6px; border: 1px solid var(--glass-cizgi); box-shadow: none; }
 html[data-palet] .tikon { border-radius: 6px; box-shadow: none; }
 
-/* Menu: grup icindeki satirlar arasi ince, ikondan sonra baslayan ayirici cizgi. */
-.menu-grup > .menu-satir { position: relative; }
-.menu-grup > .menu-satir + .menu-satir::before { content: ""; position: absolute; left: 52px; right: 0; top: 0; border-top: 1px solid rgba(255,255,255,0.07); }
-
 /* iPhone'da sayfa lastik gibi kayip paneli durum cubugunun altina sokmasin (iOS orayi bulaniklastiriyor). */
 html, body { overscroll-behavior: none; }
 @media (pointer: coarse) { body { position: fixed; inset: 0; width: 100%; } }
-
-/* Daraltilmis menude (yalniz masaustu) ayirici cizgi tum satir genisliginde. */
-@media (min-width: 768px) {
-  [data-dar="true"] .menu-grup > .menu-satir + .menu-satir::before { left: 10px; right: 10px; }
-}
 
 /* Sutun genisligi tutamaclari (bkz. sutun-boyutlandirici.tsx): her tablonun baslik hucresinin sag kenarinda. */
 th.sutun-th { position: relative; }

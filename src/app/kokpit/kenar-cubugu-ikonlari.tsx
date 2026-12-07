@@ -1,222 +1,120 @@
-// Sol menudeki her ogeyi anlamca destekleyen, TEK bir gorsel dilde (ince
-// çizgili/outline, stroke="currentColor") kucuk ikon seti. Dekoratif
-// degil - sectiği modulu adindan bagimsiz olarak da tanimlanabilir kilar
-// (bkz. ARCHITECTURE.md "Sol Menü Yeniden Tasarımı").
+// Sol menu simgeleri: Microsoft Fluent System Icons (20 px, dolu) - MIT lisansi,
+// (c) Microsoft Corporation, https://github.com/microsoft/fluentui-system-icons
+// Her modulun simgesi digerlerinden FARKLI olmalidir.
 import type { SVGProps } from "react";
 
-function Taban(props: SVGProps<SVGSVGElement>) {
-  return (
-    <svg
-      viewBox="0 0 20 20"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.5}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      {...props}
-    />
-  );
+function Dolu(props: SVGProps<SVGSVGElement>) {
+  return <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" {...props} />;
 }
 
 export function AnaSayfaIkonu(props: SVGProps<SVGSVGElement>) {
   return (
-    <Taban {...props}>
-      <path d="M3 9.5 10 3l7 6.5" />
-      <path d="M5 8.5V16a1 1 0 0 0 1 1h3v-4.5h2V17h3a1 1 0 0 0 1-1V8.5" />
-    </Taban>
+    <Dolu {...props}>
+      <path d="M11 2.39a1.5 1.5 0 0 0-2 0L3.5 7.33c-.32.28-.5.69-.5 1.12v7.05c0 .83.67 1.5 1.5 1.5h2c.83 0 1.5-.67 1.5-1.5v-4c0-.28.22-.5.5-.5h3c.28 0 .5.22.5.5v4c0 .83.67 1.5 1.5 1.5h2c.83 0 1.5-.67 1.5-1.5V8.45c0-.43-.18-.84-.5-1.12z" />
+    </Dolu>
   );
 }
 
 export function TakvimIkonu(props: SVGProps<SVGSVGElement>) {
   return (
-    <Taban {...props}>
-      <rect x="3" y="4.5" width="14" height="12.5" rx="2" />
-      <path d="M3 8.5h14M7 3v3M13 3v3" />
-    </Taban>
-  );
-}
-
-export function IslerIkonu(props: SVGProps<SVGSVGElement>) {
-  return (
-    <Taban {...props}>
-      <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h7A2.5 2.5 0 0 1 16 5.5v5a2.5 2.5 0 0 1-2.5 2.5H9l-3.2 2.6a.4.4 0 0 1-.65-.3V13A2.5 2.5 0 0 1 4 10.5v-5Z" />
-      <path d="M7.5 8h5" />
-    </Taban>
+    <Dolu {...props}>
+      <path d="M5.5 3A2.5 2.5 0 0 0 3 5.5V6h14v-.5A2.5 2.5 0 0 0 14.5 3zM17 7H3v7.5A2.5 2.5 0 0 0 5.5 17h9a2.5 2.5 0 0 0 2.5-2.5zm-9 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-1 4a1 1 0 1 1 0-2 1 1 0 0 1 0 2m4-4a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-1 4a1 1 0 1 1 0-2 1 1 0 0 1 0 2m4-4a1 1 0 1 1-2 0 1 1 0 0 1 2 0" />
+    </Dolu>
   );
 }
 
 export function GorevlerIkonu(props: SVGProps<SVGSVGElement>) {
   return (
-    <Taban {...props}>
-      <rect x="3.5" y="3.5" width="13" height="13" rx="2.5" />
-      <path d="m7 10.2 2.2 2.2L13.2 8" />
-    </Taban>
+    <Dolu {...props}>
+      <path d="M3 6a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zm6.35 1.1a.5.5 0 0 0-.7-.7L7.23 7.8l-.4-.35a.5.5 0 0 0-.67.73l.75.69c.2.18.5.17.7-.02zm0 4.3a.5.5 0 0 0-.7 0l-1.42 1.4-.4-.35a.5.5 0 0 0-.67.73l.75.69c.2.18.5.17.7-.02l1.74-1.75a.5.5 0 0 0 0-.7M11 12a.5.5 0 0 0 0 1h2.5a.5.5 0 0 0 0-1zm-.5-4.5c0 .28.22.5.5.5h2.5a.5.5 0 0 0 0-1H11a.5.5 0 0 0-.5.5" />
+    </Dolu>
+  );
+}
+
+export function HizliGirisIkonu(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Dolu {...props}>
+      <path d="M7.21 2c-.47 0-.89.31-1.02.77l-2.25 7.87c-.2.68.32 1.36 1.02 1.36h1.27l-1.17 4.68c-.26 1.05 1.04 1.78 1.8 1l8.67-8.86c.65-.68.19-1.82-.76-1.82H12.2l1.26-3.6c.23-.69-.28-1.4-1-1.4z" />
+    </Dolu>
   );
 }
 
 export function MuvekkillerIkonu(props: SVGProps<SVGSVGElement>) {
   return (
-    <Taban {...props}>
-      <circle cx="7.25" cy="6.75" r="2.25" />
-      <path d="M2.75 16c.4-2.6 2.2-4.25 4.5-4.25s4.1 1.65 4.5 4.25" />
-      <circle cx="13.75" cy="7.5" r="1.85" />
-      <path d="M12.6 11.9c1.7.15 3.1 1.55 3.65 4.1" />
-    </Taban>
+    <Dolu {...props}>
+      <path d="M6.75 10a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5m5.69 5.14q.78.35 2.06.36c4 0 4-3 4-3 0-.83-.67-1.5-1.5-1.5h-4.63q.62.74.63 1.75v.36l-.02.25a5 5 0 0 1-.54 1.78M17 7.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0M1.5 13c0-1.1.9-2 2-2H10a2 2 0 0 1 2 2s0 4-5.25 4-5.25-4-5.25-4m11.5.1v.07Z" />
+    </Dolu>
   );
 }
 
 export function DosyalarIkonu(props: SVGProps<SVGSVGElement>) {
   return (
-    <Taban {...props}>
-      <path d="M2.75 6.25c0-.55.45-1 1-1h3.4l1.3 1.5h7.8c.55 0 1 .45 1 1v6.75c0 .55-.45 1-1 1H3.75c-.55 0-1-.45-1-1z" />
-    </Taban>
+    <Dolu {...props}>
+      <path d="M2 5.5A2.5 2.5 0 0 1 4.5 3h2.48c.47 0 .91.18 1.24.51L9.5 4.8 7.44 6.85a.5.5 0 0 1-.35.15H2zM2 8v6.5A2.5 2.5 0 0 0 4.5 17h11a2.5 2.5 0 0 0 2.5-2.5v-7A2.5 2.5 0 0 0 15.5 5h-4.8L8.16 7.56A1.5 1.5 0 0 1 7.09 8z" />
+    </Dolu>
   );
 }
 
-export function HukukDosyalariIkonu(props: SVGProps<SVGSVGElement>) {
+export function YargiDosyalariIkonu(props: SVGProps<SVGSVGElement>) {
   return (
-    <Taban {...props}>
-      <path d="M10 3v13" />
-      <path d="M6.25 4.5h7.5" />
-      <path d="M3 6.5 5.5 6.5 4.25 9.75c-.65 1.1-2.15 1.1-2.5 0z" />
-      <path d="M14.5 6.5 17 6.5 15.75 9.75c-.65 1.1-2.15 1.1-2.5 0z" />
-      <path d="M7 16.5h6" />
-    </Taban>
+    <Dolu {...props}>
+      <path d="M6.67 7.59a1.5 1.5 0 0 1-.23-2.3l2.84-2.85a1.5 1.5 0 0 1 2.28.19l.47.65L7.3 8.01zm1.48 1 4.47-4.49 1.33 1.84.1.11 1.85 1.33-4.48 4.47-1.26-1.87-.14-.14zm3.84 4.11 4.73-4.73.65.47c.75.54.84 1.63.19 2.28l-2.84 2.84a1.5 1.5 0 0 1-2.31-.23zm-3.8-2.89L2.4 15.6a1.41 1.41 0 1 0 2 2l5.78-5.78-.8-1.2zM12 16.5c0-.28.22-.5.5-.5h3a.5.5 0 0 1 0 1h2a.5.5 0 0 1 0 1h-7a.5.5 0 1 1 0-1h2a.5.5 0 0 1-.5-.5" />
+    </Dolu>
   );
 }
 
 export function CezaDosyalariIkonu(props: SVGProps<SVGSVGElement>) {
   return (
-    <Taban {...props}>
-      <path d="M10 2.75 16 5v4.3c0 4-2.6 6.6-6 7.95-3.4-1.35-6-3.95-6-7.95V5z" />
-      <path d="M7.6 10 9.2 11.6 12.6 8.2" />
-    </Taban>
+    <Dolu {...props}>
+      <path d="M10.28 2.08a.5.5 0 0 0-.56 0 15 15 0 0 1-6.3 2.43A.5.5 0 0 0 3 5v4.5q.02 5.86 6.82 8.47a.5.5 0 0 0 .36 0C14.69 16.23 17 13.39 17 9.5V5a.5.5 0 0 0-.43-.5 15 15 0 0 1-6.3-2.42m3.57 5.77-4 4a.5.5 0 0 1-.7 0l-2-2a.5.5 0 1 1 .7-.7l1.65 1.64 3.65-3.64a.5.5 0 0 1 .7.7" />
+    </Dolu>
   );
 }
 
-// Avukat sapkasi - hukuki muzakere/toga cizgisi, eyleme donuk isleri
-// (dilekce/degerlendirme) temsil eder.
-export function AvukatSapkasiIkonu(props: SVGProps<SVGSVGElement>) {
-  return (
-    <Taban {...props}>
-      <path d="M10 3 17 6.5 10 10 3 6.5Z" />
-      <path d="M6 8.2V12c0 1.4 1.8 2.5 4 2.5s4-1.1 4-2.5V8.2" />
-      <path d="M3 6.5V11" />
-    </Taban>
-  );
-}
-
-// Karar sonrasi takip - gozlem/bekleme noktasini temsil eden bir saat.
-export function KararSonrasiTakipIkonu(props: SVGProps<SVGSVGElement>) {
-  return (
-    <Taban {...props}>
-      <circle cx="10" cy="10.5" r="6.5" />
-      <path d="M10 7v3.5l2.5 1.5" />
-      <path d="M7.5 2.75h5" />
-    </Taban>
-  );
-}
-
-// Haciz Artcilari - mahalde muhafaza altina alinan esyayi temsil eden bir
-// sandik/kasa.
-export function HacizArtcilariIkonu(props: SVGProps<SVGSVGElement>) {
-  return (
-    <Taban {...props}>
-      <path d="M3 7.5 10 4.5 17 7.5 10 10.5Z" />
-      <path d="M3 7.5V14l7 3 7-3V7.5" />
-      <path d="M10 10.5V17.5" />
-    </Taban>
-  );
-}
-
-// Finans: banknot (ortasinda daire) - Muvekkil Finans kart simgesinden farkli.
 export function FinansIkonu(props: SVGProps<SVGSVGElement>) {
   return (
-    <Taban {...props}>
-      <rect x="2.25" y="5" width="15.5" height="10" rx="1.5" />
-      <circle cx="10" cy="10" r="2.5" />
-      <path d="M5 8v.01M15 12v.01" />
-    </Taban>
+    <Dolu {...props}>
+      <path d="M3.5 4C2.67 4 2 4.67 2 5.5v7c0 .83.67 1.5 1.5 1.5h11c.83 0 1.5-.67 1.5-1.5v-7c0-.83-.67-1.5-1.5-1.5zM6 5v1a2 2 0 0 1-2 2H3V7h1a1 1 0 0 0 1-1V5zm3 5.75a1.75 1.75 0 1 1 0-3.5 1.75 1.75 0 0 1 0 3.5M3 11v-1h1a2 2 0 0 1 2 2v1H5v-1a1 1 0 0 0-1-1zm11 0a1 1 0 0 0-1 1v1h-1v-1c0-1.1.9-2 2-2h1v1zm0-4h1v1h-1a2 2 0 0 1-2-2V5h1v1a1 1 0 0 0 1 1m3 5.5a2.5 2.5 0 0 1-2.5 2.5H4.09c.2.58.76 1 1.41 1h9a3.5 3.5 0 0 0 3.5-3.5v-5c0-.65-.42-1.2-1-1.41z" />
+    </Dolu>
   );
 }
 
-// Hizli Veri Girisi: belge + yildirim (hizli giris).
-export function HizliGirisIkonu(props: SVGProps<SVGSVGElement>) {
-  return (
-    <Taban {...props}>
-      <path d="M5 2.5h6.5L15 6v11.5H5z" />
-      <path d="M11.5 2.5V6H15" />
-      <path d="M10.5 8.5L8 12h3l-1.5 3.5" />
-    </Taban>
-  );
-}
-
-// Avukat: adalet terazisi.
 export function AvukatIkonu(props: SVGProps<SVGSVGElement>) {
   return (
-    <Taban {...props}>
-      <path d="M10 3v13M6.5 16.5h7" />
-      <path d="M4 6h12" />
-      <path d="M4 6l-2 5a2.2 2.2 0 004 0L4 6zM16 6l-2 5a2.2 2.2 0 004 0l-2-5z" />
-    </Taban>
-  );
-}
-
-export function MuvekkilFinansIkonu(props: SVGProps<SVGSVGElement>) {
-  return (
-    <Taban {...props}>
-      <rect x="2.75" y="5.75" width="14.5" height="9.5" rx="1.5" />
-      <path d="M2.75 8.75h14.5" />
-      <path d="M5.5 12.25h3" />
-    </Taban>
-  );
-}
-
-export function HacizRaporlariIkonu(props: SVGProps<SVGSVGElement>) {
-  return (
-    <Taban {...props}>
-      <rect x="4.25" y="9.25" width="11.5" height="8" rx="1.5" />
-      <path d="M6.75 9.25V6.5a3.25 3.25 0 0 1 6.5 0v2.75" />
-      <circle cx="10" cy="12.75" r="1" />
-      <path d="M10 13.75v1.5" />
-    </Taban>
+    <Dolu {...props}>
+      <path d="M18 14a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3v-3.36c.73.83 1.8 1.36 3 1.36h4v.5c0 .28.22.5.5.5h1a.5.5 0 0 0 .5-.5V12h4c1.2 0 2.27-.53 3-1.36zM11.25 2c.97 0 1.75.78 1.75 1.75V5h2a3 3 0 1 1 0 6h-4v-.5a.5.5 0 0 0-.5-.5h-1a.5.5 0 0 0-.5.5v.5H5a3 3 0 0 1 0-6h2V3.75C7 2.78 7.78 2 8.75 2zm-2.5 1a.75.75 0 0 0-.75.75V5h4V3.75a.75.75 0 0 0-.75-.75z" />
+    </Dolu>
   );
 }
 
 export function OnerilerIkonu(props: SVGProps<SVGSVGElement>) {
   return (
-    <Taban {...props}>
-      <path d="M10 2.75a4.75 4.75 0 0 1 2.6 8.73c-.5.34-.85.9-.85 1.52v.5h-3.5v-.5c0-.62-.35-1.18-.85-1.52A4.75 4.75 0 0 1 10 2.75Z" />
-      <path d="M8.25 16.75h3.5" />
-      <path d="M8.75 13.5h2.5" />
-    </Taban>
+    <Dolu {...props}>
+      <path d="m13.07 15-.38 1.6a1.8 1.8 0 0 1-1.67 1.4H9.13c-.82 0-1.54-.52-1.78-1.26l-.04-.14-.38-1.6zM10 2c3.31 0 6 2.6 6 5.8q-.01 2.53-2.2 4.6a1 1 0 0 0-.15.2l-.02.09L13.3 14H6.7l-.31-1.31a.6.6 0 0 0-.17-.3A6.3 6.3 0 0 1 4 8.04L4 7.8v-.2A5.9 5.9 0 0 1 10 2" />
+    </Dolu>
   );
 }
 
 export function GelistirmelerIkonu(props: SVGProps<SVGSVGElement>) {
   return (
-    <Taban {...props}>
-      <path d="M7 6 3.5 10 7 14" />
-      <path d="m13 6 3.5 4-3.5 4" />
-      <path d="m11 4.5-2 11" />
-    </Taban>
+    <Dolu {...props}>
+      <path d="M11.78 1.53a.75.75 0 0 1 1.44.44l-5 16.5a.75.75 0 0 1-1.44-.44zM4.95 5a.75.75 0 1 1 1.1 1L2.57 9.83a.25.25 0 0 0 0 .34l3.48 3.82A.75.75 0 0 1 4.95 15l-3.49-3.82c-.6-.67-.6-1.7 0-2.36zm9.14-.06a.75.75 0 0 1 1.06.06l3.4 3.84c.6.66.6 1.66 0 2.32L15.16 15a.75.75 0 0 1-1.12-1l3.4-3.83a.25.25 0 0 0 0-.34L14.04 6a.75.75 0 0 1 .06-1.06" />
+    </Dolu>
   );
 }
 
 export function AyarlarIkonu(props: SVGProps<SVGSVGElement>) {
   return (
-    <Taban {...props}>
-      <circle cx="10" cy="10" r="2.35" />
-      <path d="M10 3v1.6M10 15.4V17M17 10h-1.6M4.6 10H3M14.9 5.1l-1.15 1.15M6.25 13.65 5.1 14.9M14.9 14.9l-1.15-1.15M6.25 6.25 5.1 5.1" />
-    </Taban>
+    <Dolu {...props}>
+      <path d="M1.91 7.38A8.5 8.5 0 0 1 3.7 4.3a.5.5 0 0 1 .54-.13l1.92.68a1 1 0 0 0 1.32-.76l.36-2a.5.5 0 0 1 .4-.4 9 9 0 0 1 3.55 0q.32.08.38.4l.37 2a1 1 0 0 0 1.32.76l1.92-.68a.5.5 0 0 1 .54.13 8.5 8.5 0 0 1 1.78 3.08q.08.31-.15.54l-1.56 1.32a1 1 0 0 0 0 1.52l1.56 1.32a.5.5 0 0 1 .15.54 8.5 8.5 0 0 1-1.78 3.08.5.5 0 0 1-.54.13l-1.92-.68a1 1 0 0 0-1.32.76l-.37 2a.5.5 0 0 1-.38.4 8.5 8.5 0 0 1-3.56 0 .5.5 0 0 1-.39-.4l-.36-2a1 1 0 0 0-1.32-.76l-1.92.68a.5.5 0 0 1-.54-.13 8.5 8.5 0 0 1-1.78-3.08.5.5 0 0 1 .15-.54l1.56-1.32a1 1 0 0 0 0-1.52L2.06 7.92a.5.5 0 0 1-.15-.54M8 10a2 2 0 1 0 4 0 2 2 0 0 0-4 0" />
+    </Dolu>
   );
 }
 
 export function OkKirilimIkonu(props: SVGProps<SVGSVGElement>) {
   return (
-    <Taban {...props} strokeWidth={2}>
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
       <path d="M7.5 5.5 12 10l-4.5 4.5" />
-    </Taban>
+    </svg>
   );
 }

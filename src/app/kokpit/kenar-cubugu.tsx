@@ -10,7 +10,8 @@ import {
   TakvimIkonu,
   GorevlerIkonu,
   MuvekkillerIkonu,
-  HukukDosyalariIkonu,
+  DosyalarIkonu,
+  YargiDosyalariIkonu,
   FinansIkonu,
   HizliGirisIkonu,
   AvukatIkonu,
@@ -123,23 +124,19 @@ export function KenarCubugu({
                 <MenuBagi modul={modulHaritasi.get("musteriler")!} ikon={MuvekkillerIkonu} renk="#8b6cf0" seciliMi={yol.startsWith("/kokpit/musteriler")} sonMu={sonMu(modulHaritasi.get("musteriler")!.yol)} />
               )}
               {dosyaOgesiVar && (
-                <details
-                  key={String(dosyaBolumuAktif)}
-                  open={dosyaBolumuAktif}
-                  className="group/dosyalar menu-satir"
-                >
-                  <summary className="flex cursor-pointer list-none items-center gap-3 px-3 py-2.5 text-[15px] text-white/85 outline-none transition-colors hover:bg-white/[0.06] md:group-data-[dar=true]/menu:justify-center md:group-data-[dar=true]/menu:px-0 [&::-webkit-details-marker]:hidden">
-                    <span aria-hidden="true" className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-white" style={{ backgroundColor: "#e8a33d" }}>
-                      <HukukDosyalariIkonu className="h-4 w-4" />
+                <details key={String(dosyaBolumuAktif)} open={dosyaBolumuAktif} className="group/dosyalar">
+                  <summary className={`${SATIR} h-11 cursor-pointer list-none px-3 text-[15px] text-white/85 hover:bg-white/[0.06] md:h-[38px] [&::-webkit-details-marker]:hidden`}>
+                    <span aria-hidden="true" className="grid h-5 w-5 shrink-0 place-items-center" style={{ color: "#e8a33d" }}>
+                      <DosyalarIkonu className="h-5 w-5" />
                     </span>
-                    <span className="flex-1 truncate font-medium md:group-data-[dar=true]/menu:hidden">Dosyalar</span>
+                    <span className="flex-1 truncate md:group-data-[dar=true]/menu:hidden">Dosyalar</span>
                     {cmkDikkatSayisi > 0 && <span className="h-2 w-2 rounded-full bg-[#e7222e] group-open/dosyalar:hidden md:group-data-[dar=true]/menu:hidden" />}
                     <OkKirilimIkonu className="h-3.5 w-3.5 shrink-0 text-white/30 transition-transform group-open/dosyalar:rotate-90 md:group-data-[dar=true]/menu:hidden" />
                   </summary>
                   {/* Alt menuler girintili: ust satirin simgesinden asagi inen ince kilavuz cizgi. Dar menude girinti yok. */}
-                  <div className="relative border-t border-white/[0.06] bg-black/10 py-0.5 before:absolute before:bottom-3 before:left-[26px] before:top-1 before:w-px before:bg-white/20 md:group-data-[dar=true]/menu:bg-transparent md:group-data-[dar=true]/menu:before:hidden">
+                  <div className="relative mt-0.5 flex flex-col gap-0.5 before:absolute before:bottom-2 before:left-[22px] before:top-0.5 before:w-px before:bg-white/20 md:group-data-[dar=true]/menu:before:hidden">
                 {gorunurMu("dava-dosyalari") && (
-                  <MenuBagi alt modul={modulHaritasi.get("dava-dosyalari")!} ikon={HukukDosyalariIkonu} renk="#e8a33d" seciliMi={yol.startsWith("/kokpit/dava-dosyalari")} sonMu={sonMu(modulHaritasi.get("dava-dosyalari")!.yol)} />
+                  <MenuBagi alt modul={modulHaritasi.get("dava-dosyalari")!} ikon={YargiDosyalariIkonu} renk="#e8a33d" seciliMi={yol.startsWith("/kokpit/dava-dosyalari")} sonMu={sonMu(modulHaritasi.get("dava-dosyalari")!.yol)} />
                 )}
                 {gorunurMu("cmk-dosyalari") && (
                   <MenuBagi alt modul={modulHaritasi.get("cmk-dosyalari")!} ikon={CezaDosyalariIkonu} renk="#e5373d" seciliMi={yol.startsWith("/kokpit/cmk-dosyalari")} sonMu={sonMu(modulHaritasi.get("cmk-dosyalari")!.yol)} rozetSayisi={cmkDikkatSayisi} />
@@ -148,10 +145,10 @@ export function KenarCubugu({
                 </details>
               )}
               {gorunurMu("finans") && (
-                <MenuBagi modul={modulHaritasi.get("finans")!} ikon={FinansIkonu} renk="#a3c639" seciliMi={yol.startsWith("/kokpit/finans")} sonMu={sonMu(modulHaritasi.get("finans")!.yol)} />
+                <MenuBagi modul={modulHaritasi.get("finans")!} ikon={FinansIkonu} renk="#7fae2e" seciliMi={yol.startsWith("/kokpit/finans")} sonMu={sonMu(modulHaritasi.get("finans")!.yol)} />
               )}
               {gorunurMu("avukat") && (
-                <MenuBagi modul={modulHaritasi.get("avukat")!} ikon={AvukatIkonu} renk="#4a5fc1" seciliMi={yol.startsWith("/kokpit/avukat") || yol.startsWith("/kokpit/haciz-artcilari")} sonMu={sonMu(modulHaritasi.get("avukat")!.yol)} />
+                <MenuBagi modul={modulHaritasi.get("avukat")!} ikon={AvukatIkonu} renk="#4a6fd6" seciliMi={yol.startsWith("/kokpit/avukat") || yol.startsWith("/kokpit/haciz-artcilari")} sonMu={sonMu(modulHaritasi.get("avukat")!.yol)} />
               )}
             </Grup>
           </div>
@@ -181,18 +178,24 @@ export function KenarCubugu({
   );
 }
 
-// Yuvarlak kose grup kutusu (iOS Ayarlar'daki "inset grouped" duzeni): satirlar
-// tek kutuda, aralarinda ince ayirici cizgi.
+// Windows 11 tarzi duz satir: kutu ve ayirici yok; secili satirda hafif dolgu ve solda vurgu cubugu.
+const SATIR =
+  "relative flex items-center gap-3 rounded-md outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)] md:group-data-[dar=true]/menu:justify-center md:group-data-[dar=true]/menu:px-0";
+const SECILI =
+  "bg-white/[0.09] font-semibold text-white after:absolute after:left-0 after:top-1/2 after:h-4 after:w-[3px] after:-translate-y-1/2 after:rounded-full after:bg-[var(--link)]";
+// Telefonda ana sayfa satiri isaretsiz gorunur (menu listesi ana sayfanin kendisidir).
+const SECILI_YALNIZ_MASAUSTU =
+  "text-white/85 md:bg-white/[0.09] md:font-semibold md:text-white md:after:absolute md:after:left-0 md:after:top-1/2 md:after:h-4 md:after:w-[3px] md:after:-translate-y-1/2 md:after:rounded-full md:after:bg-[var(--link)]";
+
 function Grup({ children }: { children: React.ReactNode }) {
-  return <div className="menu-grup overflow-hidden rounded-xl bg-white/[0.05]">{children}</div>;
+  return <div className="flex flex-col gap-0.5">{children}</div>;
 }
 
 function BolumBasligi({ children }: { children: React.ReactNode }) {
-  return <p className="px-3 text-[11px] font-semibold uppercase tracking-[0.1em] text-white/45 md:group-data-[dar=true]/menu:hidden">{children}</p>;
+  return <p className="px-3 text-xs font-semibold text-white/45 md:group-data-[dar=true]/menu:hidden">{children}</p>;
 }
 
-// Her modulun kendi rengi olan yuvarlak kare ikon + etiket + sag ok. Secili
-// satir: grup icinde hafif dolgu; son acilan modul telefonda ayni sekilde isaretli kalir.
+// Her modulun kendi renginde dolu simge + etiket + varsa sayi rozeti.
 function MenuBagi({
   modul,
   ikon: Ikon,
@@ -215,20 +218,18 @@ function MenuBagi({
   // Katlanir bir basligin altindaki satir: girintili ve bir boy kucuk.
   alt?: boolean;
 }) {
+  const boy = alt ? "h-[17px] w-[17px]" : "h-5 w-5";
   const kutu = (
-    <span
-      aria-hidden="true"
-      className={`relative grid shrink-0 place-items-center text-white ${alt ? "h-6 w-6 rounded-md" : "h-7 w-7 rounded-lg"}`}
-      style={{ backgroundColor: renk }}
-    >
-      <Ikon className={alt ? "h-3.5 w-3.5" : "h-4 w-4"} />
+    <span aria-hidden="true" className={`relative grid shrink-0 place-items-center ${boy}`} style={{ color: renk }}>
+      <Ikon className={boy} />
       {rozetSayisi > 0 && <span className="absolute -right-1 -top-1 hidden h-2.5 w-2.5 rounded-full bg-[#ff5f56] md:group-data-[dar=true]/menu:block" />}
     </span>
   );
+  const olcu = alt ? "h-10 pl-9 pr-3 text-[14px] md:h-[34px]" : "h-11 px-3 text-[15px] md:h-[38px]";
 
   if (!modul.aktif) {
     return (
-      <span className="menu-satir flex items-center gap-3 px-3 py-2.5 text-[15px] text-white/30 md:group-data-[dar=true]/menu:justify-center md:group-data-[dar=true]/menu:px-0" title="Bu bölüm henüz geliştirilmedi">
+      <span className={`${SATIR} ${olcu} text-white/30`} title="Bu bölüm henüz geliştirilmedi">
         <span className="opacity-40">{kutu}</span>
         <span className="flex-1 truncate md:group-data-[dar=true]/menu:hidden">{modul.ad}</span>
         <span className="rounded-full bg-white/[0.06] px-1.5 py-0.5 text-[10px] font-medium md:group-data-[dar=true]/menu:hidden">Yakında</span>
@@ -237,24 +238,19 @@ function MenuBagi({
   }
 
   const secili = seciliMi || sonMu;
-  const seciliSinif = telefondaSoluk
-    ? "md:bg-white/[0.1] md:text-white text-white/85"
-    : "bg-white/[0.1] text-white";
+  const seciliSinif = telefondaSoluk ? SECILI_YALNIZ_MASAUSTU : SECILI;
   return (
     <Link
       href={modul.yol}
       aria-current={seciliMi ? "page" : undefined}
       title={modul.ad}
-      className={`menu-satir flex items-center gap-3 outline-none ${alt ? "py-2 pl-10 pr-3 text-[14px]" : "px-3 py-2.5 text-[15px]"} md:group-data-[dar=true]/menu:justify-center md:group-data-[dar=true]/menu:px-0 transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)] ${
-        secili ? seciliSinif : "text-white/85 hover:bg-white/[0.06]"
-      }`}
+      className={`${SATIR} ${olcu} ${secili ? seciliSinif : "text-white/85 hover:bg-white/[0.06]"}`}
     >
       {kutu}
-      <span className="flex-1 truncate font-medium md:group-data-[dar=true]/menu:hidden">{modul.ad}</span>
+      <span className="flex-1 truncate md:group-data-[dar=true]/menu:hidden">{modul.ad}</span>
       {rozetSayisi > 0 && (
-        <span className="min-w-[1.375rem] rounded-full bg-[#e7222e] px-1.5 py-0.5 text-center text-xs font-bold leading-4 text-white md:group-data-[dar=true]/menu:hidden">{rozetSayisi}</span>
+        <span className="min-w-[1.375rem] rounded-full bg-[#e7222e] px-1.5 py-0.5 text-center text-xs font-bold leading-4 text-[#fff] md:group-data-[dar=true]/menu:hidden">{rozetSayisi}</span>
       )}
-      {!alt && <OkKirilimIkonu className="h-3.5 w-3.5 shrink-0 text-white/30 md:group-data-[dar=true]/menu:hidden" />}
     </Link>
   );
 }
