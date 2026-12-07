@@ -121,7 +121,7 @@ export async function HizliIslemler({
           </Grup>
         )}
         {vekalet && (
-          <Grup baslik="Borçlandırıcı">
+          <Grup baslik="Borçlandır">
             <HizliGiris neIcin dugme="+ Vekalet ücreti" soru="Vekalet ücreti" eylem={borcEkleSonuclu.bind(null, kapsam.musteriId)} sabit={{ dosyaId, hesapId: vekalet.id }} bugun={bugun} />
           </Grup>
         )}
