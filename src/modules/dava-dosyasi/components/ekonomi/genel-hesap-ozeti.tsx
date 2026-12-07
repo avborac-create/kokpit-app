@@ -69,8 +69,10 @@ export function GenelHesapOzeti({
           const kalemler = amaclar.filter((a) => a.hesapId === h.hesapId);
           const dokumTam = kalemler.length > 0 && Math.abs(kalemler.reduce((t, a) => t + a.tutar, 0) - h.borc) < 0.01;
           const satir = (anahtar: string, ad: React.ReactNode, tutar: number) => (
-            <Link key={anahtar} href={hrefYaz({ alt: String(h.no) })} title="Düzeltmek için hesabı aç" className="flex justify-between gap-3 text-white/85 hover:text-white">
+            <Link key={anahtar} href={hrefYaz({ alt: String(h.no) })} title="Düzeltmek için hesabı aç" className="flex items-center gap-3 text-white/85 hover:text-white">
               <span>{ad}</span>
+              {/* İnce çizgi: kalem adını tutarıyla eşleştirir. */}
+              <span aria-hidden className="min-w-4 flex-1 border-t border-white/25" />
               <span className="whitespace-nowrap tabular-nums text-[#ff7a70]">−{tl.format(tutar)}</span>
             </Link>
           );
