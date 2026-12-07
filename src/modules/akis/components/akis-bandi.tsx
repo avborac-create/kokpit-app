@@ -92,7 +92,7 @@ export function AkisBandi({
   const sonIz = (kod: string) => [...akisIzleri].reverse().find((g) => g.asama === kod && g.islem !== "geri" && g.islem !== "akis");
 
   function altBilgi(a: AkisAsamasi): string {
-    if (a.kod === "ptt_surecinde" && ihtar) return veri?.tebligDurumu === "IADE" ? "İade geldi" : veri?.gonderimTarihi ? trTarih(veri.gonderimTarihi) : "";
+    if (a.kod === "ptt_surecinde" && ihtar) return veri?.tebligDurumu === "IADE" ? "Bila tebliğ" : veri?.gonderimTarihi ? trTarih(veri.gonderimTarihi) : "";
     if (a.kod === "teblig_edildi" && ihtar) return veri?.tebligTarihi ? trTarih(veri.tebligTarihi) : "";
     if (a.kod === "sure_doldu" && ihtar) return son ? `son gün ${trTarih(son)}` : "";
     const t = sonIz(a.kod)?.tarih;
@@ -332,7 +332,7 @@ function PttAlanlari({ veri, karsiTaraflar, bugun }: { veri: IhtarVerisi | null;
         <Etiket htmlFor="ih-tdurum">Tebliğ durumu</Etiket>
         <Secim id="ih-tdurum" name="tebligDurumu" defaultValue={veri?.tebligDurumu ?? "BEKLIYOR"}>
           <option value="BEKLIYOR">Bekliyor</option>
-          <option value="IADE">İade geldi</option>
+          <option value="IADE">Bila tebliğ</option>
           {veri?.tebligDurumu === "TEBLIG_EDILDI" && <option value="TEBLIG_EDILDI">Tebliğ edildi</option>}
         </Secim>
       </Alan>

@@ -25,7 +25,7 @@ const YOL_ADI: Record<string, string> = { UYAP: "UYAP e-Tebligat", PTT: "PTT", K
 const DURUM: Record<string, { ad: string; sinif: string }> = {
   BEKLIYOR: { ad: "Bekliyor", sinif: "bg-[#ffd60a]/15 text-[#ffd60a]" },
   TEBLIG_EDILDI: { ad: "Tebliğ edildi", sinif: "bg-[#32d74b]/15 text-[#32d74b]" },
-  IADE: { ad: "İade geldi", sinif: "bg-[#ff7a70]/15 text-[#ff7a70]" },
+  IADE: { ad: "Bila tebliğ", sinif: "bg-[#ff7a70]/15 text-[#ff7a70]" },
   GECERSIZ: { ad: "Geçersiz", sinif: "bg-white/10 text-white/60" },
 };
 
