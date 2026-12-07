@@ -14,7 +14,7 @@ const BAGLACLAR = new Set(["ve", "ile", "veya", "yahut", "ya", "da", "de", "ki",
 // Yeni bir kısaltma gerekirse buraya eklenir.
 const KORUNAN_KISALTMALAR = new Set([
   "TC", "AŞ", "TBK", "HMK", "İİK", "CMK", "TCK", "TMK", "TTK", "İYUK", "SGK", "KDV", "AYM",
-  "UYAP", "PTT", "TBMM", "SMMM", "YMM", "TL", "ÖTV", "MTV", "VKN", "TCKN", "KEP", "BDDK", "SPK", "ATM", "ASM", "TTOK", "QNB", "DYG",
+  "UYAP", "PTT", "TBMM", "SMMM", "YMM", "TL", "ÖTV", "MTV", "VKN", "TCKN", "KEP", "BDDK", "SPK", "ATM", "ASM", "TTOK", "QNB", "DYG", "CHT",
 ]);
 
 const buyut = (s: string) => s.toLocaleUpperCase(TR);
