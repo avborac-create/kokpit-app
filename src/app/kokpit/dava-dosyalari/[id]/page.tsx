@@ -146,7 +146,11 @@ export default async function DavaDosyasiDetaySayfasi({
   if (aktifSekme === "tebligat") {
     const t = await prisma.dosyaTebligati.findMany({ where: { dosyaId: id }, orderBy: [{ sonTarih: { sort: "asc", nulls: "last" } }, { olusturmaTarihi: "desc" }] });
     const gun = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
-    tebligatKayitlari = t.map((x) => ({ id: x.id, yon: x.yon, baslik: x.baslik, muhatap: x.muhatap, yol: x.yol, barkod: x.barkod, gonderimTarihi: gun(x.gonderimTarihi), tebligTarihi: gun(x.tebligTarihi), durum: x.durum, sureGun: x.sureGun, sonTarih: gun(x.sonTarih), gorevId: x.gorevId, not: x.not }));
+    const gorevIdleri = t.flatMap((x) => [x.gorevId, x.donusGorevId]).filter((g): g is string => !!g);
+    const acikGorevler = new Set(
+      gorevIdleri.length ? (await prisma.is.findMany({ where: { id: { in: gorevIdleri }, durum: { not: "TAMAMLANDI" } }, select: { id: true } })).map((g) => g.id) : [],
+    );
+    tebligatKayitlari = t.map((x) => ({ bilaTarihi: gun(x.bilaTarihi), bilaSebebi: x.bilaSebebi, evrakDondu: x.evrakDondu, donusTarihi: gun(x.donusTarihi), silindi: !!x.silinmeTarihi, gorevAcik: !!x.gorevId && acikGorevler.has(x.gorevId), donusGorevAcik: !!x.donusGorevId && acikGorevler.has(x.donusGorevId), gecmis: Array.isArray(x.gecmis) ? (x.gecmis as TebligatKaydi["gecmis"]) : [], id: x.id, yon: x.yon, baslik: x.baslik, muhatap: x.muhatap, yol: x.yol, barkod: x.barkod, gonderimTarihi: gun(x.gonderimTarihi), tebligTarihi: gun(x.tebligTarihi), durum: x.durum, sureGun: x.sureGun, sonTarih: gun(x.sonTarih), not: x.not }));
   }
   const [dosya, kullanici, anaDosyaAdaylari, etiketler, dosyaTurleri, yargiKollari, durumKodlari, uyusmazlikTurleri, hukukDallari, muvekkilSifatlari, davaTurleri, vekilAdaylari, calisilanAvukatlar, birimKatalogu] = await Promise.all([
     davaDosyasiGetir(id),

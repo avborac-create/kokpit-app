@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Alan, Etiket, Girdi, MetinAlani, Secim } from "@/core/ui/form";
+import { Girdi, Secim } from "@/core/ui/form";
 import { Dugme } from "@/core/ui/button";
-import { tebligatDurumGuncelle, tebligatKaydet, tebligatSil } from "../lib/actions";
+import { ilkIsGununeUzat } from "@/core/tarih/is-gunu";
+import { tebligatDurumGuncelle, tebligatKaydet, tebligatSilmeDurumu } from "../lib/actions";
 
 export type TebligatKaydi = {
   id: string;
@@ -17,8 +18,15 @@ export type TebligatKaydi = {
   durum: string;
   sureGun: number | null;
   sonTarih: string | null;
-  gorevId: string | null;
   not: string | null;
+  bilaTarihi: string | null;
+  bilaSebebi: string | null;
+  evrakDondu: boolean;
+  donusTarihi: string | null;
+  silindi: boolean;
+  gorevAcik: boolean;
+  donusGorevAcik: boolean;
+  gecmis: { t: string; kim: string; ozet: string }[];
 };
 
 const YOL_ADI: Record<string, string> = { UYAP: "UYAP e-Tebligat", PTT: "PTT", KEP: "KEP", NOTER: "Noter", ELDEN: "Elden", DIGER: "Diğer" };
@@ -58,7 +66,7 @@ function pttPenceresiAc(barkod: string) {
 function PttSorguPaneli({ dosyaId, hedef, kapat }: { dosyaId: string; hedef: PttHedef; kapat: () => void }) {
   const t = hedef.tebligat;
   const [durum, setDurum] = useState(t?.durum ?? "BEKLIYOR");
-  const [tarih, setTarih] = useState(t?.tebligTarihi ?? "");
+  const [tarih, setTarih] = useState((t?.durum === "IADE" ? (t.bilaTarihi ?? t.tebligTarihi) : t?.tebligTarihi) ?? "");
   const [mesaj, setMesaj] = useState<{ hata?: string; tamam?: boolean } | null>(null);
   const [kopyalandi, setKopyalandi] = useState(false);
   const [bekliyor, baslat] = useTransition();
@@ -98,7 +106,7 @@ function PttSorguPaneli({ dosyaId, hedef, kapat }: { dosyaId: string; hedef: Ptt
                 <option key={k} value={k}>{v.ad}</option>
               ))}
             </Secim>
-            <Girdi type="date" value={tarih} onChange={(e) => { setTarih(e.target.value); setMesaj(null); }} aria-label="Tebliğ tarihi" />
+            <Girdi type="date" value={tarih} onChange={(e) => { setTarih(e.target.value); setMesaj(null); }} aria-label={durum === "IADE" ? "Bila tarihi" : "Tebliğ tarihi"} />
           </div>
           <div className="flex items-center gap-3">
             <Dugme type="button" onClick={isle} disabled={bekliyor}>{bekliyor ? "Kaydediliyor…" : "Kaydet"}</Dugme>
@@ -111,11 +119,81 @@ function PttSorguPaneli({ dosyaId, hedef, kapat }: { dosyaId: string; hedef: Ptt
   );
 }
 
+// Dönüş evrakı yalniz fiziken donen yollarda ve bizim cikardigimiz (giden) tebligatta izlenir.
+const donusIzlenir = (yon: string, yol: string) => yon === "GIDEN" && !["UYAP", "KEP", "ELDEN"].includes(yol);
+
+function Grup({ baslik, children, alt }: { baslik?: string; children: React.ReactNode; alt?: string }) {
+  return (
+    <section className="mb-4">
+      {baslik && <h3 className="mb-1.5 px-3 text-xs font-semibold text-white/55">{baslik}</h3>}
+      <div className="divide-y divide-white/10 overflow-hidden rounded-xl bg-white/[0.06]">{children}</div>
+      {alt && <p className="mt-1.5 px-3 text-[11px] text-white/50">{alt}</p>}
+    </section>
+  );
+}
+
+function Satir({ ad, children }: { ad: string; children: React.ReactNode }) {
+  return (
+    <label className="flex min-h-11 items-center justify-between gap-3 px-3.5">
+      <span className="shrink-0 text-sm text-white">{ad}</span>
+      {children}
+    </label>
+  );
+}
+
+const DEGER = "min-w-0 flex-1 border-0 bg-transparent py-2 text-right text-sm text-[var(--link)] placeholder:text-white/35 [&[type=date]]:flex-none";
+
+function Bolmeli({ etiket, secili, secenekler, sec }: { etiket: string; secili: string; secenekler: [string, string][]; sec: (v: string) => void }) {
+  return (
+    <div className="p-2">
+      <div role="group" aria-label={etiket} className="flex rounded-lg bg-black/15 p-0.5">
+        {secenekler.map(([v, ad]) => (
+          <button key={v} type="button" aria-pressed={secili === v} onClick={() => sec(v)} className={`flex-1 rounded-md px-1 py-1.5 text-[13px] ${secili === v ? "bg-white/20 font-semibold text-white shadow" : "text-white/65 hover:text-white"}`}>
+            {ad}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Anahtar({ ad, name, acik, degis }: { ad: string; name: string; acik: boolean; degis: (v: boolean) => void }) {
+  return (
+    <div className="flex min-h-11 items-center justify-between gap-3 px-3.5">
+      <span className="text-sm text-white">{ad}</span>
+      <input type="hidden" name={name} value={acik ? "on" : ""} />
+      <button type="button" role="switch" aria-checked={acik} aria-label={ad} onClick={() => degis(!acik)} className={`relative h-[25px] w-[42px] shrink-0 rounded-full transition-colors ${acik ? "bg-[#30b955]" : "bg-white/20"}`}>
+        <span className={`absolute top-0.5 size-[21px] rounded-full bg-[#fff] shadow transition-all ${acik ? "left-[19px]" : "left-0.5"}`} />
+      </button>
+    </div>
+  );
+}
+
+// Tek sutun, her satirda tek bilgi; yalniz o an gereken satirlar gorunur.
 function Form({ dosyaId, kayit, karsiTaraflar, kapat, pttAc }: { dosyaId: string; kayit: TebligatKaydi | null; karsiTaraflar: string[]; kapat: () => void; pttAc: (h: PttHedef) => void }) {
   const [hata, setHata] = useState("");
+  const [yon, setYon] = useState(kayit?.yon ?? "GELEN");
+  const [yol, setYol] = useState(kayit?.yol ?? "");
   const [barkod, setBarkod] = useState(kayit?.barkod ?? "");
+  const [durum, setDurum] = useState(kayit?.durum ?? "BEKLIYOR");
+  const [tebligTarihi, setTebligTarihi] = useState(kayit?.tebligTarihi ?? "");
+  const [sureGun, setSureGun] = useState(kayit?.sureGun?.toString() ?? "");
+  const [sonTarih, setSonTarih] = useState(kayit?.sonTarih ?? "");
+  const [gorevAc, setGorevAc] = useState(!kayit);
+  const [evrakDondu, setEvrakDondu] = useState(kayit?.evrakDondu ?? false);
+  const [donusGorevAc, setDonusGorevAc] = useState(false);
   const [bekliyor, baslat] = useTransition();
   const on = kayit?.id ?? "yeni";
+
+  // Eski kayitta sure/son tarih varsa, durum degistirilmedikce gorunur kalir (veri sessizce silinmesin).
+  const sureGorunur = durum === "TEBLIG_EDILDI" || (!!kayit && durum === kayit.durum && (!!kayit.sonTarih || kayit.sureGun !== null));
+  const donusGorunur = donusIzlenir(yon, yol) || evrakDondu;
+  const hesaplanan =
+    tebligTarihi && sureGun !== "" && Number(sureGun) >= 0
+      ? ilkIsGununeUzat(new Date(Date.parse(`${tebligTarihi}T00:00:00Z`) + Number(sureGun) * 86400000)).toISOString().slice(0, 10)
+      : null;
+  // Tarih ya da sure degisince elle girilmis son gun bosalir, yeniden hesaplanir.
+  const sureSec = (v: string) => { setSureGun(v); setSonTarih(""); };
 
   function kaydet(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -128,170 +206,207 @@ function Form({ dosyaId, kayit, karsiTaraflar, kapat, pttAc }: { dosyaId: string
   }
 
   return (
-    <form onSubmit={kaydet} onChange={() => setHata("")} className="alan-hucre mb-4">
-      <div className="grid gap-x-4 sm:grid-cols-3">
-        <Alan>
-          <Etiket htmlFor={`tb-baslik-${on}`}>Tebliğ edilen evrak</Etiket>
-          <Girdi id={`tb-baslik-${on}`} name="baslik" defaultValue={kayit?.baslik ?? ""} placeholder="ör. Duruşma davetiyesi, cevap dilekçesi" required />
-        </Alan>
-        <Alan>
-          <Etiket htmlFor={`tb-yon-${on}`}>Yön</Etiket>
-          <Secim id={`tb-yon-${on}`} name="yon" defaultValue={kayit?.yon ?? "GELEN"}>
-            <option value="GELEN">Gelen (bize tebliğ)</option>
-            <option value="GIDEN">Giden (karşı tarafa)</option>
-          </Secim>
-        </Alan>
-        <Alan>
-          <Etiket htmlFor={`tb-muhatap-${on}`}>Muhatap</Etiket>
-          <Girdi id={`tb-muhatap-${on}`} name="muhatap" list={`tb-muhatap-liste-${on}`} defaultValue={kayit?.muhatap ?? ""} placeholder="Taraf seçin ya da yazın" />
-          <datalist id={`tb-muhatap-liste-${on}`}>
+    <form onSubmit={kaydet} onChange={() => setHata("")} className="mx-auto mb-4 w-full max-w-md">
+      <input type="hidden" name="yon" value={yon} />
+      <input type="hidden" name="durum" value={durum} />
+
+      <Grup baslik="Evrak">
+        <Satir ad="Evrak">
+          <input name="baslik" required defaultValue={kayit?.baslik ?? ""} placeholder="ör. İhtarname" className={DEGER} />
+        </Satir>
+        <Bolmeli etiket="Yön" secili={yon} sec={setYon} secenekler={[["GELEN", "Gelen"], ["GIDEN", "Giden"]]} />
+        <Satir ad="Muhatap">
+          <input name="muhatap" list={`tb-muhatap-${on}`} defaultValue={kayit?.muhatap ?? ""} placeholder="Taraf seçin ya da yazın" className={DEGER} />
+          <datalist id={`tb-muhatap-${on}`}>
             {karsiTaraflar.map((a) => (
               <option key={a} value={a} />
             ))}
           </datalist>
-        </Alan>
-        <Alan>
-          <Etiket htmlFor={`tb-yol-${on}`}>Tebliğ yolu</Etiket>
-          <Secim id={`tb-yol-${on}`} name="yol" defaultValue={kayit?.yol ?? ""}>
+        </Satir>
+      </Grup>
+
+      <Grup baslik="Gönderim">
+        <Satir ad="Yol">
+          <select name="yol" value={yol} onChange={(e) => setYol(e.target.value)} className={DEGER}>
             <option value="">Seçin…</option>
             {Object.entries(YOL_ADI).map(([k, v]) => (
               <option key={k} value={k}>{v}</option>
             ))}
-          </Secim>
-        </Alan>
-        <Alan>
-          <Etiket htmlFor={`tb-barkod-${on}`}>PTT barkod / takip no</Etiket>
-          <div className="flex gap-2">
-            <Girdi id={`tb-barkod-${on}`} name="barkod" value={barkod} onChange={(e) => setBarkod(e.target.value)} placeholder="ör. 7270012345678" />
-            <button type="button" disabled={!barkod.trim()} onClick={() => pttAc({ barkod, tebligat: kayit })} className="whitespace-nowrap rounded-lg bg-[#ffd60a]/90 px-3 text-xs font-semibold text-black hover:bg-[#ffd60a] disabled:opacity-40">
-              PTT&apos;de sorgula
-            </button>
+          </select>
+        </Satir>
+        {(yol === "" || yol === "PTT" || barkod !== "") && (
+          <div className="flex items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <Satir ad="Barkod">
+                <input name="barkod" value={barkod} onChange={(e) => setBarkod(e.target.value)} placeholder="Takip numarası" className={DEGER} />
+              </Satir>
+            </div>
+            {barkod.trim() && (
+              <button type="button" onClick={() => pttAc({ barkod, tebligat: kayit })} className="mr-3 shrink-0 text-xs font-semibold text-[var(--link)] hover:underline">
+                Sorgula
+              </button>
+            )}
           </div>
-        </Alan>
-        <Alan>
-          <Etiket htmlFor={`tb-gtar-${on}`}>Gönderim / çıkarılma tarihi</Etiket>
-          <Girdi id={`tb-gtar-${on}`} type="date" name="gonderimTarihi" defaultValue={kayit?.gonderimTarihi ?? ""} />
-        </Alan>
-        <Alan>
-          <Etiket htmlFor={`tb-durum-${on}`}>Durum</Etiket>
-          <Secim id={`tb-durum-${on}`} name="durum" defaultValue={kayit?.durum ?? "BEKLIYOR"}>
-            {Object.entries(DURUM).map(([k, v]) => (
-              <option key={k} value={k}>{v.ad}</option>
+        )}
+        <Satir ad="Gönderim tarihi">
+          <input type="date" name="gonderimTarihi" defaultValue={kayit?.gonderimTarihi ?? ""} className={DEGER} />
+        </Satir>
+      </Grup>
+
+      <Grup baslik="Tebligat yapıldı mı?">
+        <Bolmeli etiket="Tebligat sonucu" secili={durum} sec={setDurum} secenekler={Object.entries(DURUM).map(([k, v]) => [k, v.ad])} />
+        {(durum === "TEBLIG_EDILDI" || durum === "GECERSIZ") && (
+          <Satir ad="Tebliğ tarihi">
+            <input type="date" name="tebligTarihi" value={tebligTarihi} onChange={(e) => { setTebligTarihi(e.target.value); setSonTarih(""); }} className={DEGER} />
+          </Satir>
+        )}
+        {durum === "IADE" && (
+          <>
+            <Satir ad="Bila tarihi">
+              <input type="date" name="bilaTarihi" defaultValue={kayit?.bilaTarihi ?? (kayit?.durum === "IADE" ? (kayit.tebligTarihi ?? "") : "")} className={DEGER} />
+            </Satir>
+            <Satir ad="Sebep">
+              <input name="bilaSebebi" defaultValue={kayit?.bilaSebebi ?? ""} placeholder="ör. adreste tanınmıyor" className={DEGER} />
+            </Satir>
+          </>
+        )}
+      </Grup>
+
+      {sureGorunur && (
+        <Grup baslik="Süre" alt={!sonTarih && hesaplanan ? "Son gün hesaplandı; hafta sonu ve tatile gelirse ilk iş gününe uzar. Farklıysa elle yazın." : undefined}>
+          <Bolmeli etiket="Hazır süreler" secili={sureGun} sec={sureSec} secenekler={[["7", "7"], ["10", "10"], ["14", "14"], ["30", "30"]]} />
+          <Satir ad="Gün sayısı">
+            <input type="number" min={0} name="sureGun" value={sureGun} onChange={(e) => sureSec(e.target.value)} placeholder="yok" className={DEGER} />
+          </Satir>
+          <Satir ad="Son gün">
+            <input type="date" name="sonTarih" value={sonTarih || hesaplanan || ""} onChange={(e) => setSonTarih(e.target.value)} className={DEGER} />
+          </Satir>
+          {kayit?.gorevAcik ? (
+            <p className="px-3.5 py-2.5 text-xs text-white/60">Görevi açık; son günü değiştirirseniz görev de güncellenir.</p>
+          ) : (
+            <Anahtar ad="Görev aç" name="gorevAc" acik={gorevAc} degis={setGorevAc} />
+          )}
+        </Grup>
+      )}
+
+      {donusGorunur && (
+        <Grup baslik="Dönüş evrakı" alt={evrakDondu ? undefined : "Tebligatın sonucundan bağımsızdır; evrak dönene kadar “bekliyor” görünür."}>
+          <Anahtar ad="Mercie döndü" name="evrakDondu" acik={evrakDondu} degis={setEvrakDondu} />
+          {evrakDondu && (
+            <Satir ad="Dönüş tarihi">
+              <input type="date" name="donusTarihi" defaultValue={kayit?.donusTarihi ?? ""} className={DEGER} />
+            </Satir>
+          )}
+          {!evrakDondu &&
+            (kayit?.donusGorevAcik ? (
+              <p className="px-3.5 py-2.5 text-xs text-white/60">Takip görevi açık; evrak dönünce kendiliğinden kapanır.</p>
+            ) : (
+              <Anahtar ad="Takip görevi aç" name="donusGorevAc" acik={donusGorevAc} degis={setDonusGorevAc} />
             ))}
-          </Secim>
-        </Alan>
-        <Alan>
-          <Etiket htmlFor={`tb-ttar-${on}`}>Tebliğ tarihi</Etiket>
-          <Girdi id={`tb-ttar-${on}`} type="date" name="tebligTarihi" defaultValue={kayit?.tebligTarihi ?? ""} />
-        </Alan>
-        <Alan>
-          <Etiket htmlFor={`tb-sure-${on}`}>Süre (gün)</Etiket>
-          <Girdi id={`tb-sure-${on}`} type="number" min={0} name="sureGun" defaultValue={kayit?.sureGun ?? ""} placeholder="ör. 14" />
-        </Alan>
-        <Alan>
-          <Etiket htmlFor={`tb-son-${on}`}>Son tarih</Etiket>
-          <Girdi id={`tb-son-${on}`} type="date" name="sonTarih" defaultValue={kayit?.sonTarih ?? ""} />
-          <p className="mt-1 text-[11px] text-white/45">Boş bırakılırsa tebliğ tarihi + süreden hesaplanır.</p>
-        </Alan>
-      </div>
-      <Alan>
-        <Etiket htmlFor={`tb-not-${on}`}>Not</Etiket>
-        <MetinAlani id={`tb-not-${on}`} name="not" rows={2} defaultValue={kayit?.not ?? ""} />
-      </Alan>
-      <label className="mb-3 flex items-center gap-2 text-sm text-white/80">
-        <input type="checkbox" name="gorevAc" className="onay-kutusu" /> Son tarih için bana görev aç (Görevler sekmesinde görünür)
-      </label>
+        </Grup>
+      )}
+
+      <Grup>
+        <textarea name="not" rows={2} defaultValue={kayit?.not ?? ""} placeholder="Not" aria-label="Not" className="block w-full border-0 bg-transparent px-3.5 py-2.5 text-sm text-white placeholder:text-white/35" />
+      </Grup>
+
+      {hata && <p className="mb-2 px-3 text-sm text-[#ff7a70]">{hata}</p>}
       <div className="flex items-center gap-3">
         <Dugme type="submit" disabled={bekliyor}>{bekliyor ? "Kaydediliyor…" : "Kaydet"}</Dugme>
         <button type="button" onClick={kapat} className="text-sm text-white/60 hover:text-white">Vazgeç</button>
-        {hata && <span className="text-sm text-red-300">{hata}</span>}
+        {kayit && (
+          <button type="button" onClick={() => baslat(async () => { await tebligatSilmeDurumu(dosyaId, kayit.id, true); kapat(); })} className="ml-auto text-sm text-[#ff7a70] hover:underline">
+            Sil
+          </button>
+        )}
       </div>
+      {kayit && kayit.gecmis.length > 0 && (
+        <details className="mt-3 px-3 text-xs text-white/55">
+          <summary className="cursor-pointer">Değişiklik geçmişi</summary>
+          <ul className="mt-1 space-y-0.5">
+            {[...kayit.gecmis].reverse().map((g) => (
+              <li key={g.t}>{new Intl.DateTimeFormat("tr-TR", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Istanbul" }).format(new Date(g.t))} · {g.kim} · {g.ozet}</li>
+            ))}
+          </ul>
+        </details>
+      )}
     </form>
   );
 }
 
-// Dosya sayfasindaki "Tebligatlar" sekmesi: tebligat kaydi, PTT barkod sorgusu, durum, sure ve son gun takibi.
+// Dosya sayfasindaki "Tebligatlar" sekmesi: tebligat kaydi, PTT barkod sorgusu, sonuc, sure ve donus evraki takibi.
 export function TebligatPaneli({ dosyaId, tebligatlar, karsiTaraflar }: { dosyaId: string; tebligatlar: TebligatKaydi[]; karsiTaraflar: string[] }) {
   const [form, setForm] = useState<string | null>(null); // "yeni" | tebligat id
   const [hizliBarkod, setHizliBarkod] = useState("");
   const [ptt, setPtt] = useState<PttHedef | null>(null);
   const [, baslat] = useTransition();
+  const aktif = tebligatlar.filter((t) => !t.silindi);
+  const silinenler = tebligatlar.filter((t) => t.silindi);
 
   return (
-    <div className="glass max-w-4xl rounded-2xl p-5">
-      <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-semibold text-white">Dosya Tebligatları</h2>
+    <div className="glass max-w-2xl rounded-2xl p-5">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-base font-semibold text-white">Tebligatlar</h2>
         {form !== "yeni" && <Dugme onClick={() => setForm("yeni")}>+ Tebligat ekle</Dugme>}
       </div>
-      <p className="mb-4 text-sm text-white/55">
-        Bu dosyaya gelen ve dosyadan giden tebligatlar, tebliğ tarihleri ve süreleri buradan takip edilir. PTT barkodu ile gönderi sorgulanabilir.
-      </p>
-
-      <form
-        onSubmit={(e) => { e.preventDefault(); if (hizliBarkod.trim()) setPtt({ barkod: hizliBarkod.replace(/\s+/g, ""), tebligat: null }); }}
-        className="alan-hucre mb-4 flex flex-wrap items-center gap-2"
-      >
-        <span className="text-sm font-medium text-white/80">PTT gönderi takip</span>
-        <input
-          value={hizliBarkod}
-          onChange={(e) => setHizliBarkod(e.target.value)}
-          placeholder="Barkod numarasını girin"
-          className="alan-bmw min-w-0 flex-1"
-        />
-        <button type="submit" disabled={!hizliBarkod.trim()} className="rounded-lg bg-[#ffd60a]/90 px-4 py-1.5 text-sm font-semibold text-black hover:bg-[#ffd60a] disabled:opacity-40">
-          Sorgula
-        </button>
-      </form>
 
       {form === "yeni" && <Form dosyaId={dosyaId} kayit={null} karsiTaraflar={karsiTaraflar} kapat={() => setForm(null)} pttAc={setPtt} />}
-      {tebligatlar.length === 0 && form !== "yeni" && <p className="text-sm text-white/55">Henüz tebligat kaydı yok.</p>}
+      {aktif.length === 0 && form !== "yeni" && <p className="text-sm text-white/55">Henüz tebligat kaydı yok.</p>}
       <ul className="flex flex-col gap-2">
-        {tebligatlar.map((t) => {
+        {aktif.map((t) => {
           if (form === t.id) return <li key={t.id}><Form dosyaId={dosyaId} kayit={t} karsiTaraflar={karsiTaraflar} kapat={() => setForm(null)} pttAc={setPtt} /></li>;
           const d = DURUM[t.durum] ?? DURUM.BEKLIYOR;
           const kalan = t.sonTarih && t.durum !== "GECERSIZ" ? kalanGun(t.sonTarih) : null;
+          const gun = t.durum === "IADE" ? (t.bilaTarihi ?? t.tebligTarihi) : t.tebligTarihi;
           return (
-            <li key={t.id} className="alan-hucre flex flex-wrap items-start justify-between gap-3 text-sm">
-              <div className="min-w-0">
-                <p className="font-medium text-white">
-                  <span className="mr-2 rounded-md bg-white/[0.08] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white/70">{t.yon === "GIDEN" ? "Giden" : "Gelen"}</span>
-                  {t.baslik}
-                </p>
-                <p className="mt-0.5 text-xs text-white/55">
-                  {[t.muhatap, t.yol ? YOL_ADI[t.yol] : null, t.tebligTarihi ? `Tebliğ: ${goster(t.tebligTarihi)}` : t.gonderimTarihi ? `Gönderim: ${goster(t.gonderimTarihi)}` : null]
-                    .filter(Boolean)
-                    .join(" · ") || "—"}
-                </p>
-                {t.barkod && (
-                  <p className="mt-0.5 text-xs text-white/70">
-                    Barkod: <span className="font-mono">{t.barkod}</span>{" "}
-                    <button type="button" onClick={() => setPtt({ barkod: t.barkod!, tebligat: t })} className="ml-1 text-[#ffd60a] hover:underline">PTT&apos;de sorgula</button>
-                  </p>
-                )}
-                {t.sonTarih && (
-                  <p className={`mt-0.5 text-xs font-medium ${kalan !== null && kalan < 0 ? "text-[#ff7a70]" : kalan !== null && kalan <= 3 ? "text-[#ffd60a]" : "text-white/75"}`}>
-                    Son tarih: {goster(t.sonTarih)}
-                    {t.sureGun !== null ? ` (${t.sureGun} gün)` : ""}
-                    {kalan !== null && ` · ${kalan < 0 ? `${-kalan} gün geçti` : kalan === 0 ? "bugün son gün" : `${kalan} gün kaldı`}`}
-                  </p>
-                )}
-                {t.not && <p className="mt-1 whitespace-pre-wrap text-xs text-white/60">{t.not}</p>}
-              </div>
-              <div className="flex shrink-0 items-center gap-2">
-                <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${d.sinif}`}>{d.ad}</span>
-                <button type="button" onClick={() => setForm(t.id)} className="text-xs text-white/60 hover:text-white">Düzenle</button>
-                <button
-                  type="button"
-                  onClick={() => { if (confirm("Bu tebligat kaydı silinsin mi?")) baslat(async () => { await tebligatSil(dosyaId, t.id); }); }}
-                  className="text-xs text-[#ff7a70]/80 hover:text-[#ff7a70]"
-                >
-                  Sil
-                </button>
-              </div>
+            <li key={t.id}>
+              <button type="button" onClick={() => setForm(t.id)} className="flex w-full items-center justify-between gap-3 rounded-xl bg-white/[0.06] px-3.5 py-3 text-left hover:bg-white/[0.1]">
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold text-white">{t.baslik}</span>
+                  <span className="block text-xs text-white/55">{[t.yon === "GIDEN" ? "Giden" : "Gelen", t.yol ? YOL_ADI[t.yol] : null, t.muhatap].filter(Boolean).join(" · ")}</span>
+                  <span className="mt-2 flex flex-wrap gap-1.5 text-xs font-medium">
+                    <span className={`rounded-full px-2.5 py-0.5 ${d.sinif}`}>{d.ad}{gun ? ` · ${goster(gun)}` : ""}</span>
+                    {(donusIzlenir(t.yon, t.yol ?? "") || t.evrakDondu) && (
+                      <span className={`rounded-full px-2.5 py-0.5 ${t.evrakDondu ? "bg-white/10 text-white/70" : "bg-[#ffd60a]/15 text-[#ffd60a]"}`}>
+                        Dönüş evrakı: {t.evrakDondu ? `döndü${t.donusTarihi ? ` · ${goster(t.donusTarihi)}` : ""}` : "bekliyor"}
+                      </span>
+                    )}
+                    {t.sonTarih && (
+                      <span className={`rounded-full px-2.5 py-0.5 ${kalan !== null && kalan < 0 ? "bg-[#ff7a70]/15 text-[#ff7a70]" : kalan !== null && kalan <= 3 ? "bg-[#ffd60a]/15 text-[#ffd60a]" : "bg-white/10 text-white/70"}`}>
+                        {kalan === null ? `Son gün ${goster(t.sonTarih)}` : kalan < 0 ? `Süre ${-kalan} gün geçti` : kalan === 0 ? "Bugün son gün" : `${kalan} gün kaldı · ${goster(t.sonTarih)}`}
+                      </span>
+                    )}
+                  </span>
+                </span>
+                <span aria-hidden className="shrink-0 text-lg text-[var(--link)]">›</span>
+              </button>
             </li>
           );
         })}
       </ul>
+
+      <form
+        onSubmit={(e) => { e.preventDefault(); if (hizliBarkod.trim()) setPtt({ barkod: hizliBarkod.replace(/\s+/g, ""), tebligat: null }); }}
+        className="mt-5 flex items-center gap-2 rounded-xl bg-white/[0.06] px-3.5"
+      >
+        <span className="shrink-0 text-sm text-white">PTT takip</span>
+        <input value={hizliBarkod} onChange={(e) => setHizliBarkod(e.target.value)} placeholder="Barkod numarası" aria-label="PTT barkod numarası" className={`${DEGER} min-h-11`} />
+        {hizliBarkod.trim() && <button type="submit" className="shrink-0 text-xs font-semibold text-[var(--link)] hover:underline">Sorgula</button>}
+      </form>
+
+      {silinenler.length > 0 && (
+        <details className="mt-3 px-3 text-xs text-white/55">
+          <summary className="cursor-pointer">Silinenler ({silinenler.length})</summary>
+          <ul className="mt-1 space-y-1">
+            {silinenler.map((t) => (
+              <li key={t.id} className="flex items-center justify-between gap-3">
+                <span className="truncate">{t.baslik}</span>
+                <button type="button" onClick={() => baslat(async () => { await tebligatSilmeDurumu(dosyaId, t.id, false); })} className="shrink-0 text-[var(--link)] hover:underline">Geri al</button>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       {ptt && <PttSorguPaneli key={`${ptt.tebligat?.id ?? "hizli"}-${ptt.barkod}`} dosyaId={dosyaId} hedef={ptt} kapat={() => setPtt(null)} />}
     </div>
   );

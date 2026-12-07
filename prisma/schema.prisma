@@ -2110,6 +2110,14 @@ model DosyaTebligati {
   sonTarih         DateTime?   @db.Date
   gorevId          String?
   not              String?
+  bilaTarihi       DateTime?   @db.Date
+  bilaSebebi       String?
+  // Donus evraki (mazbata) cikaran mercie dondu mu; tebligatin sonucundan bagimsizdir.
+  evrakDondu       Boolean     @default(false)
+  donusTarihi      DateTime?   @db.Date
+  donusGorevId     String?
+  silinmeTarihi    DateTime?
+  gecmis           Json        @default("[]")
   olusturmaTarihi  DateTime    @default(now())
   guncellemeTarihi DateTime    @updatedAt
 
