@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { secenekleriGetir } from "@/core/secenek/secenek-service";
 import { NeIcin } from "./ne-icin";
-import { AnlasmaTutari } from "./anlasma-tutari";
+import { AnlasmaUcreti } from "./anlasma-tutari";
 import { Alan, Etiket, Girdi } from "@/core/ui/form";
 import { GonderButonu } from "@/core/ui/gonder-butonu";
 import { akdiVekaletDurumu, anlasmaListesi, dosyaAnlasmalari, kdvliTutar, type AnlasmaVerisi, type BorcDurumu } from "@/modules/dava-dosyasi/lib/anlasma";
@@ -37,6 +38,7 @@ export async function AnlasmaSekmesi({
   const dosyalar = !dosyaId ? await dosyaAnlasmalari(musteriId) : [];
   const toplam = gecerli.reduce((t, a) => t + (kdvliTutar(a) ?? 0), 0);
   const vekalet = dosyaId ? await akdiVekaletDurumu(musteriId, dosyaId, tumu) : null;
+  const kanallar = (await secenekleriGetir("odeme_yontemi")).map((y) => ({ id: y.id, etiket: y.etiket }));
   const yeni = secili === "yeni";
   const tek = gecerli.find((a) => a.id === secili);
   const hepsi = !yeni && !tek;
@@ -61,13 +63,24 @@ export async function AnlasmaSekmesi({
               <dt className="text-sm text-white/55">Anlaşma tarihi</dt>
               <dd className="text-base text-white">{a.anlasmaTarihi ? tarih.format(a.anlasmaTarihi) : "—"}</dd>
               <dt className="text-sm text-white/55">Tutar</dt>
-              <dd className="text-base font-semibold tabular-nums text-white">{bedelYazi(a)}</dd>
+              <dd className="text-base font-semibold tabular-nums text-white">
+                {bedelYazi(a)}
+                {kdvliTutar(a) !== null && a.kdvDahilMi !== null && (
+                  <span className="ml-2 text-sm font-normal text-white/55">{a.kdvDahilMi ? "KDV dahil" : `KDV hariç tutara %${a.kdvOrani} eklendi`}</span>
+                )}
+              </dd>
+              {a.odemeKanali && (
+                <>
+                  <dt className="text-sm text-white/55">Ödeme kanalı</dt>
+                  <dd className="text-base text-white">{a.odemeKanali}</dd>
+                </>
+              )}
               {vekalet && <VekaletSatirlari anlasma={a} dosyaId={dosyaId!} durum={vekalet.durumlar.get(a.id)} sahipsizBorc={vekalet.sahipsizBorc} />}
             </dl>
 
             <details className="mt-3">
               <summary className="cursor-pointer text-sm text-[#6db8ff]">{a.konu ? "Düzenle" : "Konu ekle / Düzenle"}</summary>
-              <AnlasmaFormu musteriId={musteriId} dosyaId={dosyaId} anlasma={a} />
+              <AnlasmaFormu musteriId={musteriId} dosyaId={dosyaId} anlasma={a} kanallar={kanallar} borclandirildi={vekalet?.durumlar.has(a.id)} />
               {silmeYetkisiVar && (
                 <form action={anlasmaIptalDurumu.bind(null, a.id, true)} className="mt-2">
                   <button className="text-xs text-[#ff7a70] underline">Anlaşmayı iptal et (geri alınabilir)</button>
@@ -91,7 +104,7 @@ export async function AnlasmaSekmesi({
       {(yeni || (hepsi && gecerli.length === 0)) && (
         <div className="mb-4">
           <h3 className="mb-1 text-base font-semibold text-white">Yeni anlaşma</h3>
-          <AnlasmaFormu key={tumu.length} musteriId={musteriId} dosyaId={dosyaId} />
+          <AnlasmaFormu key={tumu.length} musteriId={musteriId} dosyaId={dosyaId} kanallar={kanallar} />
         </div>
       )}
 
@@ -174,7 +187,8 @@ function VekaletSatirlari({ anlasma, dosyaId, durum, sahipsizBorc }: { anlasma: 
       <dd className="text-base">
         {durum ? (
           <span className="text-white">
-            <b className="text-[#30d158]">✓ Borçlandırıldı</b> · {tarih.format(durum.borcTarihi)}{" "}
+            <b className="text-[#30d158]">✓ Borçlandırıldı</b> · {tarih.format(durum.borcTarihi)}
+            {durum.tutar !== kdvliTutar(anlasma) && <span className="text-[#ffb340]"> · hesaptaki borç {para.format(durum.tutar)}</span>}{" "}
             <Link href={hesap} className="ml-2 text-sm text-[#6db8ff] underline">
               Hesapta gör
             </Link>
@@ -219,11 +233,21 @@ function VekaletSatirlari({ anlasma, dosyaId, durum, sahipsizBorc }: { anlasma: 
   );
 }
 
-function AnlasmaFormu({ musteriId, dosyaId, anlasma: on }: { musteriId: string; dosyaId?: string; anlasma?: AnlasmaVerisi }) {
+function AnlasmaFormu({
+  musteriId,
+  dosyaId,
+  anlasma: on,
+  kanallar,
+  borclandirildi,
+}: {
+  musteriId: string;
+  dosyaId?: string;
+  anlasma?: AnlasmaVerisi;
+  kanallar: { id: string; etiket: string }[];
+  borclandirildi?: boolean;
+}) {
   const k = on?.id ?? "yeni";
   const korunan = {
-    kdv: !on ? "dahil" : on.kdvDahilMi === true ? "dahil" : on.kdvDahilMi === false ? "haric" : "",
-    kdvOrani: String(on?.kdvOrani ?? 20),
     odemeSekliId: on?.odemeSekliId ?? "",
     masrafSorumlusuId: on?.masrafSorumlusuId ?? "",
     odemePlani: on?.odemePlani ?? "",
@@ -243,7 +267,17 @@ function AnlasmaFormu({ musteriId, dosyaId, anlasma: on }: { musteriId: string; 
       <div className="col-span-full">
         <NeIcin ad="konu" soru="Anlaşma sağlanan konu" secenekler={KONULAR} ilk={on?.konu ?? ""} />
       </div>
-      <AnlasmaTutari kimlik={k} bedel={on?.hizmetBedeli ?? null} yuzde={on?.yuzde ?? null} matrah={on?.matrah ?? null} />
+      <AnlasmaUcreti
+        kimlik={k}
+        bedel={on?.hizmetBedeli ?? null}
+        yuzde={on?.yuzde ?? null}
+        matrah={on?.matrah ?? null}
+        kdvDahilMi={on?.kdvDahilMi ?? true}
+        kdvOrani={on?.kdvOrani ?? 20}
+        kanallar={kanallar}
+        kanalId={on?.odemeKanaliId ?? ""}
+        borcSecenegi={!dosyaId ? "yok" : borclandirildi ? "yazilmis" : "sor"}
+      />
       <div className="col-span-full">
         <GonderButonu>{on ? "Değişikliği Kaydet" : "Anlaşmayı Ekle"}</GonderButonu>
       </div>

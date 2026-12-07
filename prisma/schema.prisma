@@ -170,6 +170,7 @@ model SecenekDegeri {
   cariHareketiOdemeYontemi      CariHareketi[]        @relation("CariHareketiOdemeYontemi")
   anlasmaOdemeSekli             MuvekkilAnlasma[]     @relation("AnlasmaOdemeSekli")
   anlasmaMasrafSorumlusu        MuvekkilAnlasma[]     @relation("AnlasmaMasrafSorumlusu")
+  anlasmaOdemeKanali            MuvekkilAnlasma[]     @relation("AnlasmaOdemeKanali")
   paraTrafigiTasnifCariKod      ParaTrafigiTasnif[]   @relation("ParaTrafigiTasnifCariKod")
   dosyaMasrafiCariKod           DosyaMasrafi[]        @relation("DosyaMasrafiCariKod")
   avansAktarimiCariKod          DosyaAvansAktarimi[]  @relation("AvansAktarimiCariKod")
@@ -1653,6 +1654,9 @@ model MuvekkilAnlasma {
 
   odemeSekliId String?
   odemeSekli   SecenekDegeri? @relation("AnlasmaOdemeSekli", fields: [odemeSekliId], references: [id])
+  // Paranin gelecegi kanal (Banka / Nakit / ...): "odeme_yontemi" listesinden
+  odemeKanaliId String?
+  odemeKanali   SecenekDegeri? @relation("AnlasmaOdemeKanali", fields: [odemeKanaliId], references: [id])
   // Taksitler, vadeler vb. serbest metin
   odemePlani   String?
   // Basari primi / yuzde (serbest metin: "%10", "50.000 TL" vb.)

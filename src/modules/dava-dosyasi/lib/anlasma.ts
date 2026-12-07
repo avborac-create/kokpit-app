@@ -17,6 +17,8 @@ export type AnlasmaVerisi = {
   kdvOrani: number;
   odemeSekliId: string | null;
   odemeSekli: string | null;
+  odemeKanaliId: string | null;
+  odemeKanali: string | null;
   odemePlani: string | null;
   basariPrimi: string | null;
   masrafSorumlusuId: string | null;
@@ -36,6 +38,7 @@ const yuvarla = (n: number) => Math.round(n * 100) / 100;
 function veriyeCevir(
   a: NonNullable<Awaited<ReturnType<typeof prisma.muvekkilAnlasma.findFirst>>> & {
     odemeSekli: { etiket: string } | null;
+    odemeKanali: { etiket: string } | null;
     masrafSorumlusu: { etiket: string } | null;
   },
 ): AnlasmaVerisi {
@@ -50,6 +53,8 @@ function veriyeCevir(
     kdvOrani: Number(a.kdvOrani),
     odemeSekliId: a.odemeSekliId,
     odemeSekli: a.odemeSekli?.etiket ?? null,
+    odemeKanaliId: a.odemeKanaliId,
+    odemeKanali: a.odemeKanali?.etiket ?? null,
     odemePlani: a.odemePlani,
     basariPrimi: a.basariPrimi,
     masrafSorumlusuId: a.masrafSorumlusuId,
@@ -64,7 +69,7 @@ function veriyeCevir(
   };
 }
 
-const iliski = { odemeSekli: { select: { etiket: true } }, masrafSorumlusu: { select: { etiket: true } } } as const;
+const iliski = { odemeKanali: { select: { etiket: true } }, odemeSekli: { select: { etiket: true } }, masrafSorumlusu: { select: { etiket: true } } } as const;
 
 // Tam olarak bu kapsamin (muvekkil geneli ya da dosya) kendi anlasmalari, iptaller dahil, eskiden yeniye.
 export async function anlasmaListesi(musteriId: string, dosyaId: string | null): Promise<AnlasmaVerisi[]> {

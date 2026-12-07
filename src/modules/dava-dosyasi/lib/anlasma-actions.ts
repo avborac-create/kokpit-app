@@ -77,6 +77,7 @@ export async function anlasmaKaydet(musteriId: string, dosyaId: string, anlasmaI
     kdvDahilMi: kdv === "dahil" ? true : kdv === "haric" ? false : null,
     kdvOrani: sayiVeyaNull(formData, "kdvOrani") ?? 20,
     odemeSekliId: metinVeyaNull(formData, "odemeSekliId"),
+    odemeKanaliId: metinVeyaNull(formData, "odemeKanaliId"),
     odemePlani: metinVeyaNull(formData, "odemePlani"),
     basariPrimi: metinVeyaNull(formData, "basariPrimi"),
     masrafSorumlusuId: metinVeyaNull(formData, "masrafSorumlusuId"),
@@ -94,6 +95,13 @@ export async function anlasmaKaydet(musteriId: string, dosyaId: string, anlasmaI
     id = (await prisma.muvekkilAnlasma.create({ data: { musteriId, dosyaId: kapsamDosyaId, ...veri } })).id;
   }
   await matrahGoreviniGuncelle(id, kullanici.kullaniciId);
+  // "Akdi Vekalet'i borclandir" isaretliyse ayni kayitla borc da yazilir (zaten yazilmissa ya da tutar belli degilse atlanir).
+  if (kapsamDosyaId && formData.get("borclandir") === "on") {
+    const liste = await anlasmaListesi(musteriId, kapsamDosyaId);
+    const kaydedilen = liste.find((x) => x.id === id);
+    const tutarVar = kaydedilen && (kdvliTutar(kaydedilen) ?? 0) > 0;
+    if (tutarVar && !(await akdiVekaletDurumu(musteriId, kapsamDosyaId, liste)).durumlar.has(id)) await anlasmaAkdiVekaleteYaz(id);
+  }
   yenile();
 }
 
@@ -123,6 +131,7 @@ export async function anlasmaDosyayaKopyala(anlasmaId: string, dosyaId: string) 
       kdvDahilMi: a.kdvDahilMi,
       kdvOrani: a.kdvOrani,
       odemeSekliId: a.odemeSekliId,
+      odemeKanaliId: a.odemeKanaliId,
       odemePlani: a.odemePlani,
       basariPrimi: a.basariPrimi,
       masrafSorumlusuId: a.masrafSorumlusuId,
