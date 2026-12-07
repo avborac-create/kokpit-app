@@ -323,27 +323,12 @@ export async function EkonomiPaneli({
                 varsayilanAcik={b.hepAcik || [b.ozetSatiri, ...b.gruplar.flatMap((g) => g.satirlar)].some((m) => m.anahtar === aktif)}
               >
                 {menuBaglantisi(b.ozetSatiri)}
-                {b.gruplar.map((g) => {
-                  // Sade menü: hareketi olmayan hesaplar tek satırın arkasında durur.
-                  const gorunen = g.satirlar.filter((m) => !m.soluk || m.anahtar === aktif);
-                  const bos = g.satirlar.filter((m) => !gorunen.includes(m));
-                  return (
-                    <Fragment key={g.kod}>
-                      {g.baslik && g.satirlar.length > 0 && <p className="w-full px-2.5 pb-0.5 pt-3 text-xs font-bold uppercase tracking-wider text-white/55">{g.baslik}</p>}
-                      <SiraliListe grup={g.kod} ogeler={siraliOgeler(gorunen)} />
-                      {bos.length > 0 && (
-                        <details className="w-full">
-                          <summary className="cursor-pointer list-none rounded-lg px-2.5 py-1 text-sm text-white/55 hover:bg-white/[0.08] hover:text-white [&::-webkit-details-marker]:hidden">
-                            ＋ {bos.length} hesap daha
-                          </summary>
-                          <div className="flex flex-col gap-0.5">
-                            <SiraliListe grup={`${g.kod}-bos`} ogeler={siraliOgeler(bos)} />
-                          </div>
-                        </details>
-                      )}
-                    </Fragment>
-                  );
-                })}
+                {b.gruplar.map((g) => (
+                  <Fragment key={g.kod}>
+                    {g.baslik && g.satirlar.length > 0 && <p className="w-full px-2.5 pb-0.5 pt-3 text-xs font-bold uppercase tracking-wider text-white/55">{g.baslik}</p>}
+                    <SiraliListe grup={g.kod} ogeler={siraliOgeler(g.satirlar)} />
+                  </Fragment>
+                ))}
               </MenuBolumu>
             ))}
             <MenuBolumu baslik="Anlaşmalar" simge="anlasma" varsayilanAcik>
