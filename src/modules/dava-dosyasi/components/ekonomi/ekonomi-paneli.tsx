@@ -11,6 +11,7 @@ import { AdliBirimHareketFormu } from "@/modules/dava-dosyasi/components/adli-bi
 import { KarsiTarafAlacagiFormu } from "@/modules/dava-dosyasi/components/karsi-taraf-alacagi-formu";
 import { Defter } from "@/modules/dava-dosyasi/components/ekonomi/defter";
 import { HesapListesiDuzenle } from "@/modules/dava-dosyasi/components/ekonomi/hesap-listesi-duzenle";
+import { MenuBolumu, MenuDuzeni } from "@/modules/dava-dosyasi/components/ekonomi/katlanir-menu";
 import { HataliForm } from "@/modules/dava-dosyasi/components/ekonomi/hatali-form";
 import { HizliIslemler } from "@/modules/dava-dosyasi/components/ekonomi/hizli-islemler";
 import { MusteriEkstresi } from "@/modules/dava-dosyasi/components/ekonomi/musteri-ekstresi";
@@ -103,7 +104,7 @@ function bakiyeAcikla(b: number) {
   return b < -0.001 ? "Müvekkil bize borçlu" : b > 0.001 ? "Müvekkil bizden alacaklı" : "Bakiye yok";
 }
 
-type MenuSatiri = { anahtar: string; etiket: string; href: string; bakiye?: number; renk?: string; soluk?: boolean; girintili?: boolean };
+type MenuSatiri = { anahtar: string; no?: number; etiket: string; href: string; bakiye?: number; renk?: string; soluk?: boolean };
 
 export type SayfaSekmesi = { anahtar: string; etiket: string; baslik?: string };
 
@@ -175,54 +176,61 @@ export async function EkonomiPaneli({
 
   const paraNo = aktifHesaplar.find((h) => h.paraHesabiMi)?.no ?? 101;
 
-  // Sol menü: hesaplar kod sırasında; karşı taraf / adliye hesapları o bölüm açıkken ya da hareketi varsa altında görünür.
-  const hareketliMi = (hesapId: string) => Boolean(ozetOf(hesapId)?.borc || ozetOf(hesapId)?.alacak);
-  const hesapSatiri = (h: (typeof aktifHesaplar)[number], girintili = false): MenuSatiri => {
+  // Sol menü: hesaplar sahibine göre üç açılır bölümde, kod sırasında; belge ve araçlar ayrı kutuda.
+  const hesapSatiri = (h: (typeof aktifHesaplar)[number]): MenuSatiri => {
     const o = ozetOf(h.id);
     const karsiTaraf = h.grup === "BORCLU";
     const bakiye = !o ? 0 : karsiTaraf ? Math.abs(o.bakiye) : isaretliBakiye(o);
     return {
       anahtar: String(h.no),
-      etiket: `${h.no} ${h.ad}`,
+      no: h.no,
+      etiket: h.ad,
       href: hrefYaz({ alt: String(h.no) }),
       bakiye,
       renk: !o || !karsiTaraf ? bakiyeRengi(bakiye) : rozetRengiBul(h, o.bakiye) === "kirmizi" ? "text-[#ff7a70]" : "text-[#32d74b]",
-      soluk: !hareketliMi(h.id),
-      girintili,
+      soluk: !(o?.borc || o?.alacak),
     };
   };
-  const grupSatirlari = (grup: "BORCLU" | "ADLIYE", acik: boolean) =>
-    aktifHesaplar.filter((h) => h.grup === grup && (acik || hareketliMi(h.id))).map((h) => hesapSatiri(h, true));
-  const karsiAcik = aktif === "ozet200" || seciliHesap?.grup === "BORCLU";
-  const adliyeAcik = aktif === "ozet300" || aktif === "adliye" || seciliHesap?.grup === "ADLIYE";
+  const grupSatirlari = (grup: "MUVEKKIL" | "BORCLU" | "ADLIYE") => aktifHesaplar.filter((h) => h.grup === grup).map(hesapSatiri);
   const bolum = (anahtar: string, etiket: string, ek: Partial<MenuSatiri> = {}): MenuSatiri => ({ anahtar, etiket, href: hrefYaz({ alt: anahtar }), ...ek });
-  const menu: { baslik: string; satirlar: MenuSatiri[] }[] = [
+  const hesapBolumleri: { baslik: string; hepAcik?: boolean; satirlar: MenuSatiri[] }[] = [
+    { baslik: "Müvekkil Hesapları", hepAcik: true, satirlar: [bolum("ozet100", "Genel Özet", { no: 100 }), ...grupSatirlari("MUVEKKIL")] },
     {
-      baslik: "Hesaplar",
-      satirlar: [bolum("ozet100", "100 Genel Özet"), ...aktifHesaplar.filter((h) => h.grup === "MUVEKKIL").map((h) => hesapSatiri(h))],
-    },
-    {
-      baslik: "Diğer taraflar",
+      baslik: "Büro – Adliye Hesapları",
       satirlar: [
-        bolum("ozet200", "Karşı taraf"),
-        ...grupSatirlari("BORCLU", karsiAcik),
-        bolum("ozet300", "Adliye"),
-        ...(adliyeAcik && kapsam.dosyaId ? [bolum("adliye", "Adliye para trafiği", { girintili: true })] : []),
-        ...grupSatirlari("ADLIYE", adliyeAcik),
+        bolum("ozet300", "Genel Özet", { no: 300 }),
+        ...(kapsam.dosyaId ? [bolum("adliye", "Adliye para trafiği")] : []),
+        ...grupSatirlari("ADLIYE"),
       ],
     },
-    {
-      baslik: "Belgeler",
-      satirlar: [
-        bolum("anlasma", "Anlaşma"),
-        ...(kapsam.dosyaId ? [bolum("not", "Notlar")] : []),
-        ...(musteriDuzeyi ? [bolum("dosyalar", disindakiSayisi > 0 ? `Dosyaları seç (${disindakiSayisi} dışında)` : "Dosyaları seç")] : []),
-        { anahtar: "hesap-ozeti", etiket: "Müvekkile hesap özeti", href: `/kokpit/finans/musteri-iliskileri/${kapsam.musteriId}/odeme-talebi` },
-        bolum("ekstre", "Tarih sıralı ekstre"),
-        ...(silmeYetkisiVar ? [bolum("yonet", "Hesapları yönet")] : []),
-      ],
-    },
+    { baslik: "Karşı Taraf Hesapları", satirlar: [bolum("ozet200", "Genel Özet", { no: 200 }), ...grupSatirlari("BORCLU")] },
   ];
+  const belgeSatirlari: MenuSatiri[] = [
+    bolum("anlasma", "Anlaşma"),
+    ...(kapsam.dosyaId ? [bolum("not", "Notlar")] : []),
+    ...(musteriDuzeyi ? [bolum("dosyalar", disindakiSayisi > 0 ? `Dosyaları seç (${disindakiSayisi} dışında)` : "Dosyaları seç")] : []),
+    { anahtar: "hesap-ozeti", etiket: "Müvekkile hesap özeti", href: `/kokpit/finans/musteri-iliskileri/${kapsam.musteriId}/odeme-talebi` },
+    bolum("ekstre", "Tarih sıralı ekstre"),
+  ];
+  const menuBaglantisi = (m: MenuSatiri) => (
+    <Link
+      key={m.anahtar}
+      href={m.href}
+      scroll={false}
+      aria-current={m.anahtar === aktif ? "page" : undefined}
+      className={`flex min-h-9 shrink-0 items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[15px] leading-snug transition-colors ${
+        m.anahtar === aktif
+          ? "bg-[var(--accent)] font-semibold text-white"
+          : `${m.soluk ? "text-white/55" : "text-white/90"} hover:bg-white/[0.08] hover:text-white`
+      }`}
+    >
+      {m.no !== undefined && <span className={`w-8 shrink-0 text-[13px] tabular-nums ${m.anahtar === aktif ? "text-white/85" : "text-white/45"}`}>{m.no}</span>}
+      <span className="min-w-0 flex-1">{m.etiket}</span>
+      {m.bakiye !== undefined && Math.abs(m.bakiye) > 0.001 && (
+        <span className={`shrink-0 text-[13px] font-medium tabular-nums ${m.anahtar === aktif ? "text-white" : m.renk}`}>{bakiyeYaz(m.bakiye)}</span>
+      )}
+    </Link>
+  );
 
   return (
     <div className="max-w-6xl rounded-2xl border border-white/10 bg-white/[0.02] p-3 md:p-5">
@@ -282,42 +290,28 @@ export async function EkonomiPaneli({
         )}
       </div>
 
-      <div className="lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:items-start lg:gap-4">
-        <nav
-          aria-label="Dosya ekonomisi menüsü"
-          className="mb-3 flex items-center gap-1 overflow-x-auto rounded-xl border border-white/10 bg-white/[0.03] p-1.5 lg:mb-0 lg:flex-col lg:items-stretch lg:gap-0 lg:overflow-visible"
-        >
-          {menu.map((g) => (
-            <Fragment key={g.baslik}>
-              <p className="hidden px-2 pb-1 pt-2 text-[11px] font-semibold text-white/40 lg:block">{g.baslik}</p>
-              {g.satirlar.map((m) => (
-                <Link
-                  key={m.anahtar}
-                  href={m.href}
-                  scroll={false}
-                  aria-current={m.anahtar === aktif ? "page" : undefined}
-                  className={`flex shrink-0 items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-xs transition-colors ${m.girintili ? "lg:pl-4" : ""} ${
-                    m.anahtar === aktif
-                      ? "bg-[var(--accent)] font-semibold text-white"
-                      : `${m.soluk ? "text-white/45" : "text-white/80"} hover:bg-white/[0.07] hover:text-white`
-                  }`}
-                >
-                  <span className="whitespace-nowrap lg:whitespace-normal">{m.etiket}</span>
-                  {m.bakiye !== undefined && Math.abs(m.bakiye) > 0.001 && (
-                    <span className={`shrink-0 tabular-nums ${m.anahtar === aktif ? "text-white" : m.renk}`}>{bakiyeYaz(m.bakiye)}</span>
-                  )}
-                </Link>
-              ))}
-              {g.baslik === "Hesaplar" && silmeYetkisiVar && (
+      <MenuDuzeni
+        menu={
+          <>
+            {hesapBolumleri.map((g) => (
+              <MenuBolumu key={g.baslik} baslik={g.baslik} varsayilanAcik={g.hepAcik || g.satirlar.some((m) => m.anahtar === aktif)}>
+                {g.satirlar.map(menuBaglantisi)}
+              </MenuBolumu>
+            ))}
+            <MenuBolumu baslik="Belge ve Raporlar" varsayilanAcik>
+              {belgeSatirlari.map(menuBaglantisi)}
+            </MenuBolumu>
+            {silmeYetkisiVar && (
+              <MenuBolumu baslik="Hesap Ayarları" varsayilanAcik>
                 <HesapListesiDuzenle
                   hesaplar={hesaplar.map((h) => ({ id: h.id, no: h.no, ad: h.ad, grup: h.grup, aktifMi: h.aktifMi, paraHesabiMi: h.paraHesabiMi, kayit: kayitSayilari.get(h.id) ?? 0 }))}
                 />
-              )}
-            </Fragment>
-          ))}
-        </nav>
-
-        <div className="min-w-0">
+                {menuBaglantisi(bolum("yonet", "Hesapları yönet"))}
+              </MenuBolumu>
+            )}
+          </>
+        }
+      >
           {havuzBakiyesi !== undefined && havuzBakiyesi > 0 && (
             <p className="mb-2 text-sm">
               <Link href={hrefYaz({ alt: String(paraNo) })} className="text-[#6db8ff] hover:underline">
@@ -390,8 +384,7 @@ export async function EkonomiPaneli({
           {aktif === "not" && kapsam.dosyaId && <NotSekmesi dosyaId={kapsam.dosyaId} />}
           {aktif === "dosyalar" && musteriDuzeyi && <DosyaSecimi musteriId={kapsam.musteriId} />}
           {aktif === "yonet" && <HesapYonetimi hesaplar={hesaplar} />}
-        </div>
-      </div>
+      </MenuDuzeni>
 
     </div>
   );

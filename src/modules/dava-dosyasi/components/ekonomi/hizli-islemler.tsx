@@ -5,7 +5,7 @@ import { borcEkleSonuclu, harcamayaCevirSonuclu, masrafEkleSonuclu, odemeEkleSon
 import { HizliGiris, ParaCikisi } from "@/modules/dava-dosyasi/components/ekonomi/hizli-dugmeler";
 
 // Dosya Genel Özeti'nin üstündeki araç çubuğu (muhasebe programlarındaki "hızlı işlem" düğmeleri gibi):
-// Para geldi · Para çıkışı (harcandı / yatırıldı) · Vekalet ücreti. Vezne/adliyede para duruyorsa altında satır olarak görünür.
+// Para girişi · Para çıkışı (harcandı / yatırıldı) · Vekalet ücreti. Vezne/adliyede para duruyorsa altında satır olarak görünür.
 const tl = (n: number) => `${new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 2 }).format(n)} TL`;
 const yuvarla = (n: number) => Math.round(n * 100) / 100 + 0;
 
@@ -51,7 +51,7 @@ export async function HizliIslemler({
       <div className="flex flex-wrap gap-2">
         <HizliGiris
           birincil
-          dugme="+ Para geldi"
+          dugme="+ Para girişi"
           soru="Para girişi"
           eylem={odemeEkleSonuclu.bind(null, kapsam.musteriId)}
           sabit={{ dosyaId }}

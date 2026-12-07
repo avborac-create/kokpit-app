@@ -74,9 +74,9 @@ export function HesapListesiDuzenle({ hesaplar }: { hesaplar: Hesap[] }) {
         type="button"
         onClick={() => setAcik(true)}
         aria-haspopup="dialog"
-        className="shrink-0 whitespace-nowrap rounded-lg px-2 py-1.5 text-left text-xs text-[#6db8ff] hover:bg-white/[0.07]"
+        className="min-h-9 shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-left text-[15px] text-white/90 hover:bg-white/[0.08] hover:text-white"
       >
-        ✎ Hesapları düzenle
+        Hesapları düzenle
       </button>
       {acik &&
         createPortal(
