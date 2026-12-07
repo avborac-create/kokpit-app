@@ -64,35 +64,50 @@ export function GenelHesapOzeti({
 
         <p className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-white/45">Borçlandırıcı işlemler</p>
         {borclandirilan === 0 && <p className="text-white/45">Henüz borçlandırma kaydı yok.</p>}
-        {borclananlar.filter((h) => h.borc > 0.001).flatMap((h) => {
-          // Her vekalet borcu tek satır; dökümü olmayan (ya da toplamı tutmayan) hesap tek satırda toplamıyla yazar.
+        {borclananlar.filter((h) => h.borc > 0.001).map((h) => {
+          // Dökümü olan hesap: başlıkta tutar yok, hareketler ağaç çizgisiyle hesaba bağlı (tek hareket olsa bile).
+          // Dökümü olmayan (ya da toplamı tutmayan) hesap tek satırda toplamıyla yazar.
           const kalemler = amaclar.filter((a) => a.hesapId === h.hesapId);
           const dokumTam = kalemler.length > 0 && Math.abs(kalemler.reduce((t, a) => t + a.tutar, 0) - h.borc) < 0.01;
-          const satir = (anahtar: string, ad: React.ReactNode, tutar: number) => (
-            <Link key={anahtar} href={hrefYaz({ alt: String(h.no) })} title="Düzeltmek için hesabı aç" className="flex items-center gap-3 text-white/85 hover:text-white">
-              <span>{ad}</span>
-              {/* İnce çizgi: kalem adını tutarıyla eşleştirir. */}
-              <span aria-hidden className="min-w-4 flex-1 border-t border-dotted border-white/[0.22]" />
-              <span className="whitespace-nowrap tabular-nums text-[#ff7a70]">−{tl.format(tutar)}</span>
+          const href = hrefYaz({ alt: String(h.no) });
+          const baslik = (
+            <Link href={href} className="flex justify-between gap-3 text-white/85 hover:text-white">
+              <span>
+                {h.no} · {h.ad}
+              </span>
+              {!dokumTam && <span className="whitespace-nowrap tabular-nums text-[#ff7a70]">−{tl.format(h.borc)}</span>}
             </Link>
           );
-          if (!dokumTam) return [satir(h.hesapId, h.ad, h.borc)];
-          return kalemler.map((a) => {
-            const konu = (a.aciklama ?? "").replace(/^akd[iİ]\s+vekalet\s*[—–:-]*\s*/i, "").replace(" (anlaşma)", "").trim();
-            const kalan = yuvarla(a.tutar - a.tahsil);
-            return satir(
-              a.id,
-              <>
-                Vekalet: {konu || "ne için olduğu yazılmamış · ekle"}{" "}
-                {kalan <= 0 ? (
-                  <span className="text-xs text-[#32d74b]">· tahsil edildi</span>
-                ) : (
-                  <span className="text-xs text-[#ffb340]">· {a.tahsil > 0 ? `${tl.format(kalan)} bekliyor` : "bekliyor"}</span>
-                )}
-              </>,
-              a.tutar,
-            );
-          });
+          if (!dokumTam) return <div key={h.hesapId}>{baslik}</div>;
+          return (
+            <div key={h.hesapId}>
+              {baslik}
+              <ul className="ml-2">
+                {kalemler.map((a, i) => {
+                  const ham = (a.aciklama ?? "").replace(/^akd[iİ]\s+vekalet\s*[—–:-]*\s*/i, "").replace(" (anlaşma)", "").trim();
+                  const konu = ham ? ham.charAt(0).toLocaleUpperCase("tr-TR") + ham.slice(1) : "Ne için olduğu yazılmamış · ekle";
+                  const kalan = yuvarla(a.tutar - a.tahsil);
+                  return (
+                    <li key={a.id} className="relative pl-5">
+                      <span aria-hidden className={`absolute left-0 border-l border-white/35 ${i === kalemler.length - 1 ? "-top-1.5 h-[calc(50%+0.375rem)]" : "-top-1.5 bottom-0"}`} />
+                      <span aria-hidden className="absolute left-0 top-1/2 w-3.5 border-t border-white/35" />
+                      <Link href={href} title="Düzeltmek için hesabı aç" className="flex justify-between gap-3 py-1 text-white/85 hover:text-white">
+                        <span>
+                          {konu}{" "}
+                          {kalan <= 0 ? (
+                            <span className="text-xs text-[#32d74b]">· tahsil edildi</span>
+                          ) : (
+                            <span className="text-xs text-[#ffb340]">· {a.tahsil > 0 ? `${tl.format(kalan)} bekliyor` : "bekliyor"}</span>
+                          )}
+                        </span>
+                        <span className="whitespace-nowrap tabular-nums text-[#ff7a70]">−{tl.format(a.tutar)}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          );
         })}
         <p className="flex justify-between gap-3 border-t border-white/10 pt-1.5 font-medium text-white">
           <span>Toplam borçlandırılan</span>
