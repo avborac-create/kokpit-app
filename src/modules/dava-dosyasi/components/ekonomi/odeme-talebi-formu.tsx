@@ -37,6 +37,16 @@ function formImzasi(form: HTMLFormElement) {
   );
 }
 
+// Solda bolum menusu, sagda yalniz secili bolum. Bolumlerin hepsi sayfada kalir (gizlenir), boylece
+// form gonderilirken her alan gider.
+const BOLUMLER = [
+  { kimlik: "kalem", ad: "Ne için, ne kadar?" },
+  { kimlik: "ek", ad: "Ek belgeler" },
+  { kimlik: "odeme", ad: "Nasıl ödenecek?" },
+  { kimlik: "gonder", ad: "Önizle ve gönder" },
+] as const;
+type Bolum = (typeof BOLUMLER)[number]["kimlik"];
+
 // "Müvekkil Hesap Özeti" hazırlama formu: satırlar cari hesaplardan gelir,
 // istenen satır kapatılır/değiştirilir; çıktı A4 PDF ya da WhatsApp metni.
 export function OdemeTalebiFormu({
@@ -60,6 +70,7 @@ export function OdemeTalebiFormu({
   baslangicAyari: OdemeAyari;
   hesapDuzenleyebilir: boolean;
 }) {
+  const [bolum, setBolum] = useState<Bolum>("kalem");
   const [satirlar, setSatirlar] = useState<Satir[]>(
     baslangicSatirlari.map((s, i) => ({
       anahtar: i + 1,
@@ -343,21 +354,38 @@ export function OdemeTalebiFormu({
   );
 
   const tarihYazi = (iso: string) => (iso ? iso.split("-").reverse().join(".") : "");
-  const kart = "rounded-[28px] border border-white/[0.08] bg-white/[0.035] p-5 shadow-[0_1px_0_rgba(255,255,255,0.05)_inset] backdrop-blur-xl sm:p-7";
-  const baslikStili = "text-[24px] font-semibold tracking-[-0.02em] text-white";
+  const kart = "rounded-2xl border border-white/[0.08] bg-white/[0.035] p-4 shadow-[0_1px_0_rgba(255,255,255,0.05)_inset] backdrop-blur-xl sm:p-5";
+  const baslikStili = "text-lg font-semibold tracking-[-0.01em] text-white";
   const altYazi = "mt-1 text-sm leading-relaxed text-white/50";
-  const girdiStili = "!rounded-xl !py-2.5";
+  const girdiStili = "!rounded-lg !py-1.5 !text-sm";
 
   return (
-    <form ref={formRef} method="post" action="/api/odeme-talebi" encType="multipart/form-data" onSubmit={belgeUret} className="pb-28 lg:pb-0">
+    <form ref={formRef} method="post" action="/api/odeme-talebi" encType="multipart/form-data" onSubmit={belgeUret}>
       <input type="hidden" name="musteriId" value={musteriId} />
       {/* QR/kase degisince belge yeniden hazirlansin */}
       <input type="hidden" name="gorselSurumu" value={ayar.surum} />
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="space-y-6">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-[14rem_minmax(0,1fr)] md:items-start">
+        <nav aria-label="Hesap özeti menüsü" className="rounded-2xl border border-white/15 bg-white/[0.06] p-2 shadow-lg shadow-black/20 md:sticky md:top-6">
+          {BOLUMLER.map((b) => (
+            <button
+              key={b.kimlik}
+              type="button"
+              onClick={() => setBolum(b.kimlik)}
+              aria-current={bolum === b.kimlik ? "page" : undefined}
+              className={`block w-full rounded-lg px-3 py-2 text-left text-sm font-medium ${bolum === b.kimlik ? "bg-[var(--accent)] text-[#ffffff]" : "text-white/80 hover:bg-white/10"}`}
+            >
+              {b.ad}
+            </button>
+          ))}
+          <div className="mt-2 border-t border-white/10 px-3 pb-1 pt-2">
+            <p className="text-[11px] text-white/50">Toplam</p>
+            <p className="text-lg font-semibold tabular-nums text-white">{para.format(toplam)} TL</p>
+          </div>
+        </nav>
+        <div className="min-w-0 space-y-4">
           {(sonuc || hata) && (
-            <section ref={sonucRef} className="rounded-3xl border border-[var(--accent)] bg-[var(--accent-soft)] p-5 sm:p-6">
+            <section ref={sonucRef} className="rounded-2xl border border-[var(--accent)] bg-[var(--accent-soft)] p-4">
               {hata && <p className="text-sm text-[#ff7a70]">{hata}</p>}
               {sonuc && (
                 <div className={hata ? "mt-3" : ""}>
@@ -382,16 +410,15 @@ export function OdemeTalebiFormu({
               )}
             </section>
           )}
-          <section className={kart}>
+          <section className={`${kart} ${bolum === "kalem" ? "" : "hidden"}`}>
             <h2 className={baslikStili}>Ne için, ne kadar?</h2>
             <p className={altYazi}>
-              Satırlar müvekkil ekonomisinden geldi. İstemediğinizi kapatın, tutar ve açıklamayı değiştirin. Müvekkil bu
-              açıklamaları okuyacak.
+              İstemediğiniz satırın işaretini kaldırın. Açıklamaları müvekkil okuyacak.
             </p>
             <div className="mt-5 divide-y divide-white/[0.08] overflow-hidden rounded-2xl border border-white/10 bg-black/10">
               {satirlar.map((s) => (
-                <div key={s.anahtar} className={`p-4 transition-opacity ${s.dahil ? "" : "opacity-40"}`}>
-                  <div className="flex items-center gap-3">
+                <div key={s.anahtar} className={`p-3 transition-opacity ${s.dahil ? "" : "opacity-40"}`}>
+                  <div className="flex items-center gap-2">
                     <input
                       type="checkbox"
                       checked={s.dahil}
@@ -399,12 +426,25 @@ export function OdemeTalebiFormu({
                       aria-label="Belgeye ekle"
                       className="h-5 w-5 shrink-0 accent-[var(--accent)]"
                     />
-                    <Girdi
-                      value={s.baslik}
-                      onChange={(e) => guncelle(s.anahtar, { baslik: e.target.value })}
-                      placeholder="Ne için (ör. Avukatlık ücreti)"
-                      className={`min-w-0 flex-1 ${girdiStili}`}
-                    />
+                    <div className="min-w-0 flex-1">
+                      <Girdi
+                        value={s.baslik}
+                        onChange={(e) => guncelle(s.anahtar, { baslik: e.target.value })}
+                        placeholder="Ne için (ör. Avukatlık ücreti)"
+                        className={`font-semibold ${girdiStili}`}
+                      />
+                    </div>
+                    <div className="flex w-36 shrink-0 items-center gap-1.5">
+                      <Girdi
+                        value={s.tutar}
+                        onChange={(e) => guncelle(s.anahtar, { tutar: e.target.value })}
+                        inputMode="decimal"
+                        placeholder="0,00"
+                        aria-label="Tutar (TL)"
+                        className={`text-right font-semibold ${girdiStili}`}
+                      />
+                      <span className="text-xs text-white/40">TL</span>
+                    </div>
                     <button
                       type="button"
                       onClick={() => setSatirlar((o) => o.filter((x) => x.anahtar !== s.anahtar))}
@@ -415,43 +455,27 @@ export function OdemeTalebiFormu({
                       ×
                     </button>
                   </div>
-                  <div className="mt-2 flex flex-wrap items-center gap-2 pl-8">
-                    <div className="min-w-48 flex-1">
-                      <Girdi
-                        value={s.aciklama}
-                        onChange={(e) => guncelle(s.anahtar, { aciklama: e.target.value })}
-                        placeholder="Kısa açıklama"
-                        className={`text-sm ${girdiStili}`}
-                      />
-                    </div>
-                    <div className="flex w-44 shrink-0 items-center gap-2">
-                      <Girdi
-                        value={s.tutar}
-                        onChange={(e) => guncelle(s.anahtar, { tutar: e.target.value })}
-                        inputMode="decimal"
-                        placeholder="0,00"
-                        aria-label="Tutar (TL)"
-                        className={`text-right text-lg font-semibold ${girdiStili}`}
-                      />
-                      <span className="text-sm text-white/40">TL</span>
-                    </div>
+                  <div className="mt-1.5 pl-7 pr-10">
+                    <Girdi
+                      value={s.aciklama}
+                      onChange={(e) => guncelle(s.anahtar, { aciklama: e.target.value })}
+                      placeholder="Kısa açıklama"
+                      className={girdiStili}
+                    />
+                    {s.tahakkuk !== undefined && (
+                      <p className="mt-1.5 flex flex-wrap gap-x-3 text-xs text-white/50 tabular-nums">
+                        <span>
+                          Tahakkuk eden <b className="text-white/90">{para.format(s.tahakkuk)}</b>
+                        </span>
+                        <span>
+                          Önceden ödenen <b className="text-[#32d74b]">{para.format(s.odenen ?? 0)}</b>
+                        </span>
+                        <span>
+                          Güncel bakiye <b className="text-[#ff7a70]">{para.format(s.kalan ?? 0)}</b>
+                        </span>
+                      </p>
+                    )}
                   </div>
-                  {s.tahakkuk !== undefined && (
-                    <div className="mt-3 grid grid-cols-3 gap-2 pl-8 text-center">
-                      <div className="rounded-xl bg-white/[0.05] px-2 py-2">
-                        <p className="text-[10px] text-white/45">Tahakkuk eden</p>
-                        <p className="text-sm font-semibold text-white/90">{para.format(s.tahakkuk)}</p>
-                      </div>
-                      <div className="rounded-xl bg-white/[0.05] px-2 py-2">
-                        <p className="text-[10px] text-white/45">Önceden ödenen</p>
-                        <p className="text-sm font-semibold text-[#32d74b]">{para.format(s.odenen ?? 0)}</p>
-                      </div>
-                      <div className="rounded-xl bg-white/[0.05] px-2 py-2">
-                        <p className="text-[10px] text-white/45">Güncel bakiye</p>
-                        <p className="text-sm font-semibold text-[#ff7a70]">{para.format(s.kalan ?? 0)}</p>
-                      </div>
-                    </div>
-                  )}
                   {s.dahil && s.baslik.trim() && sayi(s.tutar) !== 0 && (
                     <>
                       <input type="hidden" name="satirTahakkuk" value={s.tahakkuk ?? ""} />
@@ -485,7 +509,7 @@ export function OdemeTalebiFormu({
             )}
           </section>
 
-          <section className={kart}>
+          <section className={`${kart} ${bolum === "ek" ? "" : "hidden"}`}>
             <h2 className={baslikStili}>Ek belgeler</h2>
             <p className={altYazi}>
               Dekont, makbuz, tebligat gibi belgeleri sürükleyip bırakın; müvekkil hesap özetinin sonuna EK-1, EK-2… olarak eklenir. İsteğe bağlıdır.
@@ -495,7 +519,7 @@ export function OdemeTalebiFormu({
             </div>
           </section>
 
-          <section className={kart}>
+          <section className={`${kart} ${bolum === "odeme" ? "" : "hidden"}`}>
             <h2 className={baslikStili}>Nasıl ödenecek?</h2>
             <p className={altYazi}>Kayıtlı hesaplardan birini seçin ya da bilgileri yazıp kaydedin.</p>
             <div className="mt-5">
@@ -565,9 +589,8 @@ export function OdemeTalebiFormu({
               </div>
             </div>
           </section>
-        </div>
 
-        <aside className="lg:sticky lg:top-6 lg:self-start">
+          <section className={`${bolum === "gonder" ? "grid" : "hidden"} grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start`}>
           <div className="overflow-hidden rounded-3xl border border-white/10 bg-[#ffffff] text-[#1d1d1f] shadow-[0_20px_60px_-20px_rgba(0,0,0,0.6)]">
             <div className="px-6 pb-2 pt-6">
               <p className="text-[10px] font-semibold tracking-[0.14em] text-[#6e6e73]">ECES HUKUK BÜROSU</p>
@@ -613,19 +636,8 @@ export function OdemeTalebiFormu({
               {ayar.kase && kaseEkle && <img src={ayar.kase} alt="Kaşe / imza" className="ml-auto mt-3 h-16 object-contain" />}
             </div>
           </div>
-          <p className="mt-2 text-center text-xs text-white/35">Canlı önizleme · A4 PDF bu görünümde hazırlanır</p>
-
-          <div className="mt-5 hidden lg:block">{gonderPaneli}</div>
-        </aside>
-      </div>
-
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-[var(--background)]/80 p-3 backdrop-blur-xl lg:hidden">
-        <div className="mx-auto max-w-xl">
-          <div className="mb-2 flex items-baseline justify-between px-1">
-            <p className="text-[11px] text-white/50">Toplam</p>
-            <p className="text-lg font-semibold tracking-tight text-white">{para.format(toplam)} TL</p>
-          </div>
-          {gonderPaneli}
+          <div>{gonderPaneli}</div>
+          </section>
         </div>
       </div>
     </form>

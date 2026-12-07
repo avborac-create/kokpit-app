@@ -28,7 +28,7 @@ export default async function OdemeTalebiSayfasi({ params }: { params: Promise<{
   }
 
   return (
-    <div className="pt-3">
+    <div className="max-w-4xl pt-3">
       <Link
         href={`/kokpit/finans/musteri-iliskileri/${id}/cari-hesap`}
         className="text-sm text-[#6db8ff] hover:underline"
@@ -36,7 +36,7 @@ export default async function OdemeTalebiSayfasi({ params }: { params: Promise<{
         ‹ {varsayilan.musteriAdi} — Müvekkil Ekonomisi
       </Link>
       <h1 className="mb-1 mt-1 text-2xl font-semibold tracking-tight text-white">Müvekkil Hesap Özeti</h1>
-      <p className="mb-6 text-sm text-white/45">
+      <p className="mb-4 text-sm text-white/45">
         Müvekkile gönderilecek, ne için ne kadar ödenmesi gerektiğini sade bir dille anlatan A4 belge.
       </p>
       {acikTalepler.length > 0 && (
