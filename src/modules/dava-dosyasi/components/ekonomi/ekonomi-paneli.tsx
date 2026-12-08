@@ -16,6 +16,7 @@ import { HataliForm } from "@/modules/dava-dosyasi/components/ekonomi/hatali-for
 import { HizliIslemler } from "@/modules/dava-dosyasi/components/ekonomi/hizli-islemler";
 import { MusteriEkstresi } from "@/modules/dava-dosyasi/components/ekonomi/musteri-ekstresi";
 import { GenelHesapOzeti } from "@/modules/dava-dosyasi/components/ekonomi/genel-hesap-ozeti";
+import { GelenParaDagilimi } from "@/modules/dava-dosyasi/components/ekonomi/gelen-para-dagilimi";
 import { tahsilatDagit } from "@/modules/dava-dosyasi/lib/anlasma";
 import { DosyaNotlari } from "@/modules/dava-dosyasi/components/ekonomi/dosya-notlari";
 import { AcilirHesapSatiri } from "@/modules/dava-dosyasi/components/ekonomi/acilir-hesap-satiri";
@@ -475,6 +476,7 @@ async function OzetSekmesi({
     <div>
       {kapsam.dosyaId && <HizliIslemler kapsam={kapsam} dosyaId={kapsam.dosyaId} ozet={ozet} hesapNesneleri={hesapNesneleri} />}
       <GenelHesapOzeti ozet={ozet} hrefYaz={hrefYaz} amaclar={amaclar} />
+      <GelenParaDagilimi kapsam={kapsam} ozet={ozet} hrefYaz={hrefYaz} />
       {!kapsam.dosyaId && (
         <>
       {kirilim.length > 0 && (
