@@ -16,7 +16,9 @@ function metinYaAlNull(formData: FormData, alan: string): string | null {
 
 function tarihYaAlNull(formData: FormData, alan: string): Date | null {
   const deger = String(formData.get(alan) ?? "").trim();
-  return deger === "" ? null : new Date(deger);
+  if (deger === "") return null;
+  // "2027-02-18T11:30" (datetime-local) Istanbul saatidir; yalniz gun olan degerler oldugu gibi kalir.
+  return new Date(deger.length === 16 ? `${deger}:00+03:00` : deger);
 }
 
 type CMKAlanlari = {

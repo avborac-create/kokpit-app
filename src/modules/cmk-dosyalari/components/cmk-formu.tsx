@@ -6,11 +6,10 @@ import type { cmkDosyasiGetir } from "@/modules/cmk-dosyalari/lib/queries";
 
 type CMKDosyasi = Awaited<ReturnType<typeof cmkDosyasiGetir>>;
 
-// datetime-local input'u "YYYY-MM-DDTHH:mm" bekler.
+// datetime-local input'u "YYYY-MM-DDTHH:mm" bekler. Sunucu UTC calistigi icin saat Istanbul'a cevrilir.
 function datetimeLocalDegeri(tarih: Date | null | undefined): string {
   if (!tarih) return "";
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${tarih.getFullYear()}-${pad(tarih.getMonth() + 1)}-${pad(tarih.getDate())}T${pad(tarih.getHours())}:${pad(tarih.getMinutes())}`;
+  return tarih.toLocaleString("sv-SE", { timeZone: "Europe/Istanbul" }).slice(0, 16).replace(" ", "T");
 }
 
 function tarihDegeri(tarih: Date | null | undefined): string {

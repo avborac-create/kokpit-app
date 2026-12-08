@@ -189,6 +189,12 @@ export default async function CMKDosyalariSayfasi({
                     >
                       Aç · Evraklar ›
                     </Link>
+                    <Link
+                      href={`/kokpit/cmk-dosyalari/${dosya.id}/duzenle`}
+                      className="mt-2 block text-center text-xs text-[#6db8ff] hover:underline"
+                    >
+                      Düzenle
+                    </Link>
                   </td>
                   <td className="px-4 py-3">
                     <span className={dosya.smsGonderilebilirMi ? "text-[#32d74b]" : "text-white/25"}>
