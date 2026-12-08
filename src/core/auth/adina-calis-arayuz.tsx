@@ -25,8 +25,9 @@ export function AdinaCalisSecici({ kullanicilar }: { kullanicilar: { id: string;
 
   return (
     <div className="relative">
-      <button type="button" onClick={() => setAcik((a) => !a)} className="whitespace-nowrap rounded-full border border-white/20 px-3 py-1 text-xs text-white/80 hover:bg-white/10" title="Koltuk değiştir: başka bir kullanıcının yerine geçip onun gördüğünü görün">
-        🔄 Koltuk değiştir
+      <button type="button" onClick={() => setAcik((a) => !a)} aria-label="Koltuk değiştir" className="inline-flex h-8 w-8 items-center justify-center whitespace-nowrap rounded-full border border-white/20 text-xs text-white/80 hover:bg-white/10 md:h-auto md:w-auto md:px-3 md:py-1" title="Koltuk değiştir: başka bir kullanıcının yerine geçip onun gördüğünü görün">
+        <span aria-hidden="true">🔄</span>
+        <span className="hidden md:inline">&nbsp;Koltuk değiştir</span>
       </button>
       {acik && (
         // Telefonda butonun soluna taşmasın diye ekrana göre sabit konumlanır (kenarlardan 12px).

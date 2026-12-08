@@ -58,24 +58,28 @@ export default async function CMKDosyalariSayfasi({
 
   return (
     <div className="pt-3">
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-semibold tracking-tight text-white">CMK Dosyaları</h1>
-        <Link href="/kokpit/cmk-dosyalari/yeni">
-          <Dugme>+ Yeni CMK Dosyası</Dugme>
+      <div className="mb-3 flex items-center justify-between gap-3 md:mb-6">
+        <h1 className="text-xl font-semibold tracking-tight text-white md:text-2xl">CMK Dosyaları</h1>
+        <Link href="/kokpit/cmk-dosyalari/yeni" className="shrink-0">
+          <Dugme>
+            + Yeni<span className="hidden md:inline">&nbsp;CMK Dosyası</span>
+          </Dugme>
         </Link>
       </div>
 
       <CMKOzetSeridi yaklasanDurusma={ozet.yaklasanDurusma} gecikmisKontrol={ozet.gecikmisKontrol} />
 
-      <CanliFiltreFormu>
+      {/* Telefonda iki sütunlu sıkı ızgara; tarih kutuları boşken ne oldukları anlaşılsın diye başlıklı. */}
+      <CanliFiltreFormu className="max-md:!mb-3 max-md:!grid max-md:grid-cols-2 max-md:!gap-2 md:!items-end [&_.alan-bmw]:max-md:!min-h-10 [&_.alan-bmw]:max-md:!py-1.5">
         <Girdi
           type="search"
           name="arama"
           placeholder="Müvekkil, dosya no, birim, suç ara…"
+          aria-label="Ara"
           defaultValue={params.arama}
-          className="max-w-xs"
+          className="max-md:col-span-2 md:max-w-[15rem]"
         />
-        <Secim name="durum" defaultValue={params.durum ?? ""} className="max-w-[12rem]">
+        <Secim name="durum" aria-label="Dosya durumu" defaultValue={params.durum ?? ""} className="min-w-0 md:max-w-[11rem]">
           <option value="">Tüm durumlar</option>
           {CMK_DOSYA_DURUMLARI.map((s) => (
             <option key={s.deger} value={s.deger}>
@@ -83,7 +87,7 @@ export default async function CMKDosyalariSayfasi({
             </option>
           ))}
         </Secim>
-        <Secim name="birim" defaultValue={params.birim ?? ""} className="max-w-[12rem]">
+        <Secim name="birim" aria-label="Birim" defaultValue={params.birim ?? ""} className="min-w-0 md:max-w-[11rem]">
           <option value="">Tüm birimler</option>
           {birimler.map((birim) => (
             <option key={birim} value={birim}>
@@ -91,55 +95,57 @@ export default async function CMKDosyalariSayfasi({
             </option>
           ))}
         </Secim>
-        <div>
-          <Girdi type="date" name="durusmaTarihi" defaultValue={params.durusmaTarihi} title="Duruşma tarihi" />
-        </div>
-        <div>
-          <Girdi
-            type="date"
-            name="sonrakiKontrolTarihi"
-            defaultValue={params.sonrakiKontrolTarihi}
-            title="Sonraki kontrol — bu tarihe kadar"
-          />
-        </div>
+        <label className="min-w-0 text-[11px] text-white/50 md:w-40">
+          Duruşma günü
+          <Girdi type="date" name="durusmaTarihi" defaultValue={params.durusmaTarihi} />
+        </label>
+        <label className="min-w-0 text-[11px] text-white/50 md:w-40">
+          Kontrol (en geç)
+          <Girdi type="date" name="sonrakiKontrolTarihi" defaultValue={params.sonrakiKontrolTarihi} />
+        </label>
       </CanliFiltreFormu>
 
-      <div className="space-y-3 md:hidden">
+      <div className="space-y-2 md:hidden">
         {dosyalar.map((dosya) => (
           <div
             key={dosya.id}
-            className={`glass rounded-2xl p-4 ${dosya.id === params.vurgu ? "ring-1 ring-[var(--accent)]" : ""}`}
+            className={`glass rounded-2xl p-3 ${dosya.id === params.vurgu ? "ring-1 ring-[var(--accent)]" : ""}`}
           >
             <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <p className="text-lg font-semibold text-white">{dosya.adSoyad}</p>
-                <p className="text-sm text-white/60">
-                  {dosya.birim} · {dosya.dosyaNo}
-                </p>
-              </div>
+              <Link href={`/kokpit/dava-dosyalari/${dosya.id}`} className="min-w-0 text-base font-semibold leading-snug text-white">
+                {dosya.adSoyad}
+              </Link>
               <CMKDurumSecici id={dosya.id} durum={dosya.dosyaDurumu} />
             </div>
-            <p className="mt-2 text-sm text-white/70">{dosya.suc}</p>
-            {dosya.durusmaTarihi && (
-              <p className="mt-2 text-sm text-white/60">
-                Duruşma: <span className="text-white/85">{tarihSaatFormatlayici.format(dosya.durusmaTarihi)}</span>
-              </p>
-            )}
-            {dosya.sonrakiKontrolTarihi && (
-              <p className="mt-1 text-sm text-white/60">
-                Sonraki kontrol: <span className="text-white/85">{tarihFormatlayici.format(dosya.sonrakiKontrolTarihi)}</span>
-              </p>
-            )}
-            <div className="mt-3 flex items-center gap-3">
-              <Link
-                href={`/kokpit/dava-dosyalari/${dosya.id}?sekme=evrak`}
-                className="flex-1 rounded-full bg-[var(--accent)] px-4 py-2.5 text-center text-sm font-medium text-white"
-              >
-                Dosyayı Aç · Evraklar ›
-              </Link>
-              <Link href={`/kokpit/cmk-dosyalari/${dosya.id}/duzenle`} className="text-sm text-[#6db8ff] hover:underline">
-                Düzenle
-              </Link>
+            <p className="mt-0.5 text-[13px] leading-snug text-white/60">
+              {dosya.birim} · {dosya.dosyaNo}
+            </p>
+            {dosya.suc && <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-white/75">{dosya.suc}</p>}
+            <div className="mt-2 flex items-center justify-between gap-2 border-t border-white/10 pt-2">
+              <div className="min-w-0 text-xs leading-snug text-white/55">
+                {dosya.durusmaTarihi ? (
+                  <p>
+                    {dosya.durusmaTarihi < simdi ? "Geçmiş duruşma" : "Duruşma"}
+                    <span className={`block text-[13px] ${dosya.durusmaTarihi < simdi ? "text-white/50" : "font-medium text-white"}`}>
+                      {tarihSaatFormatlayici.format(dosya.durusmaTarihi)}
+                    </span>
+                  </p>
+                ) : (
+                  <p>Duruşma günü yok</p>
+                )}
+                {dosya.sonrakiKontrolTarihi && <p>Kontrol: {tarihFormatlayici.format(dosya.sonrakiKontrolTarihi)}</p>}
+              </div>
+              <div className="flex shrink-0 items-center gap-1">
+                <Link href={`/kokpit/cmk-dosyalari/${dosya.id}/duzenle`} className="inline-flex min-h-9 items-center px-2.5 text-[13px] text-[var(--link)]">
+                  Düzenle
+                </Link>
+                <Link
+                  href={`/kokpit/dava-dosyalari/${dosya.id}?sekme=evrak`}
+                  className="inline-flex min-h-9 items-center rounded-full bg-[var(--accent)] px-4 text-[13px] font-medium text-white"
+                >
+                  Evraklar ›
+                </Link>
+              </div>
             </div>
           </div>
         ))}

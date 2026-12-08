@@ -93,14 +93,15 @@ export function KokpitKabuk({
       </aside>
       <div className={`min-h-0 min-w-0 flex-1 flex-col md:flex ${modulSeciliMi ? "flex" : "max-md:contents"}`}>
         <header className={`glass-strong z-[45] flex h-12 shrink-0 items-center justify-between max-md:!rounded-none max-md:!border-x-0 max-md:!border-t-0 px-3 md:m-3 md:h-auto md:rounded-[10px] md:px-6 md:py-3 ${modulSeciliMi ? "relative" : "relative max-md:sticky max-md:top-0 max-md:order-1 max-md:shrink-0"}`}>
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 items-center gap-1.5 md:gap-3">
             <GeriButonu />
             <Link
               href="/kokpit"
-              className={`-ml-1 inline-flex items-center gap-0.5 rounded-full py-1 pl-0.5 pr-2 text-[17px] font-normal tracking-tight text-[var(--link)] active:opacity-60 md:hidden ${modulSeciliMi ? "" : "max-md:!hidden"}`}
+              aria-label="Ana Sayfa"
+              title="Ana Sayfa"
+              className={`glass inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--link)] active:opacity-60 md:hidden ${modulSeciliMi ? "" : "max-md:!hidden"}`}
             >
-              <svg viewBox="0 0 12 20" className="h-[18px] w-[11px]" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 2 2 10l8 8" /></svg>
-              Ana Sayfa
+              <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 10v9.5h4.5v-5.5h4v5.5h4.5V10" /></svg>
             </Link>
             {ustBilgi}
           </div>

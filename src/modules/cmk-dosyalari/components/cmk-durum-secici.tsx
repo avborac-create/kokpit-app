@@ -27,7 +27,7 @@ export function CMKDurumSecici({ id, durum }: { id: string; durum: CMKDosyaDurum
             }
           });
         }}
-        className="min-h-9 cursor-pointer rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs text-[#6db8ff] disabled:opacity-50"
+        className="min-h-8 cursor-pointer rounded-full [field-sizing:content] bg-[var(--accent-soft)] px-3 py-1 text-xs text-[#6db8ff] disabled:opacity-50"
       >
         {CMK_DOSYA_DURUMLARI.map((s) => (
           <option key={s.deger} value={s.deger} className="bg-neutral-800 text-neutral-100">
