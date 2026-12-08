@@ -6,6 +6,7 @@ import {
 } from "@/modules/cmk-dosyalari/lib/queries";
 import { DOSYA_DURUMU_ETIKETLERI, CMK_DOSYA_DURUMLARI } from "@/modules/cmk-dosyalari/lib/sabitler";
 import { CMKOzetSeridi } from "@/modules/cmk-dosyalari/components/cmk-ozet-seridi";
+import { CMKDurumSecici } from "@/modules/cmk-dosyalari/components/cmk-durum-secici";
 import { Dugme } from "@/core/ui/button";
 import { CanliFiltreFormu } from "@/core/ui/canli-filtre-formu";
 import { Girdi, Secim } from "@/core/ui/form";
@@ -116,9 +117,7 @@ export default async function CMKDosyalariSayfasi({
                   {dosya.birim} · {dosya.dosyaNo}
                 </p>
               </div>
-              <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-xs text-[#6db8ff]">
-                {DOSYA_DURUMU_ETIKETLERI[dosya.dosyaDurumu]}
-              </span>
+              <CMKDurumSecici id={dosya.id} durum={dosya.dosyaDurumu} />
             </div>
             <p className="mt-2 text-sm text-white/70">{dosya.suc}</p>
             {dosya.durusmaTarihi && (
@@ -240,9 +239,7 @@ export default async function CMKDosyalariSayfasi({
                     )}
                   </td>
                   <td className="px-4 py-3">
-                    <span className="whitespace-nowrap rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-xs text-[#6db8ff]">
-                      {DOSYA_DURUMU_ETIKETLERI[dosya.dosyaDurumu]}
-                    </span>
+                    <CMKDurumSecici id={dosya.id} durum={dosya.dosyaDurumu} />
                   </td>
                   <td className="whitespace-nowrap px-4 py-3 text-white/60">{dosya.hukum ?? "—"}</td>
                   <td className="whitespace-nowrap px-4 py-3 text-white/60">{dosya.cezaMiktari ?? "—"}</td>

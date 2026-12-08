@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { cache } from "react";
-import type { Prisma } from "@prisma/client";
+import type { CMKDosyaDurumu, Prisma } from "@prisma/client";
 import { prisma } from "@/core/db/prisma";
 import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
 import { eksiyeDusmeKontrolu } from "@/modules/dava-dosyasi/lib/para-bakiye";
@@ -13,7 +13,9 @@ type Satir = Record<string, unknown> & { id: string };
 type CariVeri = { tur: "CARI"; olusturulan: Satir[]; silinen: Satir[]; degisen: { once: Satir; sonra: Satir }[] };
 type IsSilVeri = { tur: "IS_SIL"; agac: Satir & { maddeler: Satir[]; yorumlar: (Satir & { ekler: Satir[] })[]; yardimlar: Satir[]; operasyonKayitlari: Satir[] } };
 type IsDurumVeri = { tur: "IS_DURUM"; isId: string; once: { durum: string; tamamlanmaTarihi: string | null }; sonra: { durum: string; tamamlanmaTarihi: string | null } };
-type Veri = CariVeri | IsSilVeri | IsDurumVeri;
+type CmkDurum = { cmkDurumu: string; durumId: string; durumKoduId: string | null; kapanisTarihi: string | null };
+type CmkDurumVeri = { tur: "CMK_DURUM"; dosyaId: string; once: CmkDurum; sonra: CmkDurum };
+type Veri = CariVeri | IsSilVeri | IsDurumVeri | CmkDurumVeri;
 
 class Cakisma extends Error {}
 
@@ -174,6 +176,30 @@ async function isSilUygula(veri: IsSilVeri, yon: "geri" | "ileri") {
   });
 }
 
+// ---- CMK dosya durumu ----
+export async function cmkDurumuGunluge(ozet: string, dosyaId: string, once: CmkDurum, sonra: CmkDurum) {
+  const k = await mevcutKullanici().catch(() => null);
+  if (!k) return;
+  try {
+    await gunlugeYaz(k.kullaniciId, ozet, { tur: "CMK_DURUM", dosyaId, once, sonra });
+  } catch {
+    // gunluk yazilamazsa asil islem etkilenmez
+  }
+}
+
+async function cmkDurumUygula(veri: CmkDurumVeri, yon: "geri" | "ileri") {
+  const [simdi, hedef] = yon === "geri" ? [veri.sonra, veri.once] : [veri.once, veri.sonra];
+  const m = await prisma.cMKDosyaEki.findUnique({ where: { davaDosyasiId: veri.dosyaId }, select: { cmkDurumu: true } });
+  if (!m || m.cmkDurumu !== simdi.cmkDurumu) throw new Cakisma("Bu işlem artık geri alınamıyor: dosyanın durumu sonradan değiştirilmiş ya da dosya silinmiş.");
+  await prisma.$transaction([
+    prisma.cMKDosyaEki.update({ where: { davaDosyasiId: veri.dosyaId }, data: { cmkDurumu: hedef.cmkDurumu as CMKDosyaDurumu } }),
+    prisma.davaDosyasi.update({
+      where: { id: veri.dosyaId },
+      data: { durumId: hedef.durumId, durumKoduId: hedef.durumKoduId, kapanisTarihi: hedef.kapanisTarihi ? new Date(hedef.kapanisTarihi) : null, surum: { increment: 1 } },
+    }),
+  ]);
+}
+
 // ---- Geri al / yeniden uygula ----
 export async function geriAlVeyaYenidenUygula(yon: "geri" | "ileri"): Promise<{ hata?: string; ozet?: string }> {
   const k = await mevcutKullanici();
@@ -187,6 +213,7 @@ export async function geriAlVeyaYenidenUygula(yon: "geri" | "ileri"): Promise<{ 
   try {
     if (veri.tur === "CARI") await cariUygula(veri, yon);
     else if (veri.tur === "IS_SIL") await isSilUygula(veri, yon);
+    else if (veri.tur === "CMK_DURUM") await cmkDurumUygula(veri, yon);
     else await isDurumUygula(veri, yon);
   } catch (e) {
     if (e instanceof Cakisma) {

@@ -8,6 +8,7 @@ import { prisma } from "@/core/db/prisma";
 import { tcknGecerliMi } from "@/core/metin/tckn";
 import { DOSYA_DURUMU_ETIKETLERI } from "@/modules/cmk-dosyalari/lib/sabitler";
 import { CMK_TUR_KODU } from "@/modules/cmk-dosyalari/lib/queries";
+import { cmkDurumuGunluge } from "@/core/gunluk/islem-gunlugu";
 
 function metinYaAlNull(formData: FormData, alan: string): string | null {
   const deger = String(formData.get(alan) ?? "").trim();
@@ -257,4 +258,34 @@ export async function cmkDosyasiGuncelle(id: string, formData: FormData) {
   revalidatePath("/kokpit/cmk-dosyalari");
   revalidatePath(`/kokpit/dava-dosyalari/${id}`);
   redirect(`/kokpit/dava-dosyalari/${id}`);
+}
+
+// Listeden tek tikla durum degistirme. Ust cubuktaki "geri al" ile geri alinabilir.
+export async function cmkDurumDegistir(id: string, durum: CMKDosyaDurumu): Promise<{ hata?: string }> {
+  if (!(durum in DOSYA_DURUMU_ETIKETLERI)) return { hata: "Geçerli bir dosya durumu seçin." };
+  const mevcut = await prisma.davaDosyasi.findFirst({
+    where: { id, tur: { is: { kod: CMK_TUR_KODU } } },
+    select: { dosyaNo: true, durumId: true, durumKoduId: true, kapanisTarihi: true, cmkEki: { select: { cmkDurumu: true, muvekkilAdi: true } } },
+  });
+  if (!mevcut) return { hata: "CMK dosyası bulunamadı." };
+  const eski = mevcut.cmkEki?.cmkDurumu ?? "AKTIF";
+  if (eski === durum) return {};
+  const o = await ortakDegerler(durum);
+  const durumKoduId = o.durumKoduId ?? mevcut.durumKoduId;
+  const kapanisTarihi = durum === "KAPANDI" ? new Date() : null;
+
+  await prisma.$transaction([
+    prisma.davaDosyasi.update({ where: { id }, data: { durumId: o.durumId, durumKoduId, kapanisTarihi, surum: { increment: 1 } } }),
+    prisma.cMKDosyaEki.upsert({ where: { davaDosyasiId: id }, create: { davaDosyasiId: id, cmkDurumu: durum }, update: { cmkDurumu: durum } }),
+  ]);
+  await cmkDurumuGunluge(
+    `CMK durumu: ${mevcut.cmkEki?.muvekkilAdi ?? mevcut.dosyaNo} → ${DOSYA_DURUMU_ETIKETLERI[durum]}`,
+    id,
+    { cmkDurumu: eski, durumId: mevcut.durumId, durumKoduId: mevcut.durumKoduId, kapanisTarihi: mevcut.kapanisTarihi?.toISOString() ?? null },
+    { cmkDurumu: durum, durumId: o.durumId, durumKoduId, kapanisTarihi: kapanisTarihi?.toISOString() ?? null },
+  );
+
+  revalidatePath("/kokpit/cmk-dosyalari");
+  revalidatePath(`/kokpit/dava-dosyalari/${id}`);
+  return {};
 }

@@ -102,7 +102,8 @@ export async function cmkDosyalariniListele(filtre: CMKDosyaFiltre = {}) {
   };
 
   const kayitlar = await prisma.davaDosyasi.findMany({ where, include: cmkInclude, orderBy: { olusturmaTarihi: "desc" } });
-  return kayitlar.map(cmkDuzles);
+  // Kapanan dosyalar listenin sonuna iner (kendi aralarinda sira korunur).
+  return kayitlar.map(cmkDuzles).sort((a, b) => Number(a.dosyaDurumu === "KAPANDI") - Number(b.dosyaDurumu === "KAPANDI"));
 }
 
 export async function cmkDosyasiGetir(id: string) {
