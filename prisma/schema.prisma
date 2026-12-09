@@ -78,6 +78,10 @@ model Kullanici {
   bildirimKapali   String[]      @default([])
   // Ana sayfadaki takvim/dogum gunu paneli icin (yalniz gun ve ay kullanilir).
   dogumTarihi      DateTime?     @db.Date
+  // Ise giris tarihi: yillik izin hakkinin (4857 sayili Kanun m.53) kidem hesabi icin. Bos = hak elle girilir.
+  iseGirisTarihi   DateTime?     @db.Date
+  // Buro ici unvan (ornek: Katip); izin formunda "Unvan" alaninda yazar.
+  unvan            String?
   // Ana sayfa panel duzeni (JSON: sira / gizli / genis); bos = varsayilan.
   anaSayfaDuzeni   String?
   olusturmaTarihi  DateTime      @default(now())
@@ -2404,4 +2408,56 @@ model CMKNufusKisisi {
   @@index([cmkDosyasiId])
   @@index([davaDosyasiId])
   @@map("cmk_nufus_kisileri")
+}
+
+
+// ============================================================
+// PERSONEL IZIN YONETIMI
+// Izin talebi silinmez: IPTAL durumuna alinir (bakiye otomatik iade olur). Her degisiklik gecmis'e yazilir.
+// durum: BEKLIYOR | ONAYLANDI | REDDEDILDI | IPTAL. gunSayisi is gunudur (hafta sonu/resmi tatil sayilmaz),
+// gerekirse yonetici elle duzeltir. Imzali belge ayri alanlarda tutulur (4 MB), liste sorgularinda secilmez.
+// ============================================================
+model IzinTalebi {
+  id              String    @id @default(cuid())
+  kullaniciId     String
+  olusturanId     String
+  tur             String
+  baslangic       DateTime  @db.Date
+  bitis           DateTime  @db.Date
+  yarimGun        Boolean   @default(false)
+  gunSayisi       Decimal   @db.Decimal(5, 1)
+  gerekce         String?
+  vekilId         String?
+  iletisim        String?
+  durum           String    @default("BEKLIYOR")
+  kararVerenId    String?
+  kararTarihi     DateTime?
+  kararNotu       String?
+  belgeAd         String?
+  belgeTur        String?
+  belgeIcerik     Bytes?
+  belgeTarihi     DateTime?
+  belgeGoreviId   String?
+  gecmis          Json      @default("[]")
+  olusturmaTarihi DateTime  @default(now())
+  guncellemeTarihi DateTime @updatedAt
+
+  @@index([kullaniciId, durum])
+  @@index([durum])
+  @@index([baslangic])
+  @@map("izin_talepleri")
+}
+
+// Elle hak ekleme/dusme (devreden izin, ceza, duzeltme). Silinmez; iptal edilince bakiyeye katilmaz.
+model IzinHakDuzeltmesi {
+  id              String   @id @default(cuid())
+  kullaniciId     String
+  gun             Decimal  @db.Decimal(5, 1)
+  aciklama        String
+  olusturanId     String
+  iptalEdildi     Boolean  @default(false)
+  olusturmaTarihi DateTime @default(now())
+
+  @@index([kullaniciId])
+  @@map("izin_hak_duzeltmeleri")
 }

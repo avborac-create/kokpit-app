@@ -118,3 +118,11 @@ export function OkKirilimIkonu(props: SVGProps<SVGSVGElement>) {
     </svg>
   );
 }
+
+export function PersonelIzinIkonu(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Dolu {...props}>
+      <path d="M6 2a.75.75 0 0 1 .75.75V4h6.5V2.75a.75.75 0 0 1 1.5 0V4H15a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h.25V2.75A.75.75 0 0 1 6 2m-1 6.5V15a.5.5 0 0 0 .5.5h9a.5.5 0 0 0 .5-.5V8.5zm6.4 1.6a.75.75 0 0 1 .1 1.06l-2.1 2.5a.75.75 0 0 1-1.1.05l-1-1a.75.75 0 1 1 1.06-1.06l.43.43 1.58-1.9a.75.75 0 0 1 1.03-.08" />
+    </Dolu>
+  );
+}
