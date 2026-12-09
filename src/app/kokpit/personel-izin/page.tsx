@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/core/db/prisma";
 import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
 import { gunMetni, tarihMetni, trTarih, turAdi, type Iz } from "@/modules/personel-izin/lib/hesap";
-import { bakiyeleriGetir } from "@/modules/personel-izin/lib/veri";
+import { bakiyeleriGetir, durusmaCakismalari } from "@/modules/personel-izin/lib/veri";
 import { BakiyeTablosu, TalepFormu, TalepKarti, type TalepKaydi } from "@/modules/personel-izin/components/izin-arayuz";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +20,12 @@ export default async function PersonelIzinSayfasi() {
     take: 300,
     select: { id: true, kullaniciId: true, tur: true, baslangic: true, bitis: true, gunSayisi: true, yarimGun: true, gerekce: true, vekilId: true, durum: true, kararNotu: true, belgeAd: true, gecmis: true },
   });
+  const bugunStr = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" });
+  const cakismalar = await durusmaCakismalari(
+    kayitlar
+      .filter((t) => (t.durum === "BEKLIYOR" || t.durum === "ONAYLANDI") && tarihMetni(t.bitis) >= bugunStr)
+      .map((t) => ({ anahtar: t.id, kullaniciId: t.kullaniciId, baslangic: tarihMetni(t.baslangic), bitis: tarihMetni(t.bitis) })),
+  );
   const talepler: TalepKaydi[] = kayitlar.map((t) => ({
     id: t.id,
     kullaniciId: t.kullaniciId,
@@ -36,6 +42,7 @@ export default async function PersonelIzinSayfasi() {
     belgeVar: !!t.belgeAd,
     belgeAd: t.belgeAd,
     gecmis: (Array.isArray(t.gecmis) ? t.gecmis : []) as Iz[],
+    cakisma: cakismalar.get(t.id) ?? [],
   }));
 
   const bakiyeler = await bakiyeleriGetir(yonetici ? kisiler.map((x) => x.id) : [k.kullaniciId]);

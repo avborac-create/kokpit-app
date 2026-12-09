@@ -29,6 +29,7 @@ import {
   type OgeGirdisi,
   type Ornek,
   type SiralamaModu,
+  okunurTuretilmis,
 } from "./tipler";
 
 type Gorunum = "AY" | "HAFTA" | "AJANDA" | "TABLO" | "PANO";
@@ -251,7 +252,7 @@ export function TakvimUygulamasi({
     const o = suruklenen.current;
     suruklenen.current = null;
     setUstunde(null);
-    if (!o || o.oge.turetilmis === "dogum") return;
+    if (!o || okunurTuretilmis(o.oge.turetilmis)) return;
     const fark = gunFarki(o.gun, hedefGun);
     if (o.oge.turetilmis) {
       if (fark === 0) return;
@@ -349,7 +350,7 @@ export function TakvimUygulamasi({
     return (
       <div
         key={o.key}
-        draggable={o.oge.turetilmis !== "dogum"}
+        draggable={!okunurTuretilmis(o.oge.turetilmis)}
         onDragStart={(e) => {
           suruklenen.current = o;
           e.dataTransfer.effectAllowed = "move";
@@ -376,7 +377,7 @@ export function TakvimUygulamasi({
         } ${ustunde === o.key ? "ring-1 ring-[var(--accent)]" : ""} ${o.oge.tamam ? "opacity-65" : ""}`}
         style={{ borderLeftColor: renk, background: `color-mix(in srgb, ${renk} 26%, transparent)` }}
       >
-        {onayGoster && o.oge.turetilmis !== "dogum" && (
+        {onayGoster && !okunurTuretilmis(o.oge.turetilmis) && (
           <input
             type="checkbox"
             checked={o.oge.tamam}

@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { IZIN_TURLERI, DURUMLAR, gunMetni, isGunuSay, trTarih, turAdi, type Iz } from "../lib/hesap";
-import { hakDuzeltmesiEkle, hakDuzeltmesiIptal, iseGirisKaydet, unvanKaydet, izinBelgeYukle, izinDuzelt, izinGeriAl, izinIptal, izinKararVer, izinTalepEt } from "../lib/actions";
+import { durusmaUyarisi, hakDuzeltmesiEkle, hakDuzeltmesiIptal, iseGirisKaydet, unvanKaydet, izinBelgeYukle, izinDuzelt, izinGeriAl, izinIptal, izinKararVer, izinTalepEt } from "../lib/actions";
 
 const GIRDI = "rounded-md border border-white/20 bg-black/20 px-3 py-1.5 text-sm text-white outline-none focus:border-[var(--accent)]";
 const DUGME = "rounded-md px-3 py-1.5 text-xs font-semibold disabled:opacity-50";
@@ -26,6 +26,15 @@ export function TalepFormu({ kisiler, benimId, yonetici, kalan }: { kisiler: Kis
   const [elleGun, setElleGun] = useState("");
   const [hata, setHata] = useState("");
   const [bekliyor, basla] = useTransition();
+  const [cakisan, setCakisan] = useState<string[]>([]);
+  useEffect(() => {
+    if (!bas) return;
+    let iptal = false;
+    durusmaUyarisi(kim, bas, bit || bas).then((l) => !iptal && setCakisan(l));
+    return () => {
+      iptal = true;
+    };
+  }, [kim, bas, bit]);
   const hesap = isGunuSay(bas, bit || bas, yarim);
   const gun = yonetici && Number(elleGun.replace(",", ".")) > 0 ? Number(elleGun.replace(",", ".")) : hesap;
   const asiyor = tur === "YILLIK" && kim === benimId && gun > kalan;
@@ -104,6 +113,11 @@ export function TalepFormu({ kisiler, benimId, yonetici, kalan }: { kisiler: Kis
         {asiyor && <span className="text-xs text-amber-300">Yıllık izin bakiyenizi ({gunMetni(kalan)} gün) aşıyor; yönetici yine de onaylayabilir.</span>}
         {hata && <span className="text-xs text-[#ff7a70]">{hata}</span>}
       </div>
+      {bas && cakisan.length > 0 && (
+        <p className="mt-2 text-xs text-amber-300">
+          Bu tarihlerde duruşma var ({cakisan.length}): {cakisan.join("; ")}. Talep yine gönderilebilir; yönetici bunu görerek karar verir.
+        </p>
+      )}
     </div>
   );
 }
@@ -124,6 +138,7 @@ export type TalepKaydi = {
   belgeVar: boolean;
   belgeAd: string | null;
   gecmis: Iz[];
+  cakisma: string[];
 };
 
 export function TalepKarti({ t, yonetici, benimId }: { t: TalepKaydi; yonetici: boolean; benimId: string }) {
@@ -161,6 +176,9 @@ export function TalepKarti({ t, yonetici, benimId }: { t: TalepKaydi; yonetici: 
         <p className="mt-1 text-xs text-white/50">{t.vekil ? `Yerine bakacak: ${t.vekil}. ` : ""}{t.gerekce}</p>
       )}
       {t.kararNotu && <p className="mt-1 text-xs text-white/50">Karar notu: {t.kararNotu}</p>}
+      {t.cakisma.length > 0 && (t.durum === "BEKLIYOR" || t.durum === "ONAYLANDI") && (
+        <p className="mt-1 text-xs text-amber-300">Duruşma çakışması ({t.cakisma.length}): {t.cakisma.join("; ")}</p>
+      )}
       {t.durum === "ONAYLANDI" && !t.belgeVar && <p className="mt-1 text-xs text-amber-300">İmzalı form henüz yüklenmedi (personele görev açıldı).</p>}
 
       <div className="mt-2 flex flex-wrap items-center gap-2">

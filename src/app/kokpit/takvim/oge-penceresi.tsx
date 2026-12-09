@@ -13,6 +13,7 @@ import {
   takvimRengi,
   type Oge,
   type OgeGirdisi,
+  okunurTuretilmis,
 } from "./tipler";
 
 const alan = "alan-bmw [color-scheme:dark]";
@@ -189,6 +190,8 @@ export function OgePenceresi({
               <p>
                 {oge?.turetilmis === "dogum"
                   ? "Doğum günleri Ayarlar › Kullanıcılar bölümündeki tarihten gelir."
+                  : oge?.turetilmis === "izin"
+                  ? "Personel izni, Personel İzin sayfasındaki kayıttan gelir. Değiştirmek için oradan düzeltin ya da iptal edin."
                   : "Bu duruşma dosya kaydındaki duruşma tarihinden gelir. Tarihini sürükleyerek değiştirebilirsiniz; dosyayı açarak düzenleyin."}
               </p>
               {dosyaBaglantisi && (
@@ -417,7 +420,7 @@ export function OgePenceresi({
                   Sil
                 </button>
               )}
-              {oge && oge.turetilmis !== "dogum" && (
+              {oge && !okunurTuretilmis(oge.turetilmis) && (
                 <a href={googleTakvimBaglantisi(oge)} target="_blank" rel="noopener noreferrer" className="rounded-lg px-3 py-2 text-[var(--link)] hover:bg-white/10">
                   Google Takvim’e ekle
                 </a>

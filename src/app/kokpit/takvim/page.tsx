@@ -1,6 +1,7 @@
 import { prisma } from "@/core/db/prisma";
 import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
 import { TakvimUygulamasi } from "./takvim-uygulamasi";
+import { turAdi } from "@/modules/personel-izin/lib/hesap";
 import type { Oge, OgeDurumu, OgeTuru, Tekrar, TakvimKodu } from "./tipler";
 
 const ZONE = "Europe/Istanbul";
@@ -121,6 +122,41 @@ export default async function BuroTakvimiSayfasi() {
       dosya: d ? `d:${d.id}` : null,
       dosyaEtiketi: d ? [d.birimAdi, d.dosyaNo].filter(Boolean).join(" · ") : null,
       turetilmis: "is",
+    });
+  }
+
+  // Personel izinleri (onayli ve onay bekleyen): "Personel izni" takviminde, cok gunluk aralik olarak. Salt okunur;
+  // izin turu yalniz yonetici ve kisinin kendisi icin yazilir (hastalik gibi turler herkese gosterilmez).
+  const izinler = await prisma.izinTalebi.findMany({
+    where: { durum: { in: ["ONAYLANDI", "BEKLIYOR"] }, bitis: { gte: bir_yil_once } },
+    select: { id: true, kullaniciId: true, tur: true, baslangic: true, bitis: true, durum: true, yarimGun: true },
+  });
+  for (const z of izinler) {
+    const kisi = ekip.find((x) => x.id === z.kullaniciId);
+    const turGorunur = kullanici?.rol === "YONETICI" || kullanici?.kullaniciId === z.kullaniciId;
+    const bekliyor = z.durum === "BEKLIYOR";
+    ogeler.push({
+      id: `z:${z.id}`,
+      baslik: `İzinde · ${kisi?.adSoyad ?? "Personel"}${turGorunur ? ` (${turAdi(z.tur)})` : ""}`,
+      tur: "NOT",
+      takvim: "IZIN",
+      tarih: gunDizesi(z.baslangic),
+      saat: null,
+      bitisTarihi: gunDizesi(z.bitis) !== gunDizesi(z.baslangic) ? gunDizesi(z.bitis) : null,
+      bitisSaati: null,
+      yer: null,
+      meet: null,
+      sorumluId: z.kullaniciId,
+      etiketler: [bekliyor ? "onay bekliyor" : "izin"],
+      durum: "BEKLIYOR",
+      tamam: false,
+      icerik: "",
+      tekrar: null,
+      tekrarBitis: null,
+      sira: 0,
+      dosya: null,
+      dosyaEtiketi: null,
+      turetilmis: "izin",
     });
   }
 

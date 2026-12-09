@@ -5,7 +5,7 @@ import { prisma } from "@/core/db/prisma";
 import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
 import { pushGonder } from "@/core/bildirim/push";
 import { IZIN_TURLERI, isGunuSay, izYaz, tarihMetni, trTarih, turAdi, type Iz } from "./hesap";
-import { bakiyeleriGetir } from "./veri";
+import { bakiyeleriGetir, durusmaCakismalari } from "./veri";
 
 type Sonuc = { hata?: string; tamam?: boolean };
 const SAYFA = "/kokpit/personel-izin";
@@ -81,7 +81,8 @@ export async function izinTalepEt(g: TalepGirdisi): Promise<Sonuc> {
       },
       select: { id: true },
     });
-    await yoneticilereBildir("İzin talebi", `${hedef.adSoyad}: ${turAdi(g.tur)}, ${trTarih(g.baslangic)} - ${trTarih(g.bitis)}`, k.kullaniciId);
+    const cakisan = (await durusmaCakismalari([{ anahtar: "x", kullaniciId: hedefId, baslangic: g.baslangic, bitis: g.bitis }])).get("x") ?? [];
+    await yoneticilereBildir("İzin talebi", `${hedef.adSoyad}: ${turAdi(g.tur)}, ${trTarih(g.baslangic)} - ${trTarih(g.bitis)}${cakisan.length ? ` — DİKKAT: ${cakisan.length} duruşma çakışıyor` : ""}`, k.kullaniciId);
     void kayit;
     revalidatePath(SAYFA);
     return { tamam: true };
@@ -295,6 +296,15 @@ export async function hakDuzeltmesiIptal(id: string): Promise<Sonuc> {
   } catch (e) {
     return { hata: hataMetni(e) };
   }
+}
+
+// Talep formunda tarih secilince canli duruşma cakismasi uyarisi.
+export async function durusmaUyarisi(kullaniciId: string, baslangic: string, bitis: string): Promise<string[]> {
+  const k = await giris();
+  const hedef = kullaniciId || k.kullaniciId;
+  if (hedef !== k.kullaniciId && !k.yonetici) return [];
+  if (!TARIH.test(baslangic) || !TARIH.test(bitis || baslangic)) return [];
+  return (await durusmaCakismalari([{ anahtar: "x", kullaniciId: hedef, baslangic, bitis: bitis || baslangic }])).get("x") ?? [];
 }
 
 // Ekranda "kalan" onizlemesi icin.
