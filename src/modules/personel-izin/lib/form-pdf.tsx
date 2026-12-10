@@ -84,7 +84,8 @@ export type IzinFormVerisi = {
   kararTarihi: string | null;
   kararNotu: string | null;
   // Buronun formundaki uc satir: devreden, hak edilen, toplam kalan (kullanilanlar dusulmus).
-  bakiye: { devreden: number; hakEdilen: number; kalan: number };
+  // null: ise giris tarihi girilmemis; yanlis sayi yazmak yerine elle doldurulacak bosluk birakilir.
+  bakiye: { devreden: number; hakEdilen: number; kalan: number } | null;
 };
 
 const GUN_ADLARI = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
@@ -136,10 +137,12 @@ function Form({ v }: { v: IzinFormVerisi }) {
   const onaylandi = v.durumAdi === "Onaylandı";
   const reddedildi = v.durumAdi === "Reddedildi";
   const kararVerildi = onaylandi || reddedildi;
+  // Izin bittikten sonra duzenlenen form talep degil, kullanilan iznin yazili teyididir.
+  const gecmisIzin = v.bitis < v.olusturma;
   const bakiyeler = [
-    { e: "Önceki Yıllardan Devreden Yıllık İzin Günü", d: v.bakiye.devreden, kalin: false },
-    { e: "Çalışma süresi itibarıyla personelin hak ettiği yıllık izin süresi", d: v.bakiye.hakEdilen, kalin: false },
-    { e: "Toplam Kalan Yıllık İzin Günü", d: v.bakiye.kalan, kalin: true },
+    { e: "Önceki Yıllardan Devreden Yıllık İzin Günü", d: v.bakiye?.devreden, kalin: false },
+    { e: "Çalışma süresi itibarıyla personelin hak ettiği yıllık izin süresi", d: v.bakiye?.hakEdilen, kalin: false },
+    { e: "Toplam Kalan Yıllık İzin Günü", d: v.bakiye?.kalan, kalin: true },
   ];
 
   return (
@@ -208,7 +211,7 @@ function Form({ v }: { v: IzinFormVerisi }) {
           {bakiyeler.map((b, i) => (
             <View key={b.e} style={[s.bakiyeSatir, i === 0 ? { borderTopWidth: 0 } : {}, b.kalin ? { backgroundColor: R.zemin } : {}]}>
               <Text style={b.kalin ? [s.bakiyeEtiket, s.degerKalin] : s.bakiyeEtiket}>{b.e}</Text>
-              <Text style={b.kalin ? [s.bakiyeDeger, s.degerKalin] : s.bakiyeDeger}>{gunMetni(b.d)} gün</Text>
+              <Text style={b.kalin ? [s.bakiyeDeger, s.degerKalin] : s.bakiyeDeger}>{b.d === undefined ? "........" : gunMetni(b.d)} gün</Text>
             </View>
           ))}
         </Bolum>
@@ -217,7 +220,9 @@ function Form({ v }: { v: IzinFormVerisi }) {
           <View style={s.satir}>
             <View style={[s.imza, { borderRightWidth: 0.75, borderRightColor: R.cizgi }]}>
               <Text style={s.imzaBaslik}>İZİN TALEP EDEN PERSONEL{"\n"}(İSİM – İMZA VE TARİH)</Text>
-              <Text style={s.imzaMetin}>Yukarıda belirtilen tarihlerde izin kullanmayı talep ediyorum.</Text>
+              <Text style={s.imzaMetin}>
+                {gecmisIzin ? "Yukarıda belirtilen tarihlerde izin kullandığımı beyan ederim." : "Yukarıda belirtilen tarihlerde izin kullanmayı talep ediyorum."}
+              </Text>
               <Alan etiket="Adı – Soyadı" deger={v.personel} />
               <Alan etiket="Tarih" />
               <Alan etiket="İmza" />

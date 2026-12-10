@@ -37,7 +37,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
     kararVeren: ad(t.kararVerenId),
     kararTarihi: t.kararTarihi ? tarihMetni(t.kararTarihi) : null,
     kararNotu: t.kararNotu,
-    bakiye: bak ? { devreden: bak.duzeltme, hakEdilen: bak.kazanilan, kalan: bak.kazanilan + bak.duzeltme - bak.kullanilan - buIzinDusulecek } : { devreden: 0, hakEdilen: 0, kalan: 0 },
+    bakiye: bak?.iseGiris ? { devreden: bak.duzeltme, hakEdilen: bak.kazanilan, kalan: bak.kazanilan + bak.duzeltme - bak.kullanilan - buIzinDusulecek } : null,
   });
   const dosyaAdi = `İzin Formu - ${personel?.adSoyad ?? ""} - ${tarihMetni(t.baslangic)} (${turAdi(t.tur)}).pdf`;
   return new NextResponse(new Uint8Array(pdf), { headers: { "Content-Type": "application/pdf", "Content-Disposition": `inline; filename*=UTF-8''${encodeURIComponent(dosyaAdi)}` } });
