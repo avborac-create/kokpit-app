@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/core/db/prisma";
 import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
 import { gunMetni, tarihMetni, trTarih, turAdi, type Iz } from "@/modules/personel-izin/lib/hesap";
+import { Bordrolar } from "@/modules/personel-izin/components/bordrolar";
 import { bakiyeleriGetir, durusmaCakismalari } from "@/modules/personel-izin/lib/veri";
 import { BakiyeTablosu, TalepFormu, TalepKarti, type TalepKaydi } from "@/modules/personel-izin/components/izin-arayuz";
 
@@ -54,6 +55,9 @@ export default async function PersonelIzinSayfasi() {
   const digerleri = talepler.filter((t) => !(yonetici && t.durum === "BEKLIYOR"));
 
   const duzeltmeler = yonetici ? await prisma.izinHakDuzeltmesi.findMany({ where: { iptalEdildi: false }, orderBy: { olusturmaTarihi: "desc" }, select: { id: true, kullaniciId: true, gun: true, aciklama: true } }) : [];
+
+  // Dosya icerigi listeye alinmaz; yalniz tiklaninca indirilir.
+  const bordrolar = yonetici ? await prisma.bordro.findMany({ orderBy: [{ donem: "desc" }, { olusturmaTarihi: "desc" }], select: { id: true, donem: true, dosyaAd: true, kaldirildi: true, gecmis: true } }) : [];
 
   return (
     <div className="pt-3">
@@ -121,6 +125,8 @@ export default async function PersonelIzinSayfasi() {
           })}
         />
       )}
+
+      {yonetici && <Bordrolar kayitlar={bordrolar.map((b) => ({ ...b, gecmis: (Array.isArray(b.gecmis) ? b.gecmis : []) as Iz[] }))} />}
 
       <section>
         <h2 className="mb-2 text-sm font-medium text-white/70">{yonetici ? "Tüm izin kayıtları" : "İzin kayıtlarım"} <span className="text-white/35">{digerleri.length}</span></h2>

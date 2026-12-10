@@ -37,7 +37,9 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
     kararVeren: ad(t.kararVerenId),
     kararTarihi: t.kararTarihi ? tarihMetni(t.kararTarihi) : null,
     kararNotu: t.kararNotu,
-    bakiye: bak?.iseGiris ? { devreden: bak.duzeltme, hakEdilen: bak.kazanilan, kalan: bak.kazanilan + bak.duzeltme - bak.kullanilan - buIzinDusulecek } : null,
+    // Gecmiste kullanilan izinler girilmeden (acilis duzeltmesi yokken) hesaplanan bakiye sisik olur;
+    // imzalanacak belgeye yazilmaz, satirlar bos birakilir.
+    bakiye: bak?.iseGiris && bak.duzeltme !== 0 ? { devreden: bak.duzeltme, hakEdilen: bak.kazanilan, kalan: bak.kazanilan + bak.duzeltme - bak.kullanilan - buIzinDusulecek } : null,
   });
   const dosyaAdi = `İzin Formu - ${personel?.adSoyad ?? ""} - ${tarihMetni(t.baslangic)} (${turAdi(t.tur)}).pdf`;
   return new NextResponse(new Uint8Array(pdf), { headers: { "Content-Type": "application/pdf", "Content-Disposition": `inline; filename*=UTF-8''${encodeURIComponent(dosyaAdi)}` } });

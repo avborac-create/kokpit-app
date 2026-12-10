@@ -2461,3 +2461,19 @@ model IzinHakDuzeltmesi {
   @@index([kullaniciId])
   @@map("izin_hak_duzeltmeleri")
 }
+
+// Aylik ucret bordrosu dosyasi (kimlik no ve ucret icerir: yalniz yonetici). Silinmez; kaldirilan geri alinabilir.
+model Bordro {
+  id              String   @id @default(cuid())
+  donem           String // yyyy-mm
+  dosyaAd         String
+  dosyaTur        String
+  icerik          Bytes
+  yukleyenId      String
+  kaldirildi      Boolean  @default(false)
+  gecmis          Json     @default("[]")
+  olusturmaTarihi DateTime @default(now())
+
+  @@index([donem])
+  @@map("bordrolar")
+}
