@@ -1,7 +1,8 @@
+import type { ReactNode } from "react";
 import { Document, Page, Text, View, Image, StyleSheet, Font, renderToBuffer } from "@react-pdf/renderer";
 import { LIBERATION_SANS_REGULAR, LIBERATION_SANS_BOLD } from "@/modules/haciz-raporu/lib/yazi-tipleri/liberation-sans";
 import { BURO_LOGOSU } from "@/modules/dava-dosyasi/lib/varliklar/buro-logosu";
-import { BURO_ADI, ISVEREN_ADI, IZIN_TURLERI, gunMetni, trTarih } from "./hesap";
+import { BURO_ADI, ISVEREN_ADI, IZIN_TURLERI, GUN, gunMetni, isGunuSay, ogle, trTarih } from "./hesap";
 
 Font.register({
   family: "Liberation Sans",
@@ -10,38 +11,61 @@ Font.register({
     { src: LIBERATION_SANS_BOLD, fontWeight: "bold" },
   ],
 });
+// Sozcuk ortasindan tireyle bolme yapilmasin.
+Font.registerHyphenationCallback((sozcuk) => [sozcuk]);
 
-// Sade, Apple/Microsoft tarzi: acik gri zemin, ince cizgi, tek vurgu rengi.
-const R = { yazi: "#1D1D1F", ikincil: "#5F5F65", cizgi: "#D2D2D7", zemin: "#F5F5F7", vurgu: "#0071E3" };
+// Siyah-beyaz yazicida da okunur: tek koyu renk, ince cizgi, acik gri etiket zemini.
+const R = { yazi: "#111418", ikincil: "#5B626B", cizgi: "#B9BEC5", zemin: "#F2F3F5", koyu: "#1F2933" };
 
 const s = StyleSheet.create({
-  sayfa: { paddingTop: 40, paddingBottom: 56, paddingHorizontal: 44, fontSize: 11, fontFamily: "Liberation Sans", color: R.yazi },
-  ust: { flexDirection: "row", alignItems: "center", marginBottom: 18 },
-  logo: { width: 78, height: 78, marginRight: 18 },
-  baslik: { fontSize: 21, fontWeight: 700, flex: 1 },
-  sag: { alignItems: "flex-end" },
-  etiket: { fontSize: 9, color: R.ikincil },
-  deger: { fontSize: 10.5, marginTop: 2 },
-  bandi: { backgroundColor: R.zemin, paddingVertical: 6, paddingHorizontal: 12, fontSize: 11.5, fontWeight: 700, borderTopLeftRadius: 8, borderTopRightRadius: 8, marginTop: 12 },
-  kutu: { borderWidth: 0.75, borderColor: R.cizgi, borderBottomLeftRadius: 8, borderBottomRightRadius: 8, paddingHorizontal: 12 },
-  satir: { flexDirection: "row", paddingVertical: 8, borderTopWidth: 0.5, borderTopColor: R.cizgi },
-  satirIlk: { borderTopWidth: 0 },
-  et: { width: 210, color: R.ikincil, fontSize: 10 },
-  dv: { flex: 1, fontSize: 11 },
-  turler: { flexDirection: "row", flexWrap: "wrap", paddingVertical: 8 },
-  tur: { flexDirection: "row", alignItems: "center", width: "25%", paddingVertical: 4 },
-  onKutu: { width: 11, height: 11, borderWidth: 0.9, borderColor: R.yazi, marginRight: 6, alignItems: "center", justifyContent: "center" },
-  onDolgu: { width: 7, height: 7, backgroundColor: R.yazi },
+  sayfa: { paddingTop: 28, paddingBottom: 40, paddingHorizontal: 40, fontSize: 10.5, fontFamily: "Liberation Sans", color: R.yazi },
+
+  ust: { flexDirection: "row", borderWidth: 1, borderColor: R.koyu, height: 84 },
+  logoHucre: { width: 92, alignItems: "center", justifyContent: "center", borderRightWidth: 1, borderRightColor: R.koyu },
+  logo: { width: 70, height: 70 },
+  baslikHucre: { flex: 1, alignItems: "center", justifyContent: "center" },
+  buro: { fontSize: 19, fontWeight: "bold", letterSpacing: 1.5 },
+  baslik: { fontSize: 12.5, marginTop: 6, letterSpacing: 2.5 },
+  bilgiHucre: { width: 132, borderLeftWidth: 1, borderLeftColor: R.koyu },
+  bilgiSatir: { flex: 1, justifyContent: "center", paddingHorizontal: 8, borderTopWidth: 0.5, borderTopColor: R.cizgi },
+  bilgiEtiket: { fontSize: 7.5, color: R.ikincil },
+  bilgiDeger: { fontSize: 10, fontWeight: "bold", marginTop: 1 },
+
+  bolum: { marginTop: 9 },
+  bolumBaslik: { flexDirection: "row", backgroundColor: R.koyu, color: "#FFFFFF", paddingVertical: 5, paddingHorizontal: 8, fontSize: 9.5, fontWeight: "bold", letterSpacing: 0.6 },
+  cerceve: { borderWidth: 0.75, borderTopWidth: 0, borderColor: R.cizgi },
+
+  satir: { flexDirection: "row" },
+  hucre: { paddingVertical: 7, paddingHorizontal: 9, borderRightWidth: 0.75, borderRightColor: R.cizgi },
+  hucreSon: { borderRightWidth: 0 },
+  etiket: { fontSize: 8, color: R.ikincil },
+  deger: { fontSize: 12, marginTop: 4 },
+  degerKalin: { fontWeight: "bold" },
+
+  turler: { flexDirection: "row", flexWrap: "wrap", padding: 6 },
+  tur: { flexDirection: "row", alignItems: "center", width: "25%", paddingVertical: 5, paddingHorizontal: 4 },
+  turSecili: { backgroundColor: R.zemin },
+  onay: { width: 12, height: 12, borderWidth: 1, borderColor: R.koyu, marginRight: 6, alignItems: "center", justifyContent: "center" },
+  onayDolgu: { width: 7.5, height: 7.5, backgroundColor: R.koyu },
   turMetin: { fontSize: 10 },
-  adres: { minHeight: 58, paddingVertical: 8, fontSize: 11 },
-  imzalar: { flexDirection: "row", marginTop: 14 },
-  imza: { flex: 1, borderWidth: 0.75, borderColor: R.cizgi, borderRadius: 8, padding: 10, height: 150, marginRight: 10 },
-  imzaSon: { marginRight: 0 },
-  imzaBaslik: { fontSize: 9.5, fontWeight: 700, lineHeight: 1.35 },
-  imzaAd: { fontSize: 11, marginTop: 8 },
-  imzaAlt: { position: "absolute", bottom: 8, left: 10, right: 10, fontSize: 8.5, color: R.ikincil },
-  not: { marginTop: 12, fontSize: 9, color: R.ikincil, lineHeight: 1.4 },
-  altBilgi: { position: "absolute", bottom: 26, left: 44, right: 44, fontSize: 9, color: R.ikincil, textAlign: "center" },
+
+  adres: { minHeight: 46, paddingVertical: 8, paddingHorizontal: 9, fontSize: 11, lineHeight: 1.4 },
+
+  bakiyeSatir: { flexDirection: "row", borderTopWidth: 0.75, borderTopColor: R.cizgi },
+  bakiyeEtiket: { flex: 1, paddingVertical: 6, paddingHorizontal: 9, fontSize: 10 },
+  bakiyeDeger: { width: 92, paddingVertical: 6, paddingHorizontal: 9, fontSize: 11, textAlign: "right", borderLeftWidth: 0.75, borderLeftColor: R.cizgi },
+
+  imza: { width: "50%", padding: 9, minHeight: 148 },
+  imzaBaslik: { fontSize: 9.5, fontWeight: "bold", lineHeight: 1.35 },
+  imzaMetin: { fontSize: 9, color: R.ikincil, marginTop: 7, lineHeight: 1.4, minHeight: 28 },
+  kararlar: { flexDirection: "row", marginTop: 7, minHeight: 28, alignItems: "center" },
+  karar: { flexDirection: "row", alignItems: "center", marginRight: 18 },
+  alanSatir: { flexDirection: "row", alignItems: "flex-end", marginTop: 9 },
+  alanEtiket: { width: 62, fontSize: 9, color: R.ikincil },
+  alanCizgi: { flex: 1, borderBottomWidth: 0.75, borderBottomColor: R.cizgi, fontSize: 10.5, paddingBottom: 2, minHeight: 15 },
+  imzaBosluk: { height: 16 },
+
+  altBilgi: { position: "absolute", bottom: 18, left: 40, right: 40, fontSize: 7.5, color: R.ikincil, textAlign: "center", lineHeight: 1.4 },
 });
 
 export type IzinFormVerisi = {
@@ -63,85 +87,169 @@ export type IzinFormVerisi = {
   bakiye: { devreden: number; hakEdilen: number; kalan: number };
 };
 
-function Satir({ e, d, ilk }: { e: string; d: string; ilk?: boolean }) {
+const GUN_ADLARI = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
+const gunAdi = (g: string) => GUN_ADLARI[new Date(ogle(g)).getUTCDay()];
+
+// Izin bitisinden sonraki ilk is gunu. Yarim gun izinde personel ayni gun doner.
+function iseBaslama(bitis: string): string {
+  for (let i = 1; i <= 30; i++) {
+    const g = new Date(ogle(bitis) + i * GUN).toISOString().slice(0, 10);
+    if (isGunuSay(g, g) > 0) return g;
+  }
+  return bitis;
+}
+
+function Bolum({ baslik, children }: { baslik: string; children: ReactNode }) {
   return (
-    <View style={ilk ? [s.satir, s.satirIlk] : s.satir}>
-      <Text style={s.et}>{e}</Text>
-      <Text style={s.dv}>{d}</Text>
+    <View style={s.bolum} wrap={false}>
+      <Text style={s.bolumBaslik}>{baslik}</Text>
+      <View style={s.cerceve}>{children}</View>
+    </View>
+  );
+}
+
+function Hucre({ etiket, deger, alt, en, son, kalin }: { etiket: string; deger: string; alt?: string; en: string; son?: boolean; kalin?: boolean }) {
+  return (
+    <View style={[s.hucre, { width: en }, son ? s.hucreSon : {}]}>
+      <Text style={s.etiket}>{etiket}</Text>
+      <Text style={kalin ? [s.deger, s.degerKalin] : s.deger}>{deger}</Text>
+      {alt ? <Text style={[s.etiket, { marginTop: 2 }]}>{alt}</Text> : null}
+    </View>
+  );
+}
+
+function Onay({ secili }: { secili: boolean }) {
+  return <View style={s.onay}>{secili ? <View style={s.onayDolgu} /> : null}</View>;
+}
+
+function Alan({ etiket, deger }: { etiket: string; deger?: string }) {
+  return (
+    <View style={s.alanSatir}>
+      <Text style={s.alanEtiket}>{etiket}</Text>
+      <Text style={s.alanCizgi}>{deger ?? ""}</Text>
     </View>
   );
 }
 
 function Form({ v }: { v: IzinFormVerisi }) {
-  const tarih = v.baslangic === v.bitis ? trTarih(v.baslangic) : `${trTarih(v.baslangic)} – ${trTarih(v.bitis)}`;
+  const donus = v.yarimGun ? v.bitis : iseBaslama(v.bitis);
+  const onaylandi = v.durumAdi === "Onaylandı";
+  const reddedildi = v.durumAdi === "Reddedildi";
+  const kararVerildi = onaylandi || reddedildi;
+  const bakiyeler = [
+    { e: "Önceki Yıllardan Devreden Yıllık İzin Günü", d: v.bakiye.devreden, kalin: false },
+    { e: "Çalışma süresi itibarıyla personelin hak ettiği yıllık izin süresi", d: v.bakiye.hakEdilen, kalin: false },
+    { e: "Toplam Kalan Yıllık İzin Günü", d: v.bakiye.kalan, kalin: true },
+  ];
+
   return (
     <Document title={`İzin Talep Formu - ${v.personel}`}>
       <Page size="A4" style={s.sayfa}>
         <View style={s.ust}>
-          {/* eslint-disable-next-line jsx-a11y/alt-text */}
-          <Image src={BURO_LOGOSU} style={s.logo} />
-          <Text style={s.baslik}>{BURO_ADI} İZİN TALEP FORMU</Text>
-          <View style={s.sag}>
-            <Text style={s.etiket}>Form no</Text>
-            <Text style={s.deger}>{v.formNo}</Text>
-            <Text style={[s.etiket, { marginTop: 5 }]}>Düzenlenme</Text>
-            <Text style={s.deger}>{trTarih(v.olusturma)}</Text>
+          <View style={s.logoHucre}>
+            {/* eslint-disable-next-line jsx-a11y/alt-text */}
+            <Image src={BURO_LOGOSU} style={s.logo} />
+          </View>
+          <View style={s.baslikHucre}>
+            <Text style={s.buro}>{BURO_ADI}</Text>
+            <Text style={s.baslik}>İZİN TALEP FORMU</Text>
+          </View>
+          <View style={s.bilgiHucre}>
+            <View style={[s.bilgiSatir, { borderTopWidth: 0 }]}>
+              <Text style={s.bilgiEtiket}>Form no</Text>
+              <Text style={s.bilgiDeger}>{v.formNo}</Text>
+            </View>
+            <View style={s.bilgiSatir}>
+              <Text style={s.bilgiEtiket}>Düzenlenme tarihi</Text>
+              <Text style={s.bilgiDeger}>{trTarih(v.olusturma)}</Text>
+            </View>
+            <View style={s.bilgiSatir}>
+              <Text style={s.bilgiEtiket}>Durum</Text>
+              <Text style={s.bilgiDeger}>{v.durumAdi}</Text>
+            </View>
           </View>
         </View>
 
-        <Text style={s.bandi}>Personel Bilgileri</Text>
-        <View style={s.kutu}>
-          <Satir ilk e="Adı – Soyadı" d={v.personel} />
-          <Satir e="Unvan" d={v.unvan ?? "—"} />
-        </View>
+        <Bolum baslik="PERSONEL BİLGİLERİ">
+          <View style={s.satir}>
+            <Hucre etiket="Adı – Soyadı" deger={v.personel} en="62%" kalin />
+            <Hucre etiket="Unvan" deger={v.unvan ?? "—"} en="38%" son />
+          </View>
+        </Bolum>
 
-        <Text style={s.bandi}>İzin Tipi</Text>
-        <View style={[s.kutu, s.turler]}>
-          {IZIN_TURLERI.map((t) => (
-            <View key={t.k} style={s.tur}>
-              <View style={s.onKutu}>{t.k === v.tur ? <View style={s.onDolgu} /> : null}</View>
-              <Text style={s.turMetin}>{t.ad}</Text>
+        <Bolum baslik="İZİN TİPİ">
+          <View style={s.turler}>
+            {IZIN_TURLERI.map((t) => {
+              const secili = t.k === v.tur;
+              return (
+                <View key={t.k} style={secili ? [s.tur, s.turSecili] : s.tur}>
+                  <Onay secili={secili} />
+                  <Text style={secili ? [s.turMetin, s.degerKalin] : s.turMetin}>{t.ad}</Text>
+                </View>
+              );
+            })}
+          </View>
+        </Bolum>
+
+        <Bolum baslik="İZİN TARİHİ">
+          <View style={s.satir}>
+            <Hucre etiket="İzin başlangıcı" deger={trTarih(v.baslangic)} alt={gunAdi(v.baslangic)} en="27%" />
+            <Hucre etiket="İzin bitişi" deger={trTarih(v.bitis)} alt={gunAdi(v.bitis)} en="27%" />
+            <Hucre etiket="İşe başlama" deger={trTarih(donus)} alt={v.yarimGun ? "Aynı gün (yarım gün izin)" : gunAdi(donus)} en="27%" />
+            <Hucre etiket="Süre" deger={`${gunMetni(v.gunSayisi)} iş günü`} en="19%" son kalin />
+          </View>
+        </Bolum>
+
+        <Bolum baslik="İZİNDE OLDUĞU ADRES VE TELEFONU">
+          <Text style={s.adres}>{v.adresTelefon ?? ""}</Text>
+        </Bolum>
+
+        <Bolum baslik="YILLIK İZİN DURUMU">
+          {bakiyeler.map((b, i) => (
+            <View key={b.e} style={[s.bakiyeSatir, i === 0 ? { borderTopWidth: 0 } : {}, b.kalin ? { backgroundColor: R.zemin } : {}]}>
+              <Text style={b.kalin ? [s.bakiyeEtiket, s.degerKalin] : s.bakiyeEtiket}>{b.e}</Text>
+              <Text style={b.kalin ? [s.bakiyeDeger, s.degerKalin] : s.bakiyeDeger}>{gunMetni(b.d)} gün</Text>
             </View>
           ))}
-        </View>
+        </Bolum>
 
-        <View style={[s.kutu, { marginTop: 10, borderRadius: 8 }]}>
-          <Satir ilk e="İZİN TARİHİ :" d={`${tarih}  (${gunMetni(v.gunSayisi)} iş günü${v.yarimGun ? ", yarım gün" : ""})`} />
-        </View>
-
-        <Text style={s.bandi}>İzinde Olduğu Adres ve Telefonu</Text>
-        <View style={s.kutu}>
-          <Text style={s.adres}>{v.adresTelefon ?? ""}</Text>
-        </View>
-
-        <View style={[s.kutu, { marginTop: 10, borderRadius: 8 }]}>
-          <Satir ilk e="Önceki Yıllardan Devreden Yıllık İzin Günü" d={gunMetni(v.bakiye.devreden)} />
-          <Satir e="Çalışma süresi itibarıyla personelin hak ettiği yıllık izin süresi" d={gunMetni(v.bakiye.hakEdilen)} />
-          <Satir e="Toplam Kalan Yıllık İzin Günü" d={gunMetni(v.bakiye.kalan)} />
-        </View>
-
-        <View style={s.imzalar}>
-          <View style={s.imza}>
-            <Text style={s.imzaBaslik}>İZİN TALEP EDEN PERSONEL{"\n"}( İSİM-İMZA VE TARİH)</Text>
-            <Text style={s.imzaAd}>{v.personel}</Text>
+        <Bolum baslik="İMZALAR">
+          <View style={s.satir}>
+            <View style={[s.imza, { borderRightWidth: 0.75, borderRightColor: R.cizgi }]}>
+              <Text style={s.imzaBaslik}>İZİN TALEP EDEN PERSONEL{"\n"}(İSİM – İMZA VE TARİH)</Text>
+              <Text style={s.imzaMetin}>Yukarıda belirtilen tarihlerde izin kullanmayı talep ediyorum.</Text>
+              <Alan etiket="Adı – Soyadı" deger={v.personel} />
+              <Alan etiket="Tarih" />
+              <Alan etiket="İmza" />
+              <View style={s.imzaBosluk} />
+            </View>
+            <View style={s.imza}>
+              <Text style={s.imzaBaslik}>İŞVEREN{"\n"}(TALEBE İLİŞKİN KARARI – TARİH VE İMZA)</Text>
+              <View style={s.kararlar}>
+                <View style={s.karar}>
+                  <Onay secili={onaylandi} />
+                  <Text style={s.turMetin}>Uygundur</Text>
+                </View>
+                <View style={s.karar}>
+                  <Onay secili={reddedildi} />
+                  <Text style={s.turMetin}>Uygun değildir</Text>
+                </View>
+              </View>
+              <Alan etiket="Adı – Soyadı" deger={ISVEREN_ADI} />
+              <Alan etiket="Tarih" deger={kararVerildi && v.kararTarihi ? trTarih(v.kararTarihi) : undefined} />
+              <Alan etiket="İmza" />
+              <View style={s.imzaBosluk} />
+              {kararVerildi && v.kararNotu ? <Text style={{ fontSize: 9 }}>Not: {v.kararNotu}</Text> : null}
+              {kararVerildi && v.kararVeren && v.kararVeren !== ISVEREN_ADI ? (
+                <Text style={{ fontSize: 8, color: R.ikincil, marginTop: 2 }}>Kokpit’te kararı giren: {v.kararVeren}</Text>
+              ) : null}
+            </View>
           </View>
-          <View style={[s.imza, s.imzaSon]}>
-            <Text style={s.imzaBaslik}>İŞVEREN{"\n"}( TALEBE İLİŞKİN KARARI-TARİH VE İMZA )</Text>
-            <Text style={s.imzaAd}>{ISVEREN_ADI}</Text>
-            <Text style={{ fontSize: 10, marginTop: 6 }}>
-              Karar: {v.durumAdi}
-              {v.kararVeren ? `\n${v.kararVeren}${v.kararTarihi ? `, ${trTarih(v.kararTarihi)}` : ""}` : ""}
-              {v.kararNotu ? `\nNot: ${v.kararNotu}` : ""}
-            </Text>
-          </View>
-        </View>
+        </Bolum>
 
-        <Text style={s.not}>
-          Bu form Kokpit üzerinden oluşturulmuştur. İmzalandıktan sonra taranarak ya da fotoğrafı çekilerek Personel &gt; İzin sayfasından yüklenmelidir.
-          Yıllık izin hakkı 4857 sayılı İş Kanunu m.53 esas alınarak hesaplanır; hafta sonu ve resmi tatiller izin gününe sayılmaz.
-        </Text>
         <Text style={s.altBilgi} fixed>
-          {BURO_ADI} BÜROSU — Personel izin kaydı
+          İmzalanan form taranarak ya da fotoğrafı çekilerek Kokpit’teki Personel İzin sayfasından yüklenir.{"\n"}
+          Yıllık izin hakkı 4857 sayılı İş Kanunu m.53’e göre hesaplanır; hafta sonu ve resmî tatiller izin süresine sayılmaz.
         </Text>
       </Page>
     </Document>
