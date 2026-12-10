@@ -98,65 +98,76 @@ export function KenarCubugu({
   const anaSayfa = modulHaritasi.get("ana-sayfa")!;
   const ayarlar = gorunurMu("ayarlar") ? modulHaritasi.get("ayarlar") : undefined;
   const dosyaOgesiVar = gorunurMu("dava-dosyalari") || gorunurMu("cmk-dosyalari");
-  const dosyaBolumuAktif = yol.startsWith("/kokpit/dava-dosyalari") || yol.startsWith("/kokpit/cmk-dosyalari");
-  const modulGrubuVar = gorunurMu("musteriler") || dosyaOgesiVar || gorunurMu("finans") || gorunurMu("avukat");
+  const takvimBasligiVar = gorunurMu("buro-takvimi") || gorunurMu("isler");
+  const ekipBasligiVar = gorunurMu("personel-izin") || gorunurMu("avukat");
+  const yolda = (...onekler: string[]) => onekler.some((onek) => yol.startsWith(onek));
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <nav className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-3">
+        {/* Kullanici kurali: menu her zaman az sayida ana baslik altinda toplanir; yeni modul uygun basliga girer. */}
         <Grup>
           <MenuBagi modul={anaSayfa} ikon={AnaSayfaIkonu} renk="#3b82f6" seciliMi={yol === "/kokpit"} telefondaSoluk />
-          {gorunurMu("buro-takvimi") && (
-            <MenuBagi modul={modulHaritasi.get("buro-takvimi")!} ikon={TakvimIkonu} renk="#f97316" seciliMi={yol.startsWith("/kokpit/takvim")} sonMu={sonMu(modulHaritasi.get("buro-takvimi")!.yol)} />
-          )}
-          {gorunurMu("isler") && (
-            <MenuBagi modul={modulHaritasi.get("isler")!} ikon={GorevlerIkonu} renk="#14b8c4" seciliMi={yol.startsWith("/kokpit/isler")} sonMu={sonMu(modulHaritasi.get("isler")!.yol)} rozetSayisi={isSayisi} />
-          )}
-          {gorunurMu("personel-izin") && (
-            <MenuBagi modul={modulHaritasi.get("personel-izin")!} ikon={PersonelIzinIkonu} renk="#d4a373" seciliMi={yol.startsWith("/kokpit/personel-izin")} sonMu={sonMu(modulHaritasi.get("personel-izin")!.yol)} />
-          )}
           {gorunurMu("hizli-veri-girisi") && (
-            <MenuBagi modul={modulHaritasi.get("hizli-veri-girisi")!} ikon={HizliGirisIkonu} renk="#10b981" seciliMi={yol.startsWith("/kokpit/hizli-veri-girisi")} sonMu={sonMu(modulHaritasi.get("hizli-veri-girisi")!.yol)} />
+            <MenuBagi modul={modulHaritasi.get("hizli-veri-girisi")!} ikon={HizliGirisIkonu} renk="#10b981" seciliMi={yolda("/kokpit/hizli-veri-girisi")} />
           )}
-        </Grup>
 
-        {modulGrubuVar && (
-          <div className="flex flex-col gap-1.5">
-            <BolumBasligi>Modüller</BolumBasligi>
-            <Grup>
-              {gorunurMu("musteriler") && (
-                <MenuBagi modul={modulHaritasi.get("musteriler")!} ikon={MuvekkillerIkonu} renk="#8b6cf0" seciliMi={yol.startsWith("/kokpit/musteriler")} sonMu={sonMu(modulHaritasi.get("musteriler")!.yol)} />
+          {takvimBasligiVar && (
+            <AnaBaslik ad="Büro Takvimi" ikon={TakvimIkonu} renk="#f97316" aktif={yolda("/kokpit/takvim", "/kokpit/isler")} rozetSayisi={gorunurMu("isler") ? isSayisi : 0}>
+              {gorunurMu("buro-takvimi") && (
+                <MenuBagi alt modul={{ ...modulHaritasi.get("buro-takvimi")!, ad: "Takvim" }} ikon={TakvimIkonu} renk="#f97316" seciliMi={yolda("/kokpit/takvim")} />
               )}
-              {dosyaOgesiVar && (
-                <details key={String(dosyaBolumuAktif)} open={dosyaBolumuAktif} className="group/dosyalar">
-                  <summary className={`${SATIR} h-11 cursor-pointer list-none px-3 text-[15px] text-white/85 hover:bg-white/[0.06] md:h-[38px] [&::-webkit-details-marker]:hidden`}>
-                    <span aria-hidden="true" className="grid h-5 w-5 shrink-0 place-items-center" style={{ color: "#e8a33d" }}>
-                      <DosyalarIkonu className="h-5 w-5" />
-                    </span>
-                    <span className="flex-1 truncate md:group-data-[dar=true]/menu:hidden">Dosyalar</span>
-                    {cmkDikkatSayisi > 0 && <span className="h-2 w-2 rounded-full bg-[#e7222e] group-open/dosyalar:hidden md:group-data-[dar=true]/menu:hidden" />}
-                    <OkKirilimIkonu className="h-3.5 w-3.5 shrink-0 text-white/30 transition-transform group-open/dosyalar:rotate-90 md:group-data-[dar=true]/menu:hidden" />
-                  </summary>
-                  {/* Alt menuler girintili: ust satirin simgesinden asagi inen ince kilavuz cizgi. Dar menude girinti yok. */}
-                  <div className="relative mt-0.5 flex flex-col gap-0.5 before:absolute before:bottom-2 before:left-[22px] before:top-0.5 before:w-px before:bg-white/20 md:group-data-[dar=true]/menu:before:hidden">
-                {gorunurMu("dava-dosyalari") && (
-                  <MenuBagi alt modul={modulHaritasi.get("dava-dosyalari")!} ikon={YargiDosyalariIkonu} renk="#e8a33d" seciliMi={yol.startsWith("/kokpit/dava-dosyalari")} sonMu={sonMu(modulHaritasi.get("dava-dosyalari")!.yol)} />
-                )}
-                {gorunurMu("cmk-dosyalari") && (
-                  <MenuBagi alt modul={modulHaritasi.get("cmk-dosyalari")!} ikon={CezaDosyalariIkonu} renk="#e5373d" seciliMi={yol.startsWith("/kokpit/cmk-dosyalari")} sonMu={sonMu(modulHaritasi.get("cmk-dosyalari")!.yol)} rozetSayisi={cmkDikkatSayisi} />
-                )}
-                  </div>
-                </details>
+              {gorunurMu("isler") && (
+                <MenuBagi alt modul={modulHaritasi.get("isler")!} ikon={GorevlerIkonu} renk="#14b8c4" seciliMi={yolda("/kokpit/isler")} rozetSayisi={isSayisi} />
               )}
-              {gorunurMu("finans") && (
-                <MenuBagi modul={modulHaritasi.get("finans")!} ikon={FinansIkonu} renk="#7fae2e" seciliMi={yol.startsWith("/kokpit/finans")} sonMu={sonMu(modulHaritasi.get("finans")!.yol)} />
+            </AnaBaslik>
+          )}
+
+          {gorunurMu("musteriler") && (
+            <MenuBagi modul={modulHaritasi.get("musteriler")!} ikon={MuvekkillerIkonu} renk="#8b6cf0" seciliMi={yolda("/kokpit/musteriler")} />
+          )}
+
+          {dosyaOgesiVar && (
+            <AnaBaslik ad="Dosyalar" ikon={DosyalarIkonu} renk="#e8a33d" aktif={yolda("/kokpit/dava-dosyalari", "/kokpit/cmk-dosyalari")} rozetSayisi={gorunurMu("cmk-dosyalari") ? cmkDikkatSayisi : 0}>
+              {gorunurMu("dava-dosyalari") && (
+                <MenuBagi alt modul={modulHaritasi.get("dava-dosyalari")!} ikon={YargiDosyalariIkonu} renk="#e8a33d" seciliMi={yolda("/kokpit/dava-dosyalari")} />
+              )}
+              {gorunurMu("cmk-dosyalari") && (
+                <MenuBagi alt modul={modulHaritasi.get("cmk-dosyalari")!} ikon={CezaDosyalariIkonu} renk="#e5373d" seciliMi={yolda("/kokpit/cmk-dosyalari")} rozetSayisi={cmkDikkatSayisi} />
+              )}
+            </AnaBaslik>
+          )}
+
+          {ekipBasligiVar && (
+            <AnaBaslik ad="Ekip / Personel" ikon={PersonelIzinIkonu} renk="#d4a373" aktif={yolda("/kokpit/personel-izin", "/kokpit/avukat", "/kokpit/haciz-artcilari")}>
+              {gorunurMu("personel-izin") && (
+                <>
+                  <AltBaslik>Herkes</AltBaslik>
+                  <MenuBagi alt modul={modulHaritasi.get("personel-izin")!} ikon={PersonelIzinIkonu} renk="#d4a373" seciliMi={yolda("/kokpit/personel-izin")} />
+                </>
               )}
               {gorunurMu("avukat") && (
-                <MenuBagi modul={modulHaritasi.get("avukat")!} ikon={AvukatIkonu} renk="#4a6fd6" seciliMi={yol.startsWith("/kokpit/avukat") || yol.startsWith("/kokpit/haciz-artcilari")} sonMu={sonMu(modulHaritasi.get("avukat")!.yol)} />
+                <>
+                  <AltBaslik>Avukat</AltBaslik>
+                  {AVUKAT_BAGLARI.map((bag) => (
+                    <MenuBagi
+                      key={bag.yol}
+                      alt
+                      modul={{ anahtar: "avukat", ad: bag.ad, yol: bag.yol, aktif: true }}
+                      ikon={AvukatIkonu}
+                      renk="#4a6fd6"
+                      seciliMi={bag.tam ? yol === bag.yol : yolda(bag.yol, ...(bag.ekYollar ?? []))}
+                    />
+                  ))}
+                </>
               )}
-            </Grup>
-          </div>
-        )}
+            </AnaBaslik>
+          )}
+
+          {gorunurMu("finans") && (
+            <MenuBagi modul={modulHaritasi.get("finans")!} ikon={FinansIkonu} renk="#7fae2e" seciliMi={yolda("/kokpit/finans")} />
+          )}
+        </Grup>
 
         {gorunurMu("oneriler") && (
           <div className="flex flex-col gap-1.5">
@@ -180,6 +191,57 @@ export function KenarCubugu({
       )}
     </div>
   );
+}
+
+// Avukat sayfasindaki isler menude de dogrudan acilir; tumu "Avukat Sayfası"nda.
+const AVUKAT_BAGLARI: { ad: string; yol: string; tam?: boolean; ekYollar?: string[] }[] = [
+  { ad: "Avukat Sayfası", yol: "/kokpit/avukat", tam: true },
+  { ad: "Haciz Artçıları", yol: "/kokpit/haciz-artcilari", ekYollar: ["/kokpit/avukat/haciz-masraf-ver"] },
+  { ad: "Duruşma Dosyaları", yol: "/kokpit/avukat/durusma-dosyalari" },
+  { ad: "Duruşma Artçıları", yol: "/kokpit/avukat/durusma-artcilari" },
+  { ad: "Dilekçe Yönetimi", yol: "/kokpit/avukat/dilekce-yonetimi" },
+];
+
+// Katlanir ana baslik: icindeki sayfa acikken kendiliginden acik gelir.
+// Kapaliyken icindeki bekleyen is sayisi basligin ustunde gorunur.
+function AnaBaslik({
+  ad,
+  ikon: Ikon,
+  renk,
+  aktif,
+  rozetSayisi = 0,
+  children,
+}: {
+  ad: string;
+  ikon: (props: { className?: string }) => React.ReactElement;
+  renk: string;
+  aktif: boolean;
+  rozetSayisi?: number;
+  children: React.ReactNode;
+}) {
+  return (
+    <details key={String(aktif)} open={aktif} className="group/baslik">
+      <summary title={ad} className={`${SATIR} h-11 cursor-pointer list-none px-3 text-[15px] text-white/85 hover:bg-white/[0.06] md:h-[38px] [&::-webkit-details-marker]:hidden`}>
+        <span aria-hidden="true" className="relative grid h-5 w-5 shrink-0 place-items-center" style={{ color: renk }}>
+          <Ikon className="h-5 w-5" />
+          {rozetSayisi > 0 && <span className="absolute -right-1 -top-1 hidden h-2.5 w-2.5 rounded-full bg-[#ff5f56] group-open/baslik:!hidden md:group-data-[dar=true]/menu:block" />}
+        </span>
+        <span className="flex-1 truncate md:group-data-[dar=true]/menu:hidden">{ad}</span>
+        {rozetSayisi > 0 && (
+          <span className="min-w-[1.375rem] rounded-full bg-[#e7222e] px-1.5 py-0.5 text-center text-xs font-bold leading-4 text-[#fff] group-open/baslik:hidden md:group-data-[dar=true]/menu:hidden">{rozetSayisi}</span>
+        )}
+        <OkKirilimIkonu className="h-3.5 w-3.5 shrink-0 text-white/30 transition-transform group-open/baslik:rotate-90 md:group-data-[dar=true]/menu:hidden" />
+      </summary>
+      {/* Alt menuler girintili: ust satirin simgesinden asagi inen ince kilavuz cizgi. Dar menude girinti yok. */}
+      <div className="relative mt-0.5 flex flex-col gap-0.5 before:absolute before:bottom-2 before:left-[22px] before:top-0.5 before:w-px before:bg-white/20 md:group-data-[dar=true]/menu:before:hidden">
+        {children}
+      </div>
+    </details>
+  );
+}
+
+function AltBaslik({ children }: { children: React.ReactNode }) {
+  return <p className="pl-9 pr-3 pt-1.5 text-[11px] font-semibold uppercase tracking-wide text-white/45 md:group-data-[dar=true]/menu:hidden">{children}</p>;
 }
 
 // Windows 11 tarzi duz satir: kutu ve ayirici yok; secili satirda hafif dolgu ve solda vurgu cubugu.
