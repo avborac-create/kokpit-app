@@ -5,6 +5,7 @@ import { Dugme } from "@/core/ui/button";
 import { Girdi } from "@/core/ui/form";
 import { evrakiPaylas } from "@/modules/cmk-dosyalari/lib/paylas";
 import { PdfGoruntuleyici } from "@/modules/cmk-dosyalari/components/pdf-goruntuleyici";
+import { BelgeTarayici } from "@/modules/cmk-dosyalari/components/belge-tarayici";
 import { evrakGuncelle, evrakSil, evrakYukle, type EvrakHedefi } from "@/modules/cmk-dosyalari/lib/evrak-actions";
 
 export type EvrakKaydi = {
@@ -249,6 +250,7 @@ function EvrakAlani({ dosyaId, evraklar, ozel, hedef }: { dosyaId: string; evrak
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
       <div ref={listeRef} className="glass scroll-mt-4 rounded-2xl p-3">
+        <BelgeTarayici dosyaId={dosyaId} klasorler={klasorler} ozel={ozel} hedef={hedef} />
         <div className="mb-2 flex gap-1 rounded-full bg-white/[0.06] p-1">
           {(
             [
