@@ -98,7 +98,6 @@ export function KenarCubugu({
   const anaSayfa = modulHaritasi.get("ana-sayfa")!;
   const ayarlar = gorunurMu("ayarlar") ? modulHaritasi.get("ayarlar") : undefined;
   const dosyaOgesiVar = gorunurMu("dava-dosyalari") || gorunurMu("cmk-dosyalari");
-  const takvimBasligiVar = gorunurMu("buro-takvimi") || gorunurMu("isler");
   const ekipBasligiVar = gorunurMu("personel-izin") || gorunurMu("avukat");
   const yolda = (...onekler: string[]) => onekler.some((onek) => yol.startsWith(onek));
 
@@ -112,15 +111,12 @@ export function KenarCubugu({
             <MenuBagi modul={modulHaritasi.get("hizli-veri-girisi")!} ikon={HizliGirisIkonu} renk="#10b981" seciliMi={yolda("/kokpit/hizli-veri-girisi")} />
           )}
 
-          {takvimBasligiVar && (
-            <AnaBaslik ad="Büro Takvimi" ikon={TakvimIkonu} renk="#f97316" aktif={yolda("/kokpit/takvim", "/kokpit/isler")} rozetSayisi={gorunurMu("isler") ? isSayisi : 0}>
-              {gorunurMu("buro-takvimi") && (
-                <MenuBagi alt modul={{ ...modulHaritasi.get("buro-takvimi")!, ad: "Takvim" }} ikon={TakvimIkonu} renk="#f97316" seciliMi={yolda("/kokpit/takvim")} />
-              )}
-              {gorunurMu("isler") && (
-                <MenuBagi alt modul={modulHaritasi.get("isler")!} ikon={GorevlerIkonu} renk="#14b8c4" seciliMi={yolda("/kokpit/isler")} rozetSayisi={isSayisi} />
-              )}
-            </AnaBaslik>
+          {/* Kullanici istegi: Gorevler takvimin alt ogesi degil, kendi basina ana ogedir. */}
+          {gorunurMu("buro-takvimi") && (
+            <MenuBagi modul={modulHaritasi.get("buro-takvimi")!} ikon={TakvimIkonu} renk="#f97316" seciliMi={yolda("/kokpit/takvim")} />
+          )}
+          {gorunurMu("isler") && (
+            <MenuBagi modul={modulHaritasi.get("isler")!} ikon={GorevlerIkonu} renk="#14b8c4" seciliMi={yolda("/kokpit/isler")} rozetSayisi={isSayisi} />
           )}
 
           {gorunurMu("musteriler") && (
