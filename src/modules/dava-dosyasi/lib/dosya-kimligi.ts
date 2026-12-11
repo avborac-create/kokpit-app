@@ -6,6 +6,17 @@ export const DOSYA_NO_TURLERI = ["Esas", "Talimat", "Değişik İş", "Soruştur
 
 export const EN_ESKI_DOSYA_YILI = 1980;
 
+// Savcilik asamasindaki dosya ceza davasi degil, sorusturmadir. Ayri alan tutulmaz:
+// dosya no tipi "Soruşturma" ise ya da birim bir bassavcilik ise sorusturma sayilir.
+// Birim mahkemeye cevrilince dosya kendiliginden yeniden "Ceza" gorunur.
+export function sorusturmaMi(birimAdi: string | null | undefined, dosyaNo: string | null | undefined): boolean {
+  const tip = dosyaNoAyristir(dosyaNo)?.tur;
+  if (tip === "Soruşturma") return true;
+  // Bassavcilikta Esas/Talimat gibi baska tipte acikca isaretlenmis kayit sorusturma sayilmaz.
+  if (tip) return false;
+  return /başsavcılığı|\bcbs\b/.test((birimAdi ?? "").toLocaleLowerCase("tr"));
+}
+
 export function enGecDosyaYili(): number {
   return new Date().getFullYear() + 1;
 }

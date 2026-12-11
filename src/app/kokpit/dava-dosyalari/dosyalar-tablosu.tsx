@@ -10,7 +10,7 @@ import {
   kokpitNoGoster,
   buroNoGoster,
 } from "@/modules/dava-dosyasi/lib/kokpit-no";
-import { dosyaNoAyristir } from "@/modules/dava-dosyasi/lib/dosya-kimligi";
+import { dosyaNoAyristir, sorusturmaMi } from "@/modules/dava-dosyasi/lib/dosya-kimligi";
 import { etiketleriKaydet } from "@/core/arayuz-etiketi/actions";
 import { sutunSirasiniVarsayilanYap } from "@/core/tablo-duzeni/actions";
 import { TopluIslemCubugu } from "./toplu-islem-cubugu";
@@ -22,11 +22,14 @@ type Dosya = Awaited<ReturnType<typeof davaDosyalariniListele>>[number];
 // Sütun anahtarı -> hücre içeriği. Görünür sütun kümesi/sırası admin
 // tarafında (Ayarlar > Sütun Düzeni) belirlenir - bu harita sadece NASIL
 // render edileceğini tanımlar (bkz. dava-dosyalari/page.tsx).
-// Tür sütunu kısa tutulur: Hukuk / Ceza / İdari / İcra / AYM.
+// Tür sütunu kısa tutulur: Hukuk / Ceza / Soruşturma / İdari / İcra / AYM.
 // Konu ayrı sütunda; diğer dosya türleri (İhtar vb.) kendi adıyla görünür.
 function turMetni(dosya: Dosya): string {
   const kod = dosya.tur?.kod;
   const yargi = dosya.yargiKolu?.etiket;
+  if (kod === "dava_dosyasi" && (!yargi || yargi === "Ceza") && sorusturmaMi(dosya.birimAdi, dosya.dosyaNo)) {
+    return "Soruşturma";
+  }
   return kod === "icra_dosyasi"
     ? "İcra"
     : kod === "dava_dosyasi" && yargi

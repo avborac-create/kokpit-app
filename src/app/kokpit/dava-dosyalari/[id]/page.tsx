@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { sorusturmaMi } from "@/modules/dava-dosyasi/lib/dosya-kimligi";
 import { dosyaDurumSinifi } from "@/modules/dava-dosyasi/lib/durum-rengi";
 import { KunyeSeridi } from "@/core/ui/kunye-seridi";
 import { MobilSabitBaslik } from "@/core/ui/mobil-sabit-baslik";
@@ -303,7 +304,7 @@ export default async function DavaDosyasiDetaySayfasi({
       varsayilanEtiket: "Tür",
       tip: "secim",
       deger: dosya.turId ?? "",
-      gosterim: dosya.tur?.etiket ?? "—",
+      gosterim: dosya.tur?.kod === "dava_dosyasi" && sorusturmaMi(dosya.birimAdi, dosya.dosyaNo) ? "Soruşturma Dosyası" : (dosya.tur?.etiket ?? "—"),
       secenekler: dosyaTurleri.map((o) => ({ value: o.id, label: o.etiket })),
     },
     ...(davaMi
@@ -461,7 +462,7 @@ export default async function DavaDosyasiDetaySayfasi({
                       <span className="ml-auto rounded-full bg-white/[0.08] px-2 py-0.5 text-[11px] font-medium text-white/70">{alt.durum.etiket}</span>
                     </span>
                     <span className="block text-xs text-white/45">
-                      {[alt.tur?.etiket, alt.konu].filter(Boolean).join(" · ")}
+                      {[alt.tur?.kod === "dava_dosyasi" && sorusturmaMi(alt.birimAdi, alt.dosyaNo) ? "Soruşturma Dosyası" : alt.tur?.etiket, alt.konu].filter(Boolean).join(" · ")}
                     </span>
                   </Link>
                 ))}
