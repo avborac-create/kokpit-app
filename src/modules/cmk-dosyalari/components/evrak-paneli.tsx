@@ -108,6 +108,9 @@ export function EvrakPaneli({ dosyaId, evraklar, hedef = "cmk" }: { dosyaId: str
   );
 }
 
+// Bilgisayarda liste sütunlu tablo gibi görünür (Fluent / OneDrive düzeni); telefonda tek sütun.
+const SATIR_KOLONLARI = "lg:gap-2 lg:grid-cols-[minmax(0,1fr)_130px_84px] xl:grid-cols-[minmax(0,1fr)_150px_130px_84px]";
+
 type Siralama = "tarih" | "tur";
 type Gruplama = "liste" | "tur" | "kaynak" | "yil";
 type SiralamaSecimi = "tarih-yeni" | "tarih-eski" | "ad-az" | "ad-za";
@@ -220,6 +223,8 @@ function EvrakAlani({ dosyaId, evraklar, ozel, hedef }: { dosyaId: string; evrak
   const [gruplama, setGruplama] = useState<Gruplama>("tur");
   const [siralamaSecimi, setSiralamaSecimi] = useState<SiralamaSecimi>("tarih-eski");
   const [arama, setArama] = useState("");
+  // Telefonda liste ve önizleme ayrı ekranlardır (Apple Dosyalar düzeni); bilgisayarda yan yanadır.
+  const [mobilEkran, setMobilEkran] = useState<"liste" | "onizle">("liste");
   const [seciliId, setSeciliId] = useState<string | null>(() => {
     const sirali = [...evraklar].sort((a, b) => evrakSirala(a, b, "tur", true, KLASOR_SIRASI));
     return sirali[0]?.id ?? null;
@@ -275,6 +280,7 @@ function EvrakAlani({ dosyaId, evraklar, ozel, hedef }: { dosyaId: string; evrak
 
   // Listeye dönünce açık evrak listenin ortasına gelsin (klasörü kapalıysa önce açılır).
   function listeyeDonVeOrtala() {
+    setMobilEkran("liste");
     if (secili) {
       setKapaliKlasorler((onceki) => {
         if (!onceki.has(secili.klasor)) return onceki;
@@ -297,9 +303,10 @@ function EvrakAlani({ dosyaId, evraklar, ozel, hedef }: { dosyaId: string; evrak
 
   function sec(id: string) {
     setSeciliId(id);
-    // Dar ekranda (telefon) liste ile onizleme alt alta: secince onizlemeye kaydir.
+    // Dar ekranda (telefon) onizleme tam ekran acilir; ustune kaydir.
+    setMobilEkran("onizle");
     if (typeof window !== "undefined" && window.matchMedia("(max-width: 1023px)").matches) {
-      setTimeout(() => onizlemeRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+      setTimeout(() => onizlemeRef.current?.scrollIntoView({ block: "start" }), 30);
     }
   }
 
@@ -314,7 +321,7 @@ function EvrakAlani({ dosyaId, evraklar, ozel, hedef }: { dosyaId: string; evrak
         type="button"
         data-evrak-id={e.id}
         onClick={() => sec(e.id)}
-        className={`flex w-full items-start justify-between gap-2 rounded-lg px-2 py-2.5 text-left text-sm lg:py-1.5 ${sahipli ? "ml-5 w-[calc(100%-1.25rem)] text-[13px]" : ""} ${
+        className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 py-3 text-left text-sm lg:grid lg:items-center lg:py-1.5 ${SATIR_KOLONLARI} ${sahipli ? "ml-5 w-[calc(100%-1.25rem)] text-[13px]" : ""} ${
           e.id === seciliId ? "bg-[var(--accent-soft)] text-[#6db8ff]" : sahipli ? "text-white/60 hover:bg-white/[0.06]" : "text-white/75 hover:bg-white/[0.06]"
         }`}
       >
@@ -323,16 +330,19 @@ function EvrakAlani({ dosyaId, evraklar, ozel, hedef }: { dosyaId: string; evrak
             {sahipli && ek ? `↳ Ek ${ek.no}: ${ek.etiket}` : e.ad}
             {ekAdedi > 0 && <span className="ml-2 rounded-full bg-white/[0.1] px-1.5 py-0.5 text-[10px] text-white/60">{ekAdedi} ek</span>}
           </span>
-          {klasorGoster && <span className="text-[11px] text-white/45">{e.klasor}</span>}
+          {klasorGoster && <span className="text-[11px] text-white/45 lg:hidden">{e.klasor}</span>}
         </span>
-        <span className="shrink-0 text-[11px] text-white/45">{tarihYaz(e.evrakTarihi)}</span>
+        <span className="hidden truncate text-xs text-white/55 xl:block">{kaynakBul(e.klasor)}</span>
+        <span className="hidden truncate text-xs text-white/55 lg:block">{e.klasor}</span>
+        <span className="shrink-0 text-[11px] text-white/45 lg:text-xs lg:text-white/55">{tarihYaz(e.evrakTarihi)}</span>
+        <span className="text-lg leading-none text-white/30 lg:hidden" aria-hidden="true">›</span>
       </button>
     );
   }
 
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
-      <div ref={listeRef} className="glass scroll-mt-4 rounded-2xl p-3">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+      <div ref={listeRef} className={`glass scroll-mt-4 rounded-2xl p-3 ${mobilEkran === "onizle" ? "hidden lg:block" : ""}`}>
         <BelgeTarayici dosyaId={dosyaId} klasorler={klasorler} ozel={ozel} hedef={hedef} />
         <div className="mb-2 flex items-center gap-1.5">
           <Girdi value={arama} onChange={(e) => setArama(e.target.value)} placeholder="Evrakta ara…" className="!py-2 lg:!py-1.5" />
@@ -359,6 +369,20 @@ function EvrakAlani({ dosyaId, evraklar, ozel, hedef }: { dosyaId: string; evrak
           {GRUPLAMA_SECENEKLERI.find((g) => g.anahtar === gruplama)?.etiket} · {SIRALAMA_SECENEKLERI.find((x) => x.anahtar === siralamaSecimi)?.etiket}
           {gruplama === "kaynak" && " · kaynak, klasörden türetilir (prototip)"}
         </p>
+
+        {evraklar.length > 0 && (
+          <div className={`mb-1 hidden gap-2 border-b border-white/10 px-2 pb-1.5 text-[11px] font-medium text-white/45 lg:grid ${SATIR_KOLONLARI}`}>
+            <button type="button" className="text-left hover:text-white/80" onClick={() => setSiralamaSecimi((s) => (s === "ad-az" ? "ad-za" : "ad-az"))}>
+              Ad {siralamaSecimi === "ad-az" ? "▲" : siralamaSecimi === "ad-za" ? "▼" : ""}
+            </button>
+            <span className="hidden xl:block">Kaynak</span>
+            <span>Tür</span>
+            <button type="button" className="text-left hover:text-white/80" onClick={() => setSiralamaSecimi((s) => (s === "tarih-yeni" ? "tarih-eski" : "tarih-yeni"))}>
+              Tarih {siralamaSecimi === "tarih-eski" ? "▲" : siralamaSecimi === "tarih-yeni" ? "▼" : ""}
+            </button>
+            <span className="lg:hidden" />
+          </div>
+        )}
 
         {evraklar.length === 0 && (
           <p className="px-2 py-6 text-center text-sm text-white/40">
@@ -402,7 +426,7 @@ function EvrakAlani({ dosyaId, evraklar, ozel, hedef }: { dosyaId: string; evrak
         </div>
       </div>
 
-      <div ref={onizlemeRef} className="glass min-h-[60vh] scroll-mt-4 rounded-2xl p-3 lg:min-h-[70vh]">
+      <div ref={onizlemeRef} className={`glass min-h-[60vh] scroll-mt-4 rounded-2xl p-3 pb-24 lg:min-h-[70vh] lg:pb-3 ${mobilEkran === "liste" ? "hidden lg:block" : ""}`}>
         {secili ? (
           <Onizleme
             key={secili.id}
@@ -477,7 +501,7 @@ function Onizleme({
 
   return (
     <div>
-      <div className="mb-3 flex items-center justify-between gap-2 rounded-xl bg-white/[0.05] p-1.5">
+      <div className="mb-3 hidden items-center justify-between gap-2 rounded-xl bg-white/[0.05] p-1.5 lg:flex">
         <Dugme type="button" varyant="ikincil" boyut="kompakt" disabled={!gezinti.onceki} onClick={() => gezinti.onceki?.()}>
           ‹ Önceki
         </Dugme>
@@ -494,9 +518,23 @@ function Onizleme({
           Ekleri dahil et <span className="text-xs text-white/40">(hızlı gezinti · {gezinti.ekSayisi} ek evrak)</span>
         </label>
       )}
-      <button type="button" onClick={listeyeDon} className="mb-2 py-1 text-sm text-[#6db8ff] hover:underline lg:hidden">
-        ‹ Evrak listesine dön
-      </button>
+      <div className="mb-3 flex items-center justify-between lg:hidden">
+        <button type="button" onClick={listeyeDon} className="h-11 rounded-full bg-white/[0.1] px-4 text-sm font-semibold text-[#6db8ff]">
+          ‹ Evraklar
+        </button>
+        <span className="text-xs text-white/50">{gezinti.sira > 0 ? `${gezinti.sira} / ${gezinti.toplam}` : `— / ${gezinti.toplam}`}</span>
+      </div>
+      <div className="fixed inset-x-4 bottom-4 z-30 flex items-center gap-2 rounded-full border border-white/15 bg-[rgba(28,28,34,0.88)] p-2 shadow-2xl backdrop-blur-xl lg:hidden">
+        <button type="button" disabled={!gezinti.onceki} onClick={() => gezinti.onceki?.()} className="h-11 flex-1 rounded-full bg-white/[0.12] text-sm font-semibold text-white disabled:opacity-35">
+          ‹ Önceki
+        </button>
+        <button type="button" onClick={listeyeDon} className="h-11 rounded-full px-4 text-sm text-[#6db8ff]">
+          Liste
+        </button>
+        <button type="button" disabled={!gezinti.sonraki} onClick={() => gezinti.sonraki?.()} className="h-11 flex-1 rounded-full bg-[var(--accent)] text-sm font-semibold text-white disabled:opacity-35">
+          Sonraki ›
+        </button>
+      </div>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-base font-semibold text-white">{evrak.ad}</h3>
