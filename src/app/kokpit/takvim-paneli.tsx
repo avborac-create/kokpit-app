@@ -65,6 +65,7 @@ export async function TakvimPaneli({ ayParam }: { ayParam?: string }) {
       baslik: k.baslik,
       tur: k.tur,
       tamam: k.tamamlandiMi,
+      dosyaId: k.davaDosyasiId ?? undefined,
     });
   }
   for (const d of davalar) {
@@ -80,6 +81,7 @@ export async function TakvimPaneli({ ayParam }: { ayParam?: string }) {
       baslik: "Duruşma · " + [d.birimAdi ?? d.konu, d.dosyaNo].filter(Boolean).join(" · "),
       tur: "DURUSMA",
       tamam: false,
+      dosyaId: d.id,
     });
   }
   for (const k of ekip) {

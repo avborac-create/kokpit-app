@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { EvrakCekmecesi } from "./evrak-cekmecesi";
 import {
   dosyaDurusmasiniOtele,
   takvimOgesiEkle,
@@ -21,6 +22,7 @@ export type TakvimOgeVeri = {
   baslik: string;
   tur: "DURUSMA" | "GOREV" | "TOPLANTI" | "NOT" | "DOGUM";
   tamam: boolean;
+  dosyaId?: string; // duruşmanın bağlı olduğu dosya (evrak çekmecesi için)
 };
 
 export type DosyaSecenegi = { deger: string; etiket: string };
@@ -72,6 +74,7 @@ export function TakvimIstemci({
   // Liste istemcide tutulur: her islem aninda ekrana yansir, sunucuya arka planda gider.
   const [ogeler, setOgeler] = useState<TakvimOgeVeri[]>(ilkOgeler);
   const [dosyalar, setDosyalar] = useState<DosyaSecenegi[] | null>(null);
+  const [cekmece, setCekmece] = useState<{ dosyaId: string; baslik: string } | null>(null);
 
   const gunTarihi = (g: number) => `${yil}-${iki(ay + 1)}-${iki(g)}`;
   const gununOgeleri = ogeler.filter((o) => o.gun === secili);
@@ -271,6 +274,16 @@ export function TakvimIstemci({
                         {o.baslik}
                       </span>
                       <span className="hidden shrink-0 text-[10px] uppercase tracking-wider text-white/35 sm:inline">{TUR_ETIKET[o.tur]}</span>
+                      {o.tur === "DURUSMA" && o.dosyaId && (
+                        <button
+                          type="button"
+                          onClick={() => setCekmece({ dosyaId: o.dosyaId!, baslik: o.baslik })}
+                          className="shrink-0 rounded-full bg-[#e5373d] px-2.5 py-1 text-xs font-medium text-white hover:brightness-110"
+                          title="Dosyaya gitmeden evraklarını aç"
+                        >
+                          Evraklar
+                        </button>
+                      )}
                       <span className="flex shrink-0 items-center">
                         {o.kaynak === "oge" && (
                           <>
@@ -349,6 +362,7 @@ export function TakvimIstemci({
         </div>
         {hata && <p className="mt-1 text-xs text-red-300">{hata}</p>}
       </div>
+      {cekmece && <EvrakCekmecesi dosyaId={cekmece.dosyaId} baslik={cekmece.baslik} onKapat={() => setCekmece(null)} />}
     </section>
   );
 }

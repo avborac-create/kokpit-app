@@ -64,7 +64,7 @@ function boyutYaz(b: number) {
 
 // CMK dosyasi evrak alani: solda klasor agaci (evrak bazinda) ya da tarih
 // sirali liste, sagda secili evrakin onizlemesi.
-export function EvrakPaneli({ dosyaId, evraklar, hedef = "cmk" }: { dosyaId: string; evraklar: EvrakKaydi[]; hedef?: EvrakHedefi }) {
+export function EvrakPaneli({ dosyaId, evraklar, hedef = "cmk", ilkSeciliId }: { dosyaId: string; evraklar: EvrakKaydi[]; hedef?: EvrakHedefi; ilkSeciliId?: string | null }) {
   const [alan, setAlan] = useState<"dosya" | "ozel">("dosya");
   const dosyaEvraklari = evraklar.filter((e) => !e.ozel);
   const ozelEvraklar = evraklar.filter((e) => e.ozel);
@@ -103,6 +103,7 @@ export function EvrakPaneli({ dosyaId, evraklar, hedef = "cmk" }: { dosyaId: str
         hedef={hedef}
         evraklar={alan === "dosya" ? dosyaEvraklari : ozelEvraklar}
         ozel={alan === "ozel"}
+        ilkSeciliId={alan === "dosya" ? ilkSeciliId : null}
       />
     </div>
   );
@@ -222,7 +223,7 @@ function evrakSirala(a: EvrakKaydi, b: EvrakKaydi, siralama: Siralama, artan: bo
   return (siralama === "tur" ? tur || tarih : tarih || tur) || a.ad.localeCompare(b.ad, "tr");
 }
 
-function EvrakAlani({ dosyaId, evraklar, ozel, hedef }: { dosyaId: string; evraklar: EvrakKaydi[]; ozel: boolean; hedef: EvrakHedefi }) {
+function EvrakAlani({ dosyaId, evraklar, ozel, hedef, ilkSeciliId }: { dosyaId: string; evraklar: EvrakKaydi[]; ozel: boolean; hedef: EvrakHedefi; ilkSeciliId?: string | null }) {
   const KLASOR_SIRASI = HEDEF_KLASORLERI[hedef];
   const [gruplama, setGruplama] = useState<Gruplama>("tur");
   const [siralamaSecimi, setSiralamaSecimi] = useState<SiralamaSecimi>("tarih-eski");
@@ -230,6 +231,7 @@ function EvrakAlani({ dosyaId, evraklar, ozel, hedef }: { dosyaId: string; evrak
   // Telefonda liste ve önizleme ayrı ekranlardır (Apple Dosyalar düzeni); bilgisayarda yan yanadır.
   const [mobilEkran, setMobilEkran] = useState<"liste" | "onizle">("liste");
   const [seciliId, setSeciliId] = useState<string | null>(() => {
+    if (ilkSeciliId && evraklar.some((e) => e.id === ilkSeciliId)) return ilkSeciliId;
     const sirali = [...evraklar].sort((a, b) => evrakSirala(a, b, "tur", true, KLASOR_SIRASI));
     return sirali[0]?.id ?? null;
   });
