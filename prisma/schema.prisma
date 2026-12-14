@@ -914,6 +914,8 @@ model Oneri {
   // Uygulama ici gelistirme talebi akisi: oneri yonetici tarafindan "Gelistirmeler" paneline
   // cevrilince bagli kayit burada tutulur (baglanti kaldirilabilir). Gonderen kendi onerisini
   // geri cekebilir (silinmez, geri alinabilir) ve bagli degilse metnini duzeltebilir.
+  tur          String? // Hata | Yeni özellik | Görünüm | Kolaylaştır
+  oge          String? // "Yerinde Öner": dokunulan/seçilen ekran öğesinin adı
   gelistirmeId String?
   geriCekildi  DateTime?
   duzenlendi   DateTime?

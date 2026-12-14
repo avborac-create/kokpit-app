@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { oneriGonder } from "@/core/oneri/actions";
@@ -12,10 +12,15 @@ type Secim = { x: number; y: number; w: number; h: number };
 
 export function OneriButonu() {
   const pathname = usePathname();
+  const istemci = useSyncExternalStore(() => () => {}, () => true, () => false);
   const [asama, setAsama] = useState<Asama>("kapali");
   const [secim, setSecim] = useState<Secim | null>(null);
   const [gorselVeri, setGorselVeri] = useState<string | null>(null);
   const baslangicRef = useRef<{ x: number; y: number } | null>(null);
+  const katmanRef = useRef<HTMLDivElement>(null);
+  const [oge, setOge] = useState("");
+  const [tur, setTur] = useState("Yeni özellik");
+  const [hata, setHata] = useState("");
 
   useEffect(() => {
     if (asama !== "seciliyor") return;
@@ -30,15 +35,32 @@ export function OneriButonu() {
     setAsama("kapali");
     setSecim(null);
     setGorselVeri(null);
+    setOge("");
+    setHata("");
     baslangicRef.current = null;
   }
 
-  function mouseDown(e: React.MouseEvent) {
+  function ogeAdi(x: number, y: number): string {
+    // Katman gecici gizlenir; altindaki gercek ogenin adi okunur.
+    const katman = katmanRef.current;
+    if (katman) katman.style.pointerEvents = "none";
+    let el = document.elementFromPoint(x, y) as HTMLElement | null;
+    if (katman) katman.style.pointerEvents = "";
+    for (let i = 0; el && i < 6; i++, el = el.parentElement) {
+      const ad = el.getAttribute("aria-label") || el.getAttribute("title") || el.id;
+      const metin = (el.innerText || "").replace(/\s+/g, " ").trim().slice(0, 60);
+      if (ad || (metin && el.children.length < 6)) return `${el.tagName.toLowerCase()} · ${ad || metin}`;
+    }
+    return "";
+  }
+
+  function mouseDown(e: React.PointerEvent) {
+    e.currentTarget.setPointerCapture?.(e.pointerId);
     baslangicRef.current = { x: e.clientX, y: e.clientY };
     setSecim({ x: e.clientX, y: e.clientY, w: 0, h: 0 });
   }
 
-  function mouseMove(e: React.MouseEvent) {
+  function mouseMove(e: React.PointerEvent) {
     if (!baslangicRef.current) return;
     const bx = baslangicRef.current.x;
     const by = baslangicRef.current.y;
@@ -51,13 +73,17 @@ export function OneriButonu() {
   }
 
   async function mouseUp() {
-    const suAnkiSecim = secim;
+    let suAnkiSecim = secim;
     baslangicRef.current = null;
+    if (!suAnkiSecim) return;
 
-    if (!suAnkiSecim || suAnkiSecim.w < 10 || suAnkiSecim.h < 10) {
-      setAsama("onizleme");
-      setGorselVeri(null);
-      return;
+    // Tek dokunus = nokta: dokunulan yerin etrafindan 240x160'lik kesit alinir.
+    const nokta = suAnkiSecim.w < 10 && suAnkiSecim.h < 10;
+    setOge(ogeAdi(suAnkiSecim.x + (nokta ? 0 : suAnkiSecim.w / 2), suAnkiSecim.y + (nokta ? 0 : suAnkiSecim.h / 2)));
+    if (nokta) {
+      const W = Math.min(240, window.innerWidth);
+      const H = Math.min(160, window.innerHeight);
+      suAnkiSecim = { x: Math.max(0, suAnkiSecim.x - W / 2), y: Math.max(0, suAnkiSecim.y - H / 2), w: W, h: H };
     }
 
     setAsama("yakalaniyor");
@@ -103,20 +129,29 @@ export function OneriButonu() {
     const fd = new FormData(e.currentTarget);
     fd.set("sayfaYolu", pathname);
     fd.set("gorselVeri", gorselVeri ?? "");
+    fd.set("tur", tur);
+    fd.set("oge", oge);
     setAsama("gonderiliyor");
-    await oneriGonder(fd);
+    const s = await oneriGonder(fd);
+    if (s.hata) {
+      setHata(s.hata);
+      setAsama("onizleme");
+      return;
+    }
     setAsama("tamamlandi");
     setTimeout(() => sifirla(), 1800);
   }
 
   return (
     <>
+      {istemci &&
+        createPortal(
       <Dugme
         type="button"
         varyant="ikincil"
         aria-label="Öneri Yolla"
         title="Öneri Yolla"
-        className="!h-8 !w-8 !p-0  md:!h-auto md:!w-auto md:!px-4 md:!py-2"
+        className="!fixed bottom-[max(env(safe-area-inset-bottom,0px),1rem)] right-4 z-40 !h-11 !w-11 !p-0 shadow-lg md:!h-auto md:!w-auto md:!px-4 md:!py-2"
         onClick={() => {
           // Sayfada acik kalmis native bir <select>/input odagi, tarayicinin
           // kendi acilir kutusunu (native popup) her zaman en ustte,
@@ -129,19 +164,22 @@ export function OneriButonu() {
       >
         <svg viewBox="0 0 24 24" className="h-[18px] w-[18px] md:hidden" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z" /></svg>
         <span className="hidden md:inline">Öneri Yolla</span>
-      </Dugme>
+      </Dugme>,
+          document.body,
+        )}
 
       {asama === "seciliyor" &&
         createPortal(
           <div
-            className="fixed inset-0 z-[100] cursor-crosshair select-none"
+            className="fixed inset-0 z-[100] cursor-crosshair select-none touch-none"
             style={{ background: "rgba(11,13,18,0.15)" }}
-            onMouseDown={mouseDown}
-            onMouseMove={mouseMove}
-            onMouseUp={mouseUp}
+            ref={katmanRef}
+            onPointerDown={mouseDown}
+            onPointerMove={mouseMove}
+            onPointerUp={mouseUp}
           >
             <div className="pointer-events-none absolute left-1/2 top-4 -translate-x-1/2 rounded-full bg-black/70 px-4 py-2 text-sm text-[#ffffff]">
-              Bir bölge seçin (sürükleyin) — İptal için ESC
+              Bir noktaya dokunun ya da bölge sürükleyin — İptal için ESC
             </div>
             {secim && (
               <div
@@ -183,13 +221,22 @@ export function OneriButonu() {
                   </div>
                 </div>
               )}
+              {oge && <p className="mb-2 text-xs text-white/50">Seçilen öğe: {oge}</p>}
+              <div className="mb-2 flex flex-wrap gap-1.5">
+                {["Hata", "Yeni özellik", "Görünüm", "Kolaylaştır"].map((t) => (
+                  <button key={t} type="button" onClick={() => setTur(t)} className={`rounded-full border px-3 py-1 text-xs ${tur === t ? "border-[var(--accent)] bg-[var(--accent)]/20 text-white" : "border-white/20 text-white/60"}`}>
+                    {t}
+                  </button>
+                ))}
+              </div>
+              {hata && <p className="mb-2 text-xs text-[#ff7a70]">{hata}</p>}
               <form onSubmit={gonderildi}>
                 <textarea
                   name="metin"
                   required
                   rows={3}
                   autoFocus
-                  placeholder="Bu bölgede ne değişmeli?"
+                  placeholder="Burada ne olsun / ne değişsin?"
                   className="glass w-full rounded-xl px-3 py-2 text-sm text-white placeholder-white/35 outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/40"
                 />
                 <div className="mt-3 flex justify-end gap-2">

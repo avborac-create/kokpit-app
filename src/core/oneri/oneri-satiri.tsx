@@ -22,6 +22,7 @@ export function OneriSatiri({ oneri }: OneriSatiriProps) {
           <span className="font-medium text-white">{oneri.kullanici.adSoyad}</span>
           <span className="mx-2 text-white/25">·</span>
           {oneri.sayfaYolu}
+          {oneri.tur && <span className="ml-2 rounded-full bg-white/10 px-2 py-0.5 text-[11px] text-white/80">{oneri.tur}</span>}
           <span className="mx-2 text-white/25">·</span>
           {new Date(oneri.olusturmaTarihi).toLocaleString("tr-TR")}
         </div>
@@ -84,6 +85,7 @@ export function OneriSatiri({ oneri }: OneriSatiriProps) {
         </div>
       </div>
       {hata && <p className="mb-2 text-xs text-[#ff7a70]">{hata}</p>}
+      {oneri.oge && <p className="mb-1 text-xs text-white/45">Seçilen öğe: {oneri.oge}</p>}
       <p className="mb-3 text-sm text-white/85 whitespace-pre-wrap">{oneri.metin}</p>
       {oneri.gorselVeri && (
         // eslint-disable-next-line @next/next/no-img-element

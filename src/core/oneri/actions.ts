@@ -6,10 +6,14 @@ import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
 import { silebilirMi } from "@/core/auth/yetki";
 import { pushGonder } from "@/core/bildirim/push";
 
-export async function oneriGonder(formData: FormData) {
+// Kotuye kullanimi onlemek icin gunluk sinir (yonetici haric).
+const GUNLUK_SINIR = 10;
+const TURLER = ["Hata", "Yeni özellik", "Görünüm", "Kolaylaştır"];
+
+export async function oneriGonder(formData: FormData): Promise<{ hata?: string }> {
   const kullanici = await mevcutKullanici();
   if (!kullanici) {
-    throw new Error("Giriş yapmalısınız.");
+    return { hata: "Giriş yapmalısınız." };
   }
 
   const metin = String(formData.get("metin") ?? "").trim();
@@ -17,11 +21,23 @@ export async function oneriGonder(formData: FormData) {
   const gorselVeriHam = String(formData.get("gorselVeri") ?? "").trim();
 
   if (!metin) {
-    throw new Error("Öneri metni zorunludur.");
+    return { hata: "Öneri metni zorunludur." };
+  }
+  const turHam = String(formData.get("tur") ?? "");
+  const tur = TURLER.includes(turHam) ? turHam : null;
+  const oge = String(formData.get("oge") ?? "").trim().slice(0, 200) || null;
+
+  if (!silebilirMi(kullanici.rol)) {
+    const bugun = new Date();
+    bugun.setHours(0, 0, 0, 0);
+    const sayi = await prisma.oneri.count({ where: { kullaniciId: kullanici.kullaniciId, olusturmaTarihi: { gte: bugun } } });
+    if (sayi >= GUNLUK_SINIR) return { hata: `Günlük ${GUNLUK_SINIR} öneri sınırına ulaştınız; yarın tekrar deneyin.` };
   }
 
   await prisma.oneri.create({
     data: {
+      tur,
+      oge,
       kullaniciId: kullanici.kullaniciId,
       metin,
       sayfaYolu: sayfaYolu || "/",
@@ -33,6 +49,8 @@ export async function oneriGonder(formData: FormData) {
   const yoneticiler = await prisma.kullanici.findMany({ where: { aktifMi: true, rol: "YONETICI", id: { not: kullanici.kullaniciId } }, select: { id: true } });
   await pushGonder(yoneticiler.map((y) => y.id), { baslik: `Yeni öneri · ${kullanici.adSoyad}`, metin: metin.slice(0, 150), url: "/kokpit/oneriler", etiket: "oneri" });
   revalidatePath("/kokpit/oneriler");
+  revalidatePath("/kokpit/onerilerim");
+  return {};
 }
 
 export async function oneriIslendiIsaretle(id: string) {
@@ -109,11 +127,12 @@ export async function oneriGelistirmeyeCevir(id: string): Promise<{ hata?: strin
     if (!o) throw new Error("Öneri bulunamadı.");
     if (o.gelistirmeId) throw new Error("Zaten geliştirmeye çevrilmiş.");
     if (o.geriCekildi) throw new Error("Gönderen bu öneriyi geri çekmiş.");
+    const ek = [o.tur && `Tür: ${o.tur}`, o.oge && `Seçilen öğe: ${o.oge}`, `Sayfa: ${o.sayfaYolu}`].filter(Boolean).join(" · ");
     const ilkSatir = o.metin.split("\n")[0].trim();
     const g = await prisma.gelistirme.create({
       data: {
         baslik: ilkSatir.slice(0, 120) || "Uygulama içi öneri",
-        aciklama: o.metin.slice(0, 2000),
+        aciklama: `${o.metin}\n\n${ek}`.slice(0, 2000),
         modul: o.sayfaYolu.slice(0, 100),
         olusturanId: k.kullaniciId,
         gecmis: [{ t: new Date().toISOString(), kim: k.adSoyad, ozet: `Uygulama içi öneriden oluşturuldu (gönderen: ${o.kullanici.adSoyad})` }],
