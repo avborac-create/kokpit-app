@@ -723,11 +723,11 @@ function Onizleme({
       )}
       {/* Telefon: konum yolu. Hangi klasörde, hangi evrakta olduğun hep görünür; dokununca liste soldan açılır. */}
       <div className="sticky top-0 z-20 -mx-1 mb-1 flex h-10 items-center gap-0.5 rounded-lg border border-white/10 bg-[color-mix(in_srgb,var(--background-2)_88%,black)] px-1 lg:hidden">
-        <button type="button" onClick={listeyeDon} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-base text-white/80 hover:bg-white/10" aria-label="Evrak listesini aç" title="Liste">
-          ☰
+        <button type="button" onClick={listeyeDon} className="flex h-9 min-w-0 flex-1 items-center gap-1 rounded-lg px-1 text-left hover:bg-white/10 active:bg-white/10" aria-label="Evrak listesini aç" title="Listeyi aç">
+          <span className="flex h-9 w-8 shrink-0 items-center justify-center text-base text-white/80">☰</span>
+          <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-white">{evrak.ad}</span>
+          <span className="shrink-0 px-1 text-[11px] text-[#6db8ff]">{gezinti.sira > 0 ? `${gezinti.sira}/${gezinti.toplam}` : `—/${gezinti.toplam}`}</span>
         </button>
-        <span className="min-w-0 flex-1 truncate px-1 text-[13px] font-semibold text-white">{evrak.ad}</span>
-        <span className="shrink-0 px-1 text-[11px] text-[#6db8ff]">{gezinti.sira > 0 ? `${gezinti.sira}/${gezinti.toplam}` : `—/${gezinti.toplam}`}</span>
         <button type="button" disabled={!gezinti.onceki} onClick={() => gezinti.onceki?.()} className="flex h-9 w-8 shrink-0 items-center justify-center rounded-lg text-lg text-white/85 hover:bg-white/10 disabled:opacity-30" aria-label="Önceki evrak">
           ‹
         </button>
