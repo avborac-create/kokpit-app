@@ -113,6 +113,13 @@ export function EvrakPaneli({ dosyaId, evraklar, hedef = "cmk", ilkSeciliId }: {
 const SATIR_KOLONLARI = "lg:gap-2 lg:grid-cols-[minmax(0,1fr)_130px_84px] xl:grid-cols-[minmax(0,1fr)_150px_130px_84px]";
 
 type Siralama = "tarih" | "tur";
+// Telefonda evrak listesinin yeri (kullanıcı yerinde seçer, hatırlanır).
+type MobilDuzen = "cekmece" | "bolme" | "serit";
+const MOBIL_DUZENLER: { anahtar: MobilDuzen; etiket: string }[] = [
+  { anahtar: "cekmece", etiket: "☰ Soldan çekmece" },
+  { anahtar: "bolme", etiket: "⬍ Ayarlı dikey bölme" },
+  { anahtar: "serit", etiket: "▭ Alt küçük resim şeridi" },
+];
 type Gruplama = "liste" | "tur" | "kaynak" | "yil";
 type SiralamaSecimi = "tarih-yeni" | "tarih-eski" | "ad-az" | "ad-za";
 
@@ -228,8 +235,12 @@ function EvrakAlani({ dosyaId, evraklar, ozel, hedef, ilkSeciliId }: { dosyaId: 
   const [gruplama, setGruplama] = useState<Gruplama>("tur");
   const [siralamaSecimi, setSiralamaSecimi] = useState<SiralamaSecimi>("tarih-eski");
   const [arama, setArama] = useState("");
-  // Telefonda liste ve önizleme ayrı ekranlardır (Apple Dosyalar düzeni); bilgisayarda yan yanadır.
-  const [mobilEkran, setMobilEkran] = useState<"liste" | "onizle">("liste");
+  // Telefonda önizleme hep tam ekran görünür; evrak listesi soldan kayan çekmecedir (konum yoluna dokununca açılır).
+  // Bilgisayarda liste ve önizleme yan yanadır.
+  const [cekmeceAcik, setCekmeceAcik] = useState(false);
+  const [mobilDuzen, setMobilDuzen] = useState<MobilDuzen>("cekmece");
+  const [bolmeYuks, setBolmeYuks] = useState(280); // dikey bölmede liste yüksekliği (px)
+  const surukleme = useRef<{ y: number; h: number } | null>(null);
   const [seciliId, setSeciliId] = useState<string | null>(() => {
     if (ilkSeciliId && evraklar.some((e) => e.id === ilkSeciliId)) return ilkSeciliId;
     const sirali = [...evraklar].sort((a, b) => evrakSirala(a, b, "tur", true, KLASOR_SIRASI));
@@ -329,6 +340,24 @@ function EvrakAlani({ dosyaId, evraklar, ozel, hedef, ilkSeciliId }: { dosyaId: 
     } catch {}
   }, []);
 
+  useEffect(() => {
+    try {
+      const d = localStorage.getItem("evrak-mobil-duzen");
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- tarayici deposundan sayfa acilinca bir kez okunur
+      if (d === "cekmece" || d === "bolme" || d === "serit") setMobilDuzen(d);
+      const h = Number(localStorage.getItem("evrak-bolme-yuksekligi"));
+      if (h >= 140 && h <= 520) setBolmeYuks(h);
+    } catch {}
+  }, []);
+
+  function mobilDuzenDegistir(d: MobilDuzen) {
+    setMobilDuzen(d);
+    setCekmeceAcik(false);
+    try {
+      localStorage.setItem("evrak-mobil-duzen", d);
+    } catch {}
+  }
+
   function yogunlukDegistir() {
     const etkin = yogunluk ?? (typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches ? "sik" : "rahat");
     const yeni = etkin === "rahat" ? "sik" : "rahat";
@@ -341,7 +370,7 @@ function EvrakAlani({ dosyaId, evraklar, ozel, hedef, ilkSeciliId }: { dosyaId: 
 
   // Listeye dönünce açık evrak listenin ortasına gelsin (klasörü kapalıysa önce açılır).
   function listeyeDonVeOrtala() {
-    setMobilEkran("liste");
+    setCekmeceAcik(true);
     if (seciliGrup) acikGuncelle((onceki) => new Set(onceki).add(seciliGrup));
     setTimeout(() => {
       const oge = listeRef.current?.querySelector(`[data-evrak-id="${seciliId}"]`);
@@ -355,10 +384,15 @@ function EvrakAlani({ dosyaId, evraklar, ozel, hedef, ilkSeciliId }: { dosyaId: 
     listeRef.current?.querySelector(`[data-evrak-id="${seciliId}"]`)?.scrollIntoView({ block: "nearest" });
   }, [seciliId]);
 
+  useEffect(() => {
+    if (mobilDuzen !== "serit") return;
+    document.querySelector(`[data-serit-id="${seciliId}"]`)?.scrollIntoView({ inline: "center", block: "nearest" });
+  }, [seciliId, mobilDuzen]);
+
   function sec(id: string) {
     setSeciliId(id);
-    // Dar ekranda (telefon) onizleme tam ekran acilir; ustune kaydir.
-    setMobilEkran("onizle");
+    // Dar ekranda (telefon) cekmece kapanir, onizleme tam ekran kalir; ustune kaydir.
+    setCekmeceAcik(false);
     if (typeof window !== "undefined" && window.matchMedia("(max-width: 1023px)").matches) {
       setTimeout(() => onizlemeRef.current?.scrollIntoView({ block: "start" }), 30);
     }
@@ -396,7 +430,48 @@ function EvrakAlani({ dosyaId, evraklar, ozel, hedef, ilkSeciliId }: { dosyaId: 
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
-      <div ref={listeRef} className={`glass scroll-mt-4 rounded-2xl p-3 ${mobilEkran === "onizle" ? "hidden lg:block" : ""}`}>
+      {cekmeceAcik && mobilDuzen === "cekmece" && <div className="fixed inset-0 z-40 bg-black/55 lg:hidden" onClick={() => setCekmeceAcik(false)} aria-hidden="true" />}
+      <div
+        ref={listeRef}
+        style={{ "--bh": `${bolmeYuks}px` } as React.CSSProperties}
+        className={`glass scroll-mt-4 rounded-2xl p-3 ${
+          mobilDuzen === "cekmece"
+            ? `max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-40 max-lg:w-[82%] max-lg:max-w-sm max-lg:overflow-y-auto max-lg:rounded-none max-lg:bg-[var(--background-2)] max-lg:transition-transform ${cekmeceAcik ? "" : "max-lg:-translate-x-full max-lg:invisible"}`
+            : mobilDuzen === "bolme"
+              ? "max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-30 max-lg:h-[var(--bh)] max-lg:overflow-y-auto max-lg:rounded-b-none max-lg:border-t max-lg:border-white/20 max-lg:bg-[var(--background-2)]"
+              : "max-lg:hidden"
+        }`}
+      >
+        {mobilDuzen === "cekmece" && (
+          <div className="mb-2 flex items-center justify-between lg:hidden">
+            <span className="text-sm font-semibold text-white">Evraklar · {evraklar.length}</span>
+            <button type="button" onClick={() => setCekmeceAcik(false)} aria-label="Listeyi kapat" className="flex h-11 w-11 items-center justify-center rounded-full text-lg text-white/70 hover:bg-white/10">
+              ✕
+            </button>
+          </div>
+        )}
+        {mobilDuzen === "bolme" && (
+          <div
+            className="sticky top-0 z-20 -mx-3 -mt-3 mb-1 flex h-8 cursor-grab touch-none items-center justify-center bg-[var(--background-2)] lg:hidden"
+            onPointerDown={(e) => {
+              surukleme.current = { y: e.clientY, h: bolmeYuks };
+              e.currentTarget.setPointerCapture(e.pointerId);
+            }}
+            onPointerMove={(e) => {
+              if (surukleme.current) setBolmeYuks(Math.max(140, Math.min(520, surukleme.current.h + (surukleme.current.y - e.clientY))));
+            }}
+            onPointerUp={() => {
+              surukleme.current = null;
+              try {
+                localStorage.setItem("evrak-bolme-yuksekligi", String(bolmeYuks));
+              } catch {}
+            }}
+            role="separator"
+            aria-label="Liste yüksekliğini ayarla"
+          >
+            <span className="h-1.5 w-12 rounded-full bg-white/35" />
+          </div>
+        )}
         <BelgeTarayici dosyaId={dosyaId} klasorler={klasorler} ozel={ozel} hedef={hedef} />
         <div className="mb-2 flex items-center gap-1.5">
           <Girdi value={arama} onChange={(e) => setArama(e.target.value)} placeholder="Evrakta ara…" className="!py-2 lg:!py-1.5" />
@@ -502,7 +577,28 @@ function EvrakAlani({ dosyaId, evraklar, ozel, hedef, ilkSeciliId }: { dosyaId: 
         </div>
       </div>
 
-      <div ref={onizlemeRef} className={`glass min-h-[60vh] scroll-mt-4 rounded-2xl p-3 pb-24 lg:min-h-[70vh] lg:pb-3 ${mobilEkran === "liste" ? "hidden lg:block" : ""}`}>
+      {mobilDuzen === "serit" && evraklar.length > 0 && (
+        <div className="fixed inset-x-0 bottom-0 z-30 flex gap-2 overflow-x-auto border-t border-white/20 bg-[var(--background-2)] p-2 lg:hidden">
+          {tumSira.map((e) => (
+            <button
+              key={e.id}
+              type="button"
+              data-serit-id={e.id}
+              onClick={() => sec(e.id)}
+              className={`flex h-32 w-28 shrink-0 flex-col justify-between rounded-xl border p-2 text-left ${e.id === seciliId ? "border-[var(--accent)] bg-[var(--accent-soft)]" : "border-white/15 bg-white/[0.04]"}`}
+            >
+              <span className="text-2xl">{e.onizlemeTuru === "RESIM" ? "🖼️" : "📄"}</span>
+              <span className="line-clamp-3 text-xs leading-tight text-white/90">{e.ad}</span>
+              <span className="text-[10px] text-white/45">{tarihYaz(e.evrakTarihi)}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      <div
+        ref={onizlemeRef}
+        className={`glass min-h-[60vh] scroll-mt-4 rounded-2xl p-3 lg:min-h-[70vh] lg:pb-3 ${mobilDuzen === "cekmece" ? "pb-24" : mobilDuzen === "bolme" ? "pb-[calc(var(--bh)+1.5rem)]" : "pb-44"}`}
+        style={{ "--bh": `${bolmeYuks}px` } as React.CSSProperties}
+      >
         {secili ? (
           <Onizleme
             key={secili.id}
@@ -511,6 +607,8 @@ function EvrakAlani({ dosyaId, evraklar, ozel, hedef, ilkSeciliId }: { dosyaId: 
             klasorler={klasorler}
             hedef={hedef}
             listeyeDon={listeyeDonVeOrtala}
+            mobilDuzen={mobilDuzen}
+            mobilDuzenDegistir={mobilDuzenDegistir}
             gezinti={{ onceki: onceki ? () => setSeciliId(onceki.id) : null, sonraki: sonraki ? () => setSeciliId(sonraki.id) : null, sira: sira >= 0 ? sira + 1 : 0, toplam: gezinti.length, ekSayisi, ekleriDahilEt, ekDegistir: setEkleriDahilEt }}
           />
         ) : (
@@ -562,6 +660,8 @@ function Onizleme({
   klasorler,
   hedef,
   listeyeDon,
+  mobilDuzen,
+  mobilDuzenDegistir,
   gezinti,
 }: {
   dosyaId: string;
@@ -569,6 +669,8 @@ function Onizleme({
   klasorler: string[];
   hedef: EvrakHedefi;
   listeyeDon: () => void;
+  mobilDuzen: MobilDuzen;
+  mobilDuzenDegistir: (d: MobilDuzen) => void;
   gezinti: { onceki: (() => void) | null; sonraki: (() => void) | null; sira: number; toplam: number; ekSayisi: number; ekleriDahilEt: boolean; ekDegistir: (d: boolean) => void };
 }) {
   const [duzenle, setDuzenle] = useState(false);
@@ -594,13 +696,29 @@ function Onizleme({
           Ekleri dahil et <span className="text-xs text-white/40">(hızlı gezinti · {gezinti.ekSayisi} ek evrak)</span>
         </label>
       )}
-      <div className="mb-3 flex items-center justify-between lg:hidden">
-        <button type="button" onClick={listeyeDon} className="h-11 rounded-full bg-white/[0.1] px-4 text-sm font-semibold text-[#6db8ff]">
-          ‹ Evraklar
+      {/* Telefon: konum yolu. Hangi klasörde, hangi evrakta olduğun hep görünür; dokununca liste soldan açılır. */}
+      <div className="sticky top-0 z-20 mb-3 flex items-stretch gap-1.5 lg:hidden">
+        <button
+          type="button"
+          onClick={listeyeDon}
+          className="flex min-h-12 min-w-0 flex-1 items-center gap-1.5 rounded-xl border border-white/10 bg-[rgba(24,28,36,0.96)] px-3 text-left text-sm backdrop-blur"
+          aria-label="Evrak listesini aç"
+        >
+          <span className="shrink-0 text-white/50">{mobilDuzen === "cekmece" ? "☰ " : ""}{evrak.klasor} ›</span>
+          <span className="min-w-0 flex-1 truncate font-semibold text-white">{evrak.ad}</span>
+          <span className="shrink-0 text-xs text-[#6db8ff]">{gezinti.sira > 0 ? `${gezinti.sira}/${gezinti.toplam}` : `—/${gezinti.toplam}`}</span>
         </button>
-        <span className="text-xs text-white/50">{gezinti.sira > 0 ? `${gezinti.sira} / ${gezinti.toplam}` : `— / ${gezinti.toplam}`}</span>
+        <AcilirMenu hizala="sag" dugme={<span title="Liste görünümü">⚙</span>}>
+          {(kapat) =>
+            MOBIL_DUZENLER.map((d) => (
+              <MenuOgesi key={d.anahtar} secili={mobilDuzen === d.anahtar} onClick={() => { mobilDuzenDegistir(d.anahtar); kapat(); }}>
+                {d.etiket}
+              </MenuOgesi>
+            ))
+          }
+        </AcilirMenu>
       </div>
-      <div className="fixed inset-x-4 bottom-4 z-30 flex items-center gap-2 rounded-full border border-white/15 bg-[rgba(28,28,34,0.88)] p-2 shadow-2xl backdrop-blur-xl lg:hidden">
+      <div className={`fixed inset-x-4 bottom-4 z-30 items-center gap-2 rounded-full border border-white/15 bg-[rgba(28,28,34,0.88)] p-2 shadow-2xl backdrop-blur-xl lg:hidden ${mobilDuzen === "cekmece" ? "flex" : "hidden"}`}>
         <button type="button" disabled={!gezinti.onceki} onClick={() => gezinti.onceki?.()} className="h-11 flex-1 rounded-full bg-white/[0.12] text-sm font-semibold text-white disabled:opacity-35">
           ‹ Önceki
         </button>
