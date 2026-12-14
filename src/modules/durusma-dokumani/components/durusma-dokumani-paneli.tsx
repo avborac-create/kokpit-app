@@ -18,6 +18,7 @@ import {
   type DokumanOzeti,
   type SurumVeri,
 } from "../lib/actions";
+import { TanikSorulari, type TanikVeri } from "./tanik-sorulari";
 
 type Gorunum = "sekme" | "kart";
 const ONERILEN_BASLIKLAR = ["Tanık soruları", "Deliller", "Hukuki dayanak", "Savunma planı", "Yapılacaklar"];
@@ -48,6 +49,9 @@ export function DurusmaDokumaniPaneli({ dosyaId, durusmaTarihi }: { dosyaId: str
   const htmlHaritasi = useRef(new Map<string, string>());
   const zamanlayicilar = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const bekleyen = useRef(new Set<string>());
+  // Tanik sorulari (JSON veri) icin ayni mantik: son hal haritada, kayit 1 sn sessizlikten sonra.
+  const veriBekleyen = useRef(new Map<string, TanikVeri>());
+  const veriZamanlayicilar = useRef(new Map<string, ReturnType<typeof setTimeout>>());
 
   const hataYaz = (e: unknown) => setHata(e instanceof Error ? e.message : "İşlem yapılamadı.");
 
@@ -114,19 +118,47 @@ export function DurusmaDokumaniPaneli({ dosyaId, durusmaTarihi }: { dosyaId: str
     zamanlayicilar.current.set(id, setTimeout(() => bekleyenleriKaydet(id), 1000));
   }
 
+  function veriKaydet(id: string) {
+    const v = veriBekleyen.current.get(id);
+    if (!v) return;
+    veriBekleyen.current.delete(id);
+    setDurum("Kaydediliyor…");
+    bolumKaydet(id, { veri: v })
+      .then(() => setDurum(`Kaydedildi ${tarihSaat.format(new Date())}`))
+      .catch((e) => {
+        if (!veriBekleyen.current.has(id)) veriBekleyen.current.set(id, v);
+        setDurum("");
+        hataYaz(e);
+      });
+  }
+
+  function veriYazildi(id: string, v: TanikVeri) {
+    setBolumler((l) => l.map((x) => (x.id === id ? { ...x, veri: v } : x)));
+    veriBekleyen.current.set(id, v);
+    setDurum("Yazılıyor…");
+    const eski = veriZamanlayicilar.current.get(id);
+    if (eski) clearTimeout(eski);
+    veriZamanlayicilar.current.set(id, setTimeout(() => veriKaydet(id), 1000));
+  }
+
   // Sayfadan ayrilirken bekleyen yazilar kaybolmasin.
   useEffect(() => {
     const zamanlayici = zamanlayicilar.current;
     const bek = bekleyen.current;
     const harita = htmlHaritasi.current;
+    const vZaman = veriZamanlayicilar.current;
+    const vBek = veriBekleyen.current;
     return () => {
       zamanlayici.forEach((t) => clearTimeout(t));
+      vZaman.forEach((t) => clearTimeout(t));
       bek.forEach((id) => void bolumKaydet(id, { html: harita.get(id) ?? "" }));
+      vBek.forEach((v, id) => void bolumKaydet(id, { veri: v }));
     };
   }, []);
 
   function tumunuKaydet() {
     [...bekleyen.current].forEach(bekleyenleriKaydet);
+    [...veriBekleyen.current.keys()].forEach(veriKaydet);
   }
 
   async function yeniDokuman(baslik: string, tarih: string, kopya: boolean) {
@@ -141,10 +173,10 @@ export function DurusmaDokumaniPaneli({ dosyaId, durusmaTarihi }: { dosyaId: str
     }
   }
 
-  async function baslikEkle(ad: string) {
+  async function baslikEkle(ad: string, tur: "SERBEST" | "TANIK" = "SERBEST") {
     if (!aktifId) return;
     try {
-      const b = await bolumEkle(aktifId, ad);
+      const b = await bolumEkle(aktifId, ad, tur);
       htmlHaritasi.current.set(b.id, b.html);
       setBolumler((l) => [...l, b]);
       setSeciliId(b.id);
@@ -190,6 +222,7 @@ export function DurusmaDokumaniPaneli({ dosyaId, durusmaTarihi }: { dosyaId: str
 
   function sil(b: BolumVeri) {
     bekleyenleriKaydet(b.id);
+    veriKaydet(b.id);
     bolumSil(b.id)
       .then(() => {
         setBolumler((l) => l.filter((x) => x.id !== b.id));
@@ -216,6 +249,7 @@ export function DurusmaDokumaniPaneli({ dosyaId, durusmaTarihi }: { dosyaId: str
 
   async function surumleriAc(b: BolumVeri) {
     bekleyenleriKaydet(b.id);
+    veriKaydet(b.id);
     try {
       setSurumPenceresi({ bolum: b, liste: await surumleriListele(b.id), onizleme: null });
     } catch (e) {
@@ -251,6 +285,8 @@ export function DurusmaDokumaniPaneli({ dosyaId, durusmaTarihi }: { dosyaId: str
       key={`${b.id}:${yenileSayac[b.id] ?? 0}`}
       bolum={b}
       ilkHtml={b.html}
+      ilkVeri={b.veri}
+      onVeri={(v) => veriYazildi(b.id, v)}
       bulanik={sakla.has(b.id)}
       onYazildi={(h) => yazildi(b.id, h)}
       onOdak={() => {}}
@@ -387,6 +423,8 @@ export function DurusmaDokumaniPaneli({ dosyaId, durusmaTarihi }: { dosyaId: str
 function BolumAlani({
   bolum,
   ilkHtml,
+  ilkVeri,
+  onVeri,
   bulanik,
   onYazildi,
   onAyril,
@@ -398,6 +436,8 @@ function BolumAlani({
 }: {
   bolum: BolumVeri;
   ilkHtml: string;
+  ilkVeri: unknown;
+  onVeri: (v: TanikVeri) => void;
   bulanik: boolean;
   onYazildi: (html: string) => void;
   onOdak: () => void;
@@ -433,6 +473,9 @@ function BolumAlani({
           )}
         </span>
       </div>
+      {bolum.tur === "TANIK" ? (
+        <TanikSorulari ilkVeri={ilkVeri} bulanik={bulanik} onVeri={onVeri} />
+      ) : (
       <div
         contentEditable
         suppressContentEditableWarning
@@ -442,12 +485,13 @@ function BolumAlani({
         className={`min-h-40 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-[15px] leading-relaxed text-white/90 outline-none focus:border-[var(--accent)] [&_li]:ml-5 [&_ol]:list-decimal [&_ul]:list-disc ${bulanik ? "pointer-events-none select-none blur-md" : ""}`}
         aria-label={bolum.ad}
       />
+      )}
     </div>
   );
 }
 
 // Sekmeler: tutamaktan (⠿) sürükle-bırak ile sola/sağa yer değiştirir (fare, kalem ve dokunma).
-function SekmeCubugu({ bolumler, seciliId, onSec, onSirala, onEkle }: { bolumler: BolumVeri[]; seciliId: string | null; onSec: (id: string) => void; onSirala: (idler: string[]) => void; onEkle: (ad: string) => void }) {
+function SekmeCubugu({ bolumler, seciliId, onSec, onSirala, onEkle }: { bolumler: BolumVeri[]; seciliId: string | null; onSec: (id: string) => void; onSirala: (idler: string[]) => void; onEkle: (ad: string, tur?: "SERBEST" | "TANIK") => void }) {
   const [gecici, setGecici] = useState<string[] | null>(null);
   const sekmeler = useRef(new Map<string, HTMLDivElement>());
   const [suruklenen, setSuruklenen] = useState<string | null>(null);
@@ -506,17 +550,17 @@ function SekmeCubugu({ bolumler, seciliId, onSec, onSirala, onEkle }: { bolumler
   );
 }
 
-function SekmeEkle({ onEkle }: { onEkle: (ad: string) => void }) {
+function SekmeEkle({ onEkle }: { onEkle: (ad: string, tur?: "SERBEST" | "TANIK") => void }) {
   return <BaslikEkle onEkle={onEkle} kompakt />;
 }
 
-function BaslikEkle({ onEkle, kompakt = false }: { onEkle: (ad: string) => void; kompakt?: boolean }) {
+function BaslikEkle({ onEkle, kompakt = false }: { onEkle: (ad: string, tur?: "SERBEST" | "TANIK") => void; kompakt?: boolean }) {
   const [acik, setAcik] = useState(false);
   const [ad, setAd] = useState("");
-  const ekle = (a: string) => {
+  const ekle = (a: string, tur: "SERBEST" | "TANIK" = "SERBEST") => {
     const t = a.trim();
     if (!t) return;
-    onEkle(t);
+    onEkle(t, tur);
     setAd("");
     setAcik(false);
   };
@@ -531,7 +575,7 @@ function BaslikEkle({ onEkle, kompakt = false }: { onEkle: (ad: string) => void;
       <input autoFocus value={ad} onChange={(e) => setAd(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") ekle(ad); if (e.key === "Escape") setAcik(false); }} placeholder="Başlık adı" className={`${girdiSinifi} w-40`} />
       <button type="button" className={dugme} onClick={() => ekle(ad)}>Ekle</button>
       {ONERILEN_BASLIKLAR.map((o) => (
-        <button key={o} type="button" onClick={() => ekle(o)} className="min-h-9 rounded-full border border-white/15 px-3 text-xs text-white/70 hover:bg-white/10">{o}</button>
+        <button key={o} type="button" onClick={() => ekle(o, o === "Tanık soruları" ? "TANIK" : "SERBEST")} className="min-h-9 rounded-full border border-white/15 px-3 text-xs text-white/70 hover:bg-white/10">{o}</button>
       ))}
       <button type="button" className={simge} onClick={() => setAcik(false)} aria-label="Vazgeç">✕</button>
     </div>
