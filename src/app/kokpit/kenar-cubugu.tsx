@@ -120,7 +120,7 @@ export function KenarCubugu({
             <MenuBagi modul={modulHaritasi.get("buro-takvimi")!} ikon={TakvimIkonu} renk="#f97316" seciliMi={yolda("/kokpit/takvim")} />
           )}
           {gorunurMu("isler") && (
-            <MenuBagi modul={modulHaritasi.get("isler")!} ikon={GorevlerIkonu} renk="#14b8c4" seciliMi={yolda("/kokpit/isler")} rozetSayisi={isSayisi} />
+            <MenuBagi modul={modulHaritasi.get("isler")!} ikon={GorevlerIkonu} renk="#14b8c4" seciliMi={yolda("/kokpit/isler")} rozetSayisi={isSayisi} notrRozet />
           )}
 
           {gorunurMu("musteriler") && (
@@ -179,7 +179,7 @@ export function KenarCubugu({
           <div className="flex flex-col gap-1.5">
             <BolumBasligi>Yönetim</BolumBasligi>
             <Grup>
-              <MenuBagi modul={modulHaritasi.get("oneriler")!} ikon={OnerilerIkonu} renk="#d65db1" seciliMi={yol.startsWith("/kokpit/oneriler")} sonMu={sonMu(modulHaritasi.get("oneriler")!.yol)} rozetSayisi={oneriSayisi} />
+              <MenuBagi modul={modulHaritasi.get("oneriler")!} ikon={OnerilerIkonu} renk="#d65db1" seciliMi={yol.startsWith("/kokpit/oneriler")} sonMu={sonMu(modulHaritasi.get("oneriler")!.yol)} rozetSayisi={oneriSayisi} notrRozet />
               {gorunurMu("gelistirmeler") && (
                 <MenuBagi modul={modulHaritasi.get("gelistirmeler")!} ikon={GelistirmelerIkonu} renk="#7c5cff" seciliMi={yol.startsWith("/kokpit/gelistirmeler")} sonMu={sonMu(modulHaritasi.get("gelistirmeler")!.yol)} />
               )}
@@ -227,14 +227,14 @@ function AnaBaslik({
 }) {
   return (
     <details key={String(aktif)} open={aktif} className="group/baslik">
-      <summary title={ad} className={`${SATIR} h-11 cursor-pointer list-none px-3 text-[15px] text-white/85 hover:bg-white/[0.06] md:h-[38px] [&::-webkit-details-marker]:hidden`}>
-        <span aria-hidden="true" className="relative grid h-5 w-5 shrink-0 place-items-center" style={{ color: renk }}>
+      <summary title={ad} className={`${SATIR} menu-satir h-11 cursor-pointer list-none px-3 text-[15px] text-white/85 hover:bg-white/[0.06] md:h-[38px] [&::-webkit-details-marker]:hidden`}>
+        <span aria-hidden="true" className="menu-ikon relative grid h-5 w-5 shrink-0 place-items-center" style={{ color: renk }}>
           <Ikon className="h-5 w-5" />
           {rozetSayisi > 0 && <span className="absolute -right-1 -top-1 hidden h-2.5 w-2.5 rounded-full bg-[#ff5f56] group-open/baslik:!hidden md:group-data-[dar=true]/menu:block" />}
         </span>
         <span className="flex-1 truncate md:group-data-[dar=true]/menu:hidden">{ad}</span>
         {rozetSayisi > 0 && (
-          <span className="min-w-[1.375rem] rounded-full bg-[#e7222e] px-1.5 py-0.5 text-center text-xs font-bold leading-4 text-[#fff] group-open/baslik:hidden md:group-data-[dar=true]/menu:hidden">{rozetSayisi}</span>
+          <span className="menu-rozet min-w-[1.375rem] rounded-full bg-[#e7222e] px-1.5 py-0.5 text-center text-xs font-bold leading-4 text-[#fff] group-open/baslik:hidden md:group-data-[dar=true]/menu:hidden">{rozetSayisi}</span>
         )}
         <OkKirilimIkonu className="h-3.5 w-3.5 shrink-0 text-white/30 transition-transform group-open/baslik:rotate-90 md:group-data-[dar=true]/menu:hidden" />
       </summary>
@@ -247,7 +247,7 @@ function AnaBaslik({
 }
 
 function AltBaslik({ children }: { children: React.ReactNode }) {
-  return <p className="pl-9 pr-3 pt-1.5 text-[11px] font-semibold uppercase tracking-wide text-white/45 md:group-data-[dar=true]/menu:hidden">{children}</p>;
+  return <p className="menu-altbaslik pl-9 pr-3 pt-1.5 text-[11px] font-semibold uppercase tracking-wide text-white/45 md:group-data-[dar=true]/menu:hidden">{children}</p>;
 }
 
 // Windows 11 tarzi duz satir: kutu ve ayirici yok; secili satirda hafif dolgu ve solda vurgu cubugu.
@@ -276,6 +276,7 @@ function MenuBagi({
   sonMu = false,
   telefondaSoluk = false,
   rozetSayisi = 0,
+  notrRozet = false,
   alt = false,
 }: {
   modul: ModulTanimi;
@@ -287,17 +288,19 @@ function MenuBagi({
   // Telefonda ana sayfa satiri isaretsiz kalir (son modul isaretlidir).
   telefondaSoluk?: boolean;
   rozetSayisi?: number;
+  // Sayi rozeti dikkat bildirmiyorsa (or. acik gorev sayisi): Sade gorunumde kirmizi degil, gri duz rakam.
+  notrRozet?: boolean;
   // Katlanir bir basligin altindaki satir: girintili ve bir boy kucuk.
   alt?: boolean;
 }) {
   const boy = alt ? "h-[17px] w-[17px]" : "h-5 w-5";
   const kutu = (
-    <span aria-hidden="true" className={`relative grid shrink-0 place-items-center ${boy}`} style={{ color: renk }}>
+    <span aria-hidden="true" className={`menu-ikon relative grid shrink-0 place-items-center ${boy}`} style={{ color: renk }}>
       <Ikon className={boy} />
       {rozetSayisi > 0 && <span className="absolute -right-1 -top-1 hidden h-2.5 w-2.5 rounded-full bg-[#ff5f56] md:group-data-[dar=true]/menu:block" />}
     </span>
   );
-  const olcu = alt ? "h-10 pl-9 pr-3 text-[14px] md:h-[34px]" : "h-11 px-3 text-[15px] md:h-[38px]";
+  const olcu = `menu-satir ${alt ? "h-10 pl-9 pr-3 text-[14px] md:h-[34px]" : "h-11 px-3 text-[15px] md:h-[38px]"}`;
 
   if (!modul.aktif) {
     return (
@@ -321,7 +324,7 @@ function MenuBagi({
       {kutu}
       <span className="flex-1 truncate md:group-data-[dar=true]/menu:hidden">{modul.ad}</span>
       {rozetSayisi > 0 && (
-        <span className="min-w-[1.375rem] rounded-full bg-[#e7222e] px-1.5 py-0.5 text-center text-xs font-bold leading-4 text-[#fff] md:group-data-[dar=true]/menu:hidden">{rozetSayisi}</span>
+        <span className={`menu-rozet ${notrRozet ? "menu-rozet-notr" : ""} min-w-[1.375rem] rounded-full bg-[#e7222e] px-1.5 py-0.5 text-center text-xs font-bold leading-4 text-[#fff] md:group-data-[dar=true]/menu:hidden`}>{rozetSayisi}</span>
       )}
     </Link>
   );

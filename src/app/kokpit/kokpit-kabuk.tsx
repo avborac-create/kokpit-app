@@ -84,7 +84,7 @@ export function KokpitKabuk({
             onClick={() => darYaz(!dar)}
             aria-label={dar ? "Menüyü genişlet" : "Menüyü daralt"}
             title={dar ? "Menüyü genişlet" : "Menüyü daralt"}
-            className="hidden h-8 w-8 shrink-0 place-items-center rounded-lg text-white/50 hover:bg-white/10 hover:text-white md:grid"
+            className="menu-daralt-dugme hidden h-8 w-8 shrink-0 place-items-center rounded-lg text-white/50 hover:bg-white/10 hover:text-white md:grid"
           >
             <svg viewBox="0 0 24 24" className={`h-4 w-4 transition-transform ${dar ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
           </button>

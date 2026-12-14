@@ -756,3 +756,20 @@ html[data-palet="sade"] .glass, html[data-palet="sade"] .glass-strong { box-shad
 html[data-palet="sade"] .popover { box-shadow: 0 0 2px rgba(0, 0, 0, 0.2), 0 8px 16px var(--popover-golge); }
 /* Klavye odagi: renk degismez, kalin cerceve (Fluent). */
 html[data-palet="sade"] :is(a, button, input, select, textarea, summary):focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+
+/* SADE sol menu (2. adim, kullanici secimi A: tek renk mavi simge).
+   Apple: kenar cubugu simgeleri uygulamanin vurgu rengini kullanir; secili satir
+   duz dolguyla vurgulanir. Liquid Glass: sira basina tek yukseklik (32 px).
+   Fluent: kirmizi yalniz dikkat icin. Telefonda 44 px dokunma boyu korunur. */
+html[data-palet="sade"] .menu-ikon { color: var(--link) !important; }
+html[data-palet="sade"] .menu-satir::after { display: none; }
+html[data-palet="sade"] .menu-satir[aria-current="page"] { background: rgb(255 255 255 / 0.11); }
+html[data-palet="sade"][data-tema="acik"] .menu-satir[aria-current="page"] { background: rgba(20, 24, 32, 0.07); }
+html[data-palet="sade"] .menu-altbaslik { font-size: 0.75rem; font-weight: 400; }
+html[data-palet="sade"] .menu-rozet { background: var(--danger); font-weight: 600; }
+html[data-palet="sade"] .menu-rozet-notr { background: transparent; color: var(--foreground-muted); font-weight: 400; }
+html[data-palet="sade"] .menu-daralt-dugme { border: 1px solid var(--glass-border); color: var(--foreground-muted); }
+@media (min-width: 768px) {
+  html[data-palet="sade"] .menu-satir { height: 2rem; font-size: 0.875rem; border-radius: 0.5rem; }
+  html[data-palet="sade"] .menu-ikon, html[data-palet="sade"] .menu-ikon svg { width: 1.125rem; height: 1.125rem; }
+}
