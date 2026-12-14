@@ -188,7 +188,7 @@ function AcilirMenu({ dugme, aktifMi, children, hizala = "sol" }: { dugme: React
         {dugme}
       </button>
       {acik && (
-        <div role="menu" className={`absolute top-full z-20 mt-1 min-w-52 rounded-xl border border-white/15 bg-[#1a1d24] p-1 shadow-xl ${hizala === "sag" ? "right-0" : "left-0"}`}>
+        <div role="menu" className={`absolute top-full z-20 mt-1 min-w-52 rounded-xl border border-white/15 bg-[color-mix(in_srgb,var(--background-2)_92%,black)] p-1 shadow-xl ${hizala === "sag" ? "right-0" : "left-0"}`}>
           {children(() => setAcik(false))}
         </div>
       )}
@@ -554,7 +554,7 @@ function EvrakAlani({ dosyaId, evraklar, ozel, hedef, ilkSeciliId }: { dosyaId: 
                         return yeni;
                       })
                     }
-                    className={`sticky top-0 z-10 flex min-h-11 w-full items-center justify-between rounded-lg bg-[rgba(24,28,36,0.96)] px-2 ${dikey} text-sm font-medium text-white backdrop-blur hover:bg-[rgba(40,46,58,0.96)]`}
+                    className={`sticky top-0 z-10 flex min-h-11 w-full items-center justify-between rounded-lg bg-[color-mix(in_srgb,var(--background-2)_88%,black)] px-2 ${dikey} text-sm font-medium text-white hover:bg-[color-mix(in_srgb,var(--background-2)_88%,white)]`}
                   >
                     <span>
                       <span className="inline-block w-5 text-[#6db8ff]">{kapali ? "▸" : "▾"}</span>
@@ -701,7 +701,7 @@ function Onizleme({
         <button
           type="button"
           onClick={listeyeDon}
-          className="flex min-h-12 min-w-0 flex-1 items-center gap-1.5 rounded-xl border border-white/10 bg-[rgba(24,28,36,0.96)] px-3 text-left text-sm backdrop-blur"
+          className="flex min-h-12 min-w-0 flex-1 items-center gap-1.5 rounded-xl border border-white/10 bg-[color-mix(in_srgb,var(--background-2)_88%,black)] px-3 text-left text-sm backdrop-blur"
           aria-label="Evrak listesini aç"
         >
           <span className="shrink-0 text-white/50">{mobilDuzen === "cekmece" ? "☰ " : ""}{evrak.klasor} ›</span>

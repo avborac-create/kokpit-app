@@ -148,7 +148,7 @@ export function BelgeTarayici({ dosyaId, klasorler, ozel, hedef }: { dosyaId: st
 
   return (
     <>
-      <Dugme type="button" onClick={() => setAcik(true)} className="mb-2 w-full">
+      <Dugme type="button" varyant="ikincil" onClick={() => setAcik(true)} className="mb-2 w-full !bg-[var(--accent-soft)] !text-[var(--link)]">
         📷 Belge tara
       </Dugme>
       {acik &&
