@@ -1057,8 +1057,8 @@ async function HesapSekmesi({
             action={virmanYapSonuclu.bind(null, false, kapsam.musteriId, kapsamDosyaId)}
             hedefler={hedefler
               .filter((h) => h.id !== hesap.id)
-              .map((h) => ({ id: h.id, etiket: h.acik > 0.001 ? `${h.etiket} — açık borç ${para.format(h.acik)} (mahsup)` : `${h.etiket} (virman)` }))
-              .sort((x, y) => Number(y.etiket.endsWith("(mahsup)")) - Number(x.etiket.endsWith("(mahsup)")))}
+              .sort((x, y) => Number(y.acik > 0.001) - Number(x.acik > 0.001))
+              .map((h) => ({ id: h.id, etiket: h.acik > 0.001 ? `${h.etiket} — açık borç ${para.format(h.acik)} (mahsup)` : h.etiket }))}
             disaridanDoldur
             dosyalar={dosyalar}
             sabitDosyaId={kapsam.dosyaId}
