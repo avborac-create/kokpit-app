@@ -5,6 +5,7 @@ import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
 import { modulErisimiVarMi } from "@/core/auth/modul-izni";
 import { kayitNoGoster } from "@/modules/dava-dosyasi/lib/kokpit-no";
 import { DilekceHazirla } from "@/modules/avukat/components/dilekce-hazirla";
+import { DurusmaDokumaniPaneli } from "@/modules/durusma-dokumani/components/durusma-dokumani-paneli";
 import { EvrakPaneli, type EvrakKaydi } from "@/modules/cmk-dosyalari/components/evrak-paneli";
 
 // UDF dilekçe hazırlama paneli şimdilik kapalı (true yapılınca yeniden açılır).
@@ -111,6 +112,12 @@ export default async function DurusmaDosyalariSayfasi({ searchParams }: { search
                   <DilekceHazirla key={secili.anahtar} hedef={secili.hedef} dosyaId={secili.id} mahkeme={secili.mahkeme} dosyaNo={secili.dosyaNo} muvekkil={secili.muvekkil} vekil={kullanici?.adSoyad ?? ""} />
                 </div>
               </details>)}
+              <details className="mb-3">
+                <summary className="glass cursor-pointer rounded-2xl px-4 py-3 text-sm font-medium text-white hover:bg-white/[0.06]">📝 Duruşma dokümanı — beyanlar, gizli silahlar ve kendi başlıklarım</summary>
+                <div className="mt-3">
+                  <DurusmaDokumaniPaneli key={secili.anahtar} dosyaId={secili.id} durusmaTarihi={secili.tarih.toISOString()} />
+                </div>
+              </details>
               <EvrakPaneli key={secili.anahtar} dosyaId={secili.id} evraklar={kayitlar} hedef={secili.hedef} />
             </div>
           )}

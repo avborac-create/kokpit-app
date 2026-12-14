@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { EvrakPaneli } from "@/modules/cmk-dosyalari/components/evrak-paneli";
+import { DurusmaDokumaniPaneli } from "@/modules/durusma-dokumani/components/durusma-dokumani-paneli";
 import { durusmaEvraklariGetir, type DurusmaEvrakVerisi } from "./durusma-evrak-actions";
 
 // Takvimdeki duruşma satırından açılır: dosyaya gitmeden evraklar + önizleme. Esc ya da dışarı tıklayınca kapanır.
@@ -10,6 +11,7 @@ import { durusmaEvraklariGetir, type DurusmaEvrakVerisi } from "./durusma-evrak-
 export function EvrakCekmecesi({ dosyaId, baslik, onKapat }: { dosyaId: string; baslik: string; onKapat: () => void }) {
   const [veri, setVeri] = useState<DurusmaEvrakVerisi | null>(null);
   const [hata, setHata] = useState("");
+  const [sekme, setSekme] = useState<"evrak" | "dokuman">("evrak");
 
   useEffect(() => {
     let iptal = false;
@@ -58,8 +60,24 @@ export function EvrakCekmecesi({ dosyaId, baslik, onKapat }: { dosyaId: string; 
             ✕
           </button>
         </header>
+        <div className="flex gap-2 border-b border-white/10 px-3 py-2" role="tablist">
+          {(["evrak", "dokuman"] as const).map((t) => (
+            <button
+              key={t}
+              type="button"
+              role="tab"
+              aria-selected={sekme === t}
+              onClick={() => setSekme(t)}
+              className={`min-h-10 rounded-full border px-4 text-sm font-medium ${sekme === t ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[#6db8ff]" : "border-white/15 text-white/60 hover:bg-white/[0.06]"}`}
+            >
+              {t === "evrak" ? "Evraklar" : "Duruşma dokümanı"}
+            </button>
+          ))}
+        </div>
         <div className="min-h-0 flex-1 overflow-y-auto p-3">
-          {hata ? (
+          {sekme === "dokuman" ? (
+            <DurusmaDokumaniPaneli dosyaId={dosyaId} />
+          ) : hata ? (
             <p className="p-4 text-sm text-red-300">{hata}</p>
           ) : !veri ? (
             <p className="p-4 text-sm text-white/50">Evraklar yükleniyor…</p>

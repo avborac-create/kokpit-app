@@ -672,6 +672,7 @@ model DavaDosyasi {
   gidenAvansAktarimlari  DosyaAvansAktarimi[]    @relation("AvansAktarimiKaynak")
   gelenAvansAktarimlari  DosyaAvansAktarimi[]    @relation("AvansAktarimiHedef")
   uyapVekilleri          DosyaUyapVekili[]
+  durusmaDokumanlari     DurusmaDokumani[]
   evraklar               CMKEvrak[]
   takvimOgeleri          TakvimOgesi[]
   ihtarGonderimi         IhtarGonderimi?
@@ -2501,4 +2502,69 @@ model Bordro {
 
   @@index([donem])
   @@map("bordrolar")
+}
+
+
+// ============================================================
+// DURUSMA DOKUMANI: duruşmaya hazırlık dokümanı (Word benzeri).
+// Her duruşma için ayrı doküman; sabit başlıklar (Beyanlar, Gizli silahlar)
+// + kullanıcının istediği kadar eklediği başlık. Başlık "özel" ise yalnız
+// sahibi görür (Gizli silahlar her zaman özeldir).
+// ============================================================
+model DurusmaDokumani {
+  id            String      @id @default(cuid())
+  davaDosyasiId String
+  davaDosyasi   DavaDosyasi @relation(fields: [davaDosyasiId], references: [id], onDelete: Cascade)
+  baslik        String // örn. "Duruşma 15.12.2026"
+  durusmaTarihi DateTime?
+  olusturanId   String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  bolumler DurusmaDokumaniBolumu[]
+
+  @@index([davaDosyasiId])
+  @@map("durusma_dokumanlari")
+}
+
+model DurusmaDokumaniBolumu {
+  id         String          @id @default(cuid())
+  dokumanId  String
+  dokuman    DurusmaDokumani @relation(fields: [dokumanId], references: [id], onDelete: Cascade)
+  ad         String
+  // BEYANLAR | GIZLI_SILAHLAR: sabit başlık (silinmez, adı değişmez). Boş: serbest başlık.
+  sabitTur   String?
+  // SERBEST (zengin metin) | TANIK (tanığa göre sorular; veri alanında JSON)
+  tur        String          @default("SERBEST")
+  html       String          @default("")
+  veri       Json?
+  sira       Int             @default(0)
+  // Doluysa başlık yalnız bu kullanıcıya görünür (başka avukat/yönetici dahil göremez).
+  ozelKullaniciId String?
+  guncelleyenId   String?
+  // Dolu: silindi (geri alınabilir; kalıcı silme yok).
+  silinmeTarihi   DateTime?
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+
+  surumler DurusmaDokumaniSurumu[]
+
+  @@index([dokumanId, sira])
+  @@index([ozelKullaniciId])
+  @@map("durusma_dokumani_bolumleri")
+}
+
+// Her kayıtta (aralıklı) eski hâl saklanır: önceki sürüme dönülebilir, kimin ne zaman değiştirdiği izlenir.
+model DurusmaDokumaniSurumu {
+  id        String                @id @default(cuid())
+  bolumId   String
+  bolum     DurusmaDokumaniBolumu @relation(fields: [bolumId], references: [id], onDelete: Cascade)
+  ad        String
+  html      String
+  veri      Json?
+  kimId     String?
+  createdAt DateTime              @default(now())
+
+  @@index([bolumId, createdAt])
+  @@map("durusma_dokumani_surumleri")
 }
