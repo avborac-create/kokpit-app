@@ -41,12 +41,12 @@ export function GenelHesapOzeti({
   return (
     <section
       aria-label="Genel hesap özeti"
-      className={`mb-5 rounded-2xl border p-4 ${
+      className={`mb-3 rounded-2xl border p-3 ${
         toplam < -0.001 ? "border-[#ff7a70]/40 bg-[#ff7a70]/[0.06]" : toplam > 0.001 ? "border-[#32d74b]/40 bg-[#32d74b]/[0.06]" : "border-white/10 bg-white/[0.03]"
       }`}
     >
       <p className="text-[11px] font-semibold uppercase tracking-wider text-white/50">Genel hesap özeti</p>
-      <p className={`mt-1 text-xl font-semibold tabular-nums md:text-2xl ${renk(toplam)}`}>{isaretli(toplam)}</p>
+      <p className={`mt-0.5 text-xl font-semibold tabular-nums ${renk(toplam)}`}>{isaretli(toplam)}</p>
       <p className="text-sm text-white/75">{cumle(toplam)}</p>
 
       <div className="mt-3 grid gap-y-1.5 text-xs md:text-sm">

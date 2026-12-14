@@ -475,8 +475,10 @@ async function OzetSekmesi({
   return (
     <div>
       {kapsam.dosyaId && <HizliIslemler kapsam={kapsam} dosyaId={kapsam.dosyaId} ozet={ozet} hesapNesneleri={hesapNesneleri} />}
-      <GenelHesapOzeti ozet={ozet} hrefYaz={hrefYaz} amaclar={amaclar} />
-      <GelenParaDagilimi kapsam={kapsam} ozet={ozet} hrefYaz={hrefYaz} />
+      <div className="max-w-xl">
+        <GenelHesapOzeti ozet={ozet} hrefYaz={hrefYaz} amaclar={amaclar} />
+        <GelenParaDagilimi kapsam={kapsam} ozet={ozet} hrefYaz={hrefYaz} />
+      </div>
       {!kapsam.dosyaId && (
         <>
       {kirilim.length > 0 && (

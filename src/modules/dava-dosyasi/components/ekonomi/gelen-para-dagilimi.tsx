@@ -53,9 +53,9 @@ export async function GelenParaDagilimi({
   const paraHref = hrefYaz({ alt: String(para.no) });
 
   return (
-    <section aria-label="Gelen paraların dağılımı" className="mb-5 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+    <section aria-label="Gelen paraların dağılımı" className="mb-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
       <p className="text-[11px] font-semibold uppercase tracking-wider text-white/50">Gelen paraların dağılımı</p>
-      <p className="mt-1 text-xl font-semibold tabular-nums text-[#32d74b] md:text-2xl">{tl.format(gelen)}</p>
+      <p className="mt-0.5 text-xl font-semibold tabular-nums text-[#32d74b]">{tl.format(gelen)}</p>
       <p className="text-sm text-white/75">
         {bekleyen > 0.001 ? `${tl.format(bekleyen)} henüz bir hesaba mahsup edilmedi` : "Tamamı hesaplara ayrıldı"}
       </p>
