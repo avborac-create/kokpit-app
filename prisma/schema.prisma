@@ -911,9 +911,18 @@ model Oneri {
   gorselVeri String? // secilen bolgenin ekran goruntusu (data:image/jpeg;base64,...)
   islendiMi  Boolean @default(false)
 
+  // Uygulama ici gelistirme talebi akisi: oneri yonetici tarafindan "Gelistirmeler" paneline
+  // cevrilince bagli kayit burada tutulur (baglanti kaldirilabilir). Gonderen kendi onerisini
+  // geri cekebilir (silinmez, geri alinabilir) ve bagli degilse metnini duzeltebilir.
+  gelistirmeId String?
+  geriCekildi  DateTime?
+  duzenlendi   DateTime?
+  eskiMetinler Json      @default("[]")
+
   olusturmaTarihi DateTime @default(now())
 
   @@index([kullaniciId])
+  @@index([gelistirmeId])
   @@map("oneriler")
 }
 

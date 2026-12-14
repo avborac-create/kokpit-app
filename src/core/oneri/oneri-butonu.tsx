@@ -216,7 +216,7 @@ export function OneriButonu() {
         createPortal(
           <div className="fixed inset-x-0 bottom-6 z-[100] flex justify-center">
             <p className="rounded-full border border-white/10 bg-[var(--background-2)] px-5 py-2.5 text-sm text-white">
-              ✓ Öneriniz iletildi
+              ✓ Öneriniz iletildi · durumu “Önerilerim”de (/kokpit/onerilerim)
             </p>
           </div>,
           document.body,

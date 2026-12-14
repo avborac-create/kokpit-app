@@ -1,8 +1,8 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import type { Kullanici, Oneri } from "@prisma/client";
-import { oneriIslendiIsaretle, oneriSil } from "@/core/oneri/actions";
+import { oneriBaglantisiniKaldir, oneriGelistirmeyeCevir, oneriIslendiIsaretle, oneriSil } from "@/core/oneri/actions";
 import { Dugme } from "@/core/ui/button";
 
 type OneriSatiriProps = {
@@ -12,9 +12,11 @@ type OneriSatiriProps = {
 export function OneriSatiri({ oneri }: OneriSatiriProps) {
   const [isaretlemePending, isaretle] = useTransition();
   const [silmePending, sil] = useTransition();
+  const [cevirPending, cevir] = useTransition();
+  const [hata, setHata] = useState("");
 
   return (
-    <div className={`glass rounded-2xl p-5 ${oneri.islendiMi ? "opacity-60" : ""}`}>
+    <div className={`glass rounded-2xl p-5 ${oneri.islendiMi || oneri.geriCekildi ? "opacity-60" : ""}`}>
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <div className="text-sm text-white/60">
           <span className="font-medium text-white">{oneri.kullanici.adSoyad}</span>
@@ -23,7 +25,40 @@ export function OneriSatiri({ oneri }: OneriSatiriProps) {
           <span className="mx-2 text-white/25">·</span>
           {new Date(oneri.olusturmaTarihi).toLocaleString("tr-TR")}
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          {oneri.geriCekildi && <span className="rounded-full bg-white/10 px-2 py-1 text-xs text-white/60">Gönderen geri çekti</span>}
+          {oneri.gelistirmeId ? (
+            <Dugme
+              type="button"
+              varyant="ikincil"
+              disabled={cevirPending}
+              onClick={() => {
+                if (window.confirm("Geliştirmeler panelindeki bağlantı kaldırılsın mı? (Panodaki kart silinmez)")) {
+                  cevir(async () => {
+                    const s = await oneriBaglantisiniKaldir(oneri.id);
+                    setHata(s.hata ?? "");
+                  });
+                }
+              }}
+            >
+              Geliştirmelerde · bağlantıyı kaldır
+            </Dugme>
+          ) : (
+            !oneri.geriCekildi && (
+              <Dugme
+                type="button"
+                disabled={cevirPending}
+                onClick={() =>
+                  cevir(async () => {
+                    const s = await oneriGelistirmeyeCevir(oneri.id);
+                    setHata(s.hata ?? "");
+                  })
+                }
+              >
+                Geliştirmeye çevir
+              </Dugme>
+            )
+          )}
           {!oneri.islendiMi && (
             <Dugme
               type="button"
@@ -48,6 +83,7 @@ export function OneriSatiri({ oneri }: OneriSatiriProps) {
           </Dugme>
         </div>
       </div>
+      {hata && <p className="mb-2 text-xs text-[#ff7a70]">{hata}</p>}
       <p className="mb-3 text-sm text-white/85 whitespace-pre-wrap">{oneri.metin}</p>
       {oneri.gorselVeri && (
         // eslint-disable-next-line @next/next/no-img-element

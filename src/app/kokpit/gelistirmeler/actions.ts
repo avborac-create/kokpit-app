@@ -47,6 +47,12 @@ export async function gelistirmeDurumDegistir(id: string, alan: "akis" | "olgunl
         gecmis: [...((g.gecmis as Iz[]) ?? []), iz(k.adSoyad, `${alan === "akis" ? "Akış" : "Olgunluk"}: ${eskiEtiket} → ${yeni.ad}`)],
       },
     });
+    // Bagli oneri otomatik kapanir (Yayinda/Reddedildi); geri alinirsa yeniden acilir.
+    if (alan === "akis") {
+      await prisma.oneri.updateMany({ where: { gelistirmeId: id }, data: { islendiMi: deger === "YAYINDA" || deger === "REDDEDILDI" } });
+      revalidatePath("/kokpit/oneriler");
+      revalidatePath("/kokpit/onerilerim");
+    }
     revalidatePath("/kokpit/gelistirmeler");
     return {};
   } catch (e) {
