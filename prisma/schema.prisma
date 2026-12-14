@@ -916,6 +916,8 @@ model Oneri {
   // geri cekebilir (silinmez, geri alinabilir) ve bagli degilse metnini duzeltebilir.
   tur          String? // Hata | Yeni özellik | Görünüm | Kolaylaştır
   oge          String? // "Yerinde Öner": dokunulan/seçilen ekran öğesinin adı
+  oturumDurumu String? // Claude oturumu: BASLATILDI | HATA | null (baslatilmadi)
+  oturumNotu   String?
   gelistirmeId String?
   geriCekildi  DateTime?
   duzenlendi   DateTime?

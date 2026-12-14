@@ -5,6 +5,7 @@ import { prisma } from "@/core/db/prisma";
 import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
 import { silebilirMi } from "@/core/auth/yetki";
 import { pushGonder } from "@/core/bildirim/push";
+import { claudeOturumuBaslat, oturumTalimati } from "./oturum-baslat";
 
 // Kotuye kullanimi onlemek icin gunluk sinir (yonetici haric).
 const GUNLUK_SINIR = 10;
@@ -34,7 +35,7 @@ export async function oneriGonder(formData: FormData): Promise<{ hata?: string }
     if (sayi >= GUNLUK_SINIR) return { hata: `Günlük ${GUNLUK_SINIR} öneri sınırına ulaştınız; yarın tekrar deneyin.` };
   }
 
-  await prisma.oneri.create({
+  const olusan = await prisma.oneri.create({
     data: {
       tur,
       oge,
@@ -44,6 +45,32 @@ export async function oneriGonder(formData: FormData): Promise<{ hata?: string }
       gorselVeri: gorselVeriHam || null,
     },
   });
+
+  // Yonetici onerisi: ayri onay sureci olmadan dogrudan Claude oturumuna gider.
+  // Basarisiz olursa oneri kaybolmaz; Gelistirmeler panosunda "Talep" olarak bekler (sonradan elle baslatilir).
+  if (silebilirMi(kullanici.rol)) {
+    const sonuc = await claudeOturumuBaslat(
+      oturumTalimati({ metin, tur, oge, sayfaYolu: sayfaYolu || "/", gonderen: kullanici.adSoyad }),
+    );
+    const g = await prisma.gelistirme.create({
+      data: {
+        baslik: (metin.split("\n")[0] || "Yerinde öneri").slice(0, 120),
+        aciklama: `${metin}\n\n${[tur && `Tür: ${tur}`, oge && `Öğe: ${oge}`, `Sayfa: ${sayfaYolu || "/"}`].filter(Boolean).join(" · ")}`.slice(0, 2000),
+        modul: (sayfaYolu || "/").slice(0, 100),
+        akis: sonuc.baslatildi ? "YAPILIYOR" : "TALEP",
+        olusturanId: kullanici.kullaniciId,
+        gecmis: [{ t: new Date().toISOString(), kim: kullanici.adSoyad, ozet: `Yerinde öneriden oluştu · ${sonuc.not}` }],
+      },
+    });
+    await prisma.oneri.update({
+      where: { id: olusan.id },
+      data: { gelistirmeId: g.id, oturumDurumu: sonuc.baslatildi ? "BASLATILDI" : "HATA", oturumNotu: sonuc.not },
+    });
+    revalidatePath("/kokpit/gelistirmeler");
+    revalidatePath("/kokpit/oneriler");
+    revalidatePath("/kokpit/onerilerim");
+    return sonuc.baslatildi ? {} : { hata: `Öneri kaydedildi ama ${sonuc.not} Geliştirmeler panosunda "Talep" olarak bekliyor.` };
+  }
 
   // Yoneticilere anlik bildirim (gonderenin kendisi yoneticiyse ona gitmez).
   const yoneticiler = await prisma.kullanici.findMany({ where: { aktifMi: true, rol: "YONETICI", id: { not: kullanici.kullaniciId } }, select: { id: true } });

@@ -85,6 +85,11 @@ export function OneriSatiri({ oneri }: OneriSatiriProps) {
         </div>
       </div>
       {hata && <p className="mb-2 text-xs text-[#ff7a70]">{hata}</p>}
+      {oneri.oturumDurumu && (
+        <p className={`mb-1 text-xs ${oneri.oturumDurumu === "BASLATILDI" ? "text-[#5fd97a]" : "text-[#f2b04c]"}`}>
+          Claude oturumu: {oneri.oturumNotu ?? oneri.oturumDurumu}
+        </p>
+      )}
       {oneri.oge && <p className="mb-1 text-xs text-white/45">Seçilen öğe: {oneri.oge}</p>}
       <p className="mb-3 text-sm text-white/85 whitespace-pre-wrap">{oneri.metin}</p>
       {oneri.gorselVeri && (
