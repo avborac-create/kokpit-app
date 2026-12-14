@@ -521,7 +521,7 @@ export function TakvimUygulamasi({
   );
   const tabloGorunumu = (
     <div className="overflow-x-auto rounded-2xl border border-white/10">
-      <table className="w-full min-w-[44rem] text-sm text-white">
+      <table data-serbest className="w-full min-w-[44rem] text-sm text-white">
         <thead className="bg-white/[0.07] text-xs uppercase tracking-wider text-white/70">
           <tr>
             <th className="w-8 px-2 py-2" />
