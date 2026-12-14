@@ -2,6 +2,7 @@ import Link from "next/link";
 import { avansAkisi } from "@/modules/dava-dosyasi/lib/avans-durumu";
 import { OnayliButon } from "@/core/ui/onayli-buton";
 import { DefterGorunumSecici } from "@/modules/dava-dosyasi/components/ekonomi/defter-gorunum-secici";
+import { IslemMenusu } from "@/modules/dava-dosyasi/components/ekonomi/islem-menusu";
 import { TopluSecim } from "@/modules/dava-dosyasi/components/ekonomi/toplu-secim";
 import { YerindeDuzenle } from "@/modules/dava-dosyasi/components/ekonomi/yerinde-duzenle";
 import type { DefterSatiri } from "@/modules/dava-dosyasi/lib/cari-sistem";
@@ -147,7 +148,7 @@ export function Defter({
     if (virmanToplam > 0.001 && kalan > 0.001) kalanBySira.set(s.sira, kalan);
   });
 
-  const islemler = (s: Satir) => {
+  const islemler = (s: Satir, menu = false) => {
     const duzenleBolumu =
       s.duzenle && (s.duzenle.tip === "hareket" || silmeYetkisiVar) ? (
         <YerindeDuzenle duzenle={s.duzenle} yontemler={paraHesabiMi ? yontemler : undefined} virman={paraHesabiMi ? virman : undefined} satirDosyaId={s.dosyaId ?? undefined} virmanKalan={kalanBySira.get(s.sira)} />
@@ -163,6 +164,14 @@ export function Defter({
       <TahsilDegistirButonu alacakId={s.tahsilDegistir.id} dosyaId={s.dosyaId ?? ""} tahsilEdildiMi={s.tahsilDegistir.tahsilEdildiMi} />
     ) : null;
     if (!duzenleBolumu && !silBolumu && !tahsilBolumu) return null;
+    if (menu)
+      return (
+        <IslemMenusu>
+          {duzenleBolumu}
+          {tahsilBolumu}
+          {silBolumu}
+        </IslemMenusu>
+      );
     // Düzenle / Sil her zaman görünür (gizli menü yok); dar ekranda alt satıra sarar.
     return (
       <div className="flex shrink-0 flex-wrap items-center justify-end gap-x-3 gap-y-1 [&_button]:rounded-md [&_button]:border [&_button]:border-white/20 [&_button]:px-2.5 [&_button]:py-1 [&_button]:text-xs max-md:[&_button]:min-h-9 max-md:[&_button]:px-3.5 [&_a]:rounded-md [&_a]:border [&_a]:border-white/20 [&_a]:px-2.5 [&_a]:py-1 max-md:[&_a]:min-h-9 max-md:[&_a]:px-3.5">
@@ -187,17 +196,17 @@ export function Defter({
   const mahsupDurumu = (s: Satir) =>
     s.mahsupEdilen !== undefined ? (
       (s.mahsupKalan ?? 0) > 0.001 ? (
-        <span className="mt-0.5 block text-[11px] text-[#ffd08a]">Kalan {para.format(s.mahsupKalan ?? 0)}</span>
+        <span className="whitespace-nowrap rounded-full bg-[#ffb340]/15 px-2 py-0.5 text-[11px] text-[#ffd08a]">{para.format(s.mahsupKalan ?? 0)} mahsup bekliyor</span>
       ) : (
-        <span className="mt-0.5 block text-[11px] text-[#32d74b]">✓ Mahsup edildi</span>
+        <span className="whitespace-nowrap text-[11px] text-[#32d74b]">✓ Mahsup edildi</span>
       )
     ) : null;
   const etiketler = (s: Satir) => {
-    if (!s.odemeYontemi && !s.borcludan && !s.detayNotu) return mahsupDurumu(s);
+    if (!s.odemeYontemi && !s.borcludan && !s.detayNotu) return <div className="mt-0.5 flex flex-wrap items-center gap-1.5">{mahsupDurumu(s)}</div>;
     return (
-      <>
+      <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
       {mahsupDurumu(s)}
-      <details className="mt-1 text-[12px] [&_summary::-webkit-details-marker]:hidden">
+      <details className="text-[12px] [&_summary::-webkit-details-marker]:hidden">
         <summary className="inline-block cursor-pointer select-none rounded-md border border-white/15 px-1.5 py-0.5 text-[11px] text-white/55 hover:text-white/85">Detay</summary>
         <div className="mt-1 flex flex-wrap items-center gap-1.5">
           {s.odemeYontemi && <span className="rounded-full bg-[#6db8ff]/15 px-2 py-0.5 text-[11px] text-[#6db8ff]">{s.odemeYontemi}</span>}
@@ -205,7 +214,7 @@ export function Defter({
           {s.detayNotu && <span className="text-white/70">{s.detayNotu}</span>}
         </div>
       </details>
-      </>
+      </div>
     );
   };
   const altBilgi = (s: Satir) => `${gunAy.format(s.tarih)}${dosyaSutunu ? ` · ${s.dosyaEtiketi ?? "havuz"}` : ""}`;
@@ -325,23 +334,23 @@ export function Defter({
         <table className={kompakt ? "w-full text-left text-[13px] [&_td:not(.dar)]:!px-2 [&_td]:!py-1.5 [&_th:not(.dar)]:!px-2 [&_th]:!py-1.5 md:[&_td:not(.dar)]:!px-3 md:[&_th:not(.dar)]:!px-3" : "w-full text-left text-sm"}>
           <thead className="text-white/50">
             <tr>
-              {silmeYetkisiVar && <th className={`dar py-3 ${kompakt ? "w-5 px-1" : "w-8 px-3"}`} />}
-              <th className={`dar py-3 text-right font-medium text-white/50 ${kompakt ? "w-5 px-1 text-[11px]" : "w-10 px-2"}`}>{kompakt ? "#" : "Sıra"}</th>
-              <th className="hidden px-4 py-3 font-medium md:table-cell">Tarih</th>
-              {dosyaSutunu && <th className="px-4 py-3 font-medium">Dosya</th>}
-              <th className="px-2 py-3 font-medium md:px-4">Açıklama</th>
-              <th className="hidden px-4 py-3 text-right font-medium text-[#ff7a70]/85 md:table-cell">Borç</th>
-              <th className="hidden px-4 py-3 text-right font-medium text-[#32d74b]/85 md:table-cell">Alacak</th>
-              <th className="px-2 py-3 text-right font-medium md:hidden">Tutar</th>
-              <th className="hidden px-4 py-3 text-right font-medium md:table-cell">Bakiye</th>
-              <th className="hidden px-4 py-3 md:table-cell" />
+              {silmeYetkisiVar && <th className={`dar py-1.5 ${kompakt ? "w-5 px-1" : "w-8 px-3"}`} />}
+              <th className={`dar py-1.5 text-right font-medium text-white/50 ${kompakt ? "w-5 px-1 text-[11px]" : "w-10 px-2"}`}>{kompakt ? "#" : "Sıra"}</th>
+              <th className="hidden px-4 py-1.5 font-medium md:table-cell">Tarih</th>
+              {dosyaSutunu && <th className="px-4 py-1.5 font-medium">Dosya</th>}
+              <th className="px-2 py-1.5 font-medium md:px-4">Açıklama</th>
+              <th className="hidden px-4 py-1.5 text-right font-medium text-[#ff7a70]/85 md:table-cell">Borç</th>
+              <th className="hidden px-4 py-1.5 text-right font-medium text-[#32d74b]/85 md:table-cell">Alacak</th>
+              <th className="px-2 py-1.5 text-right font-medium md:hidden">Tutar</th>
+              <th className="hidden px-4 py-1.5 text-right font-medium md:table-cell">Bakiye</th>
+              <th className="hidden w-12 px-2 py-1.5 md:table-cell"><span className="sr-only">İşlemler</span></th>
             </tr>
           </thead>
           <tbody>
             {liste.map((s) => (
               <tr key={s.id} className={`border-t border-white/[0.06] ${s.turetilmis ? "italic opacity-70" : ""}`}>
                 {silmeYetkisiVar && (
-                  <td className={`dar py-3 ${kompakt ? "w-5 px-1" : "w-8 px-3"}`}>
+                  <td className={`dar py-1.5 ${kompakt ? "w-5 px-1" : "w-8 px-3"}`}>
                     {s.duzenle && (
                       <input
                         type="checkbox"
@@ -353,10 +362,10 @@ export function Defter({
                     )}
                   </td>
                 )}
-                <td className={`dar py-3 text-right text-xs tabular-nums text-white/45 ${kompakt ? "w-5 px-1" : "w-10 px-2"}`}>{s.sira}</td>
-                <td className="hidden whitespace-nowrap px-4 py-3 text-white/60 md:table-cell">{tarihBicimi.format(s.tarih)}</td>
+                <td className={`dar py-1.5 text-right text-xs tabular-nums text-white/45 ${kompakt ? "w-5 px-1" : "w-10 px-2"}`}>{s.sira}</td>
+                <td className="hidden whitespace-nowrap px-4 py-1.5 text-white/60 md:table-cell">{tarihBicimi.format(s.tarih)}</td>
                 {dosyaSutunu && (
-                  <td className="px-4 py-3">
+                  <td className="px-4 py-1.5">
                     {s.dosyaEtiketi ? (
                       <span className="whitespace-nowrap rounded-full bg-white/[0.07] px-2.5 py-0.5 text-xs text-white/75">
                         {s.dosyaEtiketi}
@@ -366,7 +375,7 @@ export function Defter({
                     )}
                   </td>
                 )}
-                <td className={`px-2 py-3 text-white/85 md:px-4 ${kompakt ? "md:min-w-[12rem]" : ""}`}>
+                <td className={`px-2 py-1.5 text-white/85 md:px-4 ${kompakt ? "md:min-w-[14rem]" : ""}`}>
                   <span className="whitespace-pre-line">{s.aciklama}</span>
                   {etiketler(s)}
                   <div className="mt-1 space-y-1.5 md:hidden">
@@ -376,35 +385,22 @@ export function Defter({
                     {islemler(s)}
                   </div>
                 </td>
-                <td className="hidden whitespace-nowrap px-4 py-3 text-right text-white/85 md:table-cell">{s.borc > 0 ? para.format(s.borc) : "—"}</td>
-                <td className="hidden whitespace-nowrap px-4 py-3 text-right text-white/85 md:table-cell">{s.alacak > 0 ? para.format(s.alacak) : "—"}</td>
-                <td className={`whitespace-nowrap px-2 py-3 text-right text-[13px] font-semibold md:hidden ${tutarRenk(tutarOf(s))}`}>{tutarYaz(tutarOf(s))}</td>
-                <td className={`hidden whitespace-nowrap px-4 py-3 text-right font-medium md:table-cell ${renk(s.bakiye)}`}>{para.format(s.bakiye)}</td>
-                <td className="hidden px-4 py-3 md:table-cell">
-                  <div className={`flex items-center justify-end gap-2 ${kompakt ? "[&_button]:!px-2 [&_button]:!py-0.5 [&_button]:!text-[11px]" : ""}`}>
-                    {s.duzenle && (s.duzenle.tip === "hareket" || silmeYetkisiVar) ? (
-                      <YerindeDuzenle duzenle={s.duzenle} yontemler={paraHesabiMi ? yontemler : undefined} virman={paraHesabiMi ? virman : undefined} satirDosyaId={s.dosyaId ?? undefined} virmanKalan={kalanBySira.get(s.sira)} />
-                    ) : (
-                      s.duzenleHref && (
-                        <Link href={s.duzenleHref} className="text-xs text-[#6db8ff] hover:underline">
-                          Düzenle
-                        </Link>
-                      )
-                    )}
-                    {silmeYetkisiVar && <SilButonu satir={s} />}
-                  </div>
-                </td>
+                <td className="hidden whitespace-nowrap px-4 py-1.5 text-right text-white/85 md:table-cell">{s.borc > 0 ? para.format(s.borc) : "—"}</td>
+                <td className="hidden whitespace-nowrap px-4 py-1.5 text-right text-white/85 md:table-cell">{s.alacak > 0 ? para.format(s.alacak) : "—"}</td>
+                <td className={`whitespace-nowrap px-2 py-1.5 text-right text-[13px] font-semibold md:hidden ${tutarRenk(tutarOf(s))}`}>{tutarYaz(tutarOf(s))}</td>
+                <td className={`hidden whitespace-nowrap px-4 py-1.5 text-right font-medium md:table-cell ${renk(s.bakiye)}`}>{para.format(s.bakiye)}</td>
+                <td className="hidden w-12 px-2 py-1.5 text-right md:table-cell">{islemler(s, true)}</td>
               </tr>
             ))}
             <tr className="border-t border-white/10 font-medium">
-              <td className="px-4 py-3 text-white" colSpan={(dosyaSutunu ? 3 : 2) + (silmeYetkisiVar ? 1 : 0)}>
+              <td className="px-4 py-1.5 text-white" colSpan={(dosyaSutunu ? 3 : 2) + (silmeYetkisiVar ? 1 : 0)}>
                 Toplam
               </td>
               <td className="hidden md:table-cell" />
-              <td className="hidden px-4 py-3 text-right text-white md:table-cell">{para.format(toplamBorc)}</td>
-              <td className="hidden px-4 py-3 text-right text-white md:table-cell">{para.format(toplamAlacak)}</td>
-              <td className={`whitespace-nowrap px-2 py-3 text-right text-[13px] md:hidden ${renk(birikim)}`}>{para.format(birikim)}</td>
-              <td className={`hidden px-4 py-3 text-right md:table-cell ${renk(birikim)}`}>{para.format(birikim)}</td>
+              <td className="hidden px-4 py-1.5 text-right text-white md:table-cell">{para.format(toplamBorc)}</td>
+              <td className="hidden px-4 py-1.5 text-right text-white md:table-cell">{para.format(toplamAlacak)}</td>
+              <td className={`whitespace-nowrap px-2 py-1.5 text-right text-[13px] md:hidden ${renk(birikim)}`}>{para.format(birikim)}</td>
+              <td className={`hidden px-4 py-1.5 text-right md:table-cell ${renk(birikim)}`}>{para.format(birikim)}</td>
               <td className="hidden md:table-cell" />
             </tr>
           </tbody>

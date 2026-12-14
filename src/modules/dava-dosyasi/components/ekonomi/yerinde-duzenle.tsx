@@ -121,7 +121,7 @@ export function YerindeDuzenle({
           title="Bu paradan henüz mahsup/virman yapılmamış kısım var; tutarı seçip bir hesaba ayırın"
           className="whitespace-nowrap rounded-md bg-[#6db8ff]/15 px-1.5 py-0.5 text-[11px] text-[#6db8ff] hover:bg-[#6db8ff]/25"
         >
-          ⇄ Dağıt ({new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" }).format(virmanKalan)})
+          Mahsup yap
         </button>
       )}
       {acik &&
@@ -129,7 +129,7 @@ export function YerindeDuzenle({
           <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 p-4" onClick={() => { setAcik(false); setVirmanModu(false); setHizliKalan(false); setHedefOdak(false); }}>
             {virmanModu && virman ? (
               <form action={dagit} className="popover w-full max-w-lg rounded-2xl p-5" onClick={(e) => e.stopPropagation()}>
-                <h3 className="mb-1 text-base font-semibold text-white">⇄ Gelen Parayı Dağıt</h3>
+                <h3 className="mb-1 text-base font-semibold text-white">⇄ Mahsup yap</h3>
                 <p className="mb-3 text-xs text-white/45">
                   Dağıtılacak: <b className="text-white">{para0.format(dagitilacak)}</b>. Borcu açık hesaplara otomatik bölündü; tutarları değiştirebilir, boş bırakabilirsiniz.
                   Borç hesabına ayrılan tutar <b>MAHSUP</b>, Avans gibi hesaba ayrılan <b>VİRMAN</b> yazılır.
@@ -164,7 +164,7 @@ export function YerindeDuzenle({
                     {hizliKalan ? "Vazgeç" : "Geri"}
                   </Dugme>
                   <Dugme type="submit" disabled={beklemede || artan < -0.001 || dagitilan <= 0}>
-                    {beklemede ? "Kaydediliyor…" : "Dağıt"}
+                    {beklemede ? "Kaydediliyor…" : "Mahsup yap"}
                   </Dugme>
                 </div>
               </form>
@@ -239,7 +239,7 @@ export function YerindeDuzenle({
               <div className="flex justify-end gap-2">
                 {virmanYapilabilir && (
                   <Dugme type="button" varyant="ikincil" onClick={() => { setHata(null); oneriHazirla(); setVirmanModu(true); }}>
-                    ⇄ Dağıt
+                    ⇄ Mahsup yap
                   </Dugme>
                 )}
                 <Dugme type="button" varyant="ikincil" onClick={() => { setAcik(false); setHedefOdak(false); }}>

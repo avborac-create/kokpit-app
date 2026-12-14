@@ -684,3 +684,17 @@ select.alan-bmw {
    koyu yazi kullanilir. Yari saydam tonlar (.../25 gibi) etkilenmez. */
 html[data-palet="grafit"][data-tema="koyu"] [class*="bg-[var(--accent)]"]:not([class*="bg-[var(--accent)]/"]) { color: #0a1a26 !important; text-shadow: none; }
 html[data-palet="grafit"][data-tema="koyu"] [class*="bg-[var(--accent)]"]:not([class*="bg-[var(--accent)]/"]):hover { background-color: color-mix(in srgb, var(--accent) 82%, white) !important; }
+
+/* Defter satiri ⋯ menusu: icindeki dugme/baglantilar menu ogesi gibi gorunur */
+.islem-menusu { display: flex; flex-direction: column; }
+.islem-menusu button,
+.islem-menusu a {
+  display: flex; width: 100%; align-items: center; justify-content: flex-start;
+  border: 0; border-radius: 8px; background: transparent; box-shadow: none;
+  padding: 8px 12px; text-align: left; font-size: 13px; color: rgb(255 255 255 / 0.9);
+  white-space: nowrap; text-decoration: none;
+}
+.islem-menusu button:hover,
+.islem-menusu a:hover { background: rgb(255 255 255 / 0.1); }
+.islem-menusu button[class*="danger-soft"] { color: #ff7a70; }
+.islem-menusu button[class*="danger-soft"]:hover { background: rgb(255 69 58 / 0.18); }
