@@ -254,7 +254,7 @@ export function TakvimIstemci({
                 const sira = duzenlenebilirler.findIndex((x) => x.key === o.key);
                 return (
                   <li key={o.key} className="border-b border-white/[0.06] py-1.5 last:border-0">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-start gap-2">
                       {o.kaynak === "oge" ? (
                         <input
                           type="checkbox"
@@ -264,12 +264,12 @@ export function TakvimIstemci({
                             iyimser((l) => l.map((x) => (x.key === o.key ? { ...x, tamam } : x)), () => takvimOgesiTamamla(o.id, tamam));
                           }}
                           aria-label="Tamamlandı"
-                          className="h-3.5 w-3.5 shrink-0 accent-[var(--accent)]"
+                          className="mt-1 h-3.5 w-3.5 shrink-0 accent-[var(--accent)]"
                         />
                       ) : (
-                        <span className={`h-2 w-2 shrink-0 rounded-full ${TUR_RENK[o.tur]}`} />
+                        <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${TUR_RENK[o.tur]}`} />
                       )}
-                      <span className={`min-w-0 flex-1 truncate text-sm ${o.tamam ? "text-white/35 line-through" : "text-white/90"}`}>
+                      <span className={`min-w-0 flex-1 break-words text-sm leading-snug ${o.tamam ? "text-white/35 line-through" : "text-white/90"}`}>
                         {o.saat && o.saat !== "00:00" && <span className="mr-1.5 text-white/50">{o.saat}</span>}
                         {o.baslik}
                       </span>
