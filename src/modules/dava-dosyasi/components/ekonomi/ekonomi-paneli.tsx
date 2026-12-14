@@ -350,10 +350,11 @@ export async function EkonomiPaneli({
           </>
         }
       >
-          {havuzBakiyesi !== undefined && havuzBakiyesi > 0 && (
+          {/* Yalnız bu dosyanın dışında (başka dosyada ya da dosyasız) duran para uyarılır; bu dosyanın kendi parası havuz sayılmaz. */}
+          {havuzBakiyesi !== undefined && havuzBakiyesi - ozet.paraBakiyesi > 0.005 && (
             <p className="mb-2 text-sm">
               <Link href={hrefYaz({ alt: String(paraNo) })} className="text-[#6db8ff] hover:underline">
-                Havuzda bekleyen <b className="font-medium tabular-nums">{para.format(havuzBakiyesi)}</b> var · aktar →
+                Havuzda bekleyen <b className="font-medium tabular-nums">{para.format(havuzBakiyesi - ozet.paraBakiyesi)}</b> var · aktar →
               </Link>
             </p>
           )}
