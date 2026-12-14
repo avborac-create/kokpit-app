@@ -28,7 +28,10 @@ export async function MasrafFormu({
   karsiTaraflar = [],
   kompakt = false,
   idOnEki = "",
+  sade = false,
 }: {
+  // Sade: yalniz tarih, tur, tutar, aciklama; cari kod otomatik, yansitma Muvekkil, hesap bos.
+  sade?: boolean;
   // Dar yan panel: tek sutun. idOnEki: sayfada baska masraf formu da varsa kimlikler cakismasin.
   kompakt?: boolean;
   idOnEki?: string;
@@ -63,6 +66,9 @@ export async function MasrafFormu({
         <Etiket htmlFor={`${idOnEki}tarih`}>Tarih</Etiket>
         <Girdi id={`${idOnEki}tarih`} name="tarih" type="date" required defaultValue={duzenlemeVerisi?.tarih ?? bugun} />
       </Alan>
+      {sade ? (
+        <input type="hidden" name="cariKodId" value={cariKodlar.find((k) => k.kod === varsayilanCariKod)?.id ?? cariKodlar[0]?.id ?? ""} />
+      ) : (
       <Alan>
         <Etiket htmlFor={`${idOnEki}cariKodId`}>Para Çıkışı Türü (Cari Kod)</Etiket>
         <Secim id={`${idOnEki}cariKodId`} name="cariKodId" required defaultValue={duzenlemeVerisi?.cariKodId ?? cariKodlar.find((k) => k.kod === varsayilanCariKod)?.id ?? ""}>
@@ -76,6 +82,7 @@ export async function MasrafFormu({
           ))}
         </Secim>
       </Alan>
+      )}
       <MasrafTuruTutarAlani
         turler={turler}
         defaultTurId={duzenlemeVerisi?.turId}
@@ -83,24 +90,28 @@ export async function MasrafFormu({
         turDuzenleyici={turDuzenleyici}
         idOnEki={idOnEki}
       />
-      <MasrafYansitmaSecici
-        idOnEki={idOnEki}
-        varsayilanHedef={duzenlemeVerisi?.yansitmaHedefi ?? "MUVEKKIL"}
-        karsiTaraflar={karsiTaraflar}
-        varsayilanKarsiTarafId={duzenlemeVerisi?.karsiTarafId}
-      />
-      <Alan>
-        <Etiket htmlFor={`${idOnEki}hesapId`}>Masraf hangi hesaptan çıktı?</Etiket>
-        <HesapSecici id={`${idOnEki}hesapId`} hesaplar={hesaplar} defaultValue={duzenlemeVerisi?.hesapId} />
-      </Alan>
+      {!sade && (
+        <>
+          <MasrafYansitmaSecici
+            idOnEki={idOnEki}
+            varsayilanHedef={duzenlemeVerisi?.yansitmaHedefi ?? "MUVEKKIL"}
+            karsiTaraflar={karsiTaraflar}
+            varsayilanKarsiTarafId={duzenlemeVerisi?.karsiTarafId}
+          />
+          <Alan>
+            <Etiket htmlFor={`${idOnEki}hesapId`}>Masraf hangi hesaptan çıktı?</Etiket>
+            <HesapSecici id={`${idOnEki}hesapId`} hesaplar={hesaplar} defaultValue={duzenlemeVerisi?.hesapId} />
+          </Alan>
+        </>
+      )}
       <div className="col-span-1 sm:col-span-2 md:col-span-4">
         <Alan>
           <Etiket htmlFor={`${idOnEki}aciklama`}>Açıklama</Etiket>
-          <MetinAlani id={`${idOnEki}aciklama`} name="aciklama" rows={2} required defaultValue={duzenlemeVerisi?.aciklama ?? ""} />
+          <MetinAlani id={`${idOnEki}aciklama`} name="aciklama" rows={sade ? 1 : 2} required defaultValue={duzenlemeVerisi?.aciklama ?? ""} />
         </Alan>
       </div>
       <div className="col-span-1 sm:col-span-2 md:col-span-4">
-        <GonderButonu>{duzenlemeVerisi ? "Para Çıkışını Güncelle" : "Para Çıkışı Ekle"}</GonderButonu>
+        <GonderButonu>{duzenlemeVerisi ? "Para Çıkışını Güncelle" : sade ? "Masraf Ekle" : "Para Çıkışı Ekle"}</GonderButonu>
       </div>
     </HataliForm>
   );

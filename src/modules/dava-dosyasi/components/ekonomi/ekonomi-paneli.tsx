@@ -3,6 +3,7 @@ import Link from "next/link";
 import { OnayliButon } from "@/core/ui/onayli-buton";
 import { Girdi, Secim } from "@/core/ui/form";
 import { GonderButonu } from "@/core/ui/gonder-butonu";
+import { MasrafFormu } from "@/modules/dava-dosyasi/components/masraf-formu";
 import { MasrafListesi } from "@/modules/dava-dosyasi/components/masraf-listesi";
 import { AdliBirimHareketFormu } from "@/modules/dava-dosyasi/components/adli-birim-hareket-formu";
 import { KarsiTarafAlacagiFormu } from "@/modules/dava-dosyasi/components/karsi-taraf-alacagi-formu";
@@ -36,6 +37,7 @@ import {
 } from "@/modules/dava-dosyasi/lib/cari-sistem";
 import {
   borcEkleSonuclu,
+  masrafEkleSonuclu,
   dosyalarArasiVirmanSonuclu,
   karsiOdemeEkleSonuclu,
   odemeEkleSonuclu,
@@ -1051,6 +1053,17 @@ async function HesapSekmesi({
                 yontemler={yontemler}
                 yontemListesi={yontemListesi ?? undefined}
                 sabitVirmanHedefi={{ id: hesap.id, etiket: `${hesap.no} - ${hesap.ad}` }}
+              />
+            </>
+          )}
+          {hesap.masrafHesabiMi && (
+            <>
+              <h3 id="borclandir" className="mb-2 mt-6 scroll-mt-20 text-sm font-semibold text-white">+ Masraf Ekle</h3>
+              <MasrafFormu
+                sade
+                action={masrafEkleSonuclu.bind(null, kapsam.musteriId)}
+                varsayilanCariKod={hesap.eskiKod ?? undefined}
+                dosyaSecimi={{ sabitDosyaId: kapsam.dosyaId, dosyalar }}
               />
             </>
           )}
