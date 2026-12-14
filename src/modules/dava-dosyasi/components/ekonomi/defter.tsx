@@ -11,6 +11,8 @@ import { dosyaMasrafiSil, avansAktarimiSil, adliBirimHareketiSil, karsiTarafAlac
 import { TahsilDegistirButonu } from "@/modules/dava-dosyasi/components/tahsil-degistir-butonu";
 
 const para = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" });
+// Tablo hucrelerinde ₺ simgesi tekrarlanmaz; para birimi baslikta bir kez yazilir (Tablo duzeni, 2026-12-14).
+const sayi = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const tarihBicimi = new Intl.DateTimeFormat("tr-TR");
 
 function SilButonu({ satir }: { satir: DefterSatiri }) {
@@ -330,19 +332,19 @@ export function Defter({
   );
 
   const tablo = (
-      <div className={kompakt ? "overflow-x-auto" : "glass overflow-x-auto rounded-2xl"}>
+      <div className={kompakt ? "max-h-[70vh] overflow-auto" : "glass max-h-[70vh] overflow-auto rounded-2xl"}>
         <table className={kompakt ? "w-full text-left text-[13px] [&_td:not(.dar)]:!px-2 [&_td]:!py-1.5 [&_th:not(.dar)]:!px-2 [&_th]:!py-1.5 md:[&_td:not(.dar)]:!px-3 md:[&_th:not(.dar)]:!px-3" : "w-full text-left text-sm"}>
-          <thead className="text-white/50">
+          <thead className="sticky top-0 z-[1] bg-[var(--yuzey)] text-white/50 shadow-[0_1px_0_var(--glass-cizgi)]">
             <tr>
               {silmeYetkisiVar && <th className={`dar py-1.5 ${kompakt ? "w-5 px-1" : "w-8 px-3"}`} />}
               <th className={`dar py-1.5 text-right font-medium text-white/50 ${kompakt ? "w-5 px-1 text-[11px]" : "w-10 px-2"}`}>{kompakt ? "#" : "Sıra"}</th>
               <th className="hidden px-4 py-1.5 font-medium md:table-cell">Tarih</th>
               {dosyaSutunu && <th className="px-4 py-1.5 font-medium">Dosya</th>}
               <th className="px-2 py-1.5 font-medium md:px-4">Açıklama</th>
-              <th className="hidden px-4 py-1.5 text-right font-medium text-[#ff7a70]/85 md:table-cell">Borç</th>
-              <th className="hidden px-4 py-1.5 text-right font-medium text-[#32d74b]/85 md:table-cell">Alacak</th>
+              <th className="hidden px-4 py-1.5 text-right font-medium text-[#ff7a70]/85 md:table-cell">Borç (₺)</th>
+              <th className="hidden px-4 py-1.5 text-right font-medium text-[#32d74b]/85 md:table-cell">Alacak (₺)</th>
               <th className="px-2 py-1.5 text-right font-medium md:hidden">Tutar</th>
-              <th className="hidden px-4 py-1.5 text-right font-medium md:table-cell">Bakiye</th>
+              <th className="hidden px-4 py-1.5 text-right font-medium md:table-cell">Bakiye (₺)</th>
               <th className="hidden w-12 px-2 py-1.5 md:table-cell"><span className="sr-only">İşlemler</span></th>
             </tr>
           </thead>
@@ -385,22 +387,22 @@ export function Defter({
                     {islemler(s)}
                   </div>
                 </td>
-                <td className="hidden whitespace-nowrap px-4 py-1.5 text-right text-white/85 md:table-cell">{s.borc > 0 ? para.format(s.borc) : "—"}</td>
-                <td className="hidden whitespace-nowrap px-4 py-1.5 text-right text-white/85 md:table-cell">{s.alacak > 0 ? para.format(s.alacak) : "—"}</td>
+                <td className="hidden whitespace-nowrap px-4 py-1.5 text-right tabular-nums text-white/85 md:table-cell">{s.borc > 0 ? sayi.format(s.borc) : "—"}</td>
+                <td className="hidden whitespace-nowrap px-4 py-1.5 text-right tabular-nums text-white/85 md:table-cell">{s.alacak > 0 ? sayi.format(s.alacak) : "—"}</td>
                 <td className={`whitespace-nowrap px-2 py-1.5 text-right text-[13px] font-semibold md:hidden ${tutarRenk(tutarOf(s))}`}>{tutarYaz(tutarOf(s))}</td>
-                <td className={`hidden whitespace-nowrap px-4 py-1.5 text-right font-medium md:table-cell ${renk(s.bakiye)}`}>{para.format(s.bakiye)}</td>
+                <td className={`hidden whitespace-nowrap px-4 py-1.5 text-right font-medium tabular-nums md:table-cell ${renk(s.bakiye)}`}>{sayi.format(s.bakiye)}</td>
                 <td className="hidden w-12 px-2 py-1.5 text-right md:table-cell">{islemler(s, true)}</td>
               </tr>
             ))}
-            <tr className="border-t border-white/10 font-medium">
+            <tr className="border-t-2 border-white/25 bg-white/[0.04] font-bold">
               <td className="px-4 py-1.5 text-white" colSpan={(dosyaSutunu ? 3 : 2) + (silmeYetkisiVar ? 1 : 0)}>
-                Toplam
+                Toplam (₺)
               </td>
               <td className="hidden md:table-cell" />
-              <td className="hidden px-4 py-1.5 text-right text-white md:table-cell">{para.format(toplamBorc)}</td>
-              <td className="hidden px-4 py-1.5 text-right text-white md:table-cell">{para.format(toplamAlacak)}</td>
+              <td className="hidden px-4 py-1.5 text-right tabular-nums text-white md:table-cell">{sayi.format(toplamBorc)}</td>
+              <td className="hidden px-4 py-1.5 text-right tabular-nums text-white md:table-cell">{sayi.format(toplamAlacak)}</td>
               <td className={`whitespace-nowrap px-2 py-1.5 text-right text-[13px] md:hidden ${renk(birikim)}`}>{para.format(birikim)}</td>
-              <td className={`hidden px-4 py-1.5 text-right md:table-cell ${renk(birikim)}`}>{para.format(birikim)}</td>
+              <td className={`hidden px-4 py-1.5 text-right tabular-nums md:table-cell ${renk(birikim)}`}>{sayi.format(birikim)}</td>
               <td className="hidden md:table-cell" />
             </tr>
           </tbody>

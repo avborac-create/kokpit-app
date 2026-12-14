@@ -1,6 +1,7 @@
 "use client";
 
 import { OnayliButon } from "@/core/ui/onayli-buton";
+import { IslemMenusu } from "@/modules/dava-dosyasi/components/ekonomi/islem-menusu";
 import { useTransition } from "react";
 import Link from "next/link";
 import type { davaDosyasiGetir } from "@/modules/dava-dosyasi/lib/queries";
@@ -14,6 +15,7 @@ type Masraf = Omit<DosyaDetay["masraflar"][number], "tutar"> & { tutar: number }
 
 const YANSITMA_ETIKETLERI = { MUVEKKIL: "Müvekkil", BURO: "Büro", BORCLU: "Karşı Taraf" } as const;
 const paraFormatlayici = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" });
+const sayiFormatlayici = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const tarihFormatlayici = new Intl.DateTimeFormat("tr-TR");
 
 export function MasrafListesi({
@@ -60,18 +62,18 @@ export function MasrafListesi({
           </span>
         ))}
       </div>
-      <div className="glass overflow-x-auto rounded-2xl">
+      <div className="glass max-h-[70vh] overflow-auto rounded-2xl">
         <table className="w-full text-left text-sm">
-          <thead className="text-white/50">
+          <thead className="sticky top-0 z-[1] bg-[var(--yuzey)] text-white/50 shadow-[0_1px_0_var(--glass-cizgi)]">
             <tr>
-              <th className="px-4 py-3 font-medium">Tarih</th>
-              <th className="px-4 py-3 font-medium">Cari Kod</th>
-              <th className="px-4 py-3 font-medium">Tür</th>
-              <th className="px-4 py-3 font-medium">Açıklama</th>
-              <th className="px-4 py-3 font-medium">Tutar</th>
-              <th className="px-4 py-3 font-medium">Yansıtılan</th>
-              <th className="px-4 py-3 font-medium" />
-              {silmeYetkisiVar && <th className="px-4 py-3 font-medium" />}
+              <th className="px-4 py-1.5 font-medium">Tarih</th>
+              <th className="px-4 py-1.5 font-medium">Cari Kod</th>
+              <th className="px-4 py-1.5 font-medium">Tür</th>
+              <th className="px-4 py-1.5 font-medium">Açıklama</th>
+              <th className="px-4 py-1.5 text-right font-medium text-[#ff7a70]/85">Borç (₺)</th>
+              <th className="px-4 py-1.5 text-right font-medium text-[#32d74b]/85">Alacak (₺)</th>
+              <th className="px-4 py-1.5 font-medium">Yansıtılan</th>
+              <th className="w-12 px-2 py-1.5"><span className="sr-only">İşlemler</span></th>
             </tr>
           </thead>
           <tbody>
@@ -83,6 +85,15 @@ export function MasrafListesi({
                 silmeYetkisiVar={silmeYetkisiVar}
               />
             ))}
+            <tr className="border-t-2 border-white/25 bg-white/[0.04] font-bold">
+              <td className="px-4 py-1.5 text-white" colSpan={4}>
+                Toplam (₺)
+              </td>
+              <td className="px-4 py-1.5 text-right tabular-nums text-white">{sayiFormatlayici.format(genelToplam)}</td>
+              <td className="px-4 py-1.5 text-right tabular-nums text-white">{sayiFormatlayici.format(0)}</td>
+              <td />
+              <td />
+            </tr>
           </tbody>
         </table>
       </div>
@@ -103,16 +114,17 @@ function MasrafSatiri({
 
   return (
     <tr className="border-t border-white/[0.06]">
-      <td className="px-4 py-3 text-white/60">{tarihFormatlayici.format(masraf.tarih)}</td>
-      <td className="px-4 py-3">
+      <td className="whitespace-nowrap px-4 py-1.5 text-white/60">{tarihFormatlayici.format(masraf.tarih)}</td>
+      <td className="px-4 py-1.5">
         <span className="rounded-full bg-white/[0.06] px-2.5 py-0.5 text-xs text-white/70">
           {masraf.cariKod.etiket}
         </span>
       </td>
-      <td className="px-4 py-3 text-white/60">{masraf.tur.etiket}</td>
-      <td className="px-4 py-3 text-white/85">{masraf.aciklama}</td>
-      <td className="px-4 py-3 font-medium text-white">{paraFormatlayici.format(Number(masraf.tutar))}</td>
-      <td className="px-4 py-3">
+      <td className="px-4 py-1.5 text-white/60">{masraf.tur.etiket}</td>
+      <td className="px-4 py-1.5 text-white/85">{masraf.aciklama}</td>
+      <td className="whitespace-nowrap px-4 py-1.5 text-right font-medium tabular-nums text-white">{sayiFormatlayici.format(Number(masraf.tutar))}</td>
+      <td className="whitespace-nowrap px-4 py-1.5 text-right tabular-nums text-white/60">—</td>
+      <td className="px-4 py-1.5">
         <div className="flex gap-1">
           {(Object.keys(YANSITMA_ETIKETLERI) as (keyof typeof YANSITMA_ETIKETLERI)[]).map((hedef) => (
             <button
@@ -131,25 +143,20 @@ function MasrafSatiri({
           ))}
         </div>
       </td>
-      <td className="px-4 py-3">
-        <Link
-          href={`/kokpit/dava-dosyalari/${dosyaId}/masraflar/${masraf.id}/duzenle`}
-          className="text-xs text-[#6db8ff] hover:underline"
-        >
-          Düzenle
-        </Link>
+      <td className="w-12 px-2 py-1.5 text-right">
+        <IslemMenusu>
+          <Link href={`/kokpit/dava-dosyalari/${dosyaId}/masraflar/${masraf.id}/duzenle`}>Düzenle</Link>
+          {silmeYetkisiVar && (
+            <OnayliButon
+              sifreIste
+              eylem={(sifre) => dosyaMasrafiSil(masraf.id, dosyaId, sifre)}
+              mesaj="Bu masraf kaydı silinsin mi?"
+            >
+              Sil
+            </OnayliButon>
+          )}
+        </IslemMenusu>
       </td>
-      {silmeYetkisiVar && (
-        <td className="px-4 py-3">
-          <OnayliButon
- sifreIste
- eylem={(sifre) => dosyaMasrafiSil(masraf.id, dosyaId, sifre)}
- mesaj="Bu masraf kaydı silinsin mi?"
- >
- Sil
- </OnayliButon>
-        </td>
-      )}
     </tr>
   );
 }

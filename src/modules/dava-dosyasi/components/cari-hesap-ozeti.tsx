@@ -3,6 +3,7 @@ import type { dosyaCariHesapOzeti } from "@/modules/dava-dosyasi/lib/queries";
 type Ozet = Awaited<ReturnType<typeof dosyaCariHesapOzeti>>;
 
 const paraFormatlayici = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" });
+const sayiFormatlayici = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 // Akdi vekalet ucreti kesin/geri donusu olmayan bir gelirdir (buronun
 // kazancidir, tasnif edildigi an harcanmis sayilir) - bu yuzden "muvekkilin
@@ -77,48 +78,68 @@ export function CariHesapOzeti({
         )}
       </div>
 
-      <div className="glass mb-3 overflow-x-auto rounded-2xl">
+      <div className="glass mb-3 max-h-[70vh] overflow-auto rounded-2xl">
         <table className="w-full text-left text-sm">
-          <thead className="text-white/50">
+          <thead className="sticky top-0 z-[1] bg-[var(--yuzey)] text-white/50 shadow-[0_1px_0_var(--glass-cizgi)]">
             <tr>
-              <th className="px-4 py-3 font-medium">Cari Kod</th>
-              <th className="px-4 py-3 font-medium">Tasnif Edilen</th>
-              <th className="px-4 py-3 font-medium">Aktarılan (Giriş)</th>
-              <th className="px-4 py-3 font-medium">Aktarılan (Çıkış)</th>
-              <th className="px-4 py-3 font-medium">Masraf Edilen</th>
-              <th className="px-4 py-3 font-medium">Bakiye</th>
+              <th className="px-4 py-1.5 font-medium">Cari Kod</th>
+              <th className="px-4 py-1.5 text-right font-medium">Tasnif Edilen (₺)</th>
+              <th className="px-4 py-1.5 text-right font-medium">Aktarılan Giriş (₺)</th>
+              <th className="px-4 py-1.5 text-right font-medium">Aktarılan Çıkış (₺)</th>
+              <th className="px-4 py-1.5 text-right font-medium">Masraf Edilen (₺)</th>
+              <th className="px-4 py-1.5 text-right font-medium text-[#ff7a70]/85">Borç (₺)</th>
+              <th className="px-4 py-1.5 text-right font-medium text-[#32d74b]/85">Alacak (₺)</th>
+              <th className="px-4 py-1.5 text-right font-medium">Bakiye (₺)</th>
             </tr>
           </thead>
           <tbody>
-            {ozet.map((satir) => (
-              <tr key={satir.cariKod.id} className="border-t border-white/[0.06]">
-                <td className="px-4 py-3 text-white/85">
-                  {satir.cariKod.etiket}
-                  {NET_HESABA_DAHIL_OLMAYAN_KODLAR.includes(satir.cariKod.kod) && (
-                    <span className="ml-2 text-xs text-white/35">(kesin gelir)</span>
-                  )}
-                </td>
-                <td className="px-4 py-3 text-white/70">{paraFormatlayici.format(satir.tasnifToplami)}</td>
-                <td className="px-4 py-3 text-white/70">
-                  {satir.gelenAktarim > 0 ? `+${paraFormatlayici.format(satir.gelenAktarim)}` : "—"}
-                </td>
-                <td className="px-4 py-3 text-white/70">
-                  {satir.gidenAktarim > 0 ? `−${paraFormatlayici.format(satir.gidenAktarim)}` : "—"}
-                </td>
-                <td className="px-4 py-3 text-white/70">{paraFormatlayici.format(satir.masrafToplami)}</td>
-                <td
-                  className={`px-4 py-3 font-medium ${
-                    satir.bakiye > 0
-                      ? "text-[#32d74b]"
-                      : satir.bakiye < 0
-                        ? "text-[#ff7a70]"
-                        : "text-white/50"
-                  }`}
-                >
-                  {paraFormatlayici.format(satir.bakiye)}
-                </td>
-              </tr>
-            ))}
+            {ozet.map((satir) => {
+              // Borç/Alacak, mevcut sütunların cari defterdeki karşılığıdır:
+              // Alacak = tasnif + gelen aktarım, Borç = giden aktarım + masraf; Bakiye = Alacak − Borç.
+              const alacak = satir.tasnifToplami + satir.gelenAktarim;
+              const borc = satir.gidenAktarim + satir.masrafToplami;
+              return (
+                <tr key={satir.cariKod.id} className="border-t border-white/[0.06]">
+                  <td className="px-4 py-1.5 text-white/85">
+                    {satir.cariKod.etiket}
+                    {NET_HESABA_DAHIL_OLMAYAN_KODLAR.includes(satir.cariKod.kod) && (
+                      <span className="ml-2 text-xs text-white/35">(kesin gelir)</span>
+                    )}
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-1.5 text-right tabular-nums text-white/70">{sayiFormatlayici.format(satir.tasnifToplami)}</td>
+                  <td className="whitespace-nowrap px-4 py-1.5 text-right tabular-nums text-white/70">
+                    {satir.gelenAktarim > 0 ? sayiFormatlayici.format(satir.gelenAktarim) : "—"}
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-1.5 text-right tabular-nums text-white/70">
+                    {satir.gidenAktarim > 0 ? sayiFormatlayici.format(satir.gidenAktarim) : "—"}
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-1.5 text-right tabular-nums text-white/70">{sayiFormatlayici.format(satir.masrafToplami)}</td>
+                  <td className="whitespace-nowrap px-4 py-1.5 text-right tabular-nums text-white/85">{sayiFormatlayici.format(borc)}</td>
+                  <td className="whitespace-nowrap px-4 py-1.5 text-right tabular-nums text-white/85">{sayiFormatlayici.format(alacak)}</td>
+                  <td
+                    className={`whitespace-nowrap px-4 py-1.5 text-right font-medium tabular-nums ${
+                      satir.bakiye > 0
+                        ? "text-[#32d74b]"
+                        : satir.bakiye < 0
+                          ? "text-[#ff7a70]"
+                          : "text-white/50"
+                    }`}
+                  >
+                    {sayiFormatlayici.format(satir.bakiye)}
+                  </td>
+                </tr>
+              );
+            })}
+            <tr className="border-t-2 border-white/25 bg-white/[0.04] font-bold text-white">
+              <td className="px-4 py-1.5">Toplam (₺)</td>
+              <td className="px-4 py-1.5 text-right tabular-nums">{sayiFormatlayici.format(ozet.reduce((t, s) => t + s.tasnifToplami, 0))}</td>
+              <td className="px-4 py-1.5 text-right tabular-nums">{sayiFormatlayici.format(ozet.reduce((t, s) => t + s.gelenAktarim, 0))}</td>
+              <td className="px-4 py-1.5 text-right tabular-nums">{sayiFormatlayici.format(ozet.reduce((t, s) => t + s.gidenAktarim, 0))}</td>
+              <td className="px-4 py-1.5 text-right tabular-nums">{sayiFormatlayici.format(toplamHarcanan)}</td>
+              <td className="px-4 py-1.5 text-right tabular-nums">{sayiFormatlayici.format(ozet.reduce((t, s) => t + s.gidenAktarim + s.masrafToplami, 0))}</td>
+              <td className="px-4 py-1.5 text-right tabular-nums">{sayiFormatlayici.format(ozet.reduce((t, s) => t + s.tasnifToplami + s.gelenAktarim, 0))}</td>
+              <td className="px-4 py-1.5 text-right tabular-nums">{sayiFormatlayici.format(ozet.reduce((t, s) => t + s.bakiye, 0))}</td>
+            </tr>
           </tbody>
         </table>
       </div>
