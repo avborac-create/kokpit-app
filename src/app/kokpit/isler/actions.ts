@@ -15,7 +15,7 @@ async function girisli() {
 }
 
 // Isle ilgili kisilere (sorumlu, olusturan, yorum yazanlar) haber verir; eylemi yapan kisiye gitmez.
-async function ilgililereBildir(isId: string, yapanId: string, baslik: string, metin: string, ekstraAlicilar: string[] = []) {
+async function ilgililereBildir(isId: string, yapanId: string, baslik: string, metin: string, ekstraAlicilar: string[] = [], haric: string[] = []) {
   const is = await prisma.is.findUnique({
     where: { id: isId },
     select: { baslik: true, sorumluId: true, olusturanId: true, yorumlar: { select: { yazanId: true } }, yardimlar: { select: { yardimciId: true } } },
@@ -27,6 +27,7 @@ async function ilgililereBildir(isId: string, yapanId: string, baslik: string, m
   for (const y of is.yorumlar) if (y.yazanId) alicilar.add(y.yazanId);
   for (const y of is.yardimlar) alicilar.add(y.yardimciId);
   alicilar.delete(yapanId);
+  for (const h of haric) alicilar.delete(h);
   await pushGonder([...alicilar], { baslik, metin: `${is.baslik} — ${metin}`.slice(0, 180), url: `/kokpit/isler/${isId}`, etiket: `is-${isId}` });
 }
 
@@ -210,23 +211,62 @@ export async function maddeSil(maddeId: string) {
 
 export type YeniEk = { url: string; ad: string; tur: string };
 
-export async function yorumEkle(isId: string, metin: string, ekler: YeniEk[] = []) {
+export async function yorumEkle(isId: string, metin: string, ekler: YeniEk[] = [], etiketler: string[] = []) {
   const k = await girisli();
   const m = metin.trim();
   const gecerliEkler = ekler.filter((e) => e.url.startsWith("https://") && e.url.includes("/isler/")).slice(0, 10);
   if (!m && gecerliEkler.length === 0) return;
+  // Etiketlenenler yalniz aktif kullanicilardan secilebilir; kisi kendini etiketleyemez.
+  const etiketAdaylari = [...new Set(etiketler)].filter((id) => id !== k.kullaniciId).slice(0, 10);
+  const etiketlenenler = etiketAdaylari.length
+    ? (await prisma.kullanici.findMany({ where: { id: { in: etiketAdaylari }, aktifMi: true }, select: { id: true } })).map((u) => u.id)
+    : [];
   await prisma.isYorumu.create({
     data: {
       isId,
       yazanId: k.kullaniciId,
       metin: m.slice(0, 2000),
+      etiketlenenler,
       ekler: { create: gecerliEkler.map((e) => ({ isId, url: e.url, ad: e.ad.slice(0, 200), tur: e.tur.slice(0, 100) })) },
     },
   });
   await prisma.is.update({ where: { id: isId }, data: { guncellemeTarihi: new Date() } });
   const ozet = m || (gecerliEkler.length === 1 ? "📷 fotoğraf ekledi" : `📷 ${gecerliEkler.length} dosya ekledi`);
-  await ilgililereBildir(isId, k.kullaniciId, "Yeni yorum", `${k.adSoyad}: ${ozet}`);
+  await ilgililereBildir(isId, k.kullaniciId, "Yeni yorum", `${k.adSoyad}: ${ozet}`, [], etiketlenenler);
+  if (etiketlenenler.length > 0) {
+    const is = await prisma.is.findUnique({ where: { id: isId }, select: { baslik: true } });
+    await pushGonder(etiketlenenler, { baslik: "Sizi etiketledi", metin: `${k.adSoyad} — ${is?.baslik ?? "görev"}: ${ozet}`.slice(0, 180), url: `/kokpit/isler/${isId}`, etiket: `is-${isId}` });
+  }
   revalidatePath(`/kokpit/isler/${isId}`);
+}
+
+// Yorum duzeltme: yalniz yazan kisi (ya da yonetici). Eski metin silinmez, "eskiMetinler" izinde kalir.
+export async function yorumDuzelt(yorumId: string, metin: string): Promise<{ hata?: string }> {
+  const k = await girisli();
+  const m = metin.trim().slice(0, 2000);
+  if (!m) return { hata: "Yorum boş olamaz; vazgeçmek için “Geri çek”i kullanın." };
+  const y = await prisma.isYorumu.findUnique({ where: { id: yorumId } });
+  if (!y) return { hata: "Yorum bulunamadı." };
+  if (y.yazanId !== k.kullaniciId && k.rol !== "YONETICI") return { hata: "Bu yorumu yalnızca yazan kişi düzeltebilir." };
+  if (m === y.metin) return {};
+  const iz = Array.isArray(y.eskiMetinler) ? y.eskiMetinler : [];
+  await prisma.isYorumu.update({
+    where: { id: yorumId },
+    data: { metin: m, duzenlendi: new Date(), eskiMetinler: [...iz, { t: new Date().toISOString(), kim: k.adSoyad, metin: y.metin }] as never },
+  });
+  revalidatePath(`/kokpit/isler/${y.isId}`);
+  return {};
+}
+
+// Geri cekme (silme yerine): metin gizlenir ama kayitta durur; geri alinabilir.
+export async function yorumGeriCek(yorumId: string, geriAl = false): Promise<{ hata?: string }> {
+  const k = await girisli();
+  const y = await prisma.isYorumu.findUnique({ where: { id: yorumId }, select: { isId: true, yazanId: true } });
+  if (!y) return { hata: "Yorum bulunamadı." };
+  if (y.yazanId !== k.kullaniciId && k.rol !== "YONETICI") return { hata: "Bu yorumu yalnızca yazan kişi geri çekebilir." };
+  await prisma.isYorumu.update({ where: { id: yorumId }, data: { geriCekildi: geriAl ? null : new Date() } });
+  revalidatePath(`/kokpit/isler/${y.isId}`);
+  return {};
 }
 
 export async function yardimIste(isId: string, yardimciId: string) {

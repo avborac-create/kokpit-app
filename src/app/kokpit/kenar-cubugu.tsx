@@ -18,6 +18,7 @@ import {
   CezaDosyalariIkonu,
   OnerilerIkonu,
   PersonelIzinIkonu,
+  MesajlarIkonu,
   GelistirmelerIkonu,
   AyarlarIkonu,
   OkKirilimIkonu,
@@ -51,6 +52,7 @@ export function KenarCubugu({
   cmkDikkatSayisi = 0,
   isSayisi = 0,
   oneriSayisi = 0,
+  mesajSayisi = 0,
 }: {
   kullaniciRol?: KullaniciRolu;
   buroRolu?: BuroRolu;
@@ -64,6 +66,8 @@ export function KenarCubugu({
   // Giris yapan kullaniciya atanmis, tamamlanmamis is sayisi.
   isSayisi?: number;
   oneriSayisi?: number;
+  // Bana yazilmis okunmamis direkt mesaj sayisi.
+  mesajSayisi?: number;
 }) {
   const yol = usePathname();
   const gizliSeti = new Set(menuDuzeni.filter((oge) => oge.gizliMi).map((oge) => oge.anahtar));
@@ -98,7 +102,7 @@ export function KenarCubugu({
   const anaSayfa = modulHaritasi.get("ana-sayfa")!;
   const ayarlar = gorunurMu("ayarlar") ? modulHaritasi.get("ayarlar") : undefined;
   const dosyaOgesiVar = gorunurMu("dava-dosyalari") || gorunurMu("cmk-dosyalari");
-  const ekipBasligiVar = gorunurMu("personel-izin") || gorunurMu("avukat");
+  const ekipBasligiVar = gorunurMu("personel-izin") || gorunurMu("avukat") || gorunurMu("mesajlar");
   const yolda = (...onekler: string[]) => onekler.some((onek) => yol.startsWith(onek));
 
   return (
@@ -135,10 +139,16 @@ export function KenarCubugu({
           )}
 
           {ekipBasligiVar && (
-            <AnaBaslik ad="Ekip / Personel" ikon={PersonelIzinIkonu} renk="#d4a373" aktif={yolda("/kokpit/personel-izin", "/kokpit/avukat", "/kokpit/haciz-artcilari")}>
-              {gorunurMu("personel-izin") && (
+            <AnaBaslik ad="Ekip / Personel" ikon={PersonelIzinIkonu} renk="#d4a373" aktif={yolda("/kokpit/personel-izin", "/kokpit/avukat", "/kokpit/haciz-artcilari", "/kokpit/mesajlar")} rozetSayisi={gorunurMu("mesajlar") ? mesajSayisi : 0}>
+              {gorunurMu("mesajlar") && (
                 <>
                   <AltBaslik>Herkes</AltBaslik>
+                  <MenuBagi alt modul={modulHaritasi.get("mesajlar")!} ikon={MesajlarIkonu} renk="#e0745a" seciliMi={yolda("/kokpit/mesajlar")} rozetSayisi={mesajSayisi} />
+                </>
+              )}
+              {gorunurMu("personel-izin") && (
+                <>
+                  {!gorunurMu("mesajlar") && <AltBaslik>Herkes</AltBaslik>}
                   <MenuBagi alt modul={modulHaritasi.get("personel-izin")!} ikon={PersonelIzinIkonu} renk="#d4a373" seciliMi={yolda("/kokpit/personel-izin")} />
                 </>
               )}

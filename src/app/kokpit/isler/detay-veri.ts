@@ -21,7 +21,7 @@ export type Detay = {
   olusturan: string;
   yardimlar: { id: string; ad: string; isteyen: string; yardimciId: string }[];
   maddeler: { id: string; metin: string; tamam: boolean }[];
-  yorumlar: { id: string; yazan: string; benim: boolean; metin: string; zaman: string; ekler: { id: string; ad: string; tur: string }[] }[];
+  yorumlar: { id: string; yazan: string; benim: boolean; metin: string; zaman: string; etiketler: string[]; duzenlendi: string; geriCekildi: boolean; ekler: { id: string; ad: string; tur: string }[] }[];
 };
 
 export async function isDetayiYukle(id: string, benimId: string): Promise<{ is: Detay; kisiler: { id: string; adSoyad: string }[]; yargiTurleri: { id: string; ad: string }[] } | null> {
@@ -65,7 +65,7 @@ export async function isDetayiYukle(id: string, benimId: string): Promise<{ is: 
       olusturan: is.olusturanId ? (ad.get(is.olusturanId) ?? "—") : "—",
       yardimlar: is.yardimlar.map((y) => ({ id: y.id, ad: ad.get(y.yardimciId) ?? "—", isteyen: ad.get(y.isteyenId) ?? "—", yardimciId: y.yardimciId })),
       maddeler: is.maddeler.map((m) => ({ id: m.id, metin: m.metin, tamam: m.tamam })),
-      yorumlar: is.yorumlar.map((y) => ({ id: y.id, yazan: y.yazanId ? (ad.get(y.yazanId) ?? "—") : "—", benim: y.yazanId === benimId, metin: y.metin, zaman: tarihSaat(y.tarih), ekler: y.ekler.map((e) => ({ id: e.id, ad: e.ad, tur: e.tur })) })),
+      yorumlar: is.yorumlar.map((y) => ({ id: y.id, yazan: y.yazanId ? (ad.get(y.yazanId) ?? "—") : "—", benim: y.yazanId === benimId, metin: y.metin, zaman: tarihSaat(y.tarih), etiketler: y.etiketlenenler.map((e) => ad.get(e) ?? "—"), duzenlendi: y.duzenlendi ? tarihSaat(y.duzenlendi) : "", geriCekildi: !!y.geriCekildi, ekler: y.ekler.map((e) => ({ id: e.id, ad: e.ad, tur: e.tur })) })),
     },
   };
 }

@@ -1888,9 +1888,34 @@ model IsYorumu {
   metin  String
   tarih  DateTime @default(now())
   ekler  IsEki[]
+  // Mesajlasma: @etiketlenen kullanici id'leri; duzeltme ve geri cekme izi (silinmez, eski metin saklanir).
+  etiketlenenler String[]  @default([])
+  duzenlendi     DateTime?
+  geriCekildi    DateTime?
+  eskiMetinler   Json      @default("[]")
 
   @@index([isId, tarih])
   @@map("is_yorumlari")
+}
+
+// Direkt mesaj: iki kullanici arasinda kisa yazisma. Silinmez: duzeltilirse eski metin eskiMetinler'de,
+// geri cekilirse metin gizlenir (iz kalir). gorevId doluysa mesaj gorev yapilmistir.
+model DirektMesaj {
+  id            String    @id @default(cuid())
+  gonderenId    String
+  aliciId       String
+  metin         String
+  tarih         DateTime  @default(now())
+  okunduTarihi  DateTime?
+  duzenlendi    DateTime?
+  geriCekildi   DateTime?
+  eskiMetinler  Json      @default("[]")
+  gorevId       String?
+
+  @@index([aliciId, okunduTarihi])
+  @@index([gonderenId, aliciId, tarih])
+  @@index([aliciId, gonderenId, tarih])
+  @@map("direkt_mesajlar")
 }
 
 // Yorumlara eklenen fotograf/belge (Vercel Blob, ozel depo; okuma /api/isler/dosya uzerinden).

@@ -3,6 +3,7 @@ import { prisma } from "@/core/db/prisma";
 import { AdinaCalisSecici, AdinaCalisSeridi } from "@/core/auth/adina-calis-arayuz";
 import { menuDuzeniniGetir } from "@/core/menu/queries";
 import { beklenenIsSayisi } from "./isler/sorgu";
+import { okunmamisMesajSayisi } from "./mesajlar/sorgu";
 import { cmkOzetSayilariniHesapla } from "@/modules/cmk-dosyalari/lib/queries";
 import { kullaniciModulIzinleri } from "@/core/auth/modul-izni";
 import { silebilirMi } from "@/core/auth/yetki";
@@ -28,6 +29,7 @@ export async function KenarCubuguVerisi() {
   const oneriSayisi = kullanici && silebilirMi(kullanici.rol) ? await islenmemisOneriSayisi() : 0;
   const ekIzinler = kullanici && !silebilirMi(kullanici.rol) ? await kullaniciModulIzinleri(kullanici.kullaniciId) : [];
   const isSayisi = kullanici ? await beklenenIsSayisi(kullanici.kullaniciId) : 0;
+  const mesajSayisi = kullanici ? await okunmamisMesajSayisi(kullanici.kullaniciId) : 0;
 
   return (
     <KenarCubugu
@@ -38,6 +40,7 @@ export async function KenarCubuguVerisi() {
       cmkDikkatSayisi={cmkOzet.yaklasanDurusma + cmkOzet.gecikmisKontrol}
       isSayisi={isSayisi}
       oneriSayisi={oneriSayisi}
+      mesajSayisi={mesajSayisi}
     />
   );
 }

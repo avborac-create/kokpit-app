@@ -36,6 +36,7 @@ export const MODUL_KAYIT_DEFTERI: ModulTanimi[] = [
   { anahtar: "buro-takvimi", ad: "Büro Takvimi", yol: "/kokpit/takvim", aktif: true },
   { anahtar: "isler", ad: "Görevler", yol: "/kokpit/isler", aktif: true },
   { anahtar: "personel-izin", ad: "Personel İzin", yol: "/kokpit/personel-izin", aktif: true },
+  { anahtar: "mesajlar", ad: "Mesajlar", yol: "/kokpit/mesajlar", aktif: true },
   { anahtar: "hizli-veri-girisi", ad: "Hızlı Veri Girişi", yol: "/kokpit/hizli-veri-girisi", aktif: true },
   { anahtar: "bekleyen-gorevler", ad: "Bekleyen Görevler", yol: "/kokpit/bekleyen-gorevler", aktif: false },
   { anahtar: "musteriler", ad: "Müvekkiller", yol: "/kokpit/musteriler", aktif: true },

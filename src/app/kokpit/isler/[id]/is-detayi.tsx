@@ -4,7 +4,7 @@ import { upload } from "@vercel/blob/client";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { OdakDugmesi } from "../odak-dugmesi";
-import { type YeniEk, durumDegistir, isBilgisiniGuncelle, isSil, maddeDurumu, maddeEkle, maddeSil, maddeSirala, maddeTasi, sorumluDegistir, vadeGuncelle, yardimIste, yardimKaldir, yorumEkle, operasyonYapildi, operasyonKaydiSil, hedefGuncelle, turDegistir, sinifDegistir, zamanBaskisiDegistir, yargiTuruDegistir, periyotDegistir, tetikleyiciGuncelle } from "../actions";
+import { type YeniEk, durumDegistir, isBilgisiniGuncelle, isSil, maddeDurumu, maddeEkle, maddeSil, maddeSirala, maddeTasi, sorumluDegistir, vadeGuncelle, yardimIste, yardimKaldir, yorumEkle, yorumDuzelt, yorumGeriCek, operasyonYapildi, operasyonKaydiSil, hedefGuncelle, turDegistir, sinifDegistir, zamanBaskisiDegistir, yargiTuruDegistir, periyotDegistir, tetikleyiciGuncelle } from "../actions";
 import { DURUMLAR, SINIFLAR, TURLER, ZAMAN_BASKILARI, turBilgisi, zamanBaskisiBilgisi } from "../durum";
 import { PERIYOTLAR, periyotBilgisi } from "../hafta";
 import type { Detay } from "../detay-veri";
@@ -20,6 +20,9 @@ export function IsDetayi({ is, kisiler, yargiTurleri, benimId, kapatHref, odakta
   const [aciklama, setAciklama] = useState(is.aciklama ?? "");
   const [yeniMadde, setYeniMadde] = useState("");
   const [yorum, setYorum] = useState("");
+  const [etiketler, setEtiketler] = useState<string[]>([]);
+  const [duzenlenen, setDuzenlenen] = useState<{ id: string; metin: string } | null>(null);
+  const [yorumHata, setYorumHata] = useState("");
   const [silOnayi, setSilOnayi] = useState(false);
   const [ekler, setEkler] = useState<YeniEk[]>([]);
   const [yukleniyor, setYukleniyor] = useState(false);
@@ -48,9 +51,31 @@ export function IsDetayi({ is, kisiler, yargiTurleri, benimId, kapatHref, odakta
 
   function gonder() {
     basla(async () => {
-      await yorumEkle(is.id, yorum, ekler);
+      // Etiketlenenlerin adi metne de @ile eklenir ki yorumu okuyan kimin etiketlendigini gorsun.
+      const adlar = etiketler.map((id) => kisiler.find((x) => x.id === id)?.adSoyad).filter(Boolean).map((a) => `@${a}`);
+      const metin = adlar.length ? `${adlar.join(" ")} ${yorum}`.trim() : yorum;
+      await yorumEkle(is.id, metin, ekler, etiketler);
       setYorum("");
       setEkler([]);
+      setEtiketler([]);
+      yenile();
+    });
+  }
+
+  function yorumuKaydet() {
+    if (!duzenlenen) return;
+    basla(async () => {
+      const s = await yorumDuzelt(duzenlenen.id, duzenlenen.metin);
+      setYorumHata(s.hata ?? "");
+      if (!s.hata) setDuzenlenen(null);
+      yenile();
+    });
+  }
+
+  function geriCek(id: string, geriAl: boolean) {
+    basla(async () => {
+      const s = await yorumGeriCek(id, geriAl);
+      setYorumHata(s.hata ?? "");
       yenile();
     });
   }
@@ -324,8 +349,33 @@ export function IsDetayi({ is, kisiler, yargiTurleri, benimId, kapatHref, odakta
             <li key={y.id} className={`max-w-[92%] rounded-2xl px-3.5 py-2 ${y.benim ? "self-end bg-[var(--accent)]/25" : "self-start bg-white/[0.07]"}`}>
               <div className="text-xs text-white/50">
                 <b className="text-white/70">{y.yazan}</b> · {y.zaman}
+                {y.duzenlendi && !y.geriCekildi && <span title={`Düzeltildi: ${y.duzenlendi}`}> · düzeltildi</span>}
               </div>
-              {y.metin && <div className="whitespace-pre-wrap break-words text-[15px] text-white">{y.metin}</div>}
+              {y.geriCekildi ? (
+                <div className="text-sm italic text-white/40">Bu yorum geri çekildi.</div>
+              ) : duzenlenen?.id === y.id ? (
+                <div className="mt-1 flex flex-col gap-1.5">
+                  <textarea value={duzenlenen.metin} onChange={(e) => setDuzenlenen({ id: y.id, metin: e.target.value })} rows={3} className={`${alan} w-full resize-y`} />
+                  <div className="flex gap-2 text-xs">
+                    <button type="button" disabled={bekliyor} onClick={yorumuKaydet} className="rounded-lg bg-[var(--accent)] px-3 py-1 font-semibold text-white disabled:opacity-50">Kaydet</button>
+                    <button type="button" onClick={() => setDuzenlenen(null)} className="rounded-lg border border-white/15 px-3 py-1 text-white/70">Vazgeç</button>
+                  </div>
+                </div>
+              ) : (
+                y.metin && <div className="whitespace-pre-wrap break-words text-[15px] text-white">{y.metin}</div>
+              )}
+              {y.benim && duzenlenen?.id !== y.id && (
+                <div className="mt-1 flex gap-3 text-[11px] text-white/40">
+                  {y.geriCekildi ? (
+                    <button type="button" onClick={() => geriCek(y.id, true)} className="hover:text-white/80">Geri al</button>
+                  ) : (
+                    <>
+                      {y.metin && <button type="button" onClick={() => setDuzenlenen({ id: y.id, metin: y.metin })} className="hover:text-white/80">Düzelt</button>}
+                      <button type="button" onClick={() => geriCek(y.id, false)} className="hover:text-white/80">Geri çek</button>
+                    </>
+                  )}
+                </div>
+              )}
               {y.ekler.map((e) =>
                 e.tur.startsWith("image/") ? (
                   <a key={e.id} href={`/api/isler/dosya?id=${e.id}`} target="_blank" rel="noreferrer" className="mt-1.5 block">
@@ -355,7 +405,24 @@ export function IsDetayi({ is, kisiler, yargiTurleri, benimId, kapatHref, odakta
             {yukHata && <span className="px-2 py-1 text-red-300">{yukHata}</span>}
           </div>
         )}
-        <div className="mt-3 flex gap-2">
+        {yorumHata && <p className="mt-2 text-xs text-red-300">{yorumHata}</p>}
+        <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
+          <span className="text-white/45">Etiketle:</span>
+          {kisiler.filter((x) => x.id !== benimId).map((x) => {
+            const secili = etiketler.includes(x.id);
+            return (
+              <button
+                key={x.id}
+                type="button"
+                onClick={() => setEtiketler((m) => (secili ? m.filter((i) => i !== x.id) : [...m, x.id]))}
+                className={`rounded-full border px-2.5 py-1 ${secili ? "border-[var(--accent)] bg-[var(--accent)]/25 text-white" : "border-white/15 text-white/60 hover:bg-white/10"}`}
+              >
+                @{x.adSoyad}
+              </button>
+            );
+          })}
+        </div>
+        <div className="mt-2 flex gap-2">
           <textarea value={yorum} onChange={(e) => setYorum(e.target.value)} rows={2} placeholder="Yorum yaz… (ilgililere bildirim gider)" className={`${alan} flex-1 resize-y`} />
           <label className="flex h-[42px] w-[46px] shrink-0 cursor-pointer items-center justify-center self-end rounded-xl border border-white/15 text-lg text-white/75 hover:bg-white/10" title="Fotoğraf / PDF ekle">
             📎

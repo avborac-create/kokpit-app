@@ -119,6 +119,15 @@ export function OkKirilimIkonu(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+// Fluent "Chat" (dolu konusma balonu)
+export function MesajlarIkonu(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Dolu {...props}>
+      <path d="M10 2a8 8 0 1 1-3.6 15.14l-3.2.85a.75.75 0 0 1-.92-.92l.85-3.2A8 8 0 0 1 10 2m-3 6.5a.75.75 0 0 0 0 1.5h6a.75.75 0 0 0 0-1.5zm0 3a.75.75 0 0 0 0 1.5h3.5a.75.75 0 0 0 0-1.5z" />
+    </Dolu>
+  );
+}
+
 export function PersonelIzinIkonu(props: SVGProps<SVGSVGElement>) {
   return (
     <Dolu {...props}>
