@@ -40,14 +40,14 @@ export function EvrakCekmecesi({ dosyaId, baslik, onKapat }: { dosyaId: string; 
         aria-label="Duruşma dosyası evrakları"
         className="flex h-full w-full flex-col overflow-hidden border-l border-white/10 bg-[var(--background-2)] shadow-2xl lg:w-[min(1100px,88vw)]"
       >
-        <header className="flex items-center gap-3 border-b border-white/10 px-4 py-3">
-          <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#e5373d]">Duruşma dosyası · evraklar</p>
-            <p className="truncate text-sm font-medium text-white">{veri?.baslik ?? baslik}</p>
+        <header className="flex items-center gap-3 border-b border-white/10 px-4 py-3 max-lg:gap-2 max-lg:px-3 max-lg:py-1.5">
+          <div className="flex min-w-0 flex-1 items-baseline gap-1.5 lg:block">
+            <p className="shrink-0 text-[9px] font-semibold uppercase tracking-[0.08em] text-[#e5373d] lg:text-[11px] lg:tracking-[0.1em]">Duruşma · evraklar</p>
+            <p className="truncate text-xs font-medium text-white lg:text-sm">{veri?.baslik ?? baslik}</p>
           </div>
           <Link
             href={`/kokpit/dava-dosyalari/${dosyaId}`}
-            className="shrink-0 rounded-full border border-white/15 px-3 py-1.5 text-sm text-[#6db8ff] hover:bg-white/10"
+            className="shrink-0 rounded-full border border-white/15 px-3 py-1.5 text-sm text-[#6db8ff] hover:bg-white/10 max-lg:px-2.5 max-lg:py-1 max-lg:text-xs"
           >
             Dosyaya git →
           </Link>
@@ -55,12 +55,12 @@ export function EvrakCekmecesi({ dosyaId, baslik, onKapat }: { dosyaId: string; 
             type="button"
             onClick={onKapat}
             aria-label="Kapat"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-lg text-white/70 hover:bg-white/10 hover:text-white"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-lg text-white/70 hover:bg-white/10 hover:text-white max-lg:h-8 max-lg:w-8 max-lg:text-base"
           >
             ✕
           </button>
         </header>
-        <div className="flex gap-2 border-b border-white/10 px-3 py-2" role="tablist">
+        <div className="flex gap-2 border-b border-white/10 px-3 py-2 max-lg:gap-5 max-lg:py-0" role="tablist">
           {(["evrak", "dokuman"] as const).map((t) => (
             <button
               key={t}
@@ -68,13 +68,13 @@ export function EvrakCekmecesi({ dosyaId, baslik, onKapat }: { dosyaId: string; 
               role="tab"
               aria-selected={sekme === t}
               onClick={() => setSekme(t)}
-              className={`min-h-10 rounded-full border px-4 text-sm font-medium ${sekme === t ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[#6db8ff]" : "border-white/15 text-white/60 hover:bg-white/[0.06]"}`}
+              className={`min-h-10 rounded-full border px-4 text-sm font-medium max-lg:min-h-8 max-lg:rounded-none max-lg:border-0 max-lg:border-b-2 max-lg:px-0.5 max-lg:text-xs ${sekme === t ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[#6db8ff] max-lg:bg-transparent" : "border-white/15 text-white/60 hover:bg-white/[0.06] max-lg:border-transparent max-lg:hover:bg-transparent"}`}
             >
               {t === "evrak" ? "Evraklar" : "Duruşma dokümanı"}
             </button>
           ))}
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto p-3">
+        <div className="min-h-0 flex-1 overflow-y-auto p-3 max-lg:p-2">
           {sekme === "dokuman" ? (
             <DurusmaDokumaniPaneli dosyaId={dosyaId} />
           ) : hata ? (

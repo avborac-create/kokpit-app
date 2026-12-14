@@ -115,21 +115,21 @@ export function PdfGoruntuleyici({ yol, ad }: { yol: string; ad: string }) {
 
   return (
     <div>
-      <div className="mb-2 flex flex-wrap items-center gap-2">
-        <Dugme type="button" varyant={mod === "genislik" ? "birincil" : "ikincil"} boyut="kompakt" onClick={() => modSec("genislik")}>
-          Genişliğe sığdır
+      <div className="mb-2 flex flex-wrap items-center gap-2 max-lg:mb-1 max-lg:flex-nowrap max-lg:gap-1">
+        <Dugme type="button" varyant={mod === "genislik" ? "birincil" : "ikincil"} boyut="kompakt" className="max-lg:!min-h-8 max-lg:!px-2.5 max-lg:!text-xs" onClick={() => modSec("genislik")}>
+          <span className="lg:hidden">Genişlik</span><span className="max-lg:hidden">Genişliğe sığdır</span>
         </Dugme>
-        <Dugme type="button" varyant={mod === "sayfa" ? "birincil" : "ikincil"} boyut="kompakt" onClick={() => modSec("sayfa")}>
-          Sayfaya sığdır
+        <Dugme type="button" varyant={mod === "sayfa" ? "birincil" : "ikincil"} boyut="kompakt" className="max-lg:!min-h-8 max-lg:!px-2.5 max-lg:!text-xs" onClick={() => modSec("sayfa")}>
+          <span className="lg:hidden">Sayfa</span><span className="max-lg:hidden">Sayfaya sığdır</span>
         </Dugme>
-        <Dugme type="button" varyant="ikincil" boyut="kompakt" onClick={() => yakin(-0.25)}>
+        <Dugme type="button" varyant="ikincil" boyut="kompakt" className="max-lg:!min-h-8 max-lg:!px-2.5" onClick={() => yakin(-0.25)}>
           −
         </Dugme>
-        <span className="min-w-12 text-center text-xs text-white/60">%{Math.round(carpan * 100)}</span>
-        <Dugme type="button" varyant="ikincil" boyut="kompakt" onClick={() => yakin(0.25)}>
+        <span className="min-w-12 text-center text-xs text-white/60 max-lg:min-w-9">%{Math.round(carpan * 100)}</span>
+        <Dugme type="button" varyant="ikincil" boyut="kompakt" className="max-lg:!min-h-8 max-lg:!px-2.5" onClick={() => yakin(0.25)}>
           +
         </Dugme>
-        {belge && <span className="ml-auto text-xs text-white/45">{belge.numPages} sayfa</span>}
+        {belge && <span className="ml-auto whitespace-nowrap text-xs text-white/45 max-lg:text-[11px]">{belge.numPages} sf</span>}
       </div>
       <div ref={kap} style={{ touchAction: "pan-x pan-y" }} className="max-h-[72vh] overflow-auto overscroll-contain rounded-xl bg-[#e9ebf0] p-2">
         <div ref={ic} className="w-max min-w-full space-y-3">

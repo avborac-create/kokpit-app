@@ -674,8 +674,33 @@ function Onizleme({
   gezinti: { onceki: (() => void) | null; sonraki: (() => void) | null; sira: number; toplam: number; ekSayisi: number; ekleriDahilEt: boolean; ekDegistir: (d: boolean) => void };
 }) {
   const [duzenle, setDuzenle] = useState(false);
+  const [menuAcik, setMenuAcik] = useState(false);
+  const menuKok = useRef<HTMLDivElement>(null);
   const [bekliyor, basla] = useTransition();
   const yol = `/api/cmk-evrak/${evrak.id}`;
+
+  useEffect(() => {
+    if (!menuAcik) return;
+    const disTik = (ev: Event) => {
+      if (menuKok.current && !menuKok.current.contains(ev.target as Node)) setMenuAcik(false);
+    };
+    document.addEventListener("pointerdown", disTik);
+    return () => document.removeEventListener("pointerdown", disTik);
+  }, [menuAcik]);
+
+  function whatsappPaylas() {
+    basla(async () => {
+      const uzanti = evrak.mimeTipi === "application/pdf" ? ".pdf" : evrak.mimeTipi.includes("udf") ? ".udf" : "";
+      try {
+        await evrakiPaylas(evrak.id, `${evrak.ad.replace(/[\/:*?"<>|]/g, "")}${uzanti}`, `${evrak.ad} — ekteki evrak`);
+      } catch {
+        window.alert("Evrak paylaşılamadı; İndir düğmesini kullanın.");
+      }
+    });
+  }
+  function evrakiSil() {
+    if (window.confirm(`"${evrak.ad}" evrakı silinsin mi?`)) basla(() => evrakSil(dosyaId, evrak.id, hedef));
+  }
 
   return (
     <div>
@@ -697,39 +722,42 @@ function Onizleme({
         </label>
       )}
       {/* Telefon: konum yolu. Hangi klasörde, hangi evrakta olduğun hep görünür; dokununca liste soldan açılır. */}
-      <div className="sticky top-0 z-20 mb-3 flex items-stretch gap-1.5 lg:hidden">
-        <button
-          type="button"
-          onClick={listeyeDon}
-          className="flex min-h-12 min-w-0 flex-1 items-center gap-1.5 rounded-xl border border-white/10 bg-[color-mix(in_srgb,var(--background-2)_88%,black)] px-3 text-left text-sm backdrop-blur"
-          aria-label="Evrak listesini aç"
-        >
-          <span className="shrink-0 text-white/50">{mobilDuzen === "cekmece" ? "☰ " : ""}{evrak.klasor} ›</span>
-          <span className="min-w-0 flex-1 truncate font-semibold text-white">{evrak.ad}</span>
-          <span className="shrink-0 text-xs text-[#6db8ff]">{gezinti.sira > 0 ? `${gezinti.sira}/${gezinti.toplam}` : `—/${gezinti.toplam}`}</span>
+      <div className="sticky top-0 z-20 -mx-1 mb-1 flex h-10 items-center gap-0.5 rounded-lg border border-white/10 bg-[color-mix(in_srgb,var(--background-2)_88%,black)] px-1 lg:hidden">
+        <button type="button" onClick={listeyeDon} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-base text-white/80 hover:bg-white/10" aria-label="Evrak listesini aç" title="Liste">
+          ☰
         </button>
-        <AcilirMenu hizala="sag" dugme={<span title="Liste görünümü">⚙</span>}>
-          {(kapat) =>
-            MOBIL_DUZENLER.map((d) => (
-              <MenuOgesi key={d.anahtar} secili={mobilDuzen === d.anahtar} onClick={() => { mobilDuzenDegistir(d.anahtar); kapat(); }}>
-                {d.etiket}
-              </MenuOgesi>
-            ))
-          }
-        </AcilirMenu>
+        <span className="min-w-0 flex-1 truncate px-1 text-[13px] font-semibold text-white">{evrak.ad}</span>
+        <span className="shrink-0 px-1 text-[11px] text-[#6db8ff]">{gezinti.sira > 0 ? `${gezinti.sira}/${gezinti.toplam}` : `—/${gezinti.toplam}`}</span>
+        <button type="button" disabled={!gezinti.onceki} onClick={() => gezinti.onceki?.()} className="flex h-9 w-8 shrink-0 items-center justify-center rounded-lg text-lg text-white/85 hover:bg-white/10 disabled:opacity-30" aria-label="Önceki evrak">
+          ‹
+        </button>
+        <button type="button" disabled={!gezinti.sonraki} onClick={() => gezinti.sonraki?.()} className="flex h-9 w-8 shrink-0 items-center justify-center rounded-lg text-lg text-white/85 hover:bg-white/10 disabled:opacity-30" aria-label="Sonraki evrak">
+          ›
+        </button>
+        <div ref={menuKok} className="relative shrink-0">
+          <button type="button" aria-haspopup="menu" aria-expanded={menuAcik} onClick={() => setMenuAcik((a) => !a)} className="flex h-9 w-9 items-center justify-center rounded-lg text-lg text-white/85 hover:bg-white/10" aria-label="Diğer işlemler">
+            ⋯
+          </button>
+          {menuAcik && (
+            <div role="menu" className="absolute right-0 top-full z-30 mt-1 w-56 rounded-xl border border-white/15 bg-[color-mix(in_srgb,var(--background-2)_92%,black)] p-1 shadow-xl">
+              <a role="menuitem" href={`${yol}?tur=orijinal`} onClick={() => setMenuAcik(false)} className="flex min-h-11 items-center gap-2 rounded-lg px-2.5 text-sm text-white/85 hover:bg-white/[0.06]">⬇ İndir</a>
+              <button type="button" role="menuitem" disabled={bekliyor} onClick={() => { setMenuAcik(false); whatsappPaylas(); }} className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2.5 text-left text-sm text-white/85 hover:bg-white/[0.06] disabled:opacity-40">💬 WhatsApp</button>
+              <button type="button" role="menuitem" onClick={() => { setMenuAcik(false); setDuzenle((d) => !d); }} className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2.5 text-left text-sm text-white/85 hover:bg-white/[0.06]">✎ Adı / klasörü düzenle</button>
+              <p className="mt-1 border-t border-white/10 px-2.5 pb-0.5 pt-2 text-[10px] uppercase tracking-wider text-white/40">Liste görünümü</p>
+              {MOBIL_DUZENLER.map((d) => (
+                <MenuOgesi key={d.anahtar} secili={mobilDuzen === d.anahtar} onClick={() => { mobilDuzenDegistir(d.anahtar); setMenuAcik(false); }}>
+                  {d.etiket}
+                </MenuOgesi>
+              ))}
+              <button type="button" role="menuitem" disabled={bekliyor} onClick={() => { setMenuAcik(false); evrakiSil(); }} className="mt-1 flex min-h-11 w-full items-center gap-2 rounded-lg border-t border-white/10 px-2.5 text-left text-sm text-[#ff7a70] hover:bg-white/[0.06] disabled:opacity-40">🗑 Sil</button>
+            </div>
+          )}
+        </div>
       </div>
-      <div className={`fixed inset-x-4 bottom-4 z-30 items-center gap-2 rounded-full border border-white/15 bg-[rgba(28,28,34,0.88)] p-2 shadow-2xl backdrop-blur-xl lg:hidden ${mobilDuzen === "cekmece" ? "flex" : "hidden"}`}>
-        <button type="button" disabled={!gezinti.onceki} onClick={() => gezinti.onceki?.()} className="h-11 flex-1 rounded-full bg-white/[0.12] text-sm font-semibold text-white disabled:opacity-35">
-          ‹ Önceki
-        </button>
-        <button type="button" onClick={listeyeDon} className="h-11 rounded-full px-4 text-sm text-[#6db8ff]">
-          Liste
-        </button>
-        <button type="button" disabled={!gezinti.sonraki} onClick={() => gezinti.sonraki?.()} className="h-11 flex-1 rounded-full bg-[var(--accent)] text-sm font-semibold text-white disabled:opacity-35">
-          Sonraki ›
-        </button>
-      </div>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <p className="mb-1.5 px-1 text-[11px] text-white/45 lg:hidden">
+        {evrak.klasor} · {tarihYaz(evrak.evrakTarihi)} · {boyutYaz(evrak.boyutBayt)}
+      </p>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 max-lg:hidden">
         <div>
           <h3 className="text-base font-semibold text-white">{evrak.ad}</h3>
           <p className="text-xs text-white/40">
