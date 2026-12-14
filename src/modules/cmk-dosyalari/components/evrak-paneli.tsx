@@ -409,20 +409,20 @@ function EvrakAlani({ dosyaId, evraklar, ozel, hedef, ilkSeciliId }: { dosyaId: 
         type="button"
         data-evrak-id={e.id}
         onClick={() => sec(e.id)}
-        className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 ${dikey} text-left text-sm lg:grid lg:items-center ${SATIR_KOLONLARI} ${sahipli ? "ml-5 w-[calc(100%-1.25rem)] text-[13px]" : ""} ${
+        className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 ${dikey} text-left text-sm max-lg:text-[13px] lg:grid lg:items-center ${SATIR_KOLONLARI} ${sahipli ? "ml-5 w-[calc(100%-1.25rem)] text-[13px]" : ""} ${
           e.id === seciliId ? "bg-[var(--accent-soft)] text-[#6db8ff]" : sahipli ? "text-white/60 hover:bg-white/[0.06]" : "text-white/75 hover:bg-white/[0.06]"
         }`}
       >
         <span className="min-w-0">
-          <span className="block truncate">
+          <span className="block break-words max-lg:leading-snug lg:truncate">
             {sahipli && ek ? `↳ Ek ${ek.no}: ${ek.etiket}` : e.ad}
             {ekAdedi > 0 && <span className="ml-2 rounded-full bg-white/[0.1] px-1.5 py-0.5 text-[10px] text-white/60">{ekAdedi} ek</span>}
           </span>
-          {klasorGoster && <span className="text-[11px] text-white/45 lg:hidden">{e.klasor}</span>}
+          <span className="mt-0.5 block text-[11px] text-white/45 lg:hidden">{tarihYaz(e.evrakTarihi)}{klasorGoster ? ` · ${e.klasor}` : ""}</span>
         </span>
         <span className="hidden truncate text-xs text-white/55 xl:block">{kaynakBul(e.klasor)}</span>
         <span className="hidden truncate text-xs text-white/55 lg:block">{e.klasor}</span>
-        <span className="shrink-0 text-[11px] text-white/45 lg:text-xs lg:text-white/55">{tarihYaz(e.evrakTarihi)}</span>
+        <span className="shrink-0 text-[11px] text-white/45 max-lg:hidden lg:text-xs lg:text-white/55">{tarihYaz(e.evrakTarihi)}</span>
         <span className="text-lg leading-none text-white/30 lg:hidden" aria-hidden="true">›</span>
       </button>
     );
