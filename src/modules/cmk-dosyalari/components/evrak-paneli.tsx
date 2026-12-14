@@ -140,6 +140,10 @@ const KAYNAK_HARITASI: Record<string, string> = {
 const kaynakBul = (klasor: string) => KAYNAK_HARITASI[klasor] ?? "Diğer";
 const yilBul = (e: EvrakKaydi) => (e.evrakTarihi ? e.evrakTarihi.slice(0, 4) : "Tarihsiz");
 
+function grupAnahtari(e: EvrakKaydi, g: Gruplama) {
+  return g === "kaynak" ? kaynakBul(e.klasor) : g === "yil" ? yilBul(e) : g === "tur" ? e.klasor : "";
+}
+
 function evrakSirala2(a: EvrakKaydi, b: EvrakKaydi, s: SiralamaSecimi) {
   const ad = a.ad.localeCompare(b.ad, "tr");
   if (s === "ad-az") return ad;
@@ -229,7 +233,10 @@ function EvrakAlani({ dosyaId, evraklar, ozel, hedef }: { dosyaId: string; evrak
     const sirali = [...evraklar].sort((a, b) => evrakSirala(a, b, "tur", true, KLASOR_SIRASI));
     return sirali[0]?.id ?? null;
   });
-  const [kapaliKlasorler, setKapaliKlasorler] = useState<Set<string>>(new Set());
+  // Katlama: acik gruplarin anahtarlari. Baslangicta yalniz secili evrakin grubu acik; dosya bazinda hatirlanir.
+  const [acikGruplar, setAcikGruplar] = useState<Set<string>>(new Set());
+  // Satir sikligi: null = otomatik (telefonda rahat, bilgisayarda sik); kullanici degistirirse hatirlanir.
+  const [yogunluk, setYogunluk] = useState<"rahat" | "sik" | null>(null);
   const [yonetimAcik, setYonetimAcik] = useState(false);
   const [ekleriDahilEt, setEkleriDahilEt] = useState(true);
   const listeRef = useRef<HTMLDivElement>(null);
@@ -242,7 +249,7 @@ function EvrakAlani({ dosyaId, evraklar, ozel, hedef }: { dosyaId: string; evrak
   }, [evraklar, arama]);
 
   const gruplar = useMemo(() => {
-    const anahtarOf = (e: EvrakKaydi) => (gruplama === "kaynak" ? kaynakBul(e.klasor) : gruplama === "yil" ? yilBul(e) : e.klasor);
+    const anahtarOf = (e: EvrakKaydi) => grupAnahtari(e, gruplama);
     const harita = new Map<string, EvrakKaydi[]>();
     for (const e of filtreli) harita.set(anahtarOf(e), [...(harita.get(anahtarOf(e)) ?? []), e]);
     const listeler = [...harita.entries()].map(([k, liste]) => [k, agacSirala([...liste].sort((x, y) => evrakSirala2(x, y, siralamaSecimi)))] as const);
@@ -253,6 +260,21 @@ function EvrakAlani({ dosyaId, evraklar, ozel, hedef }: { dosyaId: string; evrak
       return turSirasi(ka, KLASOR_SIRASI) - turSirasi(kb, KLASOR_SIRASI) || ka.localeCompare(kb, "tr");
     });
   }, [filtreli, gruplama, siralamaSecimi, KLASOR_SIRASI]);
+
+  const seciliGrup = seciliId ? gruplar.find(([, liste]) => liste.some((e) => e.id === seciliId))?.[0] ?? null : null;
+  const aramaVar = arama.trim() !== "";
+  const grupAcikMi = (k: string) => aramaVar || acikGruplar.has(k);
+  const katlamaAnahtari = `evrak-katlama:${dosyaId}:${ozel ? "ozel" : "dosya"}:${gruplama}`;
+
+  function acikGuncelle(fn: (onceki: Set<string>) => Set<string>) {
+    setAcikGruplar((onceki) => {
+      const yeni = fn(onceki);
+      try {
+        localStorage.setItem(katlamaAnahtari, JSON.stringify([...yeni]));
+      } catch {}
+      return yeni;
+    });
+  }
 
   const duzListe = useMemo(() => agacSirala([...filtreli].sort((x, y) => evrakSirala2(x, y, siralamaSecimi))), [filtreli, siralamaSecimi]);
   const secili = evraklar.find((e) => e.id === seciliId) ?? null;
@@ -278,17 +300,47 @@ function EvrakAlani({ dosyaId, evraklar, ozel, hedef }: { dosyaId: string; evrak
     return () => window.removeEventListener("keydown", tus);
   }, [onceki, sonraki]);
 
+  // Gruplama degisince ya da sayfa acilinca: kayitli katlama durumu varsa o, yoksa yalniz secili evrakin grubu acik.
+  useEffect(() => {
+    let kayit: string[] | null = null;
+    try {
+      const ham = localStorage.getItem(katlamaAnahtari);
+      kayit = ham ? (JSON.parse(ham) as string[]) : null;
+    } catch {}
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- tarayici deposundan (localStorage) okunur; sunucuda yoktur
+    setAcikGruplar(new Set(kayit ?? (seciliGrup ? [seciliGrup] : [])));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- yalniz gruplama/dosya degisince yeniden yuklenir
+  }, [katlamaAnahtari]);
+
+  // Secili evrak degisince (oklar, Onceki/Sonraki) grubu kapaliysa acilir: secili evrak gizli kalmaz.
+  useEffect(() => {
+    if (!seciliGrup) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- secili evrakin grubu acik kalsin
+    setAcikGruplar((onceki) => (onceki.has(seciliGrup) ? onceki : new Set(onceki).add(seciliGrup)));
+  }, [seciliId, seciliGrup]);
+
+  useEffect(() => {
+    try {
+      const k = localStorage.getItem("evrak-yogunluk");
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- tarayici deposundan sayfa acilinca bir kez okunur
+      if (k === "rahat" || k === "sik") setYogunluk(k);
+    } catch {}
+  }, []);
+
+  function yogunlukDegistir() {
+    const etkin = yogunluk ?? (typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches ? "sik" : "rahat");
+    const yeni = etkin === "rahat" ? "sik" : "rahat";
+    setYogunluk(yeni);
+    try {
+      localStorage.setItem("evrak-yogunluk", yeni);
+    } catch {}
+  }
+  const dikey = yogunluk === "rahat" ? "py-3" : yogunluk === "sik" ? "py-1.5" : "py-3 lg:py-1.5";
+
   // Listeye dönünce açık evrak listenin ortasına gelsin (klasörü kapalıysa önce açılır).
   function listeyeDonVeOrtala() {
     setMobilEkran("liste");
-    if (secili) {
-      setKapaliKlasorler((onceki) => {
-        if (!onceki.has(secili.klasor)) return onceki;
-        const yeni = new Set(onceki);
-        yeni.delete(secili.klasor);
-        return yeni;
-      });
-    }
+    if (seciliGrup) acikGuncelle((onceki) => new Set(onceki).add(seciliGrup));
     setTimeout(() => {
       const oge = listeRef.current?.querySelector(`[data-evrak-id="${seciliId}"]`);
       (oge ?? listeRef.current)?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -321,7 +373,7 @@ function EvrakAlani({ dosyaId, evraklar, ozel, hedef }: { dosyaId: string; evrak
         type="button"
         data-evrak-id={e.id}
         onClick={() => sec(e.id)}
-        className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 py-3 text-left text-sm lg:grid lg:items-center lg:py-1.5 ${SATIR_KOLONLARI} ${sahipli ? "ml-5 w-[calc(100%-1.25rem)] text-[13px]" : ""} ${
+        className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 ${dikey} text-left text-sm lg:grid lg:items-center ${SATIR_KOLONLARI} ${sahipli ? "ml-5 w-[calc(100%-1.25rem)] text-[13px]" : ""} ${
           e.id === seciliId ? "bg-[var(--accent-soft)] text-[#6db8ff]" : sahipli ? "text-white/60 hover:bg-white/[0.06]" : "text-white/75 hover:bg-white/[0.06]"
         }`}
       >
@@ -371,6 +423,24 @@ function EvrakAlani({ dosyaId, evraklar, ozel, hedef }: { dosyaId: string; evrak
         </p>
 
         {evraklar.length > 0 && (
+          <div className="mb-1 flex flex-wrap items-center gap-1.5 px-1">
+            {gruplama !== "liste" && gruplar.length > 1 && (
+              <>
+                <button type="button" onClick={() => acikGuncelle(() => new Set(gruplar.map(([k]) => k)))} className="min-h-9 rounded-lg px-2.5 text-xs text-[#6db8ff] hover:bg-white/[0.06]">
+                  Tümünü aç
+                </button>
+                <button type="button" onClick={() => acikGuncelle(() => new Set())} className="min-h-9 rounded-lg px-2.5 text-xs text-[#6db8ff] hover:bg-white/[0.06]">
+                  Tümünü kapat
+                </button>
+              </>
+            )}
+            <button type="button" onClick={yogunlukDegistir} className="ml-auto min-h-9 rounded-lg px-2.5 text-xs text-white/55 hover:bg-white/[0.06]" title="Satır sıklığını değiştir">
+              Satırlar: {yogunluk === "rahat" ? "rahat" : yogunluk === "sik" ? "sık" : "otomatik"}
+            </button>
+          </div>
+        )}
+
+        {evraklar.length > 0 && (
           <div className={`mb-1 hidden gap-2 border-b border-white/10 px-2 pb-1.5 text-[11px] font-medium text-white/45 lg:grid ${SATIR_KOLONLARI}`}>
             <button type="button" className="text-left hover:text-white/80" onClick={() => setSiralamaSecimi((s) => (s === "ad-az" ? "ad-za" : "ad-az"))}>
               Ad {siralamaSecimi === "ad-az" ? "▲" : siralamaSecimi === "ad-za" ? "▼" : ""}
@@ -392,23 +462,27 @@ function EvrakAlani({ dosyaId, evraklar, ozel, hedef }: { dosyaId: string; evrak
 
         {gruplama !== "liste"
           ? gruplar.map(([klasor, liste]) => {
-              const kapali = kapaliKlasorler.has(klasor);
+              const kapali = !grupAcikMi(klasor);
+              const seciliBurada = kapali && klasor === seciliGrup;
               return (
                 <div key={klasor} className="mb-1">
                   <button
                     type="button"
+                    aria-expanded={!kapali}
                     onClick={() =>
-                      setKapaliKlasorler((onceki) => {
+                      acikGuncelle((onceki) => {
                         const yeni = new Set(onceki);
                         if (yeni.has(klasor)) yeni.delete(klasor);
                         else yeni.add(klasor);
                         return yeni;
                       })
                     }
-                    className="flex w-full items-center justify-between rounded-lg px-2 py-2.5 text-sm font-medium text-white hover:bg-white/[0.06] lg:py-1.5"
+                    className={`sticky top-0 z-10 flex min-h-11 w-full items-center justify-between rounded-lg bg-[rgba(24,28,36,0.96)] px-2 ${dikey} text-sm font-medium text-white backdrop-blur hover:bg-[rgba(40,46,58,0.96)]`}
                   >
                     <span>
-                      {kapali ? "▸" : "▾"} 📁 {klasor}
+                      <span className="inline-block w-5 text-[#6db8ff]">{kapali ? "▸" : "▾"}</span>
+                      {klasor}
+                      {seciliBurada && <span className="ml-2 text-[11px] text-[#f0b35a]">● seçili evrak burada</span>}
                     </span>
                     <span className="text-xs text-white/40">{liste.length}</span>
                   </button>
