@@ -7,6 +7,7 @@ import { durumDegistir, eksiBakiyeErtele, eksiBakiyeIstendi, isEkle, operasyonYa
 import { DURUMLAR, SINIFLAR, TURLER, durumBilgisi, sinifBilgisi, turBilgisi, zamanBaskisiBilgisi } from "./durum";
 import { periyotBilgisi } from "./hafta";
 import { OdakDugmesi } from "./odak-dugmesi";
+import { IslemMenusu } from "@/modules/dava-dosyasi/components/ekonomi/islem-menusu";
 import { TakvimGorunumu } from "./takvim-gorunumu";
 import type { Oge } from "../takvim/tipler";
 
@@ -245,15 +246,6 @@ export function IsListesi({ odakIdleri = [], isler, kisiler, benimId, secili, bu
 
   const vadeRenk = (i: Is) => (i.vade && i.durum !== "TAMAMLANDI" && i.vade < bugun ? "#ff7a70" : "rgba(255,255,255,0.6)");
   const vadeYaz = (v: string) => (v ? new Date(v + "T12:00:00").toLocaleDateString("tr-TR", { day: "numeric", month: "short" }) : "—");
-  const BaskiRozeti = ({ i }: { i: Is }) => {
-    const z = zamanBaskisiBilgisi(i.zamanBaskisi);
-    if (!z || i.durum === "TAMAMLANDI") return null;
-    return (
-      <span className="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide" style={{ background: z.renk + "30", color: z.renk }}>
-        {z.tarihEtiketi}
-      </span>
-    );
-  };
   const DurumRozeti = ({ i }: { i: Is }) => {
     const d = durumBilgisi(i.durum);
     return i.tur === "OPERASYONEL" ? (
@@ -300,58 +292,52 @@ export function IsListesi({ odakIdleri = [], isler, kisiler, benimId, secili, bu
     </select>
   );
 
+  // Liste satiri: tek satir, kompakt (kullanici kurali "tablolar hep kompakt"; Liquid Glass 32/40 px sira).
+  // Durum nokta + kelime (Fluent: anlam rengi sus degildir), islemler tek "⋯" menusunde (Material/Fluent).
   function Satir({ i }: { i: Is }) {
     const op = i.tur === "OPERASYONEL";
+    const d = durumBilgisi(i.durum);
+    const z = zamanBaskisiBilgisi(i.zamanBaskisi);
+    const sn = sinifBilgisi(i.sinif);
+    const gecikti = !!i.vade && i.durum !== "TAMAMLANDI" && i.vade < bugun;
+    const odakta = odakIdleri.includes(i.id);
     return (
-      <li className={`rounded-2xl border bg-white/[0.04] hover:bg-white/[0.07] ${seciliId === i.id ? "border-[var(--accent)]" : "border-white/10"}`}>
-        <Link href={gorevHref(i.id)} scroll={false} className="flex flex-col gap-1.5 px-4 py-3">
-          <div className="flex items-start gap-2">
-            <span className="min-w-0 flex-1 text-[15px] font-medium text-white">{i.baslik}</span>
-            <BaskiRozeti i={i} />
-            <DurumRozeti i={i} />
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <TasnifRozetleri i={i} />
-          </div>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-white/50">
-            {i.yardimBenim && i.sorumluId !== benimId && (
-              <span className="rounded-full bg-[#8b5cf6]/25 px-2 py-0.5 font-semibold text-[#c4b5fd]">
-                🤝 {i.destekMi ? "Destek" : "Yardım"}
-                {i.yardimIsteyen ? ` · ${i.yardimIsteyen} ${i.destekMi ? "atadı" : "istedi"}` : ""}
-              </span>
-            )}
-            <span className="flex items-center gap-1">
-              <Avatar ad={i.sorumluAd} />
-              {i.sorumluAd}
-            </span>
-            {i.maddeToplam > 0 && (
-              <span>
-                ☑ {i.maddeTamam}/{i.maddeToplam}
-              </span>
-            )}
-            {i.yorumSayisi > 0 && <span>💬 {i.yorumSayisi}</span>}
-            {i.vade && <span style={{ color: vadeRenk(i) }}>📅 {vadeYaz(i.vade)}</span>}
-            <span className="ml-auto">{i.tarih}</span>
-          </div>
+      <li className={`flex min-h-10 items-center gap-3 border-b border-[var(--glass-cizgi)] px-3 last:border-b-0 hover:bg-white/[0.05] ${seciliId === i.id ? "bg-[var(--accent-soft)]" : ""}`}>
+        <Link href={gorevHref(i.id)} scroll={false} className="flex min-w-0 flex-1 items-center gap-2 py-2">
+          <span className="min-w-0 truncate text-sm font-medium text-white">{i.baslik}</span>
+          <span className="hidden shrink-0 text-xs text-white/55 sm:inline">
+            {turBilgisi(i.tur).kisa}
+            {sn ? ` · ${sn.ad}` : ""}
+          </span>
+          {odakta && <span title="Odak kutusunda" className="shrink-0 text-xs">🎯</span>}
+          {i.yardimBenim && i.sorumluId !== benimId && <span title={i.destekMi ? "Destek" : "Yardım"} className="shrink-0 text-xs">🤝</span>}
+          {i.maddeToplam > 0 && <span className="hidden shrink-0 text-xs text-white/55 md:inline">☑ {i.maddeTamam}/{i.maddeToplam}</span>}
+          {i.yorumSayisi > 0 && <span className="hidden shrink-0 text-xs text-white/55 md:inline">💬 {i.yorumSayisi}</span>}
         </Link>
-        {(i.durum !== "TAMAMLANDI" || i.dosyaId) && (
-          <div className="flex items-center gap-2 border-t border-white/10 px-4 py-1.5">
-            {i.durum !== "TAMAMLANDI" && <OdakDugmesi isId={i.id} odakta={odakIdleri.includes(i.id)} />}
-            <SinifSecici i={i} />
-            {i.dosyaId && (
-              <Link href={`/kokpit/dava-dosyalari/${i.dosyaId}?sekme=gorevler`} className="rounded-full border border-[#8fd8ff]/40 px-2 py-0.5 text-xs font-semibold text-[#8fd8ff] hover:bg-white/10">
-                📁 Dosyaya git
-              </Link>
-            )}
-          </div>
-        )}
+        {z && i.durum !== "TAMAMLANDI" && <span className="hidden shrink-0 text-xs font-semibold text-[var(--danger)] sm:inline">{z.tarihEtiketi}</span>}
+        <span className="inline-flex shrink-0 items-center gap-2 text-sm text-white/70">
+          <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: op ? (i.yapilan >= i.hedef ? "#4cc38a" : "#6aa6f0") : d.renk }} />
+          {op ? `${periyotBilgisi(i.periyot).bu} ${i.yapilan}/${i.hedef}` : d.ad}
+        </span>
+        <span className={`w-16 shrink-0 text-right text-sm tabular-nums ${gecikti ? "font-semibold text-[var(--danger)]" : "text-white/60"}`}>{vadeYaz(i.vade)}</span>
+        <span title={i.sorumluAd} className="shrink-0"><Avatar ad={i.sorumluAd} /></span>
         {op && i.yapilan < i.hedef && benim(i) && (
-          <div className="border-t border-white/10 px-4 py-2">
-            <button type="button" disabled={bekliyor} onClick={() => basla(async () => { await operasyonYapildi(i.id); yonlendirici.refresh(); })} className="rounded-lg bg-[#14b8c4]/25 px-4 py-1.5 text-sm font-semibold text-[#7ee8ef] disabled:opacity-50">
-              Yaptım ✓
-            </button>
-          </div>
+          <button type="button" disabled={bekliyor} onClick={() => basla(async () => { await operasyonYapildi(i.id); yonlendirici.refresh(); })} className="shrink-0 rounded-full border border-white/15 px-3 py-1 text-xs font-semibold text-white/85 hover:bg-white/10 disabled:opacity-50">
+            Yaptım ✓
+          </button>
         )}
+        <IslemMenusu>
+          {i.durum !== "TAMAMLANDI" && <OdakDugmesi isId={i.id} odakta={odakta} />}
+          {[...SINIFLAR.map((x) => ({ k: x.anahtar as string, ad: `${x.ad} yap` })), { k: "", ad: "Sınıfsız yap" }]
+            .filter((x) => x.k !== (i.sinif || ""))
+            .map((x) => (
+              <button key={x.k || "yok"} type="button" disabled={bekliyor} onClick={() => basla(async () => { await sinifDegistir(i.id, x.k); yonlendirici.refresh(); })}>
+                {x.ad}
+              </button>
+            ))}
+          {i.dosyaId && <Link href={`/kokpit/dava-dosyalari/${i.dosyaId}?sekme=gorevler`}>Dosyaya git</Link>}
+          <Link href={gorevHref(i.id)} scroll={false}>Ayrıntıyı aç</Link>
+        </IslemMenusu>
       </li>
     );
   }
@@ -478,7 +464,7 @@ export function IsListesi({ odakIdleri = [], isler, kisiler, benimId, secili, bu
       )}
 
       {gorunum === "liste" && (
-        <ul className="flex flex-col gap-2">
+        <ul className="flex flex-col overflow-hidden rounded-xl border border-[var(--glass-cizgi)] bg-[var(--yuzey)]">
           {gorunen.length === 0 && <li className="px-1 py-6 text-center text-sm text-white/45">Bu görünümde görev yok.</li>}
           {gorunen.map((i) => (
             <Satir key={i.id} i={i} />

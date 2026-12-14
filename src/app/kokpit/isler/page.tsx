@@ -113,20 +113,21 @@ export default async function IslerSayfasi({ searchParams }: { searchParams: Pro
           </Link>
         )}
       </div>
-      <p className="mb-5 mt-1 text-sm text-white/55">Sizden beklenen her şey burada. Görünümü (liste ya da kanban) kendiniz seçebilirsiniz; bir göreve tıklayınca sağda ayrıntısı açılır.</p>
+      <p className="mb-5 mt-1 text-sm text-white/60">Sizden beklenen her şey burada. Görünümü (liste ya da kanban) kendiniz seçebilirsiniz; bir göreve tıklayınca sağda ayrıntısı açılır.</p>
       {dekontIsleri.length > 0 && (
-        <section aria-label="Teyit bekleyen dekontlar" className="mb-5 rounded-2xl border border-[#ff7a70]/50 bg-[#ff7a70]/[0.08] p-3">
-          <h2 className="mb-1.5 flex items-center gap-2 px-1 text-[15px] font-semibold text-[#ff9b92]">
-            ⚠️ Teyit bekleyen dekont / evrak
-            <span className="rounded-full bg-[#ff7a70]/25 px-2 text-xs">{dekontIsleri.length}</span>
+        <section aria-label="Teyit bekleyen dekontlar" className="mb-5 overflow-hidden rounded-xl border border-[var(--glass-cizgi)] bg-[var(--yuzey)]">
+          <h2 className="flex items-center gap-2 border-b border-[var(--glass-cizgi)] px-4 py-3 text-base font-semibold text-white">
+            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[var(--danger)]" />
+            Teyit bekleyen dekont / evrak
+            <span className="text-sm font-normal text-white/60">{dekontIsleri.length}</span>
           </h2>
-          <p className="mb-2 px-1 text-xs text-white/60">Bankadan teyit edilip Para Trafiği&apos;ne işlenene ve görev kapatılana kadar burada kalır.</p>
-          <ul className="flex flex-col gap-1">
+          <p className="px-4 pt-2 text-xs text-white/60">Bankadan teyit edilip Para Trafiği&apos;ne işlenene ve görev kapatılana kadar burada kalır.</p>
+          <ul className="flex flex-col py-1">
             {dekontIsleri.map((i) => (
               <li key={i.id}>
-                <Link href={`/kokpit/isler?is=${i.id}`} scroll={false} className="flex flex-wrap items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-sm text-white hover:bg-white/10">
+                <Link href={`/kokpit/isler?is=${i.id}`} scroll={false} className="flex min-h-8 items-center justify-between gap-2 px-4 py-1.5 text-sm text-white hover:bg-white/[0.05]">
                   <span className="min-w-0 flex-1 truncate">{i.baslik}</span>
-                  <span className="shrink-0 text-xs text-white/55">
+                  <span className="shrink-0 text-sm text-white/60">
                     {ad.get(i.sorumluId ?? "") ?? "Atanmadı"} · {i.olusturmaTarihi.toLocaleDateString("tr-TR", { day: "numeric", month: "long", timeZone: "Europe/Istanbul" })}
                   </span>
                 </Link>

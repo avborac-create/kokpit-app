@@ -8,7 +8,7 @@
 
 export const TEMA_MODLARI = ["acik", "koyu", "sistem"] as const;
 export const CAM_KADEMELERI = ["kapali", "hafif", "orta", "yogun"] as const;
-export const PALETLER = ["bmw", "hiperekran", "gumus", "grafit"] as const;
+export const PALETLER = ["sade", "bmw", "hiperekran", "gumus", "grafit"] as const;
 // Yazi boyutu: <html> yazi tabani (rem) olceklenir.
 export const PUNTO_KADEMELERI = ["kucuk", "normal", "buyuk", "cokbuyuk"] as const;
 // Uygulama logosu: kullanici hesabina bagli secim (sol menu ve giris ekraninda gorunur).
@@ -22,7 +22,7 @@ export type Logo = (typeof LOGOLAR)[number];
 
 export type GorunumTercihi = { tema: TemaModu; cam: CamKademesi; palet: Palet; punto: PuntoKademesi; logo: Logo };
 
-export const VARSAYILAN_GORUNUM: GorunumTercihi = { tema: "koyu", cam: "orta", palet: "grafit", punto: "normal", logo: "k2" };
+export const VARSAYILAN_GORUNUM: GorunumTercihi = { tema: "koyu", cam: "orta", palet: "sade", punto: "normal", logo: "k2" };
 
 export const GORUNUM_COOKIE_ADI = "kokpit_gorunum";
 export const GORUNUM_COOKIE_OMRU_SN = 60 * 60 * 24 * 365;
@@ -56,6 +56,7 @@ export const LOGO_ETIKETLERI: Record<Logo, string> = {
 
 // Paletin menüdeki önizleme renkleri: [açık mod zemini, koyu mod zemini, vurgu].
 export const PALET_BILGISI: Record<Palet, { ad: string; renkler: [string, string, string] }> = {
+  sade: { ad: "Sade (yeni tasarım)", renkler: ["#F3F4F6", "#141518", "#3B82D6"] },
   bmw: { ad: "BMW iDrive", renkler: ["#EEF2F8", "#1D2635", "#1C69D4"] },
   hiperekran: { ad: "Mercedes Hiperekran", renkler: ["#EAF1F6", "#1C2736", "#00ADEF"] },
   gumus: { ad: "Mercedes Gümüş", renkler: ["#EEF0F3", "#252B37", "#AAB4C2"] },
@@ -92,4 +93,4 @@ export function etkinTema(tema: TemaModu, sistemAcikMi: boolean): "acik" | "koyu
 
 // <head> icinde ilk boyamadan once calisan satir ici betik. Hata olursa
 // (cookie/matchMedia yok) sunucunun yazdigi varsayilan nitelikler kalir.
-export const GORUNUM_BASLATMA_BETIGI = `(function(){try{var m=document.cookie.match(/(?:^|; )${GORUNUM_COOKIE_ADI}=([^;]*)/);var p=m?decodeURIComponent(m[1]).split("."):[];var T=["acik","koyu","sistem"],C=["kapali","hafif","orta","yogun"],K=["bmw","hiperekran","gumus","grafit"],P=["kucuk","normal","buyuk","cokbuyuk"],G=["k2","k1","k5","s4"];var t=T.indexOf(p[0])>-1?p[0]:"koyu",c=C.indexOf(p[1])>-1?p[1]:"orta",k=K.indexOf(p[2])>-1?p[2]:"grafit",u=P.indexOf(p[3])>-1?p[3]:"normal",g=G.indexOf(p[4])>-1?p[4]:"k2";if(t==="sistem")t=matchMedia("(prefers-color-scheme: light)").matches?"acik":"koyu";var d=document.documentElement;d.setAttribute("data-tema",t);d.setAttribute("data-cam","kapali");d.setAttribute("data-palet",k);d.setAttribute("data-punto",u);d.setAttribute("data-logo",g);var R={bmw:"#3b4b66",hiperekran:"#364b5e",gumus:"#465060",grafit:"#4a4f56"};var H=t==="acik"?"#ffffff":R[k];var M=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<M.length;i++){M[i].removeAttribute("media");M[i].setAttribute("content",H)}}catch(e){}})()`;
+export const GORUNUM_BASLATMA_BETIGI = `(function(){try{var m=document.cookie.match(/(?:^|; )${GORUNUM_COOKIE_ADI}=([^;]*)/);var p=m?decodeURIComponent(m[1]).split("."):[];var T=["acik","koyu","sistem"],C=["kapali","hafif","orta","yogun"],K=["sade","bmw","hiperekran","gumus","grafit"],P=["kucuk","normal","buyuk","cokbuyuk"],G=["k2","k1","k5","s4"];var t=T.indexOf(p[0])>-1?p[0]:"koyu",c=C.indexOf(p[1])>-1?p[1]:"orta",k=K.indexOf(p[2])>-1?p[2]:"sade",u=P.indexOf(p[3])>-1?p[3]:"normal",g=G.indexOf(p[4])>-1?p[4]:"k2";if(t==="sistem")t=matchMedia("(prefers-color-scheme: light)").matches?"acik":"koyu";var d=document.documentElement;d.setAttribute("data-tema",t);d.setAttribute("data-cam","kapali");d.setAttribute("data-palet",k);d.setAttribute("data-punto",u);d.setAttribute("data-logo",g);var R={sade:"#141518",bmw:"#3b4b66",hiperekran:"#364b5e",gumus:"#465060",grafit:"#4a4f56"};var H=t==="acik"?"#ffffff":R[k];var M=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<M.length;i++){M[i].removeAttribute("media");M[i].setAttribute("content",H)}}catch(e){}})()`;

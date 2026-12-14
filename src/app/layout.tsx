@@ -47,7 +47,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#4a4f56" },
+    { media: "(prefers-color-scheme: dark)", color: "#141518" },
   ],
 };
 
@@ -57,7 +57,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="tr"
       data-tema="koyu"
       data-cam="kapali"
-      data-palet="grafit"
+      data-palet="sade"
       data-punto="normal"
       data-logo="k2"
       suppressHydrationWarning

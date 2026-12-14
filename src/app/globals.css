@@ -708,3 +708,51 @@ main table:not([data-serbest]) > tfoot > tr > td {
   padding-bottom: 0.375rem;
   line-height: 1.35;
 }
+
+/* ------------------------------------------------------------------
+   SADE (yeni tasarim, 2026-12-14) — yalniz dort kaynak:
+   Google Material 3 (yuzey katmanlari), Apple HIG (karsitlik, cam yalniz
+   gezinme katmaninda), Microsoft Fluent 2 (yazi olcegi, 4 px bosluk, anlam
+   renkleri sus degildir), Liquid Glass UI (paneller duz, cam kontrollerde).
+   Duz koyu gri zemin, tek mavi vurgu, renk bulutu yok.
+   ------------------------------------------------------------------ */
+html[data-palet="sade"][data-tema="koyu"] {
+  --background: #141518; --background-2: #1c1d21; --yuzey: #1c1d21;
+  --foreground: #eef0f3; --foreground-muted: #a9aeb8;
+  --accent: #3b82d6; --accent-soft: rgba(59, 130, 214, 0.18); --link: #8cbcf5;
+  --danger: #f2685f; --danger-soft: rgba(242, 104, 95, 0.16);
+  --success: #4cc38a; --success-soft: rgba(76, 195, 138, 0.16);
+  --blob-1: #141518; --blob-2: #141518; --blob-3: #141518;
+  --glass-border: rgba(255, 255, 255, 0.1); --glass-cizgi: #2c2e35;
+  --glass-parilti: rgba(255, 255, 255, 0.08); --glass-golge: rgba(0, 0, 0, 0.28);
+  --popover-golge: rgba(0, 0, 0, 0.6);
+}
+html[data-palet="sade"][data-tema="acik"] {
+  --murekkep: #1b1c1f; --background: #f3f4f6; --background-2: #ffffff; --yuzey: #ffffff;
+  --accent: #2f6fc0; --accent-soft: rgba(47, 111, 192, 0.12); --link: #1f5fa8;
+  --blob-1: #f3f4f6; --blob-2: #f3f4f6; --blob-3: #f3f4f6;
+  --glass-border: rgba(20, 24, 32, 0.08); --glass-cizgi: rgba(20, 24, 32, 0.12);
+  --glass-parilti: rgba(255, 255, 255, 0.9); --glass-golge: rgba(20, 30, 50, 0.1);
+}
+/* Zemin duz: renk bulutlari kapali (Google yuzey; Liquid Glass "paneller duz"). */
+html[data-palet="sade"] body {
+  background-image: none;
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, var(--font-geist-sans), Arial, sans-serif;
+  letter-spacing: 0;
+  -webkit-font-smoothing: antialiased;
+}
+/* Yazi olcegi (Fluent web): sayfa basligi 28/36, govde 14/20. */
+html[data-palet="sade"] h1 { font-size: 1.75rem; line-height: 2.25rem; font-weight: 600; letter-spacing: 0; }
+html[data-palet="sade"] h2 { font-weight: 600; }
+/* Tamami buyuk harf baslik yok (Fluent: cumle duzeni). */
+html[data-palet="sade"] .uppercase { text-transform: none; letter-spacing: 0; }
+/* Okunurluk: soluk gri yazilar zemine en az 4,5:1 (Apple koyu mod, Fluent karsitlik). */
+html[data-palet="sade"] :is([class*="text-white/30"], [class*="text-white/35"], [class*="text-white/40"], [class*="text-white/45"]) {
+  color: color-mix(in srgb, var(--color-white) 60%, transparent);
+}
+/* Icerik kutulari duz, golgesiz; yalniz cizgiyle ayrilir (Fluent: kartlar cizgili). */
+html[data-palet="sade"] .glass, html[data-palet="sade"] .glass-strong { box-shadow: none; }
+/* Acilir menuler yuksek golgeyle one cikar (Fluent golge 16/64). */
+html[data-palet="sade"] .popover { box-shadow: 0 0 2px rgba(0, 0, 0, 0.2), 0 8px 16px var(--popover-golge); }
+/* Klavye odagi: renk degismez, kalin cerceve (Fluent). */
+html[data-palet="sade"] :is(a, button, input, select, textarea, summary):focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
