@@ -1,11 +1,8 @@
 import { Fragment } from "react";
 import Link from "next/link";
-import { Dugme } from "@/core/ui/button";
 import { OnayliButon } from "@/core/ui/onayli-buton";
 import { Girdi, Secim } from "@/core/ui/form";
 import { GonderButonu } from "@/core/ui/gonder-butonu";
-import { SecenekDuzenleyiciPenceresi } from "@/core/secenek/secenek-duzenleyici-penceresi";
-import { MasrafFormu } from "@/modules/dava-dosyasi/components/masraf-formu";
 import { MasrafListesi } from "@/modules/dava-dosyasi/components/masraf-listesi";
 import { AdliBirimHareketFormu } from "@/modules/dava-dosyasi/components/adli-birim-hareket-formu";
 import { KarsiTarafAlacagiFormu } from "@/modules/dava-dosyasi/components/karsi-taraf-alacagi-formu";
@@ -41,7 +38,6 @@ import {
   borcEkleSonuclu,
   dosyalarArasiVirmanSonuclu,
   karsiOdemeEkleSonuclu,
-  masrafEkleSonuclu,
   odemeEkleSonuclu,
   topluTasnifSonuclu,
   hesapGuncelle,
@@ -829,16 +825,6 @@ async function HesapSekmesi({
       };
     });
 
-  const turListesi = hesap.masrafHesabiMi && silmeYetkisiVar ? await secenekListesiTumDegerlerle("masraf_turu") : null;
-  const karsiTaraflar = hesap.masrafHesabiMi
-    ? await prisma.karsiTaraf.findMany({
-        where: kapsam.dosyaId
-          ? { dosyalar: { some: { dosyaId: kapsam.dosyaId } } }
-          : { musteriId: kapsam.musteriId },
-        select: { id: true, ad: true },
-        orderBy: { ad: "asc" },
-      })
-    : [];
   const tumMasraflar = hesap.masrafHesabiMi
     ? (
         await prisma.dosyaMasrafi.findMany({
@@ -857,7 +843,6 @@ async function HesapSekmesi({
   const borclandirilan = cariOzeti?.borc ?? 0;
   const karsilanan = cariOzeti?.alacak ?? 0;
   const kalanBorc = Math.round((borclandirilan - karsilanan) * 100) / 100;
-  const bekleyenPara = Math.round(Math.max(0, paraBakiyesi) * 100) / 100;
   const muvekkilCarisi = hesap.grup === "MUVEKKIL" && !hesap.paraHesabiMi && !hesap.tutulanHesapMi;
   const avans = muvekkilCarisi && /avans/i.test(hesap.ad) ? avansDurumu(ozetHesaplar) : null;
   // Ozet kutusunun ucuncu rakami: eksi = muvekkil bize borclu (kirmizi), arti = parasi var (yesil).
@@ -944,22 +929,6 @@ async function HesapSekmesi({
               )}
             </div>
           </div>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <a href="#borclandir" className="rounded-lg border border-white/20 px-3 py-1.5 text-sm text-white hover:bg-white/[0.08]">
-              ＋ Borçlandır
-            </a>
-            <a href="#mahsup-yap" className="rounded-lg border border-white/20 px-3 py-1.5 text-sm text-white hover:bg-white/[0.08]">
-              ⇄ Para Trafiğinden Mahsup
-            </a>
-          </div>
-          {bekleyenPara > 0.001 && kalanBorc > 0.001 && (
-            <p className="mt-2 text-xs text-[#ffd08a]">
-              Para trafiğinde {para.format(bekleyenPara)} bekliyor; bu cariye mahsup edilsin mi?{" "}
-              <a href="#mahsup-yap" className="font-semibold underline">
-                Mahsup yap →
-              </a>
-            </p>
-          )}
         </div>
       )}
       {borcludanToplam > 0 && (
@@ -1049,32 +1018,6 @@ async function HesapSekmesi({
         </>
       ) : (
         <>
-          <h3 id="aktar" className="mb-1 mt-6 scroll-mt-20 text-sm font-semibold text-white">⇄ Bu Hesaptaki Paradan Mahsup / Virman</h3>
-          <p className="mb-2 text-xs text-white/45">
-            Hedefte açık borç varsa işlem <b>mahsup</b> (borca sayılır), yoksa <b>virman</b> (para yalnız hesap değiştirir) olur. Yanlış girerseniz satırdaki Düzenle / Sil ile düzeltilir.
-          </p>
-          <VirmanFormu
-            action={virmanYapSonuclu.bind(null, false, kapsam.musteriId, kapsamDosyaId)}
-            hedefler={hedefler
-              .filter((h) => h.id !== hesap.id)
-              .sort((x, y) => Number(y.acik > 0.001) - Number(x.acik > 0.001))
-              .map((h) => ({ id: h.id, etiket: h.acik > 0.001 ? `${h.etiket} — açık borç ${para.format(h.acik)} (mahsup)` : h.etiket }))}
-            disaridanDoldur
-            dosyalar={dosyalar}
-            sabitDosyaId={kapsam.dosyaId}
-            mevcutBakiye={paraBakiyesi}
-            kaynaklar={[
-              {
-                deger: `hesap:${hesap.id}`,
-                bakiye: kapsam.dosyaId
-                  ? aktarilabilir
-                  : undefined,
-                etiket: kapsam.dosyaId
-                  ? `${hesap.no} - ${hesap.ad} — aktarılabilir ${para.format(aktarilabilir)}`
-                  : `${hesap.no} - ${hesap.ad} — seçilen dosyadaki tutar`,
-              },
-            ]}
-          />
           {hesap.iadeHesabiMi && (
             <>
               <h3 className="mb-1 mt-6 text-sm font-semibold text-white">↩ Müvekkile İade Edildi</h3>
@@ -1111,51 +1054,19 @@ async function HesapSekmesi({
               />
             </>
           )}
-          {!hesap.tutulanHesapMi && (
-            <h3 id="borclandir" className="mb-2 mt-6 scroll-mt-20 text-sm font-semibold text-white">{hesap.masrafHesabiMi ? "+ Masraf Ekle" : "+ Borçlandırma"}</h3>
-          )}
-          {hesap.tutulanHesapMi ? null : hesap.masrafHesabiMi ? (
+          {!hesap.tutulanHesapMi && !hesap.masrafHesabiMi && (
             <>
-              <MasrafFormu
-                action={masrafEkleSonuclu.bind(null, kapsam.musteriId)}
-                varsayilanCariKod={hesap.eskiKod ?? undefined}
-                dosyaSecimi={{ sabitDosyaId: kapsam.dosyaId, dosyalar }}
-                karsiTaraflar={karsiTaraflar}
-                turDuzenleyici={
-                  turListesi ? (
-                    <SecenekDuzenleyiciPenceresi listeId={turListesi.id} baslik="Masraf Türü" degerler={turListesi.degerler} />
-                  ) : undefined
-                }
+              <h3 id="borclandir" className="mb-2 mt-6 scroll-mt-20 text-sm font-semibold text-white">+ Borçlandırma</h3>
+              <BorcFormu
+                action={borcEkleSonuclu.bind(null, kapsam.musteriId)}
+                hesapId={hesap.id}
+                dosyalar={dosyalar}
+                sabitDosyaId={kapsam.dosyaId}
+                neIcin={/akdi vekalet/i.test(hesap.ad)}
+                aciklamaIpucu={/akdi vekalet/i.test(hesap.ad) ? "ör. dosyanın hizmet bedeli" : /avans/i.test(hesap.ad) ? "ör. dosya giderleri için istenen avans" : undefined}
               />
-              {kapsam.dosyaId && (
-                <div className="mt-3">
-                  <Link href={`/kokpit/dava-dosyalari/${kapsam.dosyaId}/masraf-aktar`}>
-                    <Dugme varyant="ikincil">Excel&apos;den masraf aktar</Dugme>
-                  </Link>
-                </div>
-              )}
             </>
-          ) : (
-            <BorcFormu
-              action={borcEkleSonuclu.bind(null, kapsam.musteriId)}
-              hesapId={hesap.id}
-              dosyalar={dosyalar}
-              sabitDosyaId={kapsam.dosyaId}
-              neIcin={/akdi vekalet/i.test(hesap.ad)}
-              aciklamaIpucu={/akdi vekalet/i.test(hesap.ad) ? "ör. dosyanın hizmet bedeli" : /avans/i.test(hesap.ad) ? "ör. dosya giderleri için istenen avans" : undefined}
-            />
           )}
-          <h3 id="mahsup-yap" className="mb-2 mt-6 scroll-mt-20 text-sm font-semibold text-white">⇄ Para Trafiğinden Mahsup (ya da başka hesaptan)</h3>
-          <VirmanFormu
-            action={virmanYapSonuclu.bind(null, karsiPara, kapsam.musteriId, kapsamDosyaId)}
-            hedefler={hedefler}
-            sabitHedefId={hesap.id}
-            dosyalar={dosyalar}
-            sabitDosyaId={kapsam.dosyaId}
-            mevcutBakiye={paraBakiyesi}
-            kaynaklar={kaynaklar}
-            tahsilatlar={tahsilatlar}
-          />
         </>
       )}
 
