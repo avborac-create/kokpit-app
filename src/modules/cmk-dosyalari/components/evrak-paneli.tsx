@@ -109,6 +109,92 @@ export function EvrakPaneli({ dosyaId, evraklar, hedef = "cmk" }: { dosyaId: str
 }
 
 type Siralama = "tarih" | "tur";
+type Gruplama = "liste" | "tur" | "kaynak" | "yil";
+type SiralamaSecimi = "tarih-yeni" | "tarih-eski" | "ad-az" | "ad-za";
+
+const GRUPLAMA_SECENEKLERI: { anahtar: Gruplama; etiket: string; simge: string }[] = [
+  { anahtar: "liste", etiket: "Liste (Gruplama Yok)", simge: "☰" },
+  { anahtar: "tur", etiket: "Evrak Türüne Göre", simge: "📄" },
+  { anahtar: "kaynak", etiket: "Evrak Kaynağına Göre", simge: "👥" },
+  { anahtar: "yil", etiket: "Yıla Göre", simge: "📅" },
+];
+const SIRALAMA_SECENEKLERI: { anahtar: SiralamaSecimi; etiket: string; kisa: string }[] = [
+  { anahtar: "tarih-yeni", etiket: "Tarih: Yeniden Eskiye", kisa: "Tarih ↓" },
+  { anahtar: "tarih-eski", etiket: "Tarih: Eskiden Yeniye", kisa: "Tarih ↑" },
+  { anahtar: "ad-az", etiket: "Belge Adı: A-Z", kisa: "Ad A-Z" },
+  { anahtar: "ad-za", etiket: "Belge Adı: Z-A", kisa: "Ad Z-A" },
+];
+
+// PROTOTİP: Evrakın kaynağı henüz ayrı bir alan değil; klasörden türetilir.
+const KAYNAK_SIRASI = ["Mahkeme / Savcılık", "Kurumlar", "Büromuz / Taraflar", "Diğer"];
+const KAYNAK_HARITASI: Record<string, string> = {
+  "İddianame": "Mahkeme / Savcılık", "Duruşma Zabıtları": "Mahkeme / Savcılık", "İfadeler": "Mahkeme / Savcılık", "Tutanaklar": "Mahkeme / Savcılık",
+  "Mahkeme Evrakları": "Mahkeme / Savcılık", "Ara Kararlar": "Mahkeme / Savcılık", "Karar": "Mahkeme / Savcılık", "Tebligatlar": "Mahkeme / Savcılık",
+  "Kurum Cevapları": "Kurumlar",
+  "Dilekçeler": "Büromuz / Taraflar", "Hazırlanan Dilekçeler": "Büromuz / Taraflar", "Cevap ve Savunma": "Büromuz / Taraflar", "Şikayet": "Büromuz / Taraflar",
+  "Vekâletname": "Büromuz / Taraflar", "Delil ve Bilirkişi": "Büromuz / Taraflar",
+};
+const kaynakBul = (klasor: string) => KAYNAK_HARITASI[klasor] ?? "Diğer";
+const yilBul = (e: EvrakKaydi) => (e.evrakTarihi ? e.evrakTarihi.slice(0, 4) : "Tarihsiz");
+
+function evrakSirala2(a: EvrakKaydi, b: EvrakKaydi, s: SiralamaSecimi) {
+  const ad = a.ad.localeCompare(b.ad, "tr");
+  if (s === "ad-az") return ad;
+  if (s === "ad-za") return -ad;
+  return yalnizTarih(a, b, s === "tarih-eski") || ad;
+}
+
+// Acilir menu: disina tiklayinca kapanir.
+function AcilirMenu({ dugme, aktifMi, children, hizala = "sol" }: { dugme: React.ReactNode; aktifMi?: boolean; children: (kapat: () => void) => React.ReactNode; hizala?: "sol" | "sag" }) {
+  const [acik, setAcik] = useState(false);
+  const kok = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!acik) return;
+    const disTik = (ev: MouseEvent) => {
+      if (kok.current && !kok.current.contains(ev.target as Node)) setAcik(false);
+    };
+    const esc = (ev: KeyboardEvent) => ev.key === "Escape" && setAcik(false);
+    document.addEventListener("mousedown", disTik);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", disTik);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [acik]);
+  return (
+    <div ref={kok} className="relative shrink-0">
+      <button
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={acik}
+        onClick={() => setAcik((a) => !a)}
+        className={`flex items-center gap-1 rounded-lg border px-2.5 py-2 text-xs lg:py-1.5 ${aktifMi ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[#6db8ff]" : "border-white/15 text-white/75 hover:bg-white/[0.06]"}`}
+      >
+        {dugme}
+      </button>
+      {acik && (
+        <div role="menu" className={`absolute top-full z-20 mt-1 min-w-52 rounded-xl border border-white/15 bg-[#1a1d24] p-1 shadow-xl ${hizala === "sag" ? "right-0" : "left-0"}`}>
+          {children(() => setAcik(false))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function MenuOgesi({ secili, onClick, children }: { secili: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      role="menuitemradio"
+      aria-checked={secili}
+      onClick={onClick}
+      className={`flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left text-xs ${secili ? "bg-[var(--accent-soft)] font-semibold text-[#6db8ff]" : "text-white/75 hover:bg-white/[0.06]"}`}
+    >
+      <span>{children}</span>
+      {secili && <span>✓</span>}
+    </button>
+  );
+}
 
 function turSirasi(klasor: string, sira: string[]) {
   const i = sira.indexOf(klasor);
@@ -131,9 +217,8 @@ function evrakSirala(a: EvrakKaydi, b: EvrakKaydi, siralama: Siralama, artan: bo
 
 function EvrakAlani({ dosyaId, evraklar, ozel, hedef }: { dosyaId: string; evraklar: EvrakKaydi[]; ozel: boolean; hedef: EvrakHedefi }) {
   const KLASOR_SIRASI = HEDEF_KLASORLERI[hedef];
-  const [gorunum, setGorunum] = useState<"klasor" | "tarih">("klasor");
-  const [siralama, setSiralama] = useState<Siralama>("tur");
-  const [artan, setArtan] = useState(true);
+  const [gruplama, setGruplama] = useState<Gruplama>("tur");
+  const [siralamaSecimi, setSiralamaSecimi] = useState<SiralamaSecimi>("tarih-eski");
   const [arama, setArama] = useState("");
   const [seciliId, setSeciliId] = useState<string | null>(() => {
     const sirali = [...evraklar].sort((a, b) => evrakSirala(a, b, "tur", true, KLASOR_SIRASI));
@@ -152,24 +237,25 @@ function EvrakAlani({ dosyaId, evraklar, ozel, hedef }: { dosyaId: string; evrak
   }, [evraklar, arama]);
 
   const gruplar = useMemo(() => {
+    const anahtarOf = (e: EvrakKaydi) => (gruplama === "kaynak" ? kaynakBul(e.klasor) : gruplama === "yil" ? yilBul(e) : e.klasor);
     const harita = new Map<string, EvrakKaydi[]>();
-    for (const e of filtreli) harita.set(e.klasor, [...(harita.get(e.klasor) ?? []), e]);
-    const listeler = [...harita.entries()].map(([klasor, liste]) => [klasor, agacSirala([...liste].sort((x, y) => evrakSirala(x, y, siralama, artan, KLASOR_SIRASI)))] as const);
-    // "Tur" sirasinda klasorler sabit tur sirasiyla; "Tarih" sirasinda en erken/gec tarihli evrakin klasoru once gelir.
-    return listeler.sort(([ka, la], [kb, lb]) =>
-      siralama === "tur"
-        ? turSirasi(ka, KLASOR_SIRASI) - turSirasi(kb, KLASOR_SIRASI) || ka.localeCompare(kb, "tr")
-        : yalnizTarih(la[0], lb[0], artan) || turSirasi(ka, KLASOR_SIRASI) - turSirasi(kb, KLASOR_SIRASI),
-    );
-  }, [filtreli, siralama, artan, KLASOR_SIRASI]);
+    for (const e of filtreli) harita.set(anahtarOf(e), [...(harita.get(anahtarOf(e)) ?? []), e]);
+    const listeler = [...harita.entries()].map(([k, liste]) => [k, agacSirala([...liste].sort((x, y) => evrakSirala2(x, y, siralamaSecimi)))] as const);
+    const yilYonu = siralamaSecimi === "tarih-eski" ? 1 : -1; // tarih sirasi yilin yonunu da belirler
+    return listeler.sort(([ka], [kb]) => {
+      if (gruplama === "kaynak") return KAYNAK_SIRASI.indexOf(ka) - KAYNAK_SIRASI.indexOf(kb);
+      if (gruplama === "yil") return ka === "Tarihsiz" ? 1 : kb === "Tarihsiz" ? -1 : ka.localeCompare(kb) * yilYonu;
+      return turSirasi(ka, KLASOR_SIRASI) - turSirasi(kb, KLASOR_SIRASI) || ka.localeCompare(kb, "tr");
+    });
+  }, [filtreli, gruplama, siralamaSecimi, KLASOR_SIRASI]);
 
-  const duzListe = useMemo(() => agacSirala([...filtreli].sort((x, y) => evrakSirala(x, y, siralama, artan, KLASOR_SIRASI))), [filtreli, siralama, artan, KLASOR_SIRASI]);
+  const duzListe = useMemo(() => agacSirala([...filtreli].sort((x, y) => evrakSirala2(x, y, siralamaSecimi))), [filtreli, siralamaSecimi]);
   const secili = evraklar.find((e) => e.id === seciliId) ?? null;
   const klasorler = [...new Set(evraklar.map((e) => e.klasor).concat(KLASOR_SIRASI))];
 
   // Ileri/geri gezinti listede gorunen sirayi izler (klasorlu ya da tek liste; ek filtresi uygulanir).
   // "Ekleri dahil et" kapalıysa hızlı gezinti ek evrakları atlar (liste hepsini göstermeye devam eder).
-  const tumSira = gorunum === "klasor" ? gruplar.flatMap(([, liste]) => liste) : duzListe;
+  const tumSira = gruplama !== "liste" ? gruplar.flatMap(([, liste]) => liste) : duzListe;
   const gezinti = ekleriDahilEt ? tumSira : tumSira.filter((e) => !ekMi(e.ad) || e.id === seciliId);
   const sira = gezinti.findIndex((e) => e.id === seciliId);
   const onceki = sira > 0 ? gezinti[sira - 1] : null;
@@ -244,50 +330,34 @@ function EvrakAlani({ dosyaId, evraklar, ozel, hedef }: { dosyaId: string; evrak
     );
   }
 
-  const parcaliDugme = (aktif: boolean) =>
-    `flex-1 rounded-full px-3 py-2 text-xs lg:py-1 ${aktif ? "bg-[var(--accent)] text-white" : "text-white/60"}`;
-
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
       <div ref={listeRef} className="glass scroll-mt-4 rounded-2xl p-3">
         <BelgeTarayici dosyaId={dosyaId} klasorler={klasorler} ozel={ozel} hedef={hedef} />
-        <div className="mb-2 flex gap-1 rounded-full bg-white/[0.06] p-1">
-          {(
-            [
-              ["klasor", "Klasörlü"],
-              ["tarih", "Tek liste"],
-            ] as const
-          ).map(([anahtar, etiket]) => (
-            <button key={anahtar} type="button" onClick={() => setGorunum(anahtar)} className={parcaliDugme(gorunum === anahtar)}>
-              {etiket}
-            </button>
-          ))}
-        </div>
-        <div className="mb-2 flex gap-1 rounded-full bg-white/[0.06] p-1">
-          {(
-            [
-              ["tarih", "Tarihe göre"],
-              ["tur", "Evrak türüne göre"],
-            ] as const
-          ).map(([anahtar, etiket]) => (
-            <button key={anahtar} type="button" onClick={() => setSiralama(anahtar)} className={parcaliDugme(siralama === anahtar)}>
-              {etiket}
-            </button>
-          ))}
-        </div>
-        <div className="mb-2 flex items-center gap-2">
-          <Girdi value={arama} onChange={(e) => setArama(e.target.value)} placeholder="Evrak ara…" className="!py-2 lg:!py-1.5" />
-          <button
-            type="button"
-            onClick={() => setArtan((a) => !a)}
-            className="shrink-0 rounded-lg px-2 py-2 text-xs text-[#6db8ff] hover:bg-white/[0.06]"
-            title="Tarih yönünü çevir"
-          >
-            {artan ? "Eski → yeni" : "Yeni → eski"}
-          </button>
+        <div className="mb-2 flex items-center gap-1.5">
+          <Girdi value={arama} onChange={(e) => setArama(e.target.value)} placeholder="Evrakta ara…" className="!py-2 lg:!py-1.5" />
+          <AcilirMenu dugme={<span title="Gruplama">{GRUPLAMA_SECENEKLERI.find((g) => g.anahtar === gruplama)?.simge} ▾</span>} aktifMi={gruplama !== "tur"}>
+            {(kapat) =>
+              GRUPLAMA_SECENEKLERI.map((g) => (
+                <MenuOgesi key={g.anahtar} secili={gruplama === g.anahtar} onClick={() => { setGruplama(g.anahtar); kapat(); }}>
+                  {g.simge} {g.etiket}
+                </MenuOgesi>
+              ))
+            }
+          </AcilirMenu>
+          <AcilirMenu hizala="sag" dugme={<span title="Sıralama">{SIRALAMA_SECENEKLERI.find((x) => x.anahtar === siralamaSecimi)?.kisa} ▾</span>}>
+            {(kapat) =>
+              SIRALAMA_SECENEKLERI.map((x) => (
+                <MenuOgesi key={x.anahtar} secili={siralamaSecimi === x.anahtar} onClick={() => { setSiralamaSecimi(x.anahtar); kapat(); }}>
+                  {x.etiket}
+                </MenuOgesi>
+              ))
+            }
+          </AcilirMenu>
         </div>
         <p className="mb-2 px-1 text-[11px] text-white/35">
-          {siralama === "tur" ? "Önce evrak türü, her türün içinde tarih sırası." : "Önce tarih, aynı tarihte evrak türü sırası."}
+          {GRUPLAMA_SECENEKLERI.find((g) => g.anahtar === gruplama)?.etiket} · {SIRALAMA_SECENEKLERI.find((x) => x.anahtar === siralamaSecimi)?.etiket}
+          {gruplama === "kaynak" && " · kaynak, klasörden türetilir (prototip)"}
         </p>
 
         {evraklar.length === 0 && (
@@ -296,7 +366,7 @@ function EvrakAlani({ dosyaId, evraklar, ozel, hedef }: { dosyaId: string; evrak
           </p>
         )}
 
-        {gorunum === "klasor"
+        {gruplama !== "liste"
           ? gruplar.map(([klasor, liste]) => {
               const kapali = kapaliKlasorler.has(klasor);
               return (
@@ -318,7 +388,7 @@ function EvrakAlani({ dosyaId, evraklar, ozel, hedef }: { dosyaId: string; evrak
                     </span>
                     <span className="text-xs text-white/40">{liste.length}</span>
                   </button>
-                  {!kapali && <div className="ml-3 border-l border-white/10 pl-1.5">{liste.map((e) => satir(e, false))}</div>}
+                  {!kapali && <div className="ml-3 border-l border-white/10 pl-1.5">{liste.map((e) => satir(e, gruplama !== "tur"))}</div>}
                 </div>
               );
             })
