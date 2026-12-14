@@ -63,6 +63,7 @@ export function TakvimUygulamasi({
   const [gorunum, setGorunum] = useState<Gorunum>("AY");
   const [imlec, setImlec] = useState(bugun);
   const [siralama, setSiralama] = useState<SiralamaModu>("elle");
+  const [suzgecAcik, setSuzgecAcik] = useState(false);
   const [filtre, setFiltre] = useState<Filtre>({ gizliTakvimler: [], sorumlu: "", etiket: "", arama: "", tamamGizle: false });
   const [pencere, setPencere] = useState<{ oge: Oge | null; tarih: string } | null>(null);
   const [hata, setHata] = useState("");
@@ -372,8 +373,8 @@ export function TakvimUygulamasi({
           setPencere({ oge: o.oge, tarih: o.oge.tarih });
         }}
         title={[o.oge.baslik, o.oge.yer, sorumlu && `Sorumlu: ${sorumlu}`].filter(Boolean).join(" · ")}
-        className={`flex cursor-grab items-start gap-1.5 rounded-md border-l-[4px] px-2 font-medium text-white hover:brightness-125 active:cursor-grabbing ${
-          kompakt ? "py-1 text-[13px] leading-tight" : "py-1.5 text-sm"
+        className={`flex cursor-grab items-start gap-1.5 rounded-md border-l-[4px] font-medium text-white hover:brightness-125 active:cursor-grabbing ${
+          kompakt ? "px-1 py-0.5 text-[11px] leading-tight md:px-2 md:py-1 md:text-[13px]" : "px-2 py-1.5 text-sm"
         } ${ustunde === o.key ? "ring-1 ring-[var(--accent)]" : ""} ${o.oge.tamam ? "opacity-65" : ""}`}
         style={{ borderLeftColor: renk, background: `color-mix(in srgb, ${renk} 26%, transparent)` }}
       >
@@ -383,18 +384,18 @@ export function TakvimUygulamasi({
             checked={o.oge.tamam}
             onClick={(e) => e.stopPropagation()}
             onChange={(e) => tamamla(o.oge, e.target.checked)}
-            className="mt-0.5 h-3.5 w-3.5 shrink-0 cursor-pointer accent-[var(--accent)]"
+            className={`mt-0.5 h-3.5 w-3.5 shrink-0 cursor-pointer accent-[var(--accent)] ${kompakt ? "hidden md:block" : ""}`}
             aria-label="Tamamlandı"
           />
         )}
-        <span className={`min-w-0 flex-1 whitespace-normal break-words ${o.oge.tamam ? "line-through" : ""}`}>
+        <span className={`min-w-0 flex-1 ${kompakt ? "overflow-hidden text-ellipsis whitespace-nowrap md:overflow-visible md:whitespace-normal md:break-words" : "whitespace-normal break-words"} ${o.oge.tamam ? "line-through" : ""}`}>
           {o.oge.saat && !kompakt && <span className="mr-1.5 font-semibold text-white/85">{o.oge.saat}</span>}
           {o.oge.saat && kompakt && <span className="mr-1 font-semibold text-white/85">{o.oge.saat}</span>}
           {o.oge.baslik}
         </span>
         {!kompakt && sorumlu && <span className="shrink-0 pt-0.5 text-xs text-white/70">{sorumlu}</span>}
-        {o.oge.tekrar && <span className="shrink-0 text-[10px] text-white/40" title="Tekrarlanan">↻</span>}
-        {!o.ilkGun && <span className="shrink-0 text-[10px] text-white/40">↦</span>}
+        {o.oge.tekrar && <span className={`shrink-0 text-[10px] text-white/40 ${kompakt ? "hidden md:inline" : ""}`} title="Tekrarlanan">↻</span>}
+        {!o.ilkGun && <span className={`shrink-0 text-[10px] text-white/40 ${kompakt ? "hidden md:inline" : ""}`}>↦</span>}
       </div>
     );
   }
@@ -418,7 +419,7 @@ export function TakvimUygulamasi({
     const liste = gunlere.get(g) ?? [];
     const gorunen = maks ? liste.slice(0, maks) : liste;
     return (
-      <div key={`gk-${g}`} className="flex min-h-0 flex-col gap-1">
+      <div key={`gk-${g}`} className="flex min-h-0 min-w-0 flex-col gap-0.5 md:gap-1">
         {gorunen.map((o) => rozet(o, kompakt))}
         {maks && liste.length > maks && <span className="px-1 text-xs font-medium text-white/70">+{liste.length - maks} daha</span>}
       </div>
@@ -429,7 +430,7 @@ export function TakvimUygulamasi({
   const ayGorunumu = (
     <div className="grid grid-cols-7 gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10">
       {GUN_ADLARI.map((g) => (
-        <div key={g} className="bg-[var(--yuzey,#1c2432)] py-2 text-center text-sm font-medium text-white/75">
+        <div key={g} className="bg-[var(--yuzey,#1c2432)] py-2 text-center text-xs font-medium text-white/75 md:text-sm">
           {g}
         </div>
       ))}
@@ -444,7 +445,7 @@ export function TakvimUygulamasi({
               setImlec(g);
               setGorunum("HAFTA");
             }}
-            className={`cursor-pointer min-h-28 bg-[var(--yuzey,#1c2432)] p-1.5 ${buAy ? "" : "bg-black/20"} ${gunVurgu(g)}`}
+            className={`min-w-0 cursor-pointer min-h-20 bg-[var(--yuzey,#1c2432)] p-0.5 md:min-h-28 md:p-1.5 ${buAy ? "" : "bg-black/20"} ${gunVurgu(g)}`}
           >
             <div className="mb-0.5 flex items-center justify-between">
               <span className={`flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-sm ${g === bugun ? "bg-[var(--accent)] font-semibold text-white" : buAy ? "font-medium text-white" : "text-white/45"}`}>
@@ -683,27 +684,29 @@ export function TakvimUygulamasi({
       {hata && <p className="rounded-xl bg-red-500/15 px-4 py-2 text-sm text-red-200">{hata}</p>}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[14rem_minmax(0,1fr)]">
-        <aside className="glass flex flex-col gap-4 self-start rounded-3xl p-4 text-sm">
-          <div>
-            <h2 className="mb-2 text-xs font-semibold uppercase tracking-widest text-white/70">Takvimler</h2>
-            <div className="flex flex-col gap-1.5">
-              {TAKVIMLER.map((t) => (
-                <label key={t.kod} className="flex items-center gap-2 text-white">
-                  <input
-                    type="checkbox"
-                    checked={!filtre.gizliTakvimler.includes(t.kod)}
-                    onChange={(e) => setFiltre((f) => ({ ...f, gizliTakvimler: e.target.checked ? f.gizliTakvimler.filter((x) => x !== t.kod) : [...f.gizliTakvimler, t.kod] }))}
-                    className="h-3.5 w-3.5"
-                    style={{ accentColor: t.renk }}
-                  />
-                  <span className="h-2 w-2 rounded-full" style={{ background: t.renk }} />
+        <aside className="glass flex flex-col gap-3 self-start rounded-3xl p-3 text-sm lg:gap-4 lg:p-4">
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Takvimler">
+            {TAKVIMLER.map((t) => {
+              const acik = !filtre.gizliTakvimler.includes(t.kod);
+              return (
+                <button
+                  key={t.kod}
+                  type="button"
+                  aria-pressed={acik}
+                  onClick={() => setFiltre((f) => ({ ...f, gizliTakvimler: acik ? [...f.gizliTakvimler, t.kod] : f.gizliTakvimler.filter((x) => x !== t.kod) }))}
+                  className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs ${acik ? "border-white/25 bg-white/10 text-white" : "border-white/10 text-white/40 line-through"}`}
+                >
+                  <span className="h-2 w-2 rounded-full" style={{ background: t.renk, opacity: acik ? 1 : 0.4 }} />
                   {t.ad}
-                </label>
-              ))}
-            </div>
+                </button>
+              );
+            })}
           </div>
-          <div className="flex flex-col gap-2">
-            <h2 className="text-xs font-semibold uppercase tracking-widest text-white/70">Süzgeç</h2>
+          <button type="button" onClick={() => setSuzgecAcik((a) => !a)} className="flex items-center justify-between text-xs font-semibold uppercase tracking-widest text-white/70 lg:hidden" aria-expanded={suzgecAcik}>
+            Süzgeç <span>{suzgecAcik ? "▲" : "▼"}</span>
+          </button>
+          <div className={`${suzgecAcik ? "flex" : "hidden"} flex-col gap-2 lg:flex`}>
+            <h2 className="hidden text-xs font-semibold uppercase tracking-widest text-white/70 lg:block">Süzgeç</h2>
             <input value={filtre.arama} onChange={(e) => setFiltre({ ...filtre, arama: e.target.value })} placeholder="Ara…" className={kutu} />
             <select value={filtre.sorumlu} onChange={(e) => setFiltre({ ...filtre, sorumlu: e.target.value })} className={kutu} aria-label="Sorumlu">
               <option value="">Herkes</option>
@@ -724,7 +727,7 @@ export function TakvimUygulamasi({
               Onay kutularını göster
             </label>
           </div>
-          <p className="text-xs leading-relaxed text-white/60">
+          <p className="hidden text-xs leading-relaxed text-white/60 lg:block">
             Kısayollar: <b>N</b> yeni, <b>T</b> bugün, <b>←</b> <b>→</b> gezinme. Gün hücresine çift tıklayarak o güne ekleyin; öğeleri sürükleyip başka güne veya başka sıraya bırakın.
           </p>
         </aside>
