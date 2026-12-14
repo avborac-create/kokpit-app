@@ -115,7 +115,14 @@ async function kayitliDuzen(kullaniciId?: string): Promise<Duzen> {
 }
 
 async function HaberPaneli() {
-  const [haberler, gazete, tbb, onemli] = await Promise.all([hukukHaberleri(), resmiGazeteFihristi(), tbbHaberleri(), onemliHaberleriGetir()]);
+  // Kullanici istegi: "Önemli değişiklik" bloğu şimdilik kapalı. Geri açmak için true yapın.
+  const ONEMLI_DUYURU_ACIK = false;
+  const [haberler, gazete, tbb, onemli] = await Promise.all([
+    hukukHaberleri(),
+    resmiGazeteFihristi(),
+    tbbHaberleri(),
+    ONEMLI_DUYURU_ACIK ? onemliHaberleriGetir() : Promise.resolve([]),
+  ]);
   const saatBicimi = new Intl.DateTimeFormat(TR, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: ZONE });
   const kaynaklar: HaberKaynagi[] = [];
   if (haberler)
