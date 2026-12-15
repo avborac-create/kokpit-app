@@ -44,6 +44,8 @@ export function DurusmaDokumaniPaneli({ dosyaId, durusmaTarihi }: { dosyaId: str
   const [yeniAcik, setYeniAcik] = useState(false);
   const [surumPenceresi, setSurumPenceresi] = useState<{ bolum: BolumVeri; liste: SurumVeri[]; onizleme: string | null } | null>(null);
   const [yenileSayac, setYenileSayac] = useState<Record<string, number>>({});
+  // Cikti penceresi: hangi basliklar PDF/Word'e girsin (ozel basliklar varsayilan olarak disarida).
+  const [cikti, setCikti] = useState<Set<string> | null>(null);
 
   // Yazilan metin senkron tutulur; kayit 1 sn sessizlikten sonra arka planda gider.
   const htmlHaritasi = useRef(new Map<string, string>());
@@ -314,6 +316,11 @@ export function DurusmaDokumaniPaneli({ dosyaId, durusmaTarihi }: { dosyaId: str
           {yeniAcik ? "Vazgeç" : "+ Yeni duruşma dokümanı"}
         </button>
         {aktif && (
+          <button type="button" className={dugme} onClick={() => { tumunuKaydet(); setCikti(new Set(bolumler.filter((b) => !b.ozel).map((b) => b.id))); }}>
+            ⬇ Çıktı al
+          </button>
+        )}
+        {aktif && (
           <div className="ml-auto flex overflow-hidden rounded-lg border border-white/15" role="group" aria-label="Görünüm">
             {(["sekme", "kart"] as const).map((g) => (
               <button key={g} type="button" onClick={() => gorunumDegistir(g)} className={`min-h-9 px-3 text-sm ${gorunum === g ? "bg-[var(--accent-soft)] text-[#6db8ff]" : "text-white/60 hover:bg-white/[0.06]"}`}>
@@ -387,6 +394,50 @@ export function DurusmaDokumaniPaneli({ dosyaId, durusmaTarihi }: { dosyaId: str
         <div className="fixed bottom-20 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-3 rounded-full border border-white/15 bg-[rgba(28,28,34,0.95)] px-4 py-2 text-sm text-white shadow-2xl">
           {geriAl.mesaj}
           <button type="button" className="font-semibold text-[#6db8ff]" onClick={geriAl.fn}>Geri al</button>
+        </div>
+      )}
+
+      {cikti && aktif && (
+        <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/60 p-3 sm:items-center" onMouseDown={(e) => e.target === e.currentTarget && setCikti(null)}>
+          <div className="max-h-[80vh] w-full max-w-md overflow-y-auto rounded-2xl border border-white/15 bg-[var(--background-2)] p-4">
+            <div className="mb-2 flex items-center justify-between">
+              <h3 className="min-w-0 truncate text-sm font-semibold text-white">Çıktı al · {aktif.baslik}</h3>
+              <button type="button" className={simge} onClick={() => setCikti(null)} aria-label="Kapat">✕</button>
+            </div>
+            <p className="mb-2 text-xs text-white/55">Çıktıya girecek başlıkları seçin. 🔒 özel başlıklar yalnız size görünür; seçmezseniz çıktıda yer almaz.</p>
+            <ul className="mb-3 flex flex-col gap-1">
+              {bolumler.map((b) => (
+                <li key={b.id}>
+                  <label className="flex min-h-9 cursor-pointer items-center gap-2 rounded-lg bg-white/[0.04] px-3 text-sm text-white/85">
+                    <input
+                      type="checkbox"
+                      checked={cikti.has(b.id)}
+                      onChange={() => setCikti((o) => { const y = new Set(o); if (y.has(b.id)) y.delete(b.id); else y.add(b.id); return y; })}
+                    />
+                    <span className="min-w-0 flex-1 truncate">{b.ozel ? "🔒 " : ""}{b.ad}</span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+            <div className="flex gap-2">
+              {(["pdf", "docx"] as const).map((bc) => {
+                const bos = cikti.size === 0;
+                const href = `/api/durusma-dokumani/${aktif.id}/cikti?bicim=${bc}&bolumler=${[...cikti].join(",")}`;
+                return (
+                  <a
+                    key={bc}
+                    href={bos ? undefined : href}
+                    target={bc === "pdf" ? "_blank" : undefined}
+                    rel="noreferrer"
+                    aria-disabled={bos}
+                    className={`${dugme} flex flex-1 items-center justify-center font-medium ${bos ? "pointer-events-none opacity-40" : ""}`}
+                  >
+                    {bc === "pdf" ? "PDF indir" : "Word indir"}
+                  </a>
+                );
+              })}
+            </div>
+          </div>
         </div>
       )}
 
