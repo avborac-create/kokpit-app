@@ -6,6 +6,8 @@ export type DavaDosyasiFiltre = {
   arama?: string;
   durumKod?: string;
   musteriId?: string;
+  // CMK dosyalari (tur=cmk_dosyasi) varsayilan olarak ana listeden ayridir; true ise dahil edilir.
+  cmkDahil?: boolean;
 };
 
 // Arama kutusu: bosluklarla ayrilan her sozcuk (AND) listedeki herhangi bir
@@ -68,6 +70,7 @@ export async function davaDosyalariniListele(filtre: DavaDosyasiFiltre = {}) {
       ...aramaKosulu(filtre.arama),
       ...(filtre.durumKod ? { durum: { kod: filtre.durumKod } } : {}),
       ...(filtre.musteriId ? { muvekkiller: { some: { musteriId: filtre.musteriId } } } : {}),
+      ...(filtre.cmkDahil ? {} : { NOT: { tur: { is: { kod: "cmk_dosyasi" } } } }),
     },
     // Liste ekrani (bkz. dava-dosyalari/page.tsx) hukukiIliskiTuru ve
     // uyusmazlikGrubu'nu gostermez - gereksiz gidis-donusu onlemek icin

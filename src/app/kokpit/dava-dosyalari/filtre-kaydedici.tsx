@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { DOSYA_FILTRE_COOKIE, DOSYA_FILTRE_ZAMAN_ASIMI_SN } from "./filtre-sabitleri";
 
-const FILTRE_ANAHTARLARI = ["arama", "durum", "musteri"];
+const FILTRE_ANAHTARLARI = ["arama", "durum", "musteri", "cmk"];
 
 // Dosyalar listesindeki arama/filtre, kullanici kendisi temizlemedikce
 // korunur: dosyaya girip cikinca, baska sayfaya gidip donunce ya da uygulamayi

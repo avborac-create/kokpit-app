@@ -24,7 +24,7 @@ import { DOSYA_FILTRE_COOKIE } from "./filtre-sabitleri";
 export default async function DavaDosyalariSayfasi({
   searchParams,
 }: {
-  searchParams: Promise<{ arama?: string; durum?: string; musteri?: string; temizle?: string }>;
+  searchParams: Promise<{ arama?: string; durum?: string; musteri?: string; temizle?: string; cmk?: string }>;
 }) {
   const params = await searchParams;
 
@@ -32,14 +32,16 @@ export default async function DavaDosyalariSayfasi({
   // filtre-kaydedici.tsx). URL'de hic filtre/temizle yoksa kayitli olana gider.
   // Bos gonderilen form (?arama=&durum=) de "kullanici filtreyi kaldirdi"
   // anlamina gelir - deger bos olsa bile anahtarin varligi sayilir.
-  const urldeFiltreVar = [params.arama, params.durum, params.musteri, params.temizle].some((d) => d !== undefined);
+  const urldeFiltreVar = [params.arama, params.durum, params.musteri, params.temizle, params.cmk].some((d) => d !== undefined);
   if (!urldeFiltreVar) {
     const kayitli = (await cookies()).get(DOSYA_FILTRE_COOKIE)?.value;
     if (kayitli) redirect(`/kokpit/dava-dosyalari?${decodeURIComponent(kayitli)}`);
   }
+  // CMK ayri tutulur; ama arama yazilinca ya da muvekkil suzgeci varken kaybolmasin.
+  const cmkDahil = params.cmk === "1" || Boolean(params.arama?.trim()) || Boolean(params.musteri);
   const [avukatlar, dosyalar, durumlar, kullanici, sutunDuzeni, filtreMusteri, etiketDegisiklikleri] = await Promise.all([
     vekilAdaylariniGetir(),
-    davaDosyalariniListele({ arama: params.arama, durumKod: params.durum, musteriId: params.musteri }),
+    davaDosyalariniListele({ arama: params.arama, durumKod: params.durum, musteriId: params.musteri, cmkDahil: cmkDahil }),
     secenekleriGetir("dava_dosyasi_durumu"),
     mevcutKullanici(),
     tabloSutunDuzeniniGetir("dava-dosyalari"),
@@ -122,6 +124,7 @@ export default async function DavaDosyalariSayfasi({
         arama={params.arama ?? ""}
         durum={params.durum ?? ""}
         musteri={params.musteri}
+        cmk={params.cmk === "1"}
         durumlar={durumlar.map((d) => ({ id: d.id, kod: d.kod, etiket: d.etiket }))}
       />
 

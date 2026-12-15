@@ -8,6 +8,7 @@ type Props = {
   arama: string;
   durum: string;
   musteri?: string;
+  cmk: boolean;
   durumlar: { id: string; kod: string; etiket: string }[];
 };
 
@@ -17,11 +18,12 @@ type Props = {
  * "Temizle" dugmesi gorunur (genel kural: arama kutulari canli filtreler ve
  * aktif filtre gozden kacmaz).
  */
-export function DosyaFiltre({ arama, durum, musteri, durumlar }: Props) {
+export function DosyaFiltre({ arama, durum, musteri, cmk, durumlar }: Props) {
   const router = useRouter();
   const [bekliyor, baslat] = useTransition();
   const [metin, setMetin] = useState(arama);
   const [durumSecimi, setDurumSecimi] = useState(durum);
+  const [cmkSecimi, setCmkSecimi] = useState(cmk);
   const ilk = useRef(true);
 
   useEffect(() => {
@@ -29,21 +31,22 @@ export function DosyaFiltre({ arama, durum, musteri, durumlar }: Props) {
       ilk.current = false;
       return;
     }
-    if (metin.trim() === arama.trim() && durumSecimi === durum) return;
+    if (metin.trim() === arama.trim() && durumSecimi === durum && cmkSecimi === cmk) return;
     const zamanlayici = setTimeout(() => {
       // Bos deger de gonderilir: anahtarin varligi "kullanici filtreyi kaldirdi" demektir (bkz. page.tsx).
       const q = new URLSearchParams();
       if (musteri) q.set("musteri", musteri);
       q.set("arama", metin.trim());
       q.set("durum", durumSecimi);
+      if (cmkSecimi) q.set("cmk", "1");
       baslat(() => router.replace(`/kokpit/dava-dosyalari?${q.toString()}`, { scroll: false }));
     }, 250);
     return () => clearTimeout(zamanlayici);
-  }, [metin, durumSecimi, arama, durum, musteri, router]);
+  }, [metin, durumSecimi, cmkSecimi, arama, durum, cmk, musteri, router]);
 
   const aramaAktif = metin.trim() !== "";
   const durumAktif = durumSecimi !== "";
-  const aktif = aramaAktif || durumAktif || Boolean(musteri);
+  const aktif = aramaAktif || durumAktif || Boolean(musteri) || cmkSecimi;
 
   return (
     <form className="mb-6 flex flex-wrap items-center gap-3" onSubmit={(e) => e.preventDefault()}>
@@ -69,6 +72,10 @@ export function DosyaFiltre({ arama, durum, musteri, durumlar }: Props) {
           </option>
         ))}
       </Secim>
+      <label className="flex cursor-pointer items-center gap-2 text-sm text-white/70" title="CMK dosyaları ayrı listede tutulur; arama yazınca ve müvekkil süzgecinde zaten gelir.">
+        <input type="checkbox" checked={cmkSecimi} onChange={(e) => setCmkSecimi(e.target.checked)} className="h-4 w-4 accent-[var(--accent)]" />
+        CMK dahil
+      </label>
       {aktif && (
         <div className="flex items-center gap-2 rounded-full border border-[var(--accent)] bg-[var(--accent-soft)] px-3 py-1.5 text-xs font-semibold text-white">
           <span>{bekliyor ? "Filtreleniyor…" : "⚠ Liste filtreli"}</span>
@@ -77,6 +84,7 @@ export function DosyaFiltre({ arama, durum, musteri, durumlar }: Props) {
             onClick={() => {
               setMetin("");
               setDurumSecimi("");
+              setCmkSecimi(false);
               baslat(() => router.replace("/kokpit/dava-dosyalari?temizle=1", { scroll: false }));
             }}
             className="rounded-full bg-white/15 px-2 py-0.5 hover:bg-white/30"
