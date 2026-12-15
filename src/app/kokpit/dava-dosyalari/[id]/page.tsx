@@ -6,6 +6,7 @@ import { MobilSabitBaslik } from "@/core/ui/mobil-sabit-baslik";
 import { notFound } from "next/navigation";
 import { davaDosyasiGetir, anaDosyaAdaylariniGetir, vekilAdaylariniGetir, calisilanAvukatlariGetir } from "@/modules/dava-dosyasi/lib/queries";
 import { dosyaAlanlariniGuncelle } from "@/modules/dava-dosyasi/lib/actions";
+import { DurusmaHizliGiris } from "@/modules/dava-dosyasi/components/durusma-hizli-giris";
 import { DavaDosyasiSilmeButonu } from "@/modules/dava-dosyasi/components/dava-dosyasi-silme-butonu";
 import { EkonomiPaneli } from "@/modules/dava-dosyasi/components/ekonomi/ekonomi-paneli";
 import { kapsamOzeti } from "@/modules/dava-dosyasi/lib/cari-sistem";
@@ -771,6 +772,9 @@ export default async function DavaDosyasiDetaySayfasi({
           {/* Tek Bakış düzeni: 3'lü özet kutuları yok (sorumlu avukat Vekil satırında, alt dosya sayısı Dosya Ağacı satırında, dava değeri İçerik'te). Tek sütun; Vekil ve Dosya Ağacı açılır satır. */}
           <div className="mt-3 flex max-w-4xl flex-col gap-3">
           <div className="contents">
+            <div className="order-1 min-w-0">
+              <DurusmaHizliGiris dosyaId={id} durusmaTarihi={dosya.durusmaTarihi?.toISOString() ?? null} />
+            </div>
             <div className="order-1 min-w-0" style={{ "--kart-renk": "#4da3ff" } as React.CSSProperties}>
             <DuzenlenebilirKart
               duz
