@@ -226,11 +226,13 @@ export function DavaDosyasiFormIcerik({
     ),
     davaKonusu: () => (
       <Alan>
-        <Etiket htmlFor="davaKonusu">{bilgi("davaKonusu", "Konu Açıklaması (isteğe bağlı)")}</Etiket>
+        <Etiket htmlFor="davaKonusu">{bilgi("davaKonusu", "Dava Konusu")}</Etiket>
         <Girdi
           id="davaKonusu"
           name="davaKonusu"
-          placeholder="ör. 1.000.000 TL para alacağı"
+          required
+          maxLength={120}
+          placeholder="Kısaca yazın: Tasarrufun iptali, Kira tespit, Menfi tespit, İstirdat…"
           defaultValue={g?.davaKonusu ?? dosya?.davaKonusu ?? ""}
         />
       </Alan>

@@ -15,6 +15,7 @@ type SutunAnahtari =
   | "dosyaNo"
   | "tur"
   | "birim"
+  | "davaKonusu"
   | "konu"
   | "karsiTaraf"
   | "muvekkiller"
@@ -28,6 +29,7 @@ const VARSAYILAN_SUTUN_SIRASI: SutunAnahtari[] = [
   "dosyaNo",
   "tur",
   "birim",
+  "davaKonusu",
   "konu",
   "karsiTaraf",
   "muvekkiller",
@@ -40,6 +42,7 @@ const SUTUN_ETIKETLERI: Record<SutunAnahtari, string> = {
   dosyaNo: "Dosya No",
   tur: "Tür",
   birim: "Birim",
+  davaKonusu: "Dava Konusu",
   konu: "Konu",
   karsiTaraf: "Karşı Taraf",
   muvekkiller: "Müvekkil",
@@ -171,6 +174,8 @@ function sutunHucresiOlustur(anahtar: SutunAnahtari, dosya: Dosya): React.ReactN
     }
     case "birim":
       return <KisaMetin genislik="10rem">{dosya.birimAdi ?? "—"}</KisaMetin>;
+    case "davaKonusu":
+      return <KisaMetin genislik="14rem">{dosya.davaKonusu || "—"}</KisaMetin>;
     case "konu":
       return <KisaMetin genislik="12rem">{dosya.konu}</KisaMetin>;
     case "karsiTaraf":
@@ -269,7 +274,7 @@ export function DavaDosyalariTablosu({
           {dosyalar.map((dosya) => (
             <tr key={dosya.id} className="border-t border-white/[0.06] hover:bg-white/[0.04]">
               {sira.map((anahtar) => (
-                <td key={anahtar} className={`px-4 py-3 ${anahtar === "konu" ? "text-white/85" : "text-white/60"}`}>
+                <td key={anahtar} className={`px-4 py-3 ${anahtar === "konu" || anahtar === "davaKonusu" ? "text-white/85" : "text-white/60"}`}>
                   {sutunHucresiOlustur(anahtar, dosya)}
                 </td>
               ))}
