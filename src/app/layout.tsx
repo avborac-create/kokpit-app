@@ -57,7 +57,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="tr"
       data-tema="koyu"
       data-cam="kapali"
-      data-palet="sade"
+      data-palet="fluent"
       data-punto="normal"
       data-logo="k2"
       suppressHydrationWarning
