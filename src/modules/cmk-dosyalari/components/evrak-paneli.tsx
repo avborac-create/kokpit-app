@@ -241,6 +241,49 @@ function EvrakAlani({ dosyaId, evraklar, ozel, hedef, ilkSeciliId }: { dosyaId: 
   const [mobilDuzen, setMobilDuzen] = useState<MobilDuzen>("cekmece");
   const [bolmeYuks, setBolmeYuks] = useState(280); // dikey bölmede liste yüksekliği (px)
   const surukleme = useRef<{ y: number; h: number } | null>(null);
+  // Bilgisayarda liste/önizleme arasındaki ayırıcı: sürükleyerek esnetilir, çift tıklayınca varsayılana döner (tarayıcıda hatırlanır).
+  const izgaraRef = useRef<HTMLDivElement>(null);
+  const [listeGenisligi, setListeGenisligi] = useState<number | null>(null);
+  const [ayiriciSuruklu, setAyiriciSuruklu] = useState(false);
+  useEffect(() => {
+    const k = Number(window.localStorage.getItem("evrak-liste-genisligi"));
+    if (!(k > 0)) return;
+    const z = window.setTimeout(() => setListeGenisligi(k), 0);
+    return () => window.clearTimeout(z);
+  }, []);
+  function genislikSinirla(px: number) {
+    const toplam = izgaraRef.current?.clientWidth ?? 1200;
+    return Math.round(Math.min(Math.max(px, 280), Math.max(toplam - 360, 280)));
+  }
+  function ayiriciSurukle(e: React.PointerEvent<HTMLDivElement>) {
+    const kap = izgaraRef.current;
+    if (!kap) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setAyiriciSuruklu(true);
+    const sol = kap.getBoundingClientRect().left;
+    const tasi = (ev: PointerEvent) => setListeGenisligi(genislikSinirla(ev.clientX - sol - 8));
+    const birak = (ev: PointerEvent) => {
+      window.removeEventListener("pointermove", tasi);
+      window.removeEventListener("pointerup", birak);
+      setAyiriciSuruklu(false);
+      window.localStorage.setItem("evrak-liste-genisligi", String(genislikSinirla(ev.clientX - sol - 8)));
+    };
+    window.addEventListener("pointermove", tasi);
+    window.addEventListener("pointerup", birak);
+  }
+  function ayiriciKlavye(e: React.KeyboardEvent<HTMLDivElement>) {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    const mevcut = listeGenisligi ?? (listeRef.current?.getBoundingClientRect().width ?? 560);
+    const yeni = genislikSinirla(mevcut + (e.key === "ArrowRight" ? 24 : -24));
+    setListeGenisligi(yeni);
+    window.localStorage.setItem("evrak-liste-genisligi", String(yeni));
+  }
+  function ayiriciSifirla() {
+    setListeGenisligi(null);
+    window.localStorage.removeItem("evrak-liste-genisligi");
+  }
   const [seciliId, setSeciliId] = useState<string | null>(() => {
     if (ilkSeciliId && evraklar.some((e) => e.id === ilkSeciliId)) return ilkSeciliId;
     const sirali = [...evraklar].sort((a, b) => evrakSirala(a, b, "tur", true, KLASOR_SIRASI));
@@ -409,12 +452,13 @@ function EvrakAlani({ dosyaId, evraklar, ozel, hedef, ilkSeciliId }: { dosyaId: 
         type="button"
         data-evrak-id={e.id}
         onClick={() => sec(e.id)}
+        title={e.ad}
         className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 ${dikey} text-left text-sm max-lg:text-[13px] lg:grid lg:items-center ${SATIR_KOLONLARI} ${sahipli ? "ml-5 w-[calc(100%-1.25rem)] text-[13px]" : ""} ${
           e.id === seciliId ? "bg-[var(--accent-soft)] text-[#6db8ff]" : sahipli ? "text-white/60 hover:bg-white/[0.06]" : "text-white/75 hover:bg-white/[0.06]"
         }`}
       >
         <span className="min-w-0">
-          <span className="block break-words max-lg:leading-snug lg:truncate">
+          <span className="block break-words leading-snug lg:line-clamp-3">
             {sahipli && ek ? `↳ Ek ${ek.no}: ${ek.etiket}` : e.ad}
             {ekAdedi > 0 && <span className="ml-2 rounded-full bg-white/[0.1] px-1.5 py-0.5 text-[10px] text-white/60">{ekAdedi} ek</span>}
           </span>
@@ -429,7 +473,25 @@ function EvrakAlani({ dosyaId, evraklar, ozel, hedef, ilkSeciliId }: { dosyaId: 
   }
 
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+    <div
+      ref={izgaraRef}
+      style={listeGenisligi ? ({ "--lw": `${listeGenisligi}px` } as React.CSSProperties) : undefined}
+      className={`relative grid grid-cols-1 gap-4 ${listeGenisligi ? "lg:grid-cols-[var(--lw)_minmax(0,1fr)]" : "lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]"} ${ayiriciSuruklu ? "select-none" : ""}`}
+    >
+      <div
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Liste ve önizleme genişliğini ayarla (çift tıkla: sıfırla)"
+        tabIndex={0}
+        onPointerDown={ayiriciSurukle}
+        onDoubleClick={ayiriciSifirla}
+        onKeyDown={ayiriciKlavye}
+        style={listeGenisligi ? { left: `calc(var(--lw) + 0.5rem - 8px)` } : { left: "calc((100% - 1rem) * 1.05 / 2.05 + 0.5rem - 8px)" }}
+        className="group absolute inset-y-0 z-10 hidden w-4 cursor-col-resize touch-none items-center justify-center outline-none lg:flex"
+      >
+        <span className={`h-full w-[3px] rounded-full transition-colors group-hover:bg-[var(--accent)] group-focus-visible:bg-[var(--accent)] ${ayiriciSuruklu ? "bg-[var(--accent)]" : "bg-white/10"}`} />
+        <span className="absolute top-1/2 h-10 w-[5px] -translate-y-1/2 rounded-full bg-white/35 group-hover:bg-[var(--accent)]" />
+      </div>
       {cekmeceAcik && mobilDuzen === "cekmece" && <div className="fixed inset-0 z-40 bg-black/55 lg:hidden" onClick={() => setCekmeceAcik(false)} aria-hidden="true" />}
       <div
         ref={listeRef}
