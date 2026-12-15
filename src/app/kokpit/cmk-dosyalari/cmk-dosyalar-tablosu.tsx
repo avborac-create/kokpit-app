@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { CMKDosyaDurumu } from "@prisma/client";
 import { CMKDurumSecici } from "@/modules/cmk-dosyalari/components/cmk-durum-secici";
 
@@ -13,6 +13,7 @@ export type CMKSatiri = {
   birim: string;
   dosyaNo: string;
   durusma: string | null;
+  durusmaZamani: number | null;
   durusmaIsareti: "yaklasiyor" | "gecmis" | null;
   durum: CMKDosyaDurumu;
   hukum: string | null;
@@ -58,6 +59,21 @@ function Isaret({ var_ }: { var_: boolean }) {
 export function CMKDosyalarTablosu({ satirlar }: { satirlar: CMKSatiri[] }) {
   const router = useRouter();
   const [aktifId, setAktifId] = useState<string | null>(null);
+  // Duruşma sıralaması: yok (liste sırası) → yakından uzağa → uzaktan yakına → yok.
+  // "Yakın" = bugünden itibaren en erken olan; geçmiş duruşmalar yaklaşanların ardından
+  // (en yeni geçmiş önce) gelir. Tarihi olmayan dosyalar her iki yönde de sonda kalır.
+  const [siraDurumu, setSiraDurumu] = useState<{ mod: "yakin" | "uzak"; an: number } | null>(null);
+  const durusmaSirasi = siraDurumu?.mod ?? null;
+  const siralanmis = useMemo(() => {
+    if (!siraDurumu) return satirlar;
+    const simdi = siraDurumu.an;
+    const var_ = satirlar.filter((d) => d.durusmaZamani !== null);
+    const yok = satirlar.filter((d) => d.durusmaZamani === null);
+    const gelecek = var_.filter((d) => d.durusmaZamani! >= simdi).sort((a, b) => a.durusmaZamani! - b.durusmaZamani!);
+    const gecmis = var_.filter((d) => d.durusmaZamani! < simdi).sort((a, b) => b.durusmaZamani! - a.durusmaZamani!);
+    const yakindan = [...gelecek, ...gecmis];
+    return [...(siraDurumu.mod === "yakin" ? yakindan : yakindan.reverse()), ...yok];
+  }, [satirlar, siraDurumu]);
   const toplam = SUTUNLAR.reduce((t, s) => t + s.genislik, 0);
 
   function ac(e: React.MouseEvent, id: string) {
@@ -85,14 +101,25 @@ export function CMKDosyalarTablosu({ satirlar }: { satirlar: CMKSatiri[] }) {
                 key={s.anahtar}
                 className={`select-none whitespace-nowrap py-2 text-left text-[13px] font-medium ${i === 0 ? "pl-3 pr-2.5" : "px-2.5"}`}
               >
-                {s.etiket}
+                {s.anahtar === "durusma" ? (
+                  <button
+                    type="button"
+                    onClick={() => setSiraDurumu((m) => (m === null ? { mod: "yakin", an: Date.now() } : m.mod === "yakin" ? { mod: "uzak", an: m.an } : null))}
+                    title={durusmaSirasi === "yakin" ? "En yakından uzağa (değiştirmek için dokunun)" : durusmaSirasi === "uzak" ? "En uzaktan yakına (sıfırlamak için dokunun)" : "Duruşma tarihine göre sırala"}
+                    className={`flex items-center gap-1 whitespace-nowrap ${durusmaSirasi ? "text-white" : "hover:text-white"}`}
+                  >
+                    {s.etiket} <span aria-hidden="true">{durusmaSirasi === "yakin" ? "↑" : durusmaSirasi === "uzak" ? "↓" : "↕"}</span>
+                  </button>
+                ) : (
+                  s.etiket
+                )}
               </th>
             ))}
             <th className="sticky right-0 hidden w-[52px] bg-[var(--yuzey,#1c2432)] p-0 [@media(pointer:coarse)]:table-cell" />
           </tr>
         </thead>
         <tbody>
-          {satirlar.map((d) => (
+          {siralanmis.map((d) => (
             <tr
               key={d.id}
               onClick={(e) => {
