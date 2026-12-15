@@ -4,7 +4,7 @@
    TEMA SISTEMI
    <html> uzerindeki uc nitelik gorunumu belirler (bkz. src/core/gorunum):
      data-tema   = acik | koyu          (sistem secimi betik tarafindan cozulur)
-     data-palet  = bmw | hiperekran | gumus | apple | fume | bakir | petrol | lacivert
+     data-palet  = fluent (tek palet)
      data-cam    = kapali | hafif | orta | yogun
    Arayuzdeki yuzlerce "text-white / bg-white/10 / border-white/10" sinifi
    Tailwind v4'te var(--color-white) uzerinden uretilir. Acik modda
@@ -61,37 +61,6 @@ html[data-tema="acik"] {
   color-scheme: light;
 }
 
-/* ---- Paletler: KOYU mod ---- */
-html[data-palet="fume"][data-tema="koyu"] {
-  --background: #1b222c; --background-2: #252c37; --yuzey: #252c37;
-  --accent: #3f7fcb; --accent-soft: rgba(63, 127, 203, 0.24); --link: #7db1ee;
-  --blob-1: #3e6aa8; --blob-2: #4a5568; --blob-3: #2c4a78;
-}
-html[data-palet="bakir"][data-tema="koyu"] {
-  --background: #231f1d; --background-2: #2d2826; --yuzey: #2b2624;
-  --accent: #c27240; --accent-soft: rgba(194, 114, 64, 0.26); --link: #e8a878;
-  --blob-1: #a8643f; --blob-2: #524f4e; --blob-3: #82502f;
-}
-html[data-palet="petrol"][data-tema="koyu"] {
-  --background: #17232a; --background-2: #21323a; --yuzey: #1f2f35;
-  --accent: #2a8f97; --accent-soft: rgba(42, 143, 151, 0.26); --link: #5fcbd0;
-  --blob-1: #217880; --blob-2: #3f505b; --blob-3: #2a5b69;
-}
-html[data-palet="lacivert"][data-tema="koyu"] {
-  --background: #1a1e2b; --background-2: #262b3b; --yuzey: #232838;
-  --accent: #4a68b8; --accent-soft: rgba(74, 104, 184, 0.28); --link: #94aeea;
-  --blob-1: #364783; --blob-2: #4d473a; --blob-3: #2e3e72;
-}
-
-/* Apple dili: saf siyah zemin, #1c1c1e kartlar, sistem mavisi, ince cizgiler. */
-html[data-palet="apple"][data-tema="koyu"] {
-  --background: #000000; --background-2: #1c1c1e; --yuzey: #1c1c1e;
-  --accent: #0a84ff; --accent-soft: rgba(10, 132, 255, 0.22); --link: #409cff;
-  --blob-1: #0a2a52; --blob-2: #1c1c1e; --blob-3: #0d1b30;
-  --glass-border: rgba(255, 255, 255, 0.08); --glass-cizgi: rgba(255, 255, 255, 0.1);
-  --glass-parilti: rgba(255, 255, 255, 0.07);
-}
-
 /* ---- Paletler: ACIK mod ---- */
 html[data-tema="acik"] {
   --color-white: var(--murekkep);
@@ -111,123 +80,6 @@ html[data-tema="acik"] {
   --glass-golge: rgba(40, 60, 100, 0.14);
   --popover-golge: rgba(40, 60, 100, 0.28);
 }
-html[data-palet="fume"][data-tema="acik"] {
-  --murekkep: #1a2230; --background: #e9eef5; --background-2: #ffffff; --yuzey: #f7f9fc;
-  --accent: #2f6db5; --accent-soft: rgba(47, 109, 181, 0.14); --link: #1f5fa8;
-  --blob-1: #8fb4e6; --blob-2: #b3bdcb; --blob-3: #6e8fc0;
-}
-html[data-palet="bakir"][data-tema="acik"] {
-  --murekkep: #2a2220; --background: #f1ece8; --background-2: #ffffff; --yuzey: #faf7f4;
-  --accent: #a85b2e; --accent-soft: rgba(168, 91, 46, 0.14); --link: #8f4a22;
-  --blob-1: #e0ae88; --blob-2: #bdb8b3; --blob-3: #cf9468;
-}
-html[data-palet="petrol"][data-tema="acik"] {
-  --murekkep: #15292d; --background: #e8f1f1; --background-2: #ffffff; --yuzey: #f3f9f9;
-  --accent: #1a7078; --accent-soft: rgba(26, 112, 120, 0.14); --link: #12606a;
-  --blob-1: #74bebe; --blob-2: #afbcc4; --blob-3: #5497ab;
-}
-html[data-palet="lacivert"][data-tema="acik"] {
-  --murekkep: #1b2236; --background: #f4efe4; --background-2: #ffffff; --yuzey: #faf6ec;
-  --accent: #2d4a8a; --accent-soft: rgba(45, 74, 138, 0.14); --link: #243f78;
-  --blob-1: #a4b6da; --blob-2: #ddd2b8; --blob-3: #7389bc;
-}
-
-html[data-palet="apple"][data-tema="acik"] {
-  --murekkep: #1c1c1e; --background: #f2f2f7; --background-2: #ffffff; --yuzey: #ffffff;
-  --accent: #007aff; --accent-soft: rgba(0, 122, 255, 0.12); --link: #0066d6;
-  --blob-1: #d8e4f7; --blob-2: #e5e5ea; --blob-3: #e6edf9;
-  --glass-border: rgba(60, 60, 67, 0.1); --glass-cizgi: rgba(60, 60, 67, 0.16);
-  --glass-parilti: rgba(255, 255, 255, 0.9); --glass-golge: rgba(0, 0, 0, 0.08);
-}
-html[data-palet="apple"] body {
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI Variable Text", "Segoe UI", var(--font-geist-sans), Arial, sans-serif;
-  letter-spacing: -0.01em;
-  -webkit-font-smoothing: antialiased;
-}
-html[data-palet="apple"] .glass,
-html[data-palet="apple"] .glass-strong { backdrop-filter: blur(var(--cam-bulaniklik)) saturate(190%); -webkit-backdrop-filter: blur(var(--cam-bulaniklik)) saturate(190%); }
-
-/* BMW iDrive 8: mavi parlak zemin, yuvarlak cam, BMW mavisi vurgu. */
-html[data-palet="bmw"][data-tema="koyu"] {
-  --background: #2c3a50; --background-2: #3b4b66; --yuzey: #3b4b66;
-  --accent: #1c69d4; --accent-soft: rgba(28, 105, 212, 0.26); --link: #7aaef2;
-  --blob-1: #1d4f9a; --blob-2: #2a3650; --blob-3: #17407a;
-  --glass-border: rgba(120, 170, 255, 0.2); --glass-cizgi: rgba(120, 170, 255, 0.18);
-  --glass-parilti: rgba(190, 215, 255, 0.28);
-}
-html[data-palet="bmw"][data-tema="acik"] {
-  --murekkep: #111a2b; --background: #eef2f8; --background-2: #ffffff; --yuzey: #f8fafd;
-  --accent: #1c69d4; --accent-soft: rgba(28, 105, 212, 0.12); --link: #1456ae;
-  --blob-1: #c4d8f6; --blob-2: #dfe5ee; --blob-3: #d3e2f8;
-  --glass-border: rgba(28, 105, 212, 0.14); --glass-cizgi: rgba(20, 50, 100, 0.16);
-}
-/* Mercedes Hiperekran: turkuaz parlayan cam, ince acik cerceve. */
-html[data-palet="hiperekran"][data-tema="koyu"] {
-  --background: #283b4c; --background-2: #364b5e; --yuzey: #364b5e;
-  --accent: #00adef; --accent-soft: rgba(0, 173, 239, 0.22); --link: #6fd2f7;
-  --blob-1: #14507a; --blob-2: #222f3f; --blob-3: #10435f;
-  --glass-border: rgba(140, 200, 255, 0.22); --glass-cizgi: rgba(140, 200, 255, 0.18);
-  --foreground: rgba(255, 255, 255, 0.95); --foreground-muted: rgba(255, 255, 255, 0.72);
-  --glass-parilti: rgba(200, 235, 255, 0.28);
-}
-html[data-palet="hiperekran"][data-tema="acik"] {
-  --murekkep: #0f1c26; --background: #eaf1f6; --background-2: #ffffff; --yuzey: #f6fafc;
-  --accent: #0a8fc4; --accent-soft: rgba(10, 143, 196, 0.12); --link: #07739f;
-  --blob-1: #b8e0f2; --blob-2: #d9e2ea; --blob-3: #c5e7f5;
-  --glass-border: rgba(10, 143, 196, 0.16); --glass-cizgi: rgba(15, 50, 80, 0.16);
-}
-/* Mercedes Gumus: koyu antrasit, ince gumus cizgiler, hafif yazi. */
-html[data-palet="gumus"][data-tema="koyu"] {
-  --background: #383f4d; --background-2: #465060; --yuzey: #465060;
-  --accent: #4f9fe0; --accent-soft: rgba(79, 159, 224, 0.24); --link: #8dc4f2;
-  --blob-1: #2e3644; --blob-2: #232a35; --blob-3: #2a323f;
-  --glass-border: rgba(201, 209, 219, 0.2); --glass-cizgi: rgba(201, 209, 219, 0.2);
-  --foreground: rgba(255, 255, 255, 0.95); --foreground-muted: rgba(255, 255, 255, 0.72);
-  --glass-parilti: rgba(255, 255, 255, 0.26);
-}
-html[data-palet="gumus"][data-tema="acik"] {
-  --murekkep: #14181f; --background: #eef0f3; --background-2: #ffffff; --yuzey: #f8f9fb;
-  --accent: #2f7fc4; --accent-soft: rgba(47, 127, 196, 0.14); --link: #1f66a8;
-  --blob-1: #d9dee6; --blob-2: #e6e9ee; --blob-3: #dfe3ea;
-  --glass-border: rgba(93, 104, 120, 0.18); --glass-cizgi: rgba(20, 30, 50, 0.16);
-}
-/* Mercedes Grafit: Gumus'tan daha acik, notr grafit zemin; buz mavisi vurgu. */
-html[data-palet="grafit"][data-tema="koyu"] {
-  --background: #3c4046; --background-2: #4a4f56; --yuzey: #4a4f56;
-  --accent: #8fd8ff; --accent-soft: rgba(143, 216, 255, 0.22); --link: #a9e2ff;
-  --blob-1: #474c53; --blob-2: #3a3e44; --blob-3: #42474d;
-  --glass-border: rgba(224, 228, 233, 0.22); --glass-cizgi: rgba(224, 228, 233, 0.22);
-  --foreground: rgba(255, 255, 255, 0.96); --foreground-muted: rgba(255, 255, 255, 0.74);
-  --glass-parilti: rgba(255, 255, 255, 0.24);
-}
-html[data-palet="grafit"][data-tema="acik"] {
-  --murekkep: #16181b; --background: #e9ebee; --background-2: #ffffff; --yuzey: #f6f7f9;
-  --accent: #2b7aa8; --accent-soft: rgba(43, 122, 168, 0.14); --link: #1d6590;
-  --blob-1: #d6dadf; --blob-2: #e3e6ea; --blob-3: #dcdfe4;
-  --glass-border: rgba(90, 98, 110, 0.18); --glass-cizgi: rgba(20, 26, 36, 0.16);
-}
-/* Gumus: gri zemine kontrollu renk dokunuslari (panel basliklari, ust cizgi, sol menu, sekmeler). */
-html:is([data-palet="gumus"], [data-palet="grafit"]) .glass h2.uppercase::before {
-  content: ""; display: inline-block; width: 0.45rem; height: 0.45rem; margin-right: 0.55rem;
-  border-radius: 9999px; background: var(--accent); vertical-align: 0.08em;
-  box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 70%, transparent);
-}
-html[data-palet="gumus"] .glass {
-  box-shadow: inset 0 2px 0 color-mix(in srgb, var(--accent) 38%, transparent), 0 14px 34px -18px var(--glass-golge);
-}
-@media (min-width: 768px) {
-  html:is([data-palet="gumus"], [data-palet="grafit"]) nav a[aria-current="page"] { background: var(--accent-soft); color: var(--link); }
-}
-html:is([data-palet="gumus"], [data-palet="grafit"]) h1 { background: linear-gradient(90deg, var(--foreground), var(--link)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
-html:is([data-palet="gumus"], [data-palet="grafit"]) body,
-html[data-palet="hiperekran"] body { font-family: var(--font-geist-sans), "Segoe UI", Arial, sans-serif; font-weight: 400; letter-spacing: 0; -webkit-font-smoothing: antialiased; }
-html:is([data-palet="gumus"], [data-palet="grafit"]) strong, html:is([data-palet="gumus"], [data-palet="grafit"]) h1, html:is([data-palet="gumus"], [data-palet="grafit"]) h2,
-html[data-palet="hiperekran"] strong, html[data-palet="hiperekran"] h1, html[data-palet="hiperekran"] h2 { font-weight: 600; }
-html[data-palet="bmw"] .glass, html[data-palet="bmw"] .glass-strong,
-html[data-palet="grafit"] .glass, html[data-palet="grafit"] .glass-strong,
-html[data-palet="hiperekran"] .glass, html[data-palet="hiperekran"] .glass-strong {
-  box-shadow: inset 0 1px 0 var(--glass-parilti), inset 0 0 24px color-mix(in srgb, var(--accent) 7%, transparent), 0 14px 34px -16px var(--glass-golge);
-}
 
 /* Dosya karti taraf satirlari (MS2 duzeni): simgeli, sagda ok; tema boyar. */
 .tsatir {
@@ -239,85 +91,6 @@ html[data-palet="hiperekran"] .glass, html[data-palet="hiperekran"] .glass-stron
   display: grid; place-items: center; flex: none; width: 1.875rem; height: 1.875rem;
   border-radius: 0.5rem; font-size: 0.8rem; background: var(--accent-soft); color: var(--link);
 }
-html:is([data-palet="bmw"], [data-palet="grafit"]) .tsatir { border-radius: 1.25rem; box-shadow: inset 0 0 18px color-mix(in srgb, var(--accent) 8%, transparent); }
-html[data-palet="grafit"] .tikon { border-radius: 0.75rem; color: #fff; background: linear-gradient(135deg, #3aa6d8, #1d6f98); box-shadow: 0 0 12px rgba(58, 166, 216, 0.4); }
-html[data-palet="grafit"] .tikon-karsi { background: linear-gradient(135deg, #d12a2a, #7a1a1a); box-shadow: 0 0 12px rgba(209, 42, 42, 0.4); }
-html[data-palet="bmw"] .tikon { border-radius: 0.75rem; color: #fff; background: linear-gradient(135deg, #1c69d4, #0653b6); box-shadow: 0 0 12px rgba(28, 105, 212, 0.4); }
-html[data-palet="bmw"] .tikon-karsi { background: linear-gradient(135deg, #d12a2a, #7a1a1a); box-shadow: 0 0 12px rgba(209, 42, 42, 0.4); }
-html[data-palet="hiperekran"] .tsatir { border-radius: 1rem; box-shadow: inset 0 0 20px rgba(0, 173, 239, 0.08), 0 0 12px rgba(0, 173, 239, 0.07); }
-html[data-palet="hiperekran"] .tikon { border-radius: 9999px; color: #fff; background: radial-gradient(circle at 35% 30%, #2fc6ff, #0a5f87); box-shadow: 0 0 10px rgba(0, 173, 239, 0.5); }
-html[data-palet="hiperekran"] .tikon-karsi { background: radial-gradient(circle at 35% 30%, #ff8a80, #7a2a24); box-shadow: 0 0 10px rgba(255, 106, 94, 0.5); }
-html[data-palet="gumus"] .tsatir { background: none; border: 0; border-bottom: 1px solid; border-image: linear-gradient(90deg, transparent, var(--glass-cizgi) 25%, var(--glass-cizgi) 75%, transparent) 1; border-radius: 0; padding-inline: 0.125rem; }
-html[data-palet="gumus"] .tikon { border-radius: 9999px; background: none; border: 1px solid var(--accent); color: var(--link); }
-
-/* Gece mavisi: derin lacivert, keskin kose, secili/uzerine gelinen kartin beyaz parlamasi. */
-html[data-palet="gece"][data-tema="koyu"] {
-  --background: #08215e; --background-2: #14336f; --yuzey: #14336f;
-  --accent: #0070d1; --accent-soft: rgba(0, 112, 209, 0.3); --link: #6fb3ff;
-  --blob-1: #1250b0; --blob-2: #132a5e; --blob-3: #0a3a8c;
-  --glass-border: rgba(255, 255, 255, 0.16); --glass-cizgi: rgba(255, 255, 255, 0.16);
-}
-html[data-palet="gece"][data-tema="acik"] {
-  --murekkep: #0a1c3f; --background: #e8effa; --background-2: #ffffff; --yuzey: #f5f8fd;
-  --accent: #0064bd; --accent-soft: rgba(0, 100, 189, 0.12); --link: #004f97;
-  --blob-1: #b7d0f5; --blob-2: #d8e3f3; --blob-3: #c6dbf7;
-}
-html[data-palet="gece"] .glass, html[data-palet="gece"] .glass-strong { border-radius: 0.5rem; }
-html[data-palet="gece"] .tsatir, html[data-palet="gece"] .alan-hucre { border-radius: 0.375rem; transition: transform 0.15s, box-shadow 0.15s; }
-html[data-palet="gece"] .alan-hucre:hover, html[data-palet="gece"] .tsatir:hover { transform: scale(1.02); box-shadow: 0 0 0 1px rgb(255 255 255 / 0.7), 0 6px 22px color-mix(in srgb, var(--accent) 55%, transparent); }
-html[data-palet="gece"] .tikon { border-radius: 0.25rem; }
-
-/* Zumrut: koyu yesil-siyah, duz keskin kutular, canli yesil vurgu. */
-html[data-palet="zumrut"][data-tema="koyu"] {
-  --background: #132213; --background-2: #1e331e; --yuzey: #1e331e;
-  --accent: #107c10; --accent-soft: rgba(16, 124, 16, 0.32); --link: #6ede6e;
-  --blob-1: #176617; --blob-2: #1a2c1a; --blob-3: #0f4a0f;
-  --glass-border: rgba(110, 222, 110, 0.18); --glass-cizgi: rgba(110, 222, 110, 0.2);
-  --glass-parilti: rgba(110, 222, 110, 0.05);
-}
-html[data-palet="zumrut"][data-tema="acik"] {
-  --murekkep: #0f1f0f; --background: #e9f3e9; --background-2: #ffffff; --yuzey: #f5faf5;
-  --accent: #0e6b0e; --accent-soft: rgba(14, 107, 14, 0.12); --link: #0b560b;
-  --blob-1: #bfe3bf; --blob-2: #d9e6d9; --blob-3: #cbe8cb;
-}
-html[data-palet="zumrut"] .glass, html[data-palet="zumrut"] .glass-strong { border-radius: 0.25rem; }
-html[data-palet="zumrut"] .tsatir, html[data-palet="zumrut"] .alan-hucre { border-radius: 0.125rem; background: color-mix(in srgb, var(--accent) 10%, transparent); }
-html[data-palet="zumrut"] .tikon { border-radius: 0.125rem; background: var(--accent); color: #fff; }
-
-/* Mat siyah: saf siyah, sade, kirmizi tek vurgu cizgisi, alt kenar cizgili hucreler. */
-html[data-palet="matsiyah"][data-tema="koyu"] {
-  --background: #1c1c1e; --background-2: #29292c; --yuzey: #29292c;
-  --accent: #e82127; --accent-soft: rgba(232, 33, 39, 0.22); --link: #a9a9ae;
-  --blob-1: #333336; --blob-2: #262628; --blob-3: #2e2e31;
-  --glass-border: rgba(255, 255, 255, 0.07); --glass-cizgi: rgba(255, 255, 255, 0.1);
-  --glass-parilti: rgba(255, 255, 255, 0.03);
-}
-html[data-palet="matsiyah"][data-tema="acik"] {
-  --murekkep: #151516; --background: #f0f0f1; --background-2: #ffffff; --yuzey: #fafafa;
-  --accent: #d11a20; --accent-soft: rgba(209, 26, 32, 0.1); --link: #5c5c61;
-  --blob-1: #e4e4e6; --blob-2: #ececee; --blob-3: #e8e8ea;
-}
-html[data-palet="matsiyah"] .glass, html[data-palet="matsiyah"] .glass-strong { border-radius: 0.75rem; box-shadow: none; }
-html[data-palet="matsiyah"] .tsatir, html[data-palet="matsiyah"] .alan-hucre { border: 0; border-bottom: 2px solid var(--accent); border-radius: 0.625rem; background: rgb(255 255 255 / 0.05); }
-html[data-palet="matsiyah"] .tikon { background: none; color: var(--accent); }
-html[data-palet="matsiyah"] body { letter-spacing: -0.005em; }
-
-/* Yesil sahne: siyah zemin, yesil bulut, yuvarlak yumusak kartlar. */
-html[data-palet="sahne"][data-tema="koyu"] {
-  --background: #1d1d1f; --background-2: #2b2b2e; --yuzey: #2b2b2e;
-  --accent: #1ed760; --accent-soft: rgba(30, 215, 96, 0.2); --link: #1ed760;
-  --blob-1: #266b46; --blob-2: #262628; --blob-3: #1f5037;
-  --glass-border: rgba(255, 255, 255, 0.06); --glass-cizgi: rgba(255, 255, 255, 0.1);
-  --glass-parilti: rgba(255, 255, 255, 0.03);
-}
-html[data-palet="sahne"][data-tema="acik"] {
-  --murekkep: #121212; --background: #eaf4ee; --background-2: #ffffff; --yuzey: #f6fbf8;
-  --accent: #14a74c; --accent-soft: rgba(20, 167, 76, 0.13); --link: #0e7e38;
-  --blob-1: #b6e6c9; --blob-2: #dbe8e0; --blob-3: #c4ecd4;
-}
-html[data-palet="sahne"] .tsatir, html[data-palet="sahne"] .alan-hucre { border-color: transparent; border-radius: 0.5rem; background: rgb(255 255 255 / 0.07); }
-html[data-palet="sahne"] .alan-hucre:hover, html[data-palet="sahne"] .tsatir:hover { background: rgb(255 255 255 / 0.13); }
-html[data-palet="sahne"] .tikon { border-radius: 9999px; background: var(--accent); color: #000; }
 
 /* Kart alan hucreleri (Kunye/Icerik vb.): tema dilinde ince cerceveli hucre. */
 .alan-hucre {
@@ -325,10 +98,6 @@ html[data-palet="sahne"] .tikon { border-radius: 9999px; background: var(--accen
   border-radius: 0.75rem; padding: 0.5rem 0.75rem;
 }
 .alan-hucre:has(> div:empty) { opacity: 0.7; }
-html:is([data-palet="bmw"], [data-palet="grafit"]) .alan-hucre { border-radius: 1.1rem; border-left: 3px solid var(--accent); box-shadow: inset 0 0 16px color-mix(in srgb, var(--accent) 7%, transparent); }
-html[data-palet="hiperekran"] .alan-hucre { border-radius: 1rem; box-shadow: inset 0 0 18px rgba(0, 173, 239, 0.07); }
-html:is([data-palet="gumus"], [data-palet="grafit"]) .alan-hucre { background: none; border: 0; border-bottom: 1px solid; border-image: linear-gradient(90deg, transparent, var(--glass-cizgi) 20%, var(--glass-cizgi) 80%, transparent) 1; border-radius: 0; padding-inline: 0.125rem; }
-html[data-palet="apple"] .alan-hucre { border-radius: 0.875rem; border-color: transparent; background: rgb(255 255 255 / 0.06); }
 
 /* ---- Cam kademeleri (bulaniklik ust siniri bilerek 20px: ekran karti yuku) ---- */
 html[data-cam="hafif"] { --cam-bulaniklik: 20px; }
@@ -680,11 +449,6 @@ select.alan-bmw {
 }
 }
 
-/* Grafit (koyu): vurgu rengi acik buz mavisi oldugundan, vurgu zeminli dolgulu dugmelerde (bg-[var(--accent)]) beyaz yazi okunmaz;
-   koyu yazi kullanilir. Yari saydam tonlar (.../25 gibi) etkilenmez. */
-html[data-palet="grafit"][data-tema="koyu"] [class*="bg-[var(--accent)]"]:not([class*="bg-[var(--accent)]/"]) { color: #0a1a26 !important; text-shadow: none; }
-html[data-palet="grafit"][data-tema="koyu"] [class*="bg-[var(--accent)]"]:not([class*="bg-[var(--accent)]/"]):hover { background-color: color-mix(in srgb, var(--accent) 82%, white) !important; }
-
 /* Defter satiri ⋯ menusu: icindeki dugme/baglantilar menu ogesi gibi gorunur */
 .islem-menusu { display: flex; flex-direction: column; }
 .islem-menusu button,
@@ -707,71 +471,6 @@ main table:not([data-serbest]) > tfoot > tr > td {
   padding-top: 0.375rem;
   padding-bottom: 0.375rem;
   line-height: 1.35;
-}
-
-/* ------------------------------------------------------------------
-   SADE (yeni tasarim, 2026-12-14) — yalniz dort kaynak:
-   Google Material 3 (yuzey katmanlari), Apple HIG (karsitlik, cam yalniz
-   gezinme katmaninda), Microsoft Fluent 2 (yazi olcegi, 4 px bosluk, anlam
-   renkleri sus degildir), Liquid Glass UI (paneller duz, cam kontrollerde).
-   Duz koyu gri zemin, tek mavi vurgu, renk bulutu yok.
-   ------------------------------------------------------------------ */
-html[data-palet="sade"][data-tema="koyu"] {
-  --background: #141518; --background-2: #1c1d21; --yuzey: #1c1d21;
-  --foreground: #eef0f3; --foreground-muted: #a9aeb8;
-  --accent: #3b82d6; --accent-soft: rgba(59, 130, 214, 0.18); --link: #8cbcf5;
-  --danger: #f2685f; --danger-soft: rgba(242, 104, 95, 0.16);
-  --success: #4cc38a; --success-soft: rgba(76, 195, 138, 0.16);
-  --blob-1: #141518; --blob-2: #141518; --blob-3: #141518;
-  --glass-border: rgba(255, 255, 255, 0.1); --glass-cizgi: #2c2e35;
-  --glass-parilti: rgba(255, 255, 255, 0.08); --glass-golge: rgba(0, 0, 0, 0.28);
-  --popover-golge: rgba(0, 0, 0, 0.6);
-}
-html[data-palet="sade"][data-tema="acik"] {
-  --murekkep: #1b1c1f; --background: #f3f4f6; --background-2: #ffffff; --yuzey: #ffffff;
-  --accent: #2f6fc0; --accent-soft: rgba(47, 111, 192, 0.12); --link: #1f5fa8;
-  --blob-1: #f3f4f6; --blob-2: #f3f4f6; --blob-3: #f3f4f6;
-  --glass-border: rgba(20, 24, 32, 0.08); --glass-cizgi: rgba(20, 24, 32, 0.12);
-  --glass-parilti: rgba(255, 255, 255, 0.9); --glass-golge: rgba(20, 30, 50, 0.1);
-}
-/* Zemin duz: renk bulutlari kapali (Google yuzey; Liquid Glass "paneller duz"). */
-html[data-palet="sade"] body {
-  background-image: none;
-  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, var(--font-geist-sans), Arial, sans-serif;
-  letter-spacing: 0;
-  -webkit-font-smoothing: antialiased;
-}
-/* Yazi olcegi (Fluent web): sayfa basligi 28/36, govde 14/20. */
-html[data-palet="sade"] h1 { font-size: 1.75rem; line-height: 2.25rem; font-weight: 600; letter-spacing: 0; }
-html[data-palet="sade"] h2 { font-weight: 600; }
-/* Tamami buyuk harf baslik yok (Fluent: cumle duzeni). */
-html[data-palet="sade"] .uppercase { text-transform: none; letter-spacing: 0; }
-/* Okunurluk: soluk gri yazilar zemine en az 4,5:1 (Apple koyu mod, Fluent karsitlik). */
-html[data-palet="sade"] :is([class*="text-white/30"], [class*="text-white/35"], [class*="text-white/40"], [class*="text-white/45"]) {
-  color: color-mix(in srgb, var(--color-white) 60%, transparent);
-}
-/* Icerik kutulari duz, golgesiz; yalniz cizgiyle ayrilir (Fluent: kartlar cizgili). */
-html[data-palet="sade"] .glass, html[data-palet="sade"] .glass-strong { box-shadow: none; }
-/* Acilir menuler yuksek golgeyle one cikar (Fluent golge 16/64). */
-html[data-palet="sade"] .popover { box-shadow: 0 0 2px rgba(0, 0, 0, 0.2), 0 8px 16px var(--popover-golge); }
-/* Klavye odagi: renk degismez, kalin cerceve (Fluent). */
-html[data-palet="sade"] :is(a, button, input, select, textarea, summary):focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
-
-/* SADE sol menu (2. adim, kullanici secimi A: tek renk mavi simge).
-   Apple: kenar cubugu simgeleri uygulamanin vurgu rengini kullanir; secili satir
-   duz dolguyla vurgulanir. Liquid Glass: sira basina tek yukseklik (32 px).
-   Fluent: kirmizi yalniz dikkat icin. Telefonda 44 px dokunma boyu korunur. */
-html[data-palet="sade"] .menu-ikon { color: var(--link) !important; }
-html[data-palet="sade"] .menu-satir::after { display: none; }
-html[data-palet="sade"] .menu-satir[aria-current="page"] { background: rgb(255 255 255 / 0.11); }
-html[data-palet="sade"][data-tema="acik"] .menu-satir[aria-current="page"] { background: rgba(20, 24, 32, 0.07); }
-html[data-palet="sade"] .menu-altbaslik { font-size: 0.75rem; font-weight: 400; }
-html[data-palet="sade"] .menu-rozet { background: var(--danger); font-weight: 600; }
-html[data-palet="sade"] .menu-rozet-notr { background: transparent; color: var(--foreground-muted); font-weight: 400; }
-html[data-palet="sade"] .menu-daralt-dugme { border: 1px solid var(--glass-border); color: var(--foreground-muted); }
-@media (min-width: 768px) {
-  html[data-palet="sade"] .menu-satir { height: 2rem; font-size: 0.875rem; border-radius: 0.5rem; }
-  html[data-palet="sade"] .menu-ikon, html[data-palet="sade"] .menu-ikon svg { width: 1.125rem; height: 1.125rem; }
 }
 
 /* ------------------------------------------------------------------

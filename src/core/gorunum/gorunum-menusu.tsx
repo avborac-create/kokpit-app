@@ -5,8 +5,6 @@ import { gorunumTercihiniKaydet } from "./actions";
 import {
   LOGOLAR,
   LOGO_ETIKETLERI,
-  PALETLER,
-  PALET_BILGISI,
   PUNTO_ETIKETLERI,
   PUNTO_KADEMELERI,
   TEMA_ETIKETLERI,
@@ -91,34 +89,6 @@ export function GorunumMenusu() {
             secili={tercih.tema}
             sec={(tema) => degistir({ tema })}
           />
-
-          <Baslik className="mt-4">Renk</Baslik>
-          <div className="grid grid-cols-2 gap-2">
-            {PALETLER.map((palet) => {
-              const bilgi = PALET_BILGISI[palet];
-              const seciliMi = tercih.palet === palet;
-              return (
-                <button
-                  key={palet}
-                  type="button"
-                  onClick={() => degistir({ palet })}
-                  aria-pressed={seciliMi}
-                  className={`flex items-center gap-2 rounded-xl border px-2.5 py-2 text-left text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
-                    seciliMi
-                      ? "border-[var(--accent)] bg-[var(--accent-soft)] text-white"
-                      : "border-white/10 text-white/70 hover:bg-white/[0.06]"
-                  }`}
-                >
-                  <span className="flex shrink-0 overflow-hidden rounded-full border border-black/10">
-                    <i className="block h-5 w-3" style={{ background: bilgi.renkler[0] }} />
-                    <i className="block h-5 w-3" style={{ background: bilgi.renkler[1] }} />
-                    <i className="block h-5 w-3" style={{ background: bilgi.renkler[2] }} />
-                  </span>
-                  <span className="min-w-0 leading-tight">{bilgi.ad}</span>
-                </button>
-              );
-            })}
-          </div>
 
           <Baslik className="mt-4">Logo</Baslik>
           <div className="grid grid-cols-4 gap-2" role="group">
