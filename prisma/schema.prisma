@@ -531,6 +531,10 @@ model DavaDosyasi {
   // no'sundan bagimsiz, buro takip programindaki "Buro No".
   buroNo               String?
   birimAdi             String? // Mahkeme/Icra Dairesi adi, orn. "Istanbul 19. Icra Dairesi"
+  // Iddianameyi duzenleyen savcilik (ceza/CMK kunyesi). Hepsi istege bagli, mevcut kayitlara dokunmaz.
+  iddianameSavciligi   String?
+  sorusturmaNo         String?
+  iddianameTarihi      DateTime?
   // Davanin / takibin konusu (serbest metin): "SIGORTALILIK BASLANGIC TESPITI", "CEK - ORNEK NO 10" vb.
   davaKonusu           String?
   konu                 String

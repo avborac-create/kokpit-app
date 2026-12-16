@@ -666,7 +666,7 @@ export async function davaDosyalariTopluSorumlu(idler: string[], avukatId: strin
 // yeniden uretilir (bkz. davaDosyasiGuncelle ile ayni kural).
 const DETAY_DUZENLENEBILIR_ALANLAR = [
   "turId", "yargiKoluId", "durumKoduId", "durumGidisSayisi", "durumDiger", "muvekkilSifatiId", "hukukiIliskiTuruId", "davaTuruId",
-  "birimAdi", "davaKonusu", "buroNo", "dosyaNo", "talepSonucu", "durusmaTarihi",
+  "birimAdi", "iddianameSavciligi", "sorusturmaNo", "iddianameTarihi", "davaKonusu", "buroNo", "dosyaNo", "talepSonucu", "durusmaTarihi",
 ];
 
 export async function dosyaAlanlariniGuncelle(dosyaId: string, degerler: Record<string, string>) {
@@ -747,6 +747,16 @@ export async function dosyaAlanlariniGuncelle(dosyaId: string, degerler: Record<
       case "durusmaTarihi":
         data.durusmaTarihi = deger ? new Date(deger) : null;
         break;
+      case "iddianameSavciligi":
+      case "sorusturmaNo":
+        data[alan] = deger ? deger.slice(0, 200) : null;
+        break;
+      case "iddianameTarihi": {
+        const tarih = deger ? new Date(deger) : null;
+        if (tarih && Number.isNaN(tarih.getTime())) throw new Error("İddianame tarihi geçerli bir tarih olmalı.");
+        data.iddianameTarihi = tarih;
+        break;
+      }
       case "talepSonucu":
         data.talepSonucu =
           deger.split("\n").map((m) => m.trim()).filter(Boolean).join("\n") || null;

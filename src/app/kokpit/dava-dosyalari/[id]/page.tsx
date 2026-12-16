@@ -330,6 +330,31 @@ export default async function DavaDosyasiDetaySayfasi({
         ...[...(dosya.birimAdi && !birimKatalogu.includes(dosya.birimAdi) ? [dosya.birimAdi] : []), ...birimKatalogu].map((b) => ({ value: b, label: b })),
       ],
     },
+    ...(cmkMi || dosya.yargiKolu?.etiket === "Ceza"
+      ? [
+          {
+            anahtar: "iddianameSavciligi",
+            varsayilanEtiket: "İddianameyi Düzenleyen Savcılık",
+            tip: "metin" as const,
+            deger: dosya.iddianameSavciligi ?? "",
+            gosterim: dosya.iddianameSavciligi ?? "—",
+          },
+          {
+            anahtar: "sorusturmaNo",
+            varsayilanEtiket: "Soruşturma No",
+            tip: "metin" as const,
+            deger: dosya.sorusturmaNo ?? "",
+            gosterim: dosya.sorusturmaNo ?? "—",
+          },
+          {
+            anahtar: "iddianameTarihi",
+            varsayilanEtiket: "İddianame Tarihi",
+            tip: "tarih" as const,
+            deger: dosya.iddianameTarihi ? dosya.iddianameTarihi.toISOString().slice(0, 10) : "",
+            gosterim: dosya.iddianameTarihi ? tarihFormatlayici.format(dosya.iddianameTarihi) : "—",
+          },
+        ]
+      : []),
     {
       anahtar: "dosyaNo",
       varsayilanEtiket: "Dosya Numarası",
