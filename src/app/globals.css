@@ -451,6 +451,8 @@ select.alan-bmw {
 
 /* Defter satiri ⋯ menusu: icindeki dugme/baglantilar menu ogesi gibi gorunur */
 .islem-menusu { display: flex; flex-direction: column; }
+/* Kapali menu gizli kalsin: yukaridaki display:flex Tailwind'in .hidden'ini ezmesin. */
+.islem-menusu.hidden { display: none; }
 .islem-menusu button,
 .islem-menusu a {
   display: flex; width: 100%; align-items: center; justify-content: flex-start;
