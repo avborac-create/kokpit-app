@@ -163,6 +163,7 @@ model SecenekDegeri {
   paraTrafigiTip                MusteriParaTrafigi[]  @relation("ParaTrafigiTipi")
   paraTrafigiDurum              MusteriParaTrafigi[]  @relation("ParaTrafigiDurumu")
   paraTrafigiKaynak             MusteriParaTrafigi[]  @relation("ParaTrafigiKaynagi")
+  cmkEkleriDurum                CMKDosyaEki[]         @relation("CmkDosyaDurumu")
   davaDosyalariDurum            DavaDosyasi[]         @relation("DavaDosyasiDurumu")
   davaDosyalariTuru             DavaDosyasi[]         @relation("DavaDosyasiTuru")
   davaDosyalariIcraAltTuru      DavaDosyasi[]         @relation("DavaDosyasiIcraAltTuru")
@@ -1188,7 +1189,11 @@ model CMKDosyaEki {
   smsGonderilebilirMi   Boolean @default(false)
   cmkGorevlendirmeVarMi Boolean @default(true)
   // Eski CMK durum degeri (Durusmasi Bekleniyor gibi ince ayrim kaybolmasin diye aynen saklanir).
+  // ESKI alan (kapali enum): artik YAZILMAZ/OKUNMAZ, yalniz geri donus guvencesi icin saklanir.
+  // Guncel durum asagidaki cmkDurumId'dir (Ayarlar > Secenek Listeleri > "cmk_dosya_durumu").
   cmkDurumu             CMKDosyaDurumu @default(AKTIF)
+  cmkDurumId            String?
+  cmkDurum              SecenekDegeri? @relation("CmkDosyaDurumu", fields: [cmkDurumId], references: [id], onDelete: SetNull)
   hukum                 String?
   cezaMiktari           String?
   notlar                String?
@@ -1197,6 +1202,7 @@ model CMKDosyaEki {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  @@index([cmkDurumId])
   @@map("cmk_dosya_ekleri")
 }
 
