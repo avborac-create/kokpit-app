@@ -803,18 +803,13 @@ async function HesapSekmesi({
   }
   const musteriDuzeyi = !kapsam.dosyaId;
   const kapsamDosyaId = kapsam.dosyaId ?? "";
-  // Avans, kenar menüde "avans durumu" olarak eksi görünür (bekleyen harcama avansı aşıyorsa). Bu tutar Harcama'nın
-  // açık borcunun aynısıdır; otomatik dağıtıma girmez (çift sayılmasın), yalnız bilgi etiketi olarak gösterilir.
-  const avansDurumuTutari = avansDurumu(ozetHesaplar).durum;
   const hedefler = aktifHesaplar
     .filter((h) => !h.paraHesabiMi)
     .map((h) => {
       const o = ozetHesaplar.find((x) => x.hesapId === h.id);
       // Dağıtım penceresinde önerilecek tutar: o hesabın açık (kapanmamış) borcu.
       const acik = h.tutulanHesapMi ? 0 : Math.max(0, Math.round(((o?.borc ?? 0) - (o?.alacak ?? 0)) * 100) / 100);
-      const avansEksisi =
-        h.grup === "MUVEKKIL" && !h.tutulanHesapMi && /avans/i.test(h.ad) && avansDurumuTutari < -0.001 ? Math.round(-avansDurumuTutari * 100) / 100 : 0;
-      return { id: h.id, etiket: `${h.no} - ${h.ad}`, acik, avansEksisi };
+      return { id: h.id, etiket: `${h.no} - ${h.ad}`, acik };
     });
   // Virman formunda "Tahsilat seç": para hesabına girmiş gerçek ödemeler (virman/türetilmiş satırlar hariç).
   const paraHesabiNesnesi = hesap.paraHesabiMi ? hesap : aktifHesaplar.find((h) => h.paraHesabiMi && h.grup === hesap.grup);
