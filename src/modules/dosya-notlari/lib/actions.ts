@@ -132,3 +132,21 @@ export async function notSurumleriniGetir(notId: string): Promise<NotSurumu[]> {
   );
   return l.map((s) => ({ id: s.id, metin: s.metin, kim: (s.kimId && adlar.get(s.kimId)) || "—", tarih: s.createdAt.toISOString() }));
 }
+
+// Notu aynı düzeydeki (aynı üst not altındaki) görünür komşusuyla yer değiştirir; numaralar sıradan yeniden hesaplanır.
+export async function notTasi(notId: string, yon: -1 | 1) {
+  const k = await yetki();
+  const n = await notuBul(notId, k.kullaniciId);
+  const kardesler = await prisma.dosyaNotKaydi.findMany({
+    where: { bolumId: n.bolumId, ustNotId: n.ustNotId, arsivTarihi: null },
+    orderBy: [{ sira: "asc" }, { createdAt: "asc" }],
+    select: { id: true },
+  });
+  const i = kardesler.findIndex((x) => x.id === notId);
+  const j = i + yon;
+  if (i < 0 || j < 0 || j >= kardesler.length) return;
+  const idler = kardesler.map((x) => x.id);
+  [idler[i], idler[j]] = [idler[j], idler[i]];
+  await prisma.$transaction(idler.map((id, s) => prisma.dosyaNotKaydi.update({ where: { id }, data: { sira: s } })));
+  yenile(n.bolum.davaDosyasiId);
+}

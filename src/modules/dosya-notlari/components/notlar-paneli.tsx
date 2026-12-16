@@ -10,6 +10,9 @@ import {
   notBolumuTasi,
   notDuzelt,
   notEkle,
+  notSurumleriniGetir,
+  notTasi,
+  type NotSurumu,
 } from "../lib/actions";
 import { numaralariHesapla } from "../lib/numara";
 import type { BolumVerisi, NotVerisi } from "../lib/veri";
@@ -191,6 +194,7 @@ function BolumIcerigi({ bolum, beklemede, calistir, arsivGoster }: { bolum: Bolu
   const [altNotAcik, setAltNotAcik] = useState<string | null>(null);
   const [altMetin, setAltMetin] = useState("");
   const [notArsivGoster, setNotArsivGoster] = useState(false);
+  const [gecmis, setGecmis] = useState<{ notId: string; liste: NotSurumu[] } | null>(null);
 
   const gorunenler = bolum.notlar.filter((n) => !n.arsivde || notArsivGoster || arsivGoster);
   const { numara, derinlik, sirali } = numaralariHesapla(gorunenler);
@@ -262,12 +266,33 @@ function BolumIcerigi({ bolum, beklemede, calistir, arsivGoster }: { bolum: Bolu
                           <>
                             <button type="button" className="text-white/60 hover:text-white" onClick={() => { setDuzenlenen(n.id); setDuzenMetni(n.metin); }}>Düzelt</button>
                             <button type="button" className="text-white/60 hover:text-white" onClick={() => { setAltNotAcik(n.id); setAltMetin(""); }}>+ Alt not</button>
+                            <button type="button" className="text-white/60 hover:text-white" title="Aynı düzeyde yukarı al" disabled={beklemede} onClick={() => calistir(() => notTasi(n.id, -1))}>↑</button>
+                            <button type="button" className="text-white/60 hover:text-white" title="Aynı düzeyde aşağı al" disabled={beklemede} onClick={() => calistir(() => notTasi(n.id, 1))}>↓</button>
                           </>
+                        )}
+                        {n.duzeltmeSayisi > 0 && (
+                          <button
+                            type="button"
+                            className="text-white/60 hover:text-white"
+                            onClick={() => (gecmis?.notId === n.id ? setGecmis(null) : calistir(async () => setGecmis({ notId: n.id, liste: await notSurumleriniGetir(n.id) })))}
+                          >
+                            Düzeltme geçmişi
+                          </button>
                         )}
                         <button type="button" className="text-white/60 hover:text-white" disabled={beklemede} onClick={() => calistir(() => notArsivle(n.id, !n.arsivde))}>
                           {n.arsivde ? "Geri al" : "Arşivle"}
                         </button>
                       </div>
+                    )}
+                    {gecmis?.notId === n.id && (
+                      <ul className="mt-2 flex flex-col gap-1.5 border-l-2 border-white/15 pl-3">
+                        {gecmis.liste.map((v) => (
+                          <li key={v.id}>
+                            <p className="text-[11px] text-white/45">Önceki metin · {v.kim} düzeltti · {tarihSaat.format(new Date(v.tarih))}</p>
+                            <Metin metin={v.metin} />
+                          </li>
+                        ))}
+                      </ul>
                     )}
                     {altNotAcik === n.id && (
                       <div className="mt-2 flex flex-col gap-2">
