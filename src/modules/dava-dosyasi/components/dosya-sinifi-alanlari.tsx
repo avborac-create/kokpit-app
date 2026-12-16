@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Alan, Etiket, Secim } from "@/core/ui/form";
 import { UyusmazlikTuruSecici } from "./uyusmazlik-turu-secici";
 
@@ -33,8 +33,27 @@ export function DosyaSinifiAlanlari({
   bolum?: "tur" | "sifat" | "hepsi";
 }) {
   const [turId, setTurId] = useState(varsayilanTurId);
+  const [kolId, setKolId] = useState(varsayilanYargiKoluId);
   const davaMi = turler.find((t) => t.id === turId)?.kod === "dava_dosyasi";
   const icraMi = turler.find((t) => t.id === turId)?.kod === "icra_dosyasi";
+  const cezaMi = davaMi && yargiKollari.find((y) => y.id === kolId)?.kod === "ceza";
+
+  // Sifat ve Tur/Yargi Kolu formda ayri kartlarda (ayri bilesen ornekleri): secimleri form olaylarindan izle.
+  useEffect(() => {
+    const dinle = (e: Event) => {
+      const hedef = e.target as HTMLSelectElement | null;
+      if (hedef?.name === "turId") setTurId(hedef.value);
+      if (hedef?.name === "yargiKoluId") setKolId(hedef.value);
+    };
+    document.addEventListener("change", dinle);
+    return () => document.removeEventListener("change", dinle);
+  }, []);
+
+  // Ceza davasinda yalnizca Magdur / Musteki / Sanik; diger dosyalarda bu uc sifat cikmaz.
+  const CEZA_SIFATLARI = ["magdur", "musteki", "sanik"];
+  const gorunenSifatlar = cezaMi
+    ? sifatlar.filter((s) => CEZA_SIFATLARI.includes(s.kod))
+    : (!icraMi ? sifatlar.filter((s) => s.kod !== "borclu") : sifatlar).filter((s) => !CEZA_SIFATLARI.includes(s.kod));
 
   const turGoster = bolum !== "sifat";
   const sifatGoster = bolum !== "tur";
@@ -70,11 +89,11 @@ export function DosyaSinifiAlanlari({
       )}
       {sifatGoster && (
       <UyusmazlikTuruSecici
-        key={icraMi ? "icra" : "diger"}
+        key={cezaMi ? "ceza" : icraMi ? "icra" : "diger"}
         etiket="Müvekkil Sıfatı"
-        // "Borçlu" yalnizca icra dosyasinda secilebilir (icra/takip terimidir).
-        turler={!icraMi ? sifatlar.filter((s) => s.kod !== "borclu") : sifatlar}
-        varsayilanId={!icraMi && sifatlar.find((s) => s.id === varsayilanSifatId)?.kod === "borclu" ? "" : varsayilanSifatId}
+        // "Borçlu" yalnizca icra dosyasinda; Magdur/Musteki/Sanik yalnizca ceza davasinda secilebilir.
+        turler={gorunenSifatlar}
+        varsayilanId={gorunenSifatlar.some((s) => s.id === varsayilanSifatId) ? varsayilanSifatId : ""}
         varsayilanYeniEtiket={varsayilanYeniSifatEtiketi}
         alanAdi="muvekkilSifatiId"
         yeniAlanAdi="yeniMuvekkilSifatiEtiketi"
