@@ -549,6 +549,11 @@ html:not([data-sol="normal"]) .sol-panel-nav { gap: 0.5rem; padding: 0.375rem 0.
 html:not([data-sol="normal"]) .sol-panel-nav .menu-satir { gap: 0.5rem; padding-left: 0.5rem; padding-right: 0.5rem; }
 html:not([data-sol="normal"]) .sol-panel-nav .menu-altbaslik { padding-top: 0.25rem; font-size: 0.6875rem; }
 html:not([data-sol="normal"]) .sol-panel-nav .menu-rozet { padding: 0 0.375rem; font-size: 0.6875rem; min-width: 1.125rem; }
+/* Telefon: dokunma alani rahat kalsin diye masaustunden biraz yuksek, ama eskisinden belirgin daha kucuk */
+html:not([data-sol="normal"]) .sol-panel-nav .menu-satir { height: 2.25rem; font-size: 0.875rem; }
+html:not([data-sol="normal"]) .sol-panel-nav .menu-ikon, html:not([data-sol="normal"]) .sol-panel-nav .menu-ikon svg { width: 1.125rem; height: 1.125rem; }
+html:not([data-sol="normal"]) .sol-panel-nav .menu-satir[class*="pl-9"] { padding-left: 2.25rem; }
+html:not([data-sol="normal"]) .sol-panel .sol-panel-ust { padding: 0.625rem 0.75rem 0.25rem; }
 @media (min-width: 768px) {
   html:not([data-sol="normal"]) .sol-panel-nav .menu-satir { height: 1.625rem; font-size: 0.8125rem; }
   html:not([data-sol="normal"]) .sol-panel-nav .menu-ikon, html:not([data-sol="normal"]) .sol-panel-nav .menu-ikon svg { width: 1rem; height: 1rem; }
