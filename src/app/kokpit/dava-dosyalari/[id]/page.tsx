@@ -25,6 +25,8 @@ import { YOL_ADLARI } from "@/modules/dava-dosyasi/lib/hesap-ozeti-yollari";
 import { AkisBandi } from "@/modules/akis/components/akis-bandi";
 import { AkisSecimi } from "@/modules/akis/components/akis-secimi";
 import { IHTAR, OZEL_ON_EKI, YARGILAMA, akisAdi, akisBelirle, type AkisIzi } from "@/modules/akis/lib/tanim";
+import { NotlarPaneli } from "@/modules/dosya-notlari/components/notlar-paneli";
+import { notBolumleriGetir } from "@/modules/dosya-notlari/lib/veri";
 import { EvrakPaneli, type EvrakKaydi } from "@/modules/cmk-dosyalari/components/evrak-paneli";
 import { CMKEkModulu } from "@/modules/cmk-dosyalari/components/cmk-ek-modulu";
 import { DosyaBaglayici } from "@/modules/dava-dosyasi/components/dosya-baglayici";
@@ -127,7 +129,7 @@ export default async function DavaDosyasiDetaySayfasi({
 }) {
   const { id } = await params;
   const { sekme, alt } = await searchParams;
-  const aktifSekme = sekme === "ekonomi" || sekme === "evrak" || sekme === "gorevler" || sekme === "tebligat" ? sekme : "genel";
+  const aktifSekme = sekme === "ekonomi" || sekme === "evrak" || sekme === "gorevler" || sekme === "tebligat" || sekme === "notlar" ? sekme : "genel";
   const dosyaGorevleri: DosyaGorevi[] = [];
   let gorevKisileri: { id: string; adSoyad: string }[] = [];
   if (aktifSekme === "gorevler") {
@@ -199,6 +201,9 @@ export default async function DavaDosyasiDetaySayfasi({
         }),
         prisma.is.findMany({ where: { kaynak: { startsWith: `akis:${id}:` }, durum: { not: "TAMAMLANDI" } }, select: { kaynak: true } }),
       ]);
+
+  // Notlar sekmesi: baska avukatların "avukata özel" bölümleri hiç çekilmez.
+  const notBolumleri = aktifSekme === "notlar" && kullanici ? await notBolumleriGetir(id, kullanici.kullaniciId) : [];
 
   // Dosya Evrakları sekmesi: baska avukatların "avukata özel" evrakları hiç çekilmez.
   let evrakKayitlari: EvrakKaydi[] = [];
@@ -673,6 +678,8 @@ export default async function DavaDosyasiDetaySayfasi({
 
       {aktifSekme === "evrak" ? (
         <EvrakPaneli dosyaId={id} evraklar={evrakKayitlari} hedef={cmkMi ? "cmk" : "dava"} />
+      ) : aktifSekme === "notlar" ? (
+        <NotlarPaneli dosyaId={id} bolumler={notBolumleri} />
       ) : aktifSekme === "tebligat" ? (
         <TebligatPaneli dosyaId={id} tebligatlar={tebligatKayitlari} karsiTaraflar={dosya.karsiTaraflar.map((kt) => kt.karsiTaraf.ad)} />
       ) : aktifSekme === "gorevler" ? (
