@@ -6,6 +6,7 @@ import { Girdi } from "@/core/ui/form";
 import { evrakiPaylas } from "@/modules/cmk-dosyalari/lib/paylas";
 import { PdfGoruntuleyici } from "@/modules/cmk-dosyalari/components/pdf-goruntuleyici";
 import { BelgeTarayici } from "@/modules/cmk-dosyalari/components/belge-tarayici";
+import { EvrakBirakmaAlani, useSayfaBirakmaKorumasi } from "@/modules/cmk-dosyalari/components/evrak-birakma-alani";
 import { evrakGuncelle, evrakSil, evrakYukle, type EvrakHedefi } from "@/modules/cmk-dosyalari/lib/evrak-actions";
 
 export type EvrakKaydi = {
@@ -65,6 +66,7 @@ function boyutYaz(b: number) {
 // CMK dosyasi evrak alani: solda klasor agaci (evrak bazinda) ya da tarih
 // sirali liste, sagda secili evrakin onizlemesi.
 export function EvrakPaneli({ dosyaId, evraklar, hedef = "cmk", ilkSeciliId }: { dosyaId: string; evraklar: EvrakKaydi[]; hedef?: EvrakHedefi; ilkSeciliId?: string | null }) {
+  useSayfaBirakmaKorumasi(); // bölge dışına bırakılan dosya tarayıcıda açılmasın
   const [alan, setAlan] = useState<"dosya" | "ozel">("dosya");
   const dosyaEvraklari = evraklar.filter((e) => !e.ozel);
   const ozelEvraklar = evraklar.filter((e) => e.ozel);
@@ -684,11 +686,16 @@ function EvrakAlani({ dosyaId, evraklar, ozel, hedef, ilkSeciliId }: { dosyaId: 
 function YuklemeFormu({ dosyaId, klasorler, ozel, hedef }: { dosyaId: string; klasorler: string[]; ozel: boolean; hedef: EvrakHedefi }) {
   const [hata, setHata] = useState("");
   const [bekliyor, basla] = useTransition();
+  const [secilenSayi, setSecilenSayi] = useState(0);
   return (
     <form
       className="mt-2 space-y-2"
       action={(fd) => {
         setHata("");
+        if (fd.getAll("dosya").filter((d) => d instanceof File && d.size > 0).length === 0) {
+          setHata("Önce en az bir dosya seçin ya da sürükleyip bırakın.");
+          return;
+        }
         basla(async () => {
           try {
             await evrakYukle(dosyaId, fd, hedef);
@@ -699,7 +706,7 @@ function YuklemeFormu({ dosyaId, klasorler, ozel, hedef }: { dosyaId: string; kl
       }}
     >
       {ozel && <input type="hidden" name="ozel" value="1" />}
-      <input type="file" name="dosya" multiple required className="block w-full text-xs text-white/60" />
+      <EvrakBirakmaAlani name="dosya" onDegisti={setSecilenSayi} />
       <Girdi name="klasor" list="cmk-klasorler" placeholder="Klasör (ör. İfadeler)" required className="!py-1.5" />
       <datalist id="cmk-klasorler">
         {klasorler.map((k) => (
@@ -709,9 +716,8 @@ function YuklemeFormu({ dosyaId, klasorler, ozel, hedef }: { dosyaId: string; kl
       <Girdi name="evrakTarihi" type="date" className="!py-1.5" title="Boşsa dosya adından yakalanır" />
       {hata && <p className="text-xs text-[#ff7a70]">{hata}</p>}
       <Dugme type="submit" boyut="kompakt" disabled={bekliyor}>
-        {bekliyor ? "Yükleniyor…" : "Yükle"}
+        {bekliyor ? "Yükleniyor…" : secilenSayi > 0 ? `Yükle (${secilenSayi})` : "Yükle"}
       </Dugme>
-      <p className="text-[11px] text-white/35">PDF, TIF, resim ve UYAP UDF yüklenebilir. Dosya başına en çok 4 MB.</p>
     </form>
   );
 }
