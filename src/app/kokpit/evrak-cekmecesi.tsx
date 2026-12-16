@@ -42,7 +42,7 @@ export function EvrakCekmecesi({ dosyaId, baslik, onKapat }: { dosyaId: string; 
       >
         <header className="flex items-center gap-3 border-b border-white/10 px-4 py-3 max-lg:gap-2 max-lg:px-3 max-lg:py-1.5">
           <div className="flex min-w-0 flex-1 items-baseline gap-1.5 lg:block">
-            <p className="shrink-0 text-[9px] font-semibold uppercase tracking-[0.08em] text-[#e5373d] lg:text-[11px] lg:tracking-[0.1em]">Duruşma · evraklar</p>
+            <p className="shrink-0 text-xs font-semibold uppercase tracking-[0.08em] text-[#e5373d] lg:text-xs lg:tracking-[0.1em]">Duruşma · evraklar</p>
             <p className="truncate text-xs font-medium text-white lg:text-sm">{veri?.baslik ?? baslik}</p>
           </div>
           <Link

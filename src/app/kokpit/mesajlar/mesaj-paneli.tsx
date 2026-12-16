@@ -93,9 +93,9 @@ export function MesajPaneli({ kisiler, secili, mesajlar }: { kisiler: Kisi[]; se
                       </div>
                     </div>
                   ) : (
-                    <div className="whitespace-pre-wrap break-words text-[15px] text-white">{m.metin}</div>
+                    <div className="whitespace-pre-wrap break-words text-base text-white">{m.metin}</div>
                   )}
-                  <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-white/40">
+                  <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-white/40">
                     <span>{m.zaman}</span>
                     {m.duzenlendi && !m.geriCekildi && <span>düzeltildi</span>}
                     {m.benim && !m.geriCekildi && <span>{m.okundu ? "okundu" : "gönderildi"}</span>}

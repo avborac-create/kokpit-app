@@ -117,7 +117,7 @@ export function OdemeHesaplariPaneli({
               className={`rounded-2xl border px-4 py-2 text-left text-sm transition ${secili?.id === h.id ? "border-[var(--accent)] bg-[var(--accent-soft)] text-white" : "border-white/15 text-white/70 hover:bg-white/10"}`}
             >
               <span className="block font-semibold">{h.banka}</span>
-              <span className="block text-[11px] text-white/45">…{h.iban.replace(/\s/g, "").slice(-6)}{h.qr ? " · QR" : ""}</span>
+              <span className="block text-xs text-white/45">…{h.iban.replace(/\s/g, "").slice(-6)}{h.qr ? " · QR" : ""}</span>
             </button>
           ))}
         </div>
@@ -184,7 +184,7 @@ export function OdemeHesaplariPaneli({
             </div>
           )}
           {ayar.iz[0] && (
-            <p className="text-[11px] text-white/35">
+            <p className="text-xs text-white/35">
               Son değişiklik: {ayar.iz[0].kim} · {new Date(ayar.iz[0].t).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" })} · {ayar.iz[0].ozet}
             </p>
           )}

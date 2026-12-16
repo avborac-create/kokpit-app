@@ -453,20 +453,20 @@ function EvrakAlani({ dosyaId, evraklar, ozel, hedef, ilkSeciliId }: { dosyaId: 
         data-evrak-id={e.id}
         onClick={() => sec(e.id)}
         title={e.ad}
-        className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 ${dikey} text-left text-sm max-lg:text-[13px] lg:grid lg:items-center ${SATIR_KOLONLARI} ${sahipli ? "ml-5 w-[calc(100%-1.25rem)] text-[13px]" : ""} ${
+        className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 ${dikey} text-left text-sm max-lg:text-sm lg:grid lg:items-center ${SATIR_KOLONLARI} ${sahipli ? "ml-5 w-[calc(100%-1.25rem)] text-sm" : ""} ${
           e.id === seciliId ? "bg-[var(--accent-soft)] text-[#6db8ff]" : sahipli ? "text-white/60 hover:bg-white/[0.06]" : "text-white/75 hover:bg-white/[0.06]"
         }`}
       >
         <span className="min-w-0">
           <span className="block break-words leading-snug lg:line-clamp-3">
             {sahipli && ek ? `↳ Ek ${ek.no}: ${ek.etiket}` : e.ad}
-            {ekAdedi > 0 && <span className="ml-2 rounded-full bg-white/[0.1] px-1.5 py-0.5 text-[10px] text-white/60">{ekAdedi} ek</span>}
+            {ekAdedi > 0 && <span className="ml-2 rounded-full bg-white/[0.1] px-1.5 py-0.5 text-xs text-white/60">{ekAdedi} ek</span>}
           </span>
-          <span className="mt-0.5 block text-[11px] text-white/45 lg:hidden">{tarihYaz(e.evrakTarihi)}{klasorGoster ? ` · ${e.klasor}` : ""}</span>
+          <span className="mt-0.5 block text-xs text-white/45 lg:hidden">{tarihYaz(e.evrakTarihi)}{klasorGoster ? ` · ${e.klasor}` : ""}</span>
         </span>
         <span className="hidden truncate text-xs text-white/55 xl:block">{kaynakBul(e.klasor)}</span>
         <span className="hidden truncate text-xs text-white/55 lg:block">{e.klasor}</span>
-        <span className="shrink-0 text-[11px] text-white/45 max-lg:hidden lg:text-xs lg:text-white/55">{tarihYaz(e.evrakTarihi)}</span>
+        <span className="shrink-0 text-xs text-white/45 max-lg:hidden lg:text-xs lg:text-white/55">{tarihYaz(e.evrakTarihi)}</span>
         <span className="text-lg leading-none text-white/30 lg:hidden" aria-hidden="true">›</span>
       </button>
     );
@@ -556,7 +556,7 @@ function EvrakAlani({ dosyaId, evraklar, ozel, hedef, ilkSeciliId }: { dosyaId: 
             }
           </AcilirMenu>
         </div>
-        <p className="mb-2 px-1 text-[11px] text-white/35">
+        <p className="mb-2 px-1 text-xs text-white/35">
           {GRUPLAMA_SECENEKLERI.find((g) => g.anahtar === gruplama)?.etiket} · {SIRALAMA_SECENEKLERI.find((x) => x.anahtar === siralamaSecimi)?.etiket}
           {gruplama === "kaynak" && " · kaynak, klasörden türetilir (prototip)"}
         </p>
@@ -580,7 +580,7 @@ function EvrakAlani({ dosyaId, evraklar, ozel, hedef, ilkSeciliId }: { dosyaId: 
         )}
 
         {evraklar.length > 0 && (
-          <div className={`mb-1 hidden gap-2 border-b border-white/10 px-2 pb-1.5 text-[11px] font-medium text-white/45 lg:grid ${SATIR_KOLONLARI}`}>
+          <div className={`mb-1 hidden gap-2 border-b border-white/10 px-2 pb-1.5 text-xs font-medium text-white/45 lg:grid ${SATIR_KOLONLARI}`}>
             <button type="button" className="text-left hover:text-white/80" onClick={() => setSiralamaSecimi((s) => (s === "ad-az" ? "ad-za" : "ad-az"))}>
               Ad {siralamaSecimi === "ad-az" ? "▲" : siralamaSecimi === "ad-za" ? "▼" : ""}
             </button>
@@ -621,7 +621,7 @@ function EvrakAlani({ dosyaId, evraklar, ozel, hedef, ilkSeciliId }: { dosyaId: 
                     <span>
                       <span className="inline-block w-5 text-[#6db8ff]">{kapali ? "▸" : "▾"}</span>
                       {klasor}
-                      {seciliBurada && <span className="ml-2 text-[11px] text-[#f0b35a]">● seçili evrak burada</span>}
+                      {seciliBurada && <span className="ml-2 text-xs text-[#f0b35a]">● seçili evrak burada</span>}
                     </span>
                     <span className="text-xs text-white/40">{liste.length}</span>
                   </button>
@@ -651,7 +651,7 @@ function EvrakAlani({ dosyaId, evraklar, ozel, hedef, ilkSeciliId }: { dosyaId: 
             >
               <span className="text-2xl">{e.onizlemeTuru === "RESIM" ? "🖼️" : "📄"}</span>
               <span className="line-clamp-3 text-xs leading-tight text-white/90">{e.ad}</span>
-              <span className="text-[10px] text-white/45">{tarihYaz(e.evrakTarihi)}</span>
+              <span className="text-xs text-white/45">{tarihYaz(e.evrakTarihi)}</span>
             </button>
           ))}
         </div>
@@ -711,7 +711,7 @@ function YuklemeFormu({ dosyaId, klasorler, ozel, hedef }: { dosyaId: string; kl
       <Dugme type="submit" boyut="kompakt" disabled={bekliyor}>
         {bekliyor ? "Yükleniyor…" : "Yükle"}
       </Dugme>
-      <p className="text-[11px] text-white/35">PDF, TIF, resim ve UYAP UDF yüklenebilir. Dosya başına en çok 4 MB.</p>
+      <p className="text-xs text-white/35">PDF, TIF, resim ve UYAP UDF yüklenebilir. Dosya başına en çok 4 MB.</p>
     </form>
   );
 }
@@ -787,8 +787,8 @@ function Onizleme({
       <div className="sticky top-0 z-20 -mx-1 mb-1 flex h-10 items-center gap-0.5 rounded-lg border border-white/10 bg-[color-mix(in_srgb,var(--background-2)_88%,black)] px-1 lg:hidden">
         <button type="button" onClick={listeyeDon} className="flex h-9 min-w-0 flex-1 items-center gap-1 rounded-lg px-1 text-left hover:bg-white/10 active:bg-white/10" aria-label="Evrak listesini aç" title="Listeyi aç">
           <span className="flex h-9 w-8 shrink-0 items-center justify-center text-base text-white/80">☰</span>
-          <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-white">{evrak.ad}</span>
-          <span className="shrink-0 px-1 text-[11px] text-[#6db8ff]">{gezinti.sira > 0 ? `${gezinti.sira}/${gezinti.toplam}` : `—/${gezinti.toplam}`}</span>
+          <span className="min-w-0 flex-1 truncate text-sm font-semibold text-white">{evrak.ad}</span>
+          <span className="shrink-0 px-1 text-xs text-[#6db8ff]">{gezinti.sira > 0 ? `${gezinti.sira}/${gezinti.toplam}` : `—/${gezinti.toplam}`}</span>
         </button>
         <button type="button" disabled={!gezinti.onceki} onClick={() => gezinti.onceki?.()} className="flex h-9 w-8 shrink-0 items-center justify-center rounded-lg text-lg text-white/85 hover:bg-white/10 disabled:opacity-30" aria-label="Önceki evrak">
           ‹
@@ -805,7 +805,7 @@ function Onizleme({
               <a role="menuitem" href={`${yol}?tur=orijinal`} onClick={() => setMenuAcik(false)} className="flex min-h-11 items-center gap-2 rounded-lg px-2.5 text-sm text-white/85 hover:bg-white/[0.06]">⬇ İndir</a>
               <button type="button" role="menuitem" disabled={bekliyor} onClick={() => { setMenuAcik(false); whatsappPaylas(); }} className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2.5 text-left text-sm text-white/85 hover:bg-white/[0.06] disabled:opacity-40">💬 WhatsApp</button>
               <button type="button" role="menuitem" onClick={() => { setMenuAcik(false); setDuzenle((d) => !d); }} className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2.5 text-left text-sm text-white/85 hover:bg-white/[0.06]">✎ Adı / klasörü düzenle</button>
-              <p className="mt-1 border-t border-white/10 px-2.5 pb-0.5 pt-2 text-[10px] uppercase tracking-wider text-white/40">Liste görünümü</p>
+              <p className="mt-1 border-t border-white/10 px-2.5 pb-0.5 pt-2 text-xs uppercase tracking-wider text-white/40">Liste görünümü</p>
               {MOBIL_DUZENLER.map((d) => (
                 <MenuOgesi key={d.anahtar} secili={mobilDuzen === d.anahtar} onClick={() => { mobilDuzenDegistir(d.anahtar); setMenuAcik(false); }}>
                   {d.etiket}
@@ -816,7 +816,7 @@ function Onizleme({
           )}
         </div>
       </div>
-      <p className="mb-1.5 px-1 text-[11px] text-white/45 lg:hidden">
+      <p className="mb-1.5 px-1 text-xs text-white/45 lg:hidden">
         {evrak.klasor} · {tarihYaz(evrak.evrakTarihi)} · {boyutYaz(evrak.boyutBayt)}
       </p>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 max-lg:hidden">
@@ -970,7 +970,7 @@ function SayfaGoruntuleyici({ yol, ad, cokSayfaliMi }: { yol: string; ad: string
               loading="lazy"
               className="mx-auto w-full max-w-3xl bg-[#ffffff] shadow"
             />
-            <span className="absolute right-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-[11px] text-[#ffffff]">
+            <span className="absolute right-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-xs text-[#ffffff]">
               {no} / {sayfaSayisi}
             </span>
           </div>

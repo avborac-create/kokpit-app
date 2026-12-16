@@ -74,7 +74,7 @@ export function HesapListesiDuzenle({ hesaplar }: { hesaplar: Hesap[] }) {
         type="button"
         onClick={() => setAcik(true)}
         aria-haspopup="dialog"
-        className="min-h-9 shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-left text-[15px] text-white/90 hover:bg-white/[0.08] hover:text-white"
+        className="min-h-9 shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-left text-base text-white/90 hover:bg-white/[0.08] hover:text-white"
       >
         Hesapları düzenle
       </button>
@@ -104,7 +104,7 @@ export function HesapListesiDuzenle({ hesaplar }: { hesaplar: Hesap[] }) {
           )}
           {GRUPLAR.map((g) => (
             <div key={g.kod} className="mb-2">
-              <p className="mb-1 text-[11px] font-semibold text-white/45">{g.ad}</p>
+              <p className="mb-1 text-xs font-semibold text-white/45">{g.ad}</p>
               {hesaplar
                 .filter((h) => h.grup === g.kod)
                 .sort((x, y) => x.no - y.no)

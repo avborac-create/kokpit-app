@@ -373,7 +373,7 @@ export function TakvimUygulamasi({
         }}
         title={[o.oge.baslik, o.oge.yer, sorumlu && `Sorumlu: ${sorumlu}`].filter(Boolean).join(" · ")}
         className={`flex cursor-grab items-start gap-1.5 rounded-md border-l-[4px] px-2 font-medium text-white hover:brightness-125 active:cursor-grabbing ${
-          kompakt ? "py-1 text-[13px] leading-tight" : "py-1.5 text-sm"
+          kompakt ? "py-1 text-sm leading-tight" : "py-1.5 text-sm"
         } ${ustunde === o.key ? "ring-1 ring-[var(--accent)]" : ""} ${o.oge.tamam ? "opacity-65" : ""}`}
         style={{ borderLeftColor: renk, background: `color-mix(in srgb, ${renk} 26%, transparent)` }}
       >
@@ -393,8 +393,8 @@ export function TakvimUygulamasi({
           {o.oge.baslik}
         </span>
         {!kompakt && sorumlu && <span className="shrink-0 pt-0.5 text-xs text-white/70">{sorumlu}</span>}
-        {o.oge.tekrar && <span className="shrink-0 text-[10px] text-white/40" title="Tekrarlanan">↻</span>}
-        {!o.ilkGun && <span className="shrink-0 text-[10px] text-white/40">↦</span>}
+        {o.oge.tekrar && <span className="shrink-0 text-xs text-white/40" title="Tekrarlanan">↻</span>}
+        {!o.ilkGun && <span className="shrink-0 text-xs text-white/40">↦</span>}
       </div>
     );
   }

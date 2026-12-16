@@ -45,7 +45,7 @@ export function GenelHesapOzeti({
         toplam < -0.001 ? "border-[#ff7a70]/40 bg-[#ff7a70]/[0.06]" : toplam > 0.001 ? "border-[#32d74b]/40 bg-[#32d74b]/[0.06]" : "border-white/10 bg-white/[0.03]"
       }`}
     >
-      <p className="text-[11px] font-semibold uppercase tracking-wider text-white/50">Genel hesap özeti</p>
+      <p className="text-xs font-semibold uppercase tracking-wider text-white/50">Genel hesap özeti</p>
       <p className={`mt-0.5 text-xl font-semibold tabular-nums ${renk(toplam)}`}>{isaretli(toplam)}</p>
       <p className="text-sm text-white/75">{cumle(toplam)}</p>
 
@@ -54,7 +54,7 @@ export function GenelHesapOzeti({
           <span className="font-medium text-white">
             Gelen paralar{" "}
             {paraSatiri && (
-              <Link href={hrefYaz({ alt: String(paraSatiri.no) })} className="ml-1 text-[11px] font-normal text-[#6db8ff] hover:underline">
+              <Link href={hrefYaz({ alt: String(paraSatiri.no) })} className="ml-1 text-xs font-normal text-[#6db8ff] hover:underline">
                 {paraSatiri.no} - {paraSatiri.ad} →
               </Link>
             )}
@@ -62,7 +62,7 @@ export function GenelHesapOzeti({
           <span className="tabular-nums font-medium text-[#32d74b]">{isaretli(gelen)}</span>
         </p>
 
-        <p className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-white/45">Borçlandırıcı işlemler</p>
+        <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-white/45">Borçlandırıcı işlemler</p>
         {borclandirilan === 0 && <p className="text-white/45">Henüz borçlandırma kaydı yok.</p>}
         {borclananlar.filter((h) => h.borc > 0.001).map((h) => {
           // Dökümü olan hesap: başlıkta tutar yok, hareketler ağaç çizgisiyle hesaba bağlı (tek hareket olsa bile).

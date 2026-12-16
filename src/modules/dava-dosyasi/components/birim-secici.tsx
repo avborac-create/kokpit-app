@@ -163,7 +163,7 @@ export function BirimSecici({ birimler, varsayilan }: { birimler: string[]; vars
               ["Birim Tipi", parcalar.tip],
             ].map(([etiket, deger]) => (
               <div key={etiket} className="min-w-0 bg-[var(--yuzey,#1c2432)] px-3 py-2">
-                <dt className="text-[10px] font-bold uppercase tracking-[0.1em] text-white/50">{etiket}</dt>
+                <dt className="text-xs font-bold uppercase tracking-[0.1em] text-white/50">{etiket}</dt>
                 <dd className={`break-words font-semibold ${deger === "Numarasız" ? "font-medium text-white/50" : "text-white"}`}>{deger}</dd>
               </div>
             ))}

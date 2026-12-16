@@ -45,11 +45,11 @@ export function MuvekkilAdi({ id, ad, kimlikNo, tuzel = false }: { id: string | 
         ad
       )}
       {kimlikNo ? (
-        <button type="button" onClick={() => kopyala(kimlikNo)} title={`${kimlikNoAdi(tuzel)} kopyala`} className="ml-1.5 rounded-md bg-white/[0.08] px-1.5 align-middle text-[10px] font-semibold text-white/70 hover:bg-white/15 hover:text-white">
+        <button type="button" onClick={() => kopyala(kimlikNo)} title={`${kimlikNoAdi(tuzel)} kopyala`} className="ml-1.5 rounded-md bg-white/[0.08] px-1.5 align-middle text-xs font-semibold text-white/70 hover:bg-white/15 hover:text-white">
           {kopyalandi ? "Kopyalandı ✓" : `${kisaAd} ⧉`}
         </button>
       ) : id ? (
-        <Link href={`/kokpit/musteriler/${id}`} className="ml-1.5 align-middle text-[10px] font-semibold text-[#f5c451] hover:underline">{kisaAd} ekle</Link>
+        <Link href={`/kokpit/musteriler/${id}`} className="ml-1.5 align-middle text-xs font-semibold text-[#f5c451] hover:underline">{kisaAd} ekle</Link>
       ) : null}
       {menu &&
         createPortal(

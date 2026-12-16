@@ -186,7 +186,7 @@ export function DosyaDurumBandi({
                       : "border-white/25 bg-[#2f343c] group-hover:border-[#8fb4e8] group-focus-visible:border-[#8fb4e8]"
                 }`}
               />
-              <span className={`text-[11px] leading-tight sm:text-xs ${aktif ? "font-bold text-white" : "font-medium text-white/60 group-hover:text-white"}`}>
+              <span className={`text-xs leading-tight sm:text-xs ${aktif ? "font-bold text-white" : "font-medium text-white/60 group-hover:text-white"}`}>
                 {salt ? s.etiket : gorunenAd(s)}
               </span>
             </button>
@@ -205,7 +205,7 @@ export function DosyaDurumBandi({
         const sira = yol.findIndex((s) => s.etiket === t.durum);
         return (
           <div key={t.tur} className="mb-2 border-b border-white/10 pb-2">
-            <p className="text-[11px] font-semibold text-white/70">
+            <p className="text-xs font-semibold text-white/70">
               <span className="uppercase tracking-[0.14em] text-[#8fb4e8]">{t.tur}. Tur</span>
               {t.dosyaNo ? ` · ${t.dosyaNo}` : ""}
               {` → ${t.neden}`}
@@ -218,12 +218,12 @@ export function DosyaDurumBandi({
       })}
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 sm:gap-y-3">
         <div className="order-1 min-w-0 flex-1 sm:min-w-[9rem] sm:flex-none">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8fb4e8]">Dosya durumu</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#8fb4e8]">Dosya durumu</p>
           <p className={`text-lg font-bold leading-tight sm:text-xl ${seciliSecenek ? "text-white" : "text-white/40"}`}>
             {seciliSecenek ? gorunenAd(seciliSecenek) : "Seçilmedi"}
           </p>
           {turGecmisi.length > 0 && (
-            <span className="mt-0.5 inline-block rounded-full border border-[var(--accent)]/50 px-2 py-0.5 text-[11px] font-semibold text-[#8fb4e8]">
+            <span className="mt-0.5 inline-block rounded-full border border-[var(--accent)]/50 px-2 py-0.5 text-xs font-semibold text-[#8fb4e8]">
               {turGecmisi.length + 1}. Tur
             </span>
           )}
@@ -236,14 +236,14 @@ export function DosyaDurumBandi({
                 setOnayBekleyen(secili);
                 setGirdiYeniNo("");
               }}
-              className="mt-1 block rounded-full border border-dashed border-[var(--accent)]/60 px-2.5 py-0.5 text-[11px] font-semibold text-[#8fb4e8] hover:bg-white/10"
+              className="mt-1 block rounded-full border border-dashed border-[var(--accent)]/60 px-2.5 py-0.5 text-xs font-semibold text-[#8fb4e8] hover:bg-white/10"
               title="Önceki süreci üst çizgiye taşır, yeni esas için alta yeni çizgi açar"
             >
               + Yeni esas için yeni çizgi aç
             </button>
           )}
           {gidisli(seciliSecenek?.kod) && (
-            <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-white/60">
+            <p className="mt-0.5 flex items-center gap-1.5 text-xs text-white/60">
               Gidiş sayısı
               <button type="button" disabled={bekliyor || gidis <= 1} onClick={() => gidisDegistir(gidis - 1)} aria-label="Gidiş sayısını azalt" className="h-5 w-5 rounded-full border border-white/25 leading-none hover:border-[#8fb4e8] disabled:opacity-30">−</button>
               <b className="min-w-[1ch] text-center text-white">{gidis}</b>

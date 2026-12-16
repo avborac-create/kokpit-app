@@ -107,7 +107,7 @@ const SUTUN_HUCRELERI: Record<string, (dosya: Dosya) => ReactNode> = {
     return (
       <span className="flex min-w-0 items-center gap-1.5" title={adlar.join(", ")}>
         <span className="truncate">{adlar[0]}</span>
-        <span className="shrink-0 rounded-full bg-white/10 px-1.5 text-[11px] text-white/60">+{adlar.length - 1}</span>
+        <span className="shrink-0 rounded-full bg-white/10 px-1.5 text-xs text-white/60">+{adlar.length - 1}</span>
       </span>
     );
   },
@@ -356,7 +356,7 @@ function SutunBasligi({
 
   return (
     <th
-      className={`group/baslik relative select-none whitespace-nowrap py-2 text-left text-[13px] font-medium ${ilk ? "pl-3 pr-2.5" : "px-2.5"} ${siralanabilir && !duzenliyor ? "cursor-grab" : ""} ${suruklenen ? "opacity-40" : ""} ${hedefMi ? (hedefSag ? "shadow-[inset_-3px_0_0_var(--accent)]" : "shadow-[inset_3px_0_0_var(--accent)]") : ""}`}
+      className={`group/baslik relative select-none whitespace-nowrap py-2 text-left text-sm font-medium ${ilk ? "pl-3 pr-2.5" : "px-2.5"} ${siralanabilir && !duzenliyor ? "cursor-grab" : ""} ${suruklenen ? "opacity-40" : ""} ${hedefMi ? (hedefSag ? "shadow-[inset_-3px_0_0_var(--accent)]" : "shadow-[inset_3px_0_0_var(--accent)]") : ""}`}
       style={{ width: genislik }}
       draggable={siralanabilir && !duzenliyor}
       onDragStart={(e) => {
@@ -396,7 +396,7 @@ function SutunBasligi({
             }}
             aria-label="Sütun adı"
             title="Enter: kaydet · Esc: vazgeç · boş bırakırsanız varsayılan ad döner"
-            className="alan-bmw min-w-0 flex-1 select-text !px-1.5 !py-0.5 text-[13px]"
+            className="alan-bmw min-w-0 flex-1 select-text !px-1.5 !py-0.5 text-sm"
           />
         ) : (
           <>
@@ -765,7 +765,7 @@ export function DosyalarTablosu({
             Sütunlar{gizliSutunlar.length > 0 ? ` (${gizliSutunlar.length} gizli)` : ""}
           </summary>
           <div className="absolute right-0 z-30 mt-1 w-56 rounded-xl max-md:fixed max-md:inset-x-3 max-md:w-auto max-md:max-h-[60vh] max-md:overflow-y-auto border border-white/20 bg-[var(--yuzey,#1c2432)] p-2 shadow-2xl">
-            <p className="px-2 pb-1 text-[11px] text-white/40">Sırayı değiştirmek için okları kullanın ya da tablo başlığını sürükleyip bırakın.</p>
+            <p className="px-2 pb-1 text-xs text-white/40">Sırayı değiştirmek için okları kullanın ya da tablo başlığını sürükleyip bırakın.</p>
             {siraliSutunlar.map((anahtar, i) => (
               <div key={anahtar} className="flex items-center gap-1 rounded-lg px-2 py-1 text-sm text-white hover:bg-white/10">
                 <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 py-1">
@@ -984,7 +984,7 @@ export function DosyalarTablosu({
                             className="flex h-4 w-3.5 shrink-0 items-center justify-center rounded text-white/60 hover:bg-white/10"
                           >
                             <span
-                              className={`text-[10px] transition-transform ${daraltilmis.has(dosya.id) ? "-rotate-90" : ""}`}
+                              className={`text-xs transition-transform ${daraltilmis.has(dosya.id) ? "-rotate-90" : ""}`}
                             >
                               ▼
                             </span>
@@ -996,7 +996,7 @@ export function DosyalarTablosu({
                           <Hucre>{SUTUN_HUCRELERI[anahtar]?.(dosya)}</Hucre>
                         </div>
                         {altSayisi > 0 && (
-                          <span className="shrink-0 text-[11px] text-white/40">
+                          <span className="shrink-0 text-xs text-white/40">
                             {altSayisi} alt
                           </span>
                         )}

@@ -119,7 +119,7 @@ export function YerindeDuzenle({
             setAcik(true);
           }}
           title="Bu paradan henüz mahsup/virman yapılmamış kısım var; tutarı seçip bir hesaba ayırın"
-          className="whitespace-nowrap rounded-md bg-[#6db8ff]/15 px-1.5 py-0.5 text-[11px] text-[#6db8ff] hover:bg-[#6db8ff]/25"
+          className="whitespace-nowrap rounded-md bg-[#6db8ff]/15 px-1.5 py-0.5 text-xs text-[#6db8ff] hover:bg-[#6db8ff]/25"
         >
           Mahsup yap
         </button>
@@ -139,7 +139,7 @@ export function YerindeDuzenle({
                     <div key={h.id} className="flex items-center gap-2">
                       <span className="min-w-0 flex-1 truncate text-sm text-white/85">
                         {h.etiket}
-                        {h.acik ? <span className="ml-1 text-[11px] text-[#ffd08a]">açık borç {para0.format(h.acik)}</span> : null}
+                        {h.acik ? <span className="ml-1 text-xs text-[#ffd08a]">açık borç {para0.format(h.acik)}</span> : null}
                       </span>
                       <input
                         inputMode="decimal"

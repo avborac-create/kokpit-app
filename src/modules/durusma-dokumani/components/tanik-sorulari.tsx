@@ -188,7 +188,7 @@ export function TanikSorulari({ ilkVeri, bulanik, onVeri }: { ilkVeri: unknown; 
               <input type="checkbox" checked={s.ok} onChange={(e) => soruDegistir(si, j, (x) => ({ ...x, ok: e.target.checked }))} aria-label="Soruldu" className="mt-2 h-5 w-5 accent-[#46c37b]" />
               <div className="min-w-0 flex-1">
                 <textarea value={s.t} onChange={(e) => soruDegistir(si, j, (x) => ({ ...x, t: e.target.value }))} rows={1} aria-label="Soru" className={`${girdi} block w-full resize-y ${s.ok ? "text-white/50 line-through" : ""}`} />
-                <input value={s.cv} onChange={(e) => soruDegistir(si, j, (x) => ({ ...x, cv: e.target.value }))} placeholder="Verdiği cevap (not)" aria-label="Verdiği cevap" className={`${girdi} mt-1 block w-full !text-[13px]`} />
+                <input value={s.cv} onChange={(e) => soruDegistir(si, j, (x) => ({ ...x, cv: e.target.value }))} placeholder="Verdiği cevap (not)" aria-label="Verdiği cevap" className={`${girdi} mt-1 block w-full !text-sm`} />
               </div>
               <div className="flex flex-col items-end gap-0.5 sm:flex-row">
                 <button type="button" className={simge} disabled={j === 0} onClick={() => soruTasi(j, -1)} aria-label="Yukarı">↑</button>

@@ -101,7 +101,7 @@ export function GorunumMenusu() {
                   onClick={() => degistir({ logo })}
                   aria-pressed={seciliMi}
                   title={LOGO_ETIKETLERI[logo]}
-                  className={`flex flex-col items-center gap-1 rounded-xl border p-1.5 text-[10px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
+                  className={`flex flex-col items-center gap-1 rounded-xl border p-1.5 text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
                     seciliMi
                       ? "border-[var(--accent)] bg-[var(--accent-soft)] text-white"
                       : "border-white/10 text-white/60 hover:bg-white/[0.06]"
@@ -129,7 +129,7 @@ export function GorunumMenusu() {
 }
 
 function Baslik({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <p className={`mb-1.5 text-[11px] font-medium uppercase tracking-wide text-white/45 ${className}`}>{children}</p>;
+  return <p className={`mb-1.5 text-xs font-medium uppercase tracking-wide text-white/45 ${className}`}>{children}</p>;
 }
 
 function Segment<T extends string>({

@@ -86,7 +86,7 @@ function Avatar({ ad }: { ad: string }) {
   let h = 0;
   for (const c of ad) h = (h * 31 + c.charCodeAt(0)) % RENKLER.length;
   return (
-    <span className="inline-grid h-7 w-7 shrink-0 place-items-center rounded-full text-[10px] font-bold tracking-tight text-[#10161c]" style={{ background: RENKLER[h] }}>
+    <span className="inline-grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold tracking-tight text-[#10161c]" style={{ background: RENKLER[h] }}>
       {bas}
     </span>
   );
@@ -100,7 +100,7 @@ function SmmUyarilari({ uyarilar }: { uyarilar: { id: string; baslik: string; do
   if (uyarilar.length === 0) return null;
   return (
     <section aria-label="SMM kesme uyarıları" className="rounded-2xl border border-[#ffb340]/40 bg-[#ffb340]/[0.08] p-2.5">
-      <h3 className="mb-2 flex items-center justify-between gap-2 px-1 text-[13px] font-semibold text-[#ffb340]">
+      <h3 className="mb-2 flex items-center justify-between gap-2 px-1 text-sm font-semibold text-[#ffb340]">
         <span>SMM kesme uyarıları</span>
         <span className="rounded-full bg-[#ffb340]/25 px-2 text-xs">{uyarilar.length}</span>
       </h3>
@@ -154,7 +154,7 @@ function EksiBakiyeUyarilari({ uyarilar, ertelenen, bugun }: { uyarilar: { id: s
     });
   return (
     <section aria-label="Bakiye hatırlatmaları" className="rounded-2xl border border-[#ff7a70]/40 bg-[#ff7a70]/[0.08] p-2.5">
-      <h3 className="mb-2 flex items-center justify-between gap-2 px-1 text-[13px] font-semibold text-[#ff7a70]">
+      <h3 className="mb-2 flex items-center justify-between gap-2 px-1 text-sm font-semibold text-[#ff7a70]">
         <span>Müvekkilden bakiye istenecek</span>
         <span className="rounded-full bg-[#ff7a70]/25 px-2 text-xs">{uyarilar.length}</span>
       </h3>
@@ -190,7 +190,7 @@ function EksiBakiyeUyarilari({ uyarilar, ertelenen, bugun }: { uyarilar: { id: s
           </li>
         ))}
       </ul>
-      {ertelenen > 0 && <p className="mt-1.5 px-1 text-[11px] text-white/50">{ertelenen} hatırlatma ileri bir tarihe ertelendi.</p>}
+      {ertelenen > 0 && <p className="mt-1.5 px-1 text-xs text-white/50">{ertelenen} hatırlatma ileri bir tarihe ertelendi.</p>}
       {hata && <p className="mt-1 text-xs text-red-300">{hata}</p>}
     </section>
   );
@@ -265,11 +265,11 @@ export function IsListesi({ odakIdleri = [], isler, kisiler, benimId, secili, bu
     return (
       <>
         {sn && (
-          <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: sn.renk + "26", color: sn.renk }}>
+          <span className="rounded-full px-2 py-0.5 text-xs font-semibold" style={{ background: sn.renk + "26", color: sn.renk }}>
             {sn.ad}
           </span>
         )}
-        <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: t.renk + "26", color: t.renk }}>
+        <span className="rounded-full px-2 py-0.5 text-xs font-semibold" style={{ background: t.renk + "26", color: t.renk }}>
           {t.kisa}
         </span>
       </>
@@ -355,7 +355,7 @@ export function IsListesi({ odakIdleri = [], isler, kisiler, benimId, secili, bu
       {tasnifSecenekleri.map((t) => {
         const aktif = tasnif === t.k;
         return (
-          <button key={t.k || "tumu"} type="button" onClick={() => setTasnif(t.k)} className="rounded-full border px-3 py-1 text-[13px] font-medium" style={aktif ? { background: t.renk + "33", borderColor: t.renk, color: t.renk === "#ffffff" ? "#fff" : t.renk } : { borderColor: "rgba(255,255,255,0.15)", color: "rgba(255,255,255,0.65)" }}>
+          <button key={t.k || "tumu"} type="button" onClick={() => setTasnif(t.k)} className="rounded-full border px-3 py-1 text-sm font-medium" style={aktif ? { background: t.renk + "33", borderColor: t.renk, color: t.renk === "#ffffff" ? "#fff" : t.renk } : { borderColor: "rgba(255,255,255,0.15)", color: "rgba(255,255,255,0.65)" }}>
             {t.ad} <span className="text-white/45">{sayi(t.k)}</span>
           </button>
         );
@@ -438,7 +438,7 @@ export function IsListesi({ odakIdleri = [], isler, kisiler, benimId, secili, bu
         <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Gruplama">
           <span className="mr-1 text-xs font-semibold uppercase tracking-wide text-white/40">Kanban sütunları</span>
           {GRUPLAMALAR.map((g) => (
-            <button key={g.k} type="button" onClick={() => setGruplama(g.k)} className={`rounded-full border px-3 py-1 text-[13px] font-medium ${gruplama === g.k ? "border-[var(--accent)] bg-[var(--accent)]/20 text-white" : "border-white/15 text-white/65 hover:bg-white/10"}`}>
+            <button key={g.k} type="button" onClick={() => setGruplama(g.k)} className={`rounded-full border px-3 py-1 text-sm font-medium ${gruplama === g.k ? "border-[var(--accent)] bg-[var(--accent)]/20 text-white" : "border-white/15 text-white/65 hover:bg-white/10"}`}>
               {g.ad}
             </button>
           ))}
@@ -488,14 +488,14 @@ export function IsListesi({ odakIdleri = [], isler, kisiler, benimId, secili, bu
               const sonraki = durumdaMi ? DURUMLAR[di + 1] : undefined;
               return (
                 <div key={d.k} className="rounded-xl bg-white/[0.04] p-2.5">
-                  <h3 className="mb-2 flex items-center justify-between px-1 text-[13px] font-semibold" style={{ color: d.renk }}>
+                  <h3 className="mb-2 flex items-center justify-between px-1 text-sm font-semibold" style={{ color: d.renk }}>
                     {d.ad}
                     <span className="text-white/45">{kolon.length}</span>
                   </h3>
                   <div className="flex flex-col gap-2">
                     {kolon.map((i) => (
                       <div key={i.id} className={`rounded-xl border bg-[var(--background-2)] p-2.5 ${seciliId === i.id ? "border-[var(--accent)]" : "border-white/10"}`}>
-                        <Link href={gorevHref(i.id)} scroll={false} className="block text-[14px] font-medium text-white hover:underline">
+                        <Link href={gorevHref(i.id)} scroll={false} className="block text-sm font-medium text-white hover:underline">
                           {i.baslik}
                         </Link>
                         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">

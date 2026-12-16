@@ -109,24 +109,24 @@ export async function MusteriEkstresi({
     <section aria-label="Müvekkil ekstresi" className="mb-6">
       <div className="mb-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
-          <p className="text-[11px] text-white/50">Gelen paralar</p>
+          <p className="text-xs text-white/50">Gelen paralar</p>
           <p className="mt-0.5 text-base font-semibold tabular-nums text-[#32d74b]">{tl.format(gelenToplam)}</p>
-          <p className="text-[11px] text-white/45">Dağıtılmayan: {tl.format(dagitilmayan)}</p>
+          <p className="text-xs text-white/45">Dağıtılmayan: {tl.format(dagitilmayan)}</p>
         </div>
         <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
-          <p className="text-[11px] text-white/50">Borçlandırılan</p>
+          <p className="text-xs text-white/50">Borçlandırılan</p>
           <p className="mt-0.5 text-base font-semibold tabular-nums text-white">{tl.format(borcToplam)}</p>
-          <p className="text-[11px] text-white/45">Ödenen: {tl.format(odenenToplam)}</p>
+          <p className="text-xs text-white/45">Ödenen: {tl.format(odenenToplam)}</p>
         </div>
         <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
-          <p className="text-[11px] text-white/50">Açık borç</p>
+          <p className="text-xs text-white/50">Açık borç</p>
           <p className={`mt-0.5 text-base font-semibold tabular-nums ${kalanBorc > 0.001 ? "text-[#ffd08a]" : "text-white/60"}`}>{tl.format(kalanBorc)}</p>
-          <p className="text-[11px] text-white/45">Borçlandırma − ödenen</p>
+          <p className="text-xs text-white/45">Borçlandırma − ödenen</p>
         </div>
         <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
-          <p className="text-[11px] text-white/50">Bakiye (gelen − borçlandırılan)</p>
+          <p className="text-xs text-white/50">Bakiye (gelen − borçlandırılan)</p>
           <p className={`mt-0.5 text-base font-semibold tabular-nums ${renk(bakiye)}`}>{isaretli(bakiye)}</p>
-          <p className="text-[11px] text-white/45">
+          <p className="text-xs text-white/45">
             {bakiye < -0.001 ? "Müvekkil bize borçlu" : bakiye > 0.001 ? "Müvekkilin bizdeki parası" : "Hesap kapalı"}
           </p>
         </div>
@@ -134,7 +134,7 @@ export async function MusteriEkstresi({
 
       {hesapOzeti.size > 0 && (
         <div className="mb-3 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-sm">
-          <p className="mb-1.5 text-[11px] uppercase tracking-wide text-white/45">Hesap hesap borçlandırma</p>
+          <p className="mb-1.5 text-xs uppercase tracking-wide text-white/45">Hesap hesap borçlandırma</p>
           {[...hesapOzeti.entries()].map(([ad, e]) => (
             <div key={ad} className="flex items-center justify-between gap-3 border-t border-white/5 py-1 first:border-t-0">
               <span className="text-white/85">{ad}</span>
@@ -155,7 +155,7 @@ export async function MusteriEkstresi({
         <div className="overflow-x-auto rounded-xl border border-white/10">
           <table className="w-full min-w-[720px] text-sm">
             <thead>
-              <tr className="border-b border-white/10 text-left text-[11px] uppercase tracking-wide text-white/45">
+              <tr className="border-b border-white/10 text-left text-xs uppercase tracking-wide text-white/45">
                 <th className="px-3 py-2 font-medium">Tarih</th>
                 <th className="px-3 py-2 font-medium">Açıklama</th>
                 <th className="px-3 py-2 text-right font-medium">Borçlandırma</th>
@@ -173,14 +173,14 @@ export async function MusteriEkstresi({
                     <td className="whitespace-nowrap px-3 py-2 text-white/70">{gun.format(s.tarih)}</td>
                     <td className="px-3 py-2">
                       <span className="text-white/90">{s.tur === "BORC" ? s.hesapAdi : "Gelen para"}</span>
-                      <span className="block text-[11px] text-white/45">
+                      <span className="block text-xs text-white/45">
                         {s.aciklama}
                         {musteriDuzeyi && s.dosya ? ` · ${s.dosya}` : ""}
                       </span>
                     </td>
                     <td className="px-3 py-2 text-right tabular-nums text-white/85">{s.tur === "BORC" ? tl.format(s.tutar) : "—"}</td>
                     <td className="px-3 py-2 text-right tabular-nums text-[#32d74b]">{s.tur === "GELEN" ? tl.format(s.tutar) : "—"}</td>
-                    <td className="px-3 py-2 text-right text-[11px]">
+                    <td className="px-3 py-2 text-right text-xs">
                       {kalan > 0.001 ? (
                         <span className="text-[#ffd08a]">
                           {s.tur === "BORC" ? "Ödenmedi" : "Dağıtılmadı"}: {tl.format(kalan)}
@@ -207,7 +207,7 @@ export async function MusteriEkstresi({
         </div>
       )}
 
-      <p className="mt-2 text-[11px] text-white/40">
+      <p className="mt-2 text-xs text-white/40">
         Mahsup ve virman satırları ekstrede yer almaz; yalnız ilgili borçlandırmanın “ödenen”, gelen paranın “dağıtılan” bilgisini doldurur. Eski kayıtlarda eşleşme ekranda eskiden yeniye yapılır.
         {Math.abs(fark) > 0.01 && ` Genel Özet'teki net bakiye ile ${tl.format(Math.abs(fark))} fark var (dosyalar arası aktarım, iade ya da adliyede tutulan para olabilir).`}
       </p>

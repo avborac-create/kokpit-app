@@ -203,7 +203,7 @@ export function TakvimIstemci({
               aria-pressed={seciliMi}
             >
               <span
-                className={`flex h-6 w-6 items-center justify-center rounded-full text-[13px] ${
+                className={`flex h-6 w-6 items-center justify-center rounded-full text-sm ${
                   bugunMu ? "bg-[var(--accent)] font-semibold text-white" : "text-white/85"
                 } ${seciliMi && !bugunMu ? "ring-1 ring-[var(--accent)]" : ""}`}
               >
@@ -221,7 +221,7 @@ export function TakvimIstemci({
         })}
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-white/45">
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-white/45">
         {Object.entries(TUR_ETIKET).map(([t, ad]) => (
           <span key={t} className="flex items-center gap-1.5">
             <span className={`h-1.5 w-1.5 rounded-full ${TUR_RENK[t]}`} /> {ad}
@@ -273,7 +273,7 @@ export function TakvimIstemci({
                         {o.saat && o.saat !== "00:00" && <span className="mr-1.5 text-white/50">{o.saat}</span>}
                         {o.baslik}
                       </span>
-                      <span className="hidden shrink-0 text-[10px] uppercase tracking-wider text-white/35 sm:inline">{TUR_ETIKET[o.tur]}</span>
+                      <span className="hidden shrink-0 text-xs uppercase tracking-wider text-white/35 sm:inline">{TUR_ETIKET[o.tur]}</span>
                       {o.tur === "DURUSMA" && o.dosyaId && (
                         <button
                           type="button"
@@ -345,7 +345,7 @@ export function TakvimIstemci({
                         >
                           Ötele
                         </button>
-                        {o.kaynak !== "oge" && <span className="text-[11px] text-white/40">Dosyadaki duruşma tarihi de değişir.</span>}
+                        {o.kaynak !== "oge" && <span className="text-xs text-white/40">Dosyadaki duruşma tarihi de değişir.</span>}
                       </div>
                     )}
                   </li>

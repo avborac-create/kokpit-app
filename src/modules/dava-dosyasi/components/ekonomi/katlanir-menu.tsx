@@ -124,7 +124,7 @@ export function MenuBolumu({ baslik, simge, varsayilanAcik, children }: { baslik
         type="button"
         onClick={() => setAcik(!acik)}
         aria-expanded={acik}
-        className="flex w-full items-center gap-2.5 rounded-xl px-1.5 py-1 text-left text-[15px] font-semibold text-white hover:bg-white/[0.06]"
+        className="flex w-full items-center gap-2.5 rounded-xl px-1.5 py-1 text-left text-base font-semibold text-white hover:bg-white/[0.06]"
       >
         <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-[10px] text-[#ffffff] shadow-sm" style={{ background: `linear-gradient(160deg, ${renk}, ${renk}b3)` }}>
           <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">

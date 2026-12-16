@@ -128,7 +128,7 @@ export default async function MusteriFinansAksiyonSayfasi({
         <div className="glass rounded-2xl p-5 opacity-50">
           <div className="flex items-center gap-2">
             <p className="font-medium text-white">Finansal Rapor Oluştur</p>
-            <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[10px] font-medium text-white/50">
+            <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-xs font-medium text-white/50">
               Yakında
             </span>
           </div>

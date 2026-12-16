@@ -129,7 +129,7 @@ export function PdfGoruntuleyici({ yol, ad }: { yol: string; ad: string }) {
         <Dugme type="button" varyant="ikincil" boyut="kompakt" className="max-lg:!min-h-8 max-lg:!px-2.5" onClick={() => yakin(0.25)}>
           +
         </Dugme>
-        {belge && <span className="ml-auto whitespace-nowrap text-xs text-white/45 max-lg:text-[11px]">{belge.numPages} sf</span>}
+        {belge && <span className="ml-auto whitespace-nowrap text-xs text-white/45 max-lg:text-xs">{belge.numPages} sf</span>}
       </div>
       <div ref={kap} style={{ touchAction: "pan-x pan-y" }} className="max-h-[72vh] overflow-auto overscroll-contain rounded-xl bg-[#e9ebf0] p-2">
         <div ref={ic} className="w-max min-w-full space-y-3">

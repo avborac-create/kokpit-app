@@ -95,7 +95,7 @@ export default async function HizliVeriGirisiSayfasi() {
                 <Link key={g.anahtar} href={g.yol} className="group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-white/[0.06]">
                   <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: grup.renk }} />
                   <div className="min-w-0 flex-1">
-                    <p className="text-[15px] font-medium text-white">{g.ad}</p>
+                    <p className="text-base font-medium text-white">{g.ad}</p>
                     <p className="truncate text-xs text-white/50">{g.aciklama}</p>
                   </div>
                   {g.rozet && <span className="shrink-0 rounded-full bg-[#f2b04c]/25 px-2 py-0.5 text-xs font-medium text-[#f2b04c]">{g.rozet}</span>}

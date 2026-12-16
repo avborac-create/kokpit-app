@@ -123,7 +123,7 @@ export default async function AvukatSapkasiSayfasi({
                       <span className="whitespace-nowrap">
                         {tarihFormatlayici.format(mudahale.sonTarih)}
                         {gecikmisMi && (
-                          <span className="ml-2 rounded-full bg-[var(--danger-soft)] px-2 py-0.5 text-[10px] font-medium text-[#ff7a70]">
+                          <span className="ml-2 rounded-full bg-[var(--danger-soft)] px-2 py-0.5 text-xs font-medium text-[#ff7a70]">
                             Gecikti
                           </span>
                         )}
