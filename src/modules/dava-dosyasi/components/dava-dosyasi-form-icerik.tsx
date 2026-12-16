@@ -32,6 +32,7 @@ type DosyaDegerleri = {
   talepKalemleri?: unknown;
   durusmaTarihi: Date | null;
   surum?: number;
+  ekNumaralar?: { id: string; birimAdi: string | null; dosyaNo: string }[];
 };
 
 // Hangi alanin hangi kartta gorunecegini sabitler - admin panelinden
@@ -363,6 +364,7 @@ export function DavaDosyasiFormIcerik({
             varsayilanBirim={g?.birimAdi ?? dosya?.birimAdi ?? ""}
             birimler={birimler}
             varsayilanDosyaNo={g?.dosyaNo ?? dosya?.dosyaNo ?? ""}
+            varsayilanEkNumaralar={g?.ekNumaralarJson ?? JSON.stringify((dosya?.ekNumaralar ?? []).map((n) => ({ id: n.id, birimAdi: n.birimAdi, dosyaNo: n.dosyaNo })))}
             birimGoster={alanSirasi.includes("birimAdi")}
             dosyaNoGoster={alanSirasi.includes("dosyaNo")}
             etiketler={{
