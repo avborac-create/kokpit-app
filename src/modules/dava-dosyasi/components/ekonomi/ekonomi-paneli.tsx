@@ -160,7 +160,7 @@ export async function EkonomiPaneli({
       ? "dosyalar"
       : alt === "yonet" && silmeYetkisiVar
         ? "yonet"
-        : ["adliye", "ozet200", "ozet300", "ekstre"].includes(alt)
+        : ["adliye", "ozet200", "tahsil200", "ozet300", "ekstre"].includes(alt)
           ? alt
           : "ozet100";
   const kayitSayilari = new Map(
@@ -215,7 +215,7 @@ export async function EkonomiPaneli({
       ozetSatiri: bolum("ozet300", "Genel Özet", { no: 300 }),
       gruplar: [{ kod: "adliye", satirlar: [...(kapsam.dosyaId ? [bolum("adliye", "Adliye para trafiği")] : []), ...grupSatirlari("ADLIYE")] }],
     },
-    { baslik: "Karşı Taraf Hesapları", simge: "karsi", ozetSatiri: bolum("ozet200", "Genel Özet", { no: 200 }), gruplar: [{ kod: "karsi", satirlar: grupSatirlari("BORCLU") }] },
+    { baslik: "Karşı Taraf Hesapları", simge: "karsi", ozetSatiri: bolum("ozet200", "Genel Özet", { no: 200 }), gruplar: [{ kod: "karsi", satirlar: [...grupSatirlari("BORCLU"), bolum("tahsil200", "Tahsil takibi")] }] },
   ];
   // Her anlaşma menüde ayrı satır: "Anlaşma 1", "Anlaşma 2"…; iptal edilenler sayılmaz.
   const anlasmalar = (await anlasmaListesi(kapsam.musteriId, kapsam.dosyaId ?? null)).filter((a) => !a.iptalTarihi);
@@ -391,6 +391,22 @@ export async function EkonomiPaneli({
                 <BorcluSekmesi dosyaId={kapsam.dosyaId} silmeYetkisiVar={silmeYetkisiVar} />
               </div>
             </details>
+          )}
+          {aktif === "tahsil200" && (
+            <div>
+              <p className="mb-3 text-sm text-white/55">
+                Dosya borcunun karşı taraftan tahsili: beklenen alacaklar ve tahsil durumu. Gelen para{" "}
+                <Link href={hrefYaz({ alt: karsiParaNo })} className="text-[#6db8ff] hover:underline">
+                  {karsiParaNo} - Para Trafiği →
+                </Link>{" "}
+                hesabına işlenir; bu görünüm yalnızca takip içindir, yeni kayıt veya hesap açmaz.
+              </p>
+              {kapsam.dosyaId ? (
+                <BorcluSekmesi dosyaId={kapsam.dosyaId} silmeYetkisiVar={silmeYetkisiVar} />
+              ) : (
+                <p className="text-sm text-white/55">Tahsil takibi dosya bazındadır. Yukarıdan bir dosya seçin.</p>
+              )}
+            </div>
           )}
           {(aktif === "ozet200" || aktif === "ozet300") && (
             <GrupOzeti
