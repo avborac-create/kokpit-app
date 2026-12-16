@@ -166,7 +166,7 @@ async function borcEkle_(musteriId: string, formData: FormData) {
       throw new Error(`${hesap.no} - ${hesap.ad} hesabında bu dosyada iade edilecek tutar ${duran.toLocaleString("tr-TR")} TL; daha fazlası iade edilemez.`);
     }
   }
-  await prisma.cariHareketi.create({
+  const hareket = await prisma.cariHareketi.create({
     data: {
       musteriId,
       dosyaId,
@@ -179,6 +179,7 @@ async function borcEkle_(musteriId: string, formData: FormData) {
   });
   await iadeKontrol(musteriId, dosyaId);
   yenile();
+  return hareket.id;
 }
 
 // Harcama (Masraflar): mevcut masraf kaydi akisi; dosya secimi formdan gelir.
@@ -919,6 +920,14 @@ export async function borcEkleSonuclu(musteriId: string, formData: FormData): Pr
   return hataDondur(async () => {
     await borcEkle(musteriId, formData);
   });
+}
+// Akdi Vekalet borçlandırması: kaydedilen borcun kimliğini de döndürür (ardından "Anlaşma kaydı açılsın mı?" sorulur).
+export async function borcEkleHareketliSonuc(musteriId: string, formData: FormData): Promise<{ hata?: string; hareketId?: string }> {
+  try {
+    return { hareketId: await borcEkle(musteriId, formData) };
+  } catch (e) {
+    return { hata: e instanceof Error ? e.message : "İşlem başarısız oldu." };
+  }
 }
 export async function masrafEkleSonuclu(musteriId: string, formData: FormData): Promise<{ hata?: string }> {
   return hataDondur(async () => {
