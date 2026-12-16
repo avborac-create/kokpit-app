@@ -351,8 +351,15 @@ function EvrakAlani({ dosyaId, evraklar, ozel, hedef, ilkSeciliId }: { dosyaId: 
       const hedef = ev.target as HTMLElement | null;
       if (hedef && /^(INPUT|TEXTAREA|SELECT)$/.test(hedef.tagName)) return;
       if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
-      if (ev.key === "ArrowRight" && sonraki) setSeciliId(sonraki.id);
-      else if (ev.key === "ArrowLeft" && onceki) setSeciliId(onceki.id);
+      if (hedef?.isContentEditable || hedef?.getAttribute("role") === "separator") return;
+      // Yukarı/aşağı ok: listede görünen sırayla bir önceki / bir sonraki evrak (sayfa kaymasın diye varsayılan kaydırma engellenir).
+      if (ev.key === "ArrowDown" && sonraki) {
+        ev.preventDefault();
+        setSeciliId(sonraki.id);
+      } else if (ev.key === "ArrowUp" && onceki) {
+        ev.preventDefault();
+        setSeciliId(onceki.id);
+      }
     };
     window.addEventListener("keydown", tus);
     return () => window.removeEventListener("keydown", tus);
@@ -455,7 +462,7 @@ function EvrakAlani({ dosyaId, evraklar, ozel, hedef, ilkSeciliId }: { dosyaId: 
         data-evrak-id={e.id}
         onClick={() => sec(e.id)}
         title={e.ad}
-        className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 ${dikey} text-left text-sm max-lg:text-[13px] lg:grid lg:items-center ${SATIR_KOLONLARI} ${sahipli ? "ml-5 w-[calc(100%-1.25rem)] text-[13px]" : ""} ${
+        className={`scroll-mt-14 flex w-full items-center justify-between gap-2 rounded-lg px-2 ${dikey} focus-visible:!outline-offset-[-2px] text-left text-sm max-lg:text-[13px] lg:grid lg:items-center ${SATIR_KOLONLARI} ${sahipli ? "ml-5 w-[calc(100%-1.25rem)] text-[13px]" : ""} ${
           e.id === seciliId ? "bg-[var(--accent-soft)] text-[#6db8ff]" : sahipli ? "text-white/60 hover:bg-white/[0.06]" : "text-white/75 hover:bg-white/[0.06]"
         }`}
       >
