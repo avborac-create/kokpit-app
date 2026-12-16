@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 
-const IZINLI_UZANTILAR = ["pdf", "tif", "tiff", "jpg", "jpeg", "png", "webp", "udf", "docx"];
+export const IZINLI_UZANTILAR = ["pdf", "tif", "tiff", "jpg", "jpeg", "png", "webp", "udf", "docx"];
 const AZAMI_BAYT = 4 * 1024 * 1024; // sunucu da dosya başına 4 MB kabul eder
 
 function uzanti(ad: string) {
@@ -32,7 +32,18 @@ export function useSayfaBirakmaKorumasi() {
 
 // Sürükle-bırak + "Dosyaları Seç" ile çoklu evrak seçimi. Seçilen dosyalar, bulunduğu <form>'a
 // `name` alanıyla gerçek bir dosya girdisi üzerinden iletilir; böylece form eylemi değişmez.
-export function EvrakBirakmaAlani({ name = "dosya", ipucu, onDegisti }: { name?: string; ipucu?: string; onDegisti?: (sayi: number) => void }) {
+export function EvrakBirakmaAlani({
+  name = "dosya",
+  ipucu,
+  onDegisti,
+  disaridan,
+}: {
+  name?: string;
+  ipucu?: string;
+  onDegisti?: (sayi: number) => void;
+  // Panelin başka bir yerine bırakılan dosyalar: anahtar her değiştiğinde dosyalar aynı doğrulamayla eklenir.
+  disaridan?: { anahtar: number; dosyalar: File[] } | null;
+}) {
   const [dosyalar, setDosyalar] = useState<File[]>([]);
   const [uyarilar, setUyarilar] = useState<string[]>([]);
   const [suruklenen, setSuruklenen] = useState(false);
@@ -50,6 +61,11 @@ export function EvrakBirakmaAlani({ name = "dosya", ipucu, onDegisti }: { name?:
     onDegisti?.(dosyalar.length);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dosyalar]);
+
+  useEffect(() => {
+    if (disaridan && disaridan.dosyalar.length > 0) ekle(disaridan.dosyalar);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [disaridan?.anahtar]);
 
   // Form gönderilip sıfırlanırsa (form.reset) liste de temizlensin.
   useEffect(() => {

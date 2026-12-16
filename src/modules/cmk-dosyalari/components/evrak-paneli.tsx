@@ -296,6 +296,31 @@ function EvrakAlani({ dosyaId, evraklar, ozel, hedef, ilkSeciliId }: { dosyaId: 
   // Satir sikligi: null = otomatik (telefonda rahat, bilgisayarda sik); kullanici degistirirse hatirlanir.
   const [yogunluk, setYogunluk] = useState<"rahat" | "sik" | null>(null);
   const [yonetimAcik, setYonetimAcik] = useState(false);
+  // Panelin herhangi bir yerine bırakılan dosyalar: "Evrak ekle" bölümü kendiliğinden açılır, dosyalar seçili gelir.
+  const [birakilan, setBirakilan] = useState<{ anahtar: number; dosyalar: File[] } | null>(null);
+  const [panelSuruklenen, setPanelSuruklenen] = useState(false);
+  const panelSayac = useRef(0);
+  const yuklemeRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // Bırakma ya da sürükleme bitince (iç bölge olayı durdursa bile) vurgu kalmasın.
+    const sifirla = () => {
+      panelSayac.current = 0;
+      setPanelSuruklenen(false);
+    };
+    window.addEventListener("drop", sifirla, true);
+    window.addEventListener("dragend", sifirla, true);
+    return () => {
+      window.removeEventListener("drop", sifirla, true);
+      window.removeEventListener("dragend", sifirla, true);
+    };
+  }, []);
+  function dosyalariKabulEt(dosyalar: File[]) {
+    if (dosyalar.length === 0) return;
+    setBirakilan({ anahtar: Date.now(), dosyalar });
+    setYonetimAcik(true);
+    setTimeout(() => yuklemeRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 80);
+  }
+  const dosyaSurukleniyor = (e: React.DragEvent) => Array.from(e.dataTransfer?.types ?? []).includes("Files");
   const [ekleriDahilEt, setEkleriDahilEt] = useState(true);
   const listeRef = useRef<HTMLDivElement>(null);
   const onizlemeRef = useRef<HTMLDivElement>(null);
@@ -505,7 +530,30 @@ function EvrakAlani({ dosyaId, evraklar, ozel, hedef, ilkSeciliId }: { dosyaId: 
       <div
         ref={listeRef}
         style={{ "--bh": `${bolmeYuks}px` } as React.CSSProperties}
-        className={`glass scroll-mt-4 rounded-2xl p-3 ${
+        onDragEnter={(e) => {
+          if (!dosyaSurukleniyor(e)) return;
+          e.preventDefault();
+          panelSayac.current++;
+          setPanelSuruklenen(true);
+        }}
+        onDragOver={(e) => {
+          if (!dosyaSurukleniyor(e)) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = "copy";
+        }}
+        onDragLeave={(e) => {
+          if (!dosyaSurukleniyor(e)) return;
+          panelSayac.current = Math.max(0, panelSayac.current - 1);
+          if (panelSayac.current === 0) setPanelSuruklenen(false);
+        }}
+        onDrop={(e) => {
+          if (!dosyaSurukleniyor(e)) return;
+          e.preventDefault();
+          panelSayac.current = 0;
+          setPanelSuruklenen(false);
+          dosyalariKabulEt(Array.from(e.dataTransfer.files));
+        }}
+        className={`glass relative scroll-mt-4 rounded-2xl p-3 ${panelSuruklenen ? "ring-2 ring-[var(--accent)]" : ""} ${
           mobilDuzen === "cekmece"
             ? `max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-40 max-lg:w-[82%] max-lg:max-w-sm max-lg:overflow-y-auto max-lg:rounded-none max-lg:bg-[var(--background-2)] max-lg:transition-transform ${cekmeceAcik ? "" : "max-lg:-translate-x-full max-lg:invisible"}`
             : mobilDuzen === "bolme"
@@ -513,6 +561,14 @@ function EvrakAlani({ dosyaId, evraklar, ozel, hedef, ilkSeciliId }: { dosyaId: 
               : "max-lg:hidden"
         }`}
       >
+        {panelSuruklenen && (
+          <div className="pointer-events-none absolute inset-0 z-30 flex items-start justify-center rounded-2xl border-2 border-dashed border-[var(--accent)] bg-[color-mix(in_srgb,var(--background-2)_82%,var(--accent))]">
+            <div className="sticky top-24 mt-24 rounded-xl bg-black/40 px-5 py-4 text-center">
+              <p className="text-lg font-semibold text-white">📎 Dosyayı buraya bırakın</p>
+              <p className="mt-1 text-xs text-white/70">Bırakınca &ldquo;Evrak ekle&rdquo; bölümü açılır; klasör ve tarihi seçip yükleyebilirsiniz.</p>
+            </div>
+          </div>
+        )}
         {mobilDuzen === "cekmece" && (
           <div className="mb-2 flex items-center justify-between lg:hidden">
             <span className="text-sm font-semibold text-white">Evraklar · {evraklar.length}</span>
@@ -543,7 +599,7 @@ function EvrakAlani({ dosyaId, evraklar, ozel, hedef, ilkSeciliId }: { dosyaId: 
             <span className="h-1.5 w-12 rounded-full bg-white/35" />
           </div>
         )}
-        <BelgeTarayici dosyaId={dosyaId} klasorler={klasorler} ozel={ozel} hedef={hedef} />
+        <BelgeTarayici dosyaId={dosyaId} klasorler={klasorler} ozel={ozel} hedef={hedef} dosyalarSecildi={dosyalariKabulEt} />
         <div className="mb-2 flex items-center gap-1.5">
           <Girdi value={arama} onChange={(e) => setArama(e.target.value)} placeholder="Evrakta ara…" className="!py-2 lg:!py-1.5" />
           <AcilirMenu dugme={<span title="Gruplama">{GRUPLAMA_SECENEKLERI.find((g) => g.anahtar === gruplama)?.simge} ▾</span>} aktifMi={gruplama !== "tur"}>
@@ -640,11 +696,26 @@ function EvrakAlani({ dosyaId, evraklar, ozel, hedef, ilkSeciliId }: { dosyaId: 
             })
           : duzListe.map((e) => satir(e, true))}
 
-        <div className="mt-3 border-t border-white/10 pt-2">
-          <button type="button" onClick={() => setYonetimAcik((a) => !a)} className="py-2 text-xs text-[#6db8ff] hover:underline">
-            {yonetimAcik ? "Evrak ekle ▲" : "+ Evrak ekle ▼"}
-          </button>
-          {yonetimAcik && <YuklemeFormu dosyaId={dosyaId} klasorler={klasorler} ozel={ozel} hedef={hedef} />}
+        <div ref={yuklemeRef} className="mt-3 border-t border-white/10 pt-2">
+          {/* Tek yükleme akışı: "Belge yükle" düğmesi, sürükle-bırak ve bu bölüm aynı formu kullanır. */}
+          {!yonetimAcik && (
+            <p className="text-[11px] text-white/45">
+              📎 Dosyaları sürükleyip bu panelin üzerine bırakabilir ya da{" "}
+              <button type="button" onClick={() => setYonetimAcik(true)} className="text-[#6db8ff] hover:underline">
+                Evrak ekle
+              </button>
+              {" "}diyebilirsiniz.
+            </p>
+          )}
+          {yonetimAcik && (
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-white/80">Evrak ekle</span>
+              <button type="button" onClick={() => setYonetimAcik(false)} className="py-1 text-xs text-[#6db8ff] hover:underline">
+                Kapat ▲
+              </button>
+            </div>
+          )}
+          {yonetimAcik && <YuklemeFormu dosyaId={dosyaId} klasorler={klasorler} ozel={ozel} hedef={hedef} disaridan={birakilan} />}
         </div>
       </div>
 
@@ -690,7 +761,7 @@ function EvrakAlani({ dosyaId, evraklar, ozel, hedef, ilkSeciliId }: { dosyaId: 
   );
 }
 
-function YuklemeFormu({ dosyaId, klasorler, ozel, hedef }: { dosyaId: string; klasorler: string[]; ozel: boolean; hedef: EvrakHedefi }) {
+function YuklemeFormu({ dosyaId, klasorler, ozel, hedef, disaridan }: { dosyaId: string; klasorler: string[]; ozel: boolean; hedef: EvrakHedefi; disaridan?: { anahtar: number; dosyalar: File[] } | null }) {
   const [hata, setHata] = useState("");
   const [bekliyor, basla] = useTransition();
   const [secilenSayi, setSecilenSayi] = useState(0);
@@ -713,7 +784,7 @@ function YuklemeFormu({ dosyaId, klasorler, ozel, hedef }: { dosyaId: string; kl
       }}
     >
       {ozel && <input type="hidden" name="ozel" value="1" />}
-      <EvrakBirakmaAlani name="dosya" onDegisti={setSecilenSayi} />
+      <EvrakBirakmaAlani name="dosya" onDegisti={setSecilenSayi} disaridan={disaridan} />
       <Girdi name="klasor" list="cmk-klasorler" placeholder="Klasör (ör. İfadeler)" required className="!py-1.5" />
       <datalist id="cmk-klasorler">
         {klasorler.map((k) => (
