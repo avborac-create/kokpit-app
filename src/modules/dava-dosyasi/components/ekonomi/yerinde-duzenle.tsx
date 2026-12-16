@@ -21,7 +21,7 @@ export function YerindeDuzenle({
 }: {
   duzenle: SatirDuzenleme;
   yontemler?: { id: string; etiket: string }[];
-  virman?: { eylem: (formData: FormData) => void | Promise<void>; eylemSonuclu: (formData: FormData) => Promise<{ hata?: string }>; dagit: (tahsilatId: string, tarih: string, satirlar: { hedefHesapId: string; tutar: number }[], dosyaId?: string) => Promise<{ hata?: string }>; hedefler: { id: string; etiket: string; acik?: number }[]; kapsamDosyaId: string };
+  virman?: { eylem: (formData: FormData) => void | Promise<void>; eylemSonuclu: (formData: FormData) => Promise<{ hata?: string }>; dagit: (tahsilatId: string, tarih: string, satirlar: { hedefHesapId: string; tutar: number }[], dosyaId?: string) => Promise<{ hata?: string }>; hedefler: { id: string; etiket: string; acik?: number; avansEksisi?: number }[]; kapsamDosyaId: string };
   satirDosyaId?: string;
   // Bu odemeden kismi virman yapildiysa kalan tutar (hizli virman onerisi)
   virmanKalan?: number;
@@ -165,6 +165,11 @@ export function YerindeDuzenle({
                       <span className="min-w-0 flex-1 truncate text-sm text-white/85">
                         {h.etiket}
                         {h.acik ? <span className="ml-1 text-[11px] text-[#ffd08a]">açık borç {para0.format(h.acik)}</span> : null}
+                        {h.avansEksisi ? (
+                          <span className="ml-1 text-[11px] text-[#ffd08a]" title="Bekleyen harcama avansı aşıyor; bu tutar Harcama'nın açık borcuyla aynıdır, ayrıca borç sayılmaz">
+                            avans açığı {para0.format(h.avansEksisi)}
+                          </span>
+                        ) : null}
                       </span>
                       <input
                         inputMode="decimal"
