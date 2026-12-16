@@ -245,7 +245,9 @@ export default async function DavaDosyasiDetaySayfasi({
   const bakiyeEtiketleri = dosyaEkonomisi.hesaplar
     .filter((h) => !h.tutulanHesapMi || h.iadeHesabiMi)
     .map((h) => {
-      const tutar = Math.round((h.paraHesabiMi || h.iadeHesabiMi ? h.bakiye : -h.bakiye) * 100) / 100;
+      let tutar = Math.round((h.paraHesabiMi || h.iadeHesabiMi ? h.bakiye : -h.bakiye) * 100) / 100;
+      // Avans hesabi eksiye dusmez (yalniz Avans'a virmanla giren para gorunur); eksi: Harcama / Akdi Vekalet.
+      if (h.grup === "MUVEKKIL" && !h.paraHesabiMi && !h.iadeHesabiMi && /avans/i.test(h.ad)) tutar = Math.max(0, tutar);
       return { hesapId: h.hesapId, ad: h.ad, tutar, artiMi: tutar > 0, karsiTarafMi: h.grup === "BORCLU", karsiParaMi: h.grup === "BORCLU" && h.paraHesabiMi, iadeMi: h.iadeHesabiMi };
     })
     .filter((e) => e.tutar !== 0);
