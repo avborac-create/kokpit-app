@@ -20,6 +20,7 @@ import { tahsilatDagit } from "@/modules/dava-dosyasi/lib/anlasma";
 import { DosyaNotlari } from "@/modules/dava-dosyasi/components/ekonomi/dosya-notlari";
 import { AcilirHesapSatiri } from "@/modules/dava-dosyasi/components/ekonomi/acilir-hesap-satiri";
 import {
+  AkdiVekaletBorcFormu,
   BorcFormu,
   DosyalarArasiVirmanFormu,
   VirmanFormu,
@@ -1041,23 +1042,6 @@ async function HesapSekmesi({
               />
             </>
           )}
-          {!hesap.tutulanHesapMi && !hesap.masrafHesabiMi && (
-            <>
-              <h3 className="mb-1 mt-6 text-sm font-semibold text-white">+ Para Girişi (Alacak)</h3>
-              <p className="mb-2 text-xs text-white/45">
-                Kayıt arka planda Para Trafiği üzerinden yapılır: para önce Para Trafiği’ne girer (Kasa ve ödeme şekli dahil), ardından bu hesaba mahsup edilir.
-              </p>
-              <OdemeFormu
-                action={(karsiPara ? karsiOdemeEkleSonuclu : odemeEkleSonuclu).bind(null, kapsam.musteriId)}
-                paraKaynagiGizli={karsiPara}
-                dosyalar={dosyalar}
-                sabitDosyaId={kapsam.dosyaId}
-                yontemler={yontemler}
-                yontemListesi={yontemListesi ?? undefined}
-                sabitVirmanHedefi={{ id: hesap.id, etiket: `${hesap.no} - ${hesap.ad}` }}
-              />
-            </>
-          )}
           {hesap.masrafHesabiMi && (
             <>
               <h3 id="borclandir" className="mb-2 mt-6 scroll-mt-20 text-sm font-semibold text-white">+ Masraf Ekle</h3>
@@ -1072,14 +1056,17 @@ async function HesapSekmesi({
           {!hesap.tutulanHesapMi && !hesap.masrafHesabiMi && (
             <>
               <h3 id="borclandir" className="mb-2 mt-6 scroll-mt-20 text-sm font-semibold text-white">+ Borçlandırma</h3>
+              {/akdi vekalet/i.test(hesap.ad) ? (
+                <AkdiVekaletBorcFormu musteriId={kapsam.musteriId} hesapId={hesap.id} dosyalar={dosyalar} sabitDosyaId={kapsam.dosyaId ?? undefined} />
+              ) : (
               <BorcFormu
                 action={borcEkleSonuclu.bind(null, kapsam.musteriId)}
                 hesapId={hesap.id}
                 dosyalar={dosyalar}
                 sabitDosyaId={kapsam.dosyaId}
-                neIcin={/akdi vekalet/i.test(hesap.ad)}
-                aciklamaIpucu={/akdi vekalet/i.test(hesap.ad) ? "ör. dosyanın hizmet bedeli" : /avans/i.test(hesap.ad) ? "ör. dosya giderleri için istenen avans" : undefined}
+                aciklamaIpucu={/avans/i.test(hesap.ad) ? "ör. dosya giderleri için istenen avans" : undefined}
               />
+              )}
             </>
           )}
         </>

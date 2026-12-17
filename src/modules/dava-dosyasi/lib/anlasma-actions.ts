@@ -197,3 +197,35 @@ export async function anlasmaBorcBagla(anlasmaId: string, hareketId: string) {
   await prisma.muvekkilAnlasma.update({ where: { id: anlasmaId }, data: { borcHareketiId: hareketId || null } });
   yenile();
 }
+
+// Akdi Vekalet'e yazılan bir borcu Anlaşmalar paneline kayıt olarak açar ("Anlaşma kaydı açılsın mı?" → Evet).
+// Tutar, tarih ve dosya borç kaydından alınır; anlaşma o borca bağlanır (aynı bedel ikinci kez borçlandırılmaz).
+// Geri dönüş: anlaşma Anlaşmalar panelinden düzeltilebilir ya da iptal edilebilir (silinmez); kaydeden adı tutulur.
+export async function borcuAnlasmayaDonustur(hareketId: string): Promise<{ hata?: string }> {
+  try {
+    const kullanici = await oturum();
+    const h = await prisma.cariHareketi.findUnique({ where: { id: hareketId }, include: { hesap: { select: { eskiKod: true } } } });
+    if (!h || h.yon !== "BORC" || !h.dosyaId || h.hesap.eskiKod !== "akdi_vekalet_hesabi") throw new Error("Borç kaydı bulunamadı.");
+    await dosyaMuvekkilinMi(h.musteriId, h.dosyaId);
+    if (await prisma.muvekkilAnlasma.count({ where: { borcHareketiId: h.id } })) throw new Error("Bu borç için anlaşma kaydı zaten açılmış.");
+    const konu = (h.aciklama ?? "").replace(/^AKDİ VEKALET\s*—\s*/i, "").trim() || null;
+    const anlasma = await prisma.muvekkilAnlasma.create({
+      data: {
+        musteriId: h.musteriId,
+        dosyaId: h.dosyaId,
+        konu,
+        hizmetBedeli: h.tutar,
+        kdvDahilMi: true,
+        anlasmaTarihi: h.tarih,
+        borcHareketiId: h.id,
+        notlar: "Akdi Vekalet borçlandırmasından otomatik açıldı.",
+        kaydedenAdi: kullanici.adSoyad,
+      },
+    });
+    await matrahGoreviniGuncelle(anlasma.id, kullanici.kullaniciId);
+    yenile();
+    return {};
+  } catch (e) {
+    return { hata: e instanceof Error ? e.message : "İşlem başarısız oldu." };
+  }
+}
