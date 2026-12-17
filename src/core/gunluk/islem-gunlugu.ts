@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { cache } from "react";
-import type { CMKDosyaDurumu, Prisma } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/core/db/prisma";
 import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
 import { eksiyeDusmeKontrolu } from "@/modules/dava-dosyasi/lib/para-bakiye";
@@ -187,12 +187,16 @@ export async function cmkDurumuGunluge(ozet: string, dosyaId: string, once: CmkD
   }
 }
 
+// Gunlukte "cmkDurumu" artik durum KODU tutar; eski kayitlardaki enum adlari (ör. "KARAR_VERILDI") kucuk harfli kodla ayni.
 async function cmkDurumUygula(veri: CmkDurumVeri, yon: "geri" | "ileri") {
   const [simdi, hedef] = yon === "geri" ? [veri.sonra, veri.once] : [veri.once, veri.sonra];
-  const m = await prisma.cMKDosyaEki.findUnique({ where: { davaDosyasiId: veri.dosyaId }, select: { cmkDurumu: true } });
-  if (!m || m.cmkDurumu !== simdi.cmkDurumu) throw new Cakisma("Bu işlem artık geri alınamıyor: dosyanın durumu sonradan değiştirilmiş ya da dosya silinmiş.");
+  const m = await prisma.cMKDosyaEki.findUnique({ where: { davaDosyasiId: veri.dosyaId }, select: { cmkDurum: { select: { kod: true } } } });
+  const mevcutKod = m?.cmkDurum?.kod ?? "aktif";
+  if (!m || mevcutKod !== simdi.cmkDurumu.toLowerCase()) throw new Cakisma("Bu işlem artık geri alınamıyor: dosyanın durumu sonradan değiştirilmiş ya da dosya silinmiş.");
+  const hedefDurum = await prisma.secenekDegeri.findFirst({ where: { kod: hedef.cmkDurumu.toLowerCase(), liste: { anahtar: "cmk_dosya_durumu" } }, select: { id: true } });
+  if (!hedefDurum) throw new Cakisma("Bu işlem artık geri alınamıyor: eski durum listeden kaldırılmış.");
   await prisma.$transaction([
-    prisma.cMKDosyaEki.update({ where: { davaDosyasiId: veri.dosyaId }, data: { cmkDurumu: hedef.cmkDurumu as CMKDosyaDurumu } }),
+    prisma.cMKDosyaEki.update({ where: { davaDosyasiId: veri.dosyaId }, data: { cmkDurumId: hedefDurum.id } }),
     prisma.davaDosyasi.update({
       where: { id: veri.dosyaId },
       data: { durumId: hedef.durumId, durumKoduId: hedef.durumKoduId, kapanisTarihi: hedef.kapanisTarihi ? new Date(hedef.kapanisTarihi) : null, surum: { increment: 1 } },

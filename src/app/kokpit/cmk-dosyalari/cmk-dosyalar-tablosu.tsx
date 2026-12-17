@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import type { CMKDosyaDurumu } from "@prisma/client";
+import type { CmkDurumSecenegi } from "@/modules/cmk-dosyalari/lib/sabitler";
 import { CMKDurumSecici } from "@/modules/cmk-dosyalari/components/cmk-durum-secici";
 
 export type CMKSatiri = {
@@ -15,7 +15,7 @@ export type CMKSatiri = {
   durusma: string | null;
   durusmaMs: number | null;
   durusmaIsareti: "yaklasiyor" | "gecmis" | null;
-  durum: CMKDosyaDurumu;
+  durum: string;
   hukum: string | null;
   cezaMiktari: string | null;
   sonrakiKontrol: string | null;
@@ -72,7 +72,7 @@ function durusmayaGoreSirala(satirlar: CMKSatiri[], sira: DurusmaSirasi, simdi: 
   return [...(sira === "yakin" ? yakin : yakin.reverse()), ...tarihsiz];
 }
 
-export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs }: { satirlar: CMKSatiri[]; simdiMs: number }) {
+export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumlar }: { satirlar: CMKSatiri[]; simdiMs: number; durumlar: CmkDurumSecenegi[] }) {
   const router = useRouter();
   const [aktifId, setAktifId] = useState<string | null>(null);
   const [sira, setSira] = useState<DurusmaSirasi>("yok");
@@ -193,7 +193,7 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs }: { satir
                 </Hucre>
               </td>
               <td className="px-2.5 py-1">
-                <CMKDurumSecici id={d.id} durum={d.durum} />
+                <CMKDurumSecici id={d.id} durum={d.durum} secenekler={durumlar} />
               </td>
               <td className="px-2.5 py-1.5 text-white/60">
                 <Hucre metin={d.hukum ?? undefined}>{d.hukum ?? "—"}</Hucre>
