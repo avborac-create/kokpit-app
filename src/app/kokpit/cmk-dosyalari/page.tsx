@@ -106,6 +106,7 @@ export default async function CMKDosyalariSayfasi({
       </CanliFiltreFormu>
 
       <CMKDosyalarTablosu
+        simdiMs={simdi.getTime()}
         satirlar={dosyalar.map((d) => ({
           id: d.id,
           adSoyad: d.adSoyad,
@@ -113,6 +114,7 @@ export default async function CMKDosyalariSayfasi({
           birim: d.birim,
           dosyaNo: d.dosyaNo,
           durusma: d.durusmaTarihi ? tarihSaatFormatlayici.format(d.durusmaTarihi) : null,
+          durusmaMs: d.durusmaTarihi ? d.durusmaTarihi.getTime() : null,
           durusmaIsareti: !d.durusmaTarihi
             ? null
             : d.durusmaTarihi < simdi
