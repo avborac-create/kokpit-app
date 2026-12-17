@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { Alan, Etiket, Secim } from "@/core/ui/form";
 import { UyusmazlikTuruSecici } from "./uyusmazlik-turu-secici";
 
@@ -12,13 +11,12 @@ type Secenek = { id: string; etiket: string; kod: string };
 export function DosyaSinifiAlanlari({
   turler,
   yargiKollari,
-  varsayilanTurId,
-  varsayilanYargiKoluId,
   sifatlar,
   varsayilanSifatId,
   varsayilanYeniSifatEtiketi,
   yoneticiMi,
   bolum = "hepsi",
+  secim,
 }: {
   turler: Secenek[];
   yargiKollari: Secenek[];
@@ -31,23 +29,14 @@ export function DosyaSinifiAlanlari({
   yoneticiMi: boolean;
   // "tur": Tür + Yargı Kolu; "sifat": Müvekkil Sıfatı; ikisi ayri kartlarda gösterilir.
   bolum?: "tur" | "sifat" | "hepsi";
+  // Tür ve Yargı Kolu seçimi üst formda tutulur: iki kart da aynı seçimi görür (ceza kuralı buna bağlı).
+  secim: { turId: string; setTurId: (v: string) => void; kolId: string; setKolId: (v: string) => void };
 }) {
-  const [turId, setTurId] = useState(varsayilanTurId);
-  const [kolId, setKolId] = useState(varsayilanYargiKoluId);
+  const { turId, setTurId, kolId, setKolId } = secim;
   const davaMi = turler.find((t) => t.id === turId)?.kod === "dava_dosyasi";
   const icraMi = turler.find((t) => t.id === turId)?.kod === "icra_dosyasi";
   const cezaMi = davaMi && yargiKollari.find((y) => y.id === kolId)?.kod === "ceza";
 
-  // Sifat ve Tur/Yargi Kolu formda ayri kartlarda (ayri bilesen ornekleri): secimleri form olaylarindan izle.
-  useEffect(() => {
-    const dinle = (e: Event) => {
-      const hedef = e.target as HTMLSelectElement | null;
-      if (hedef?.name === "turId") setTurId(hedef.value);
-      if (hedef?.name === "yargiKoluId") setKolId(hedef.value);
-    };
-    document.addEventListener("change", dinle);
-    return () => document.removeEventListener("change", dinle);
-  }, []);
 
   // Ceza davasinda yalnizca Magdur / Musteki / Sanik; diger dosyalarda bu uc sifat cikmaz.
   const CEZA_SIFATLARI = ["magdur", "musteki", "sanik"];
@@ -75,7 +64,7 @@ export function DosyaSinifiAlanlari({
       {davaMi && (
         <Alan>
           <Etiket htmlFor="yargiKoluId">Yargı Kolu</Etiket>
-          <Secim id="yargiKoluId" name="yargiKoluId" defaultValue={varsayilanYargiKoluId}>
+          <Secim id="yargiKoluId" name="yargiKoluId" value={kolId} onChange={(e) => setKolId(e.target.value)}>
             <option value="">Seçiniz…</option>
             {yargiKollari.map((y) => (
               <option key={y.id} value={y.id}>
