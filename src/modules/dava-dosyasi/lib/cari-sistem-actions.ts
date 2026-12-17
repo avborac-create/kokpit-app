@@ -166,7 +166,7 @@ async function borcEkle_(musteriId: string, formData: FormData) {
       throw new Error(`${hesap.no} - ${hesap.ad} hesabında bu dosyada iade edilecek tutar ${duran.toLocaleString("tr-TR")} TL; daha fazlası iade edilemez.`);
     }
   }
-  await prisma.cariHareketi.create({
+  const hareket = await prisma.cariHareketi.create({
     data: {
       musteriId,
       dosyaId,
@@ -179,6 +179,51 @@ async function borcEkle_(musteriId: string, formData: FormData) {
   });
   await iadeKontrol(musteriId, dosyaId);
   yenile();
+  return hareket.id;
+}
+
+// Dosya Kapak Hesabi: bir borclandirici hesabin (Akdi Vekalet, Harcama...) bu dosyadaki borcunu AZALTAN kayit.
+// Kaynak: muvekkil odemesi (Para Trafigi'ne gelir, ayni anda hesaba mahsup edilir), karsi taraf tahsilati
+// (201 Para Trafigi'ne gelir, hesaba mahsup edilir) ya da indirim (para hareketi yok, dogrudan ALACAK).
+// Kalan borctan fazlasi girilemez; yanlis kayit Defter'den duzeltilir/silinir (iz: islem gunlugu).
+async function borcAzalt_(musteriId: string, formData: FormData) {
+  const hesapId = metin(formData, "hesapId");
+  const dosyaId = metin(formData, "dosyaId");
+  const kaynak = metin(formData, "kaynak");
+  if (!hesapId || !dosyaId) throw new Error("Hesap ve dosya seçilmelidir.");
+  if (!["muvekkil", "karsi", "indirim"].includes(kaynak)) throw new Error("Borcu neyin azalttığı seçilmelidir.");
+  await dosyaMuvekkilinMi(musteriId, dosyaId);
+  const hesap = await prisma.cariHesap.findUnique({ where: { id: hesapId } });
+  if (!hesap || hesap.grup !== "MUVEKKIL" || hesap.paraHesabiMi || hesap.tutulanHesapMi || /avans/i.test(hesap.ad)) {
+    throw new Error("Bu hesabın borcu buradan azaltılamaz.");
+  }
+  const tutar = tutarAl(formData);
+  const tarih = tarihAl(formData);
+  const ozet = await kapsamOzeti({ musteriId, dosyaId });
+  const o = ozet.hesaplar.find((h) => h.hesapId === hesap.id);
+  const kalan = Math.round(((o?.borc ?? 0) - (o?.alacak ?? 0)) * 100) / 100;
+  if (tutar > kalan + 0.001) {
+    throw new Error(`${hesap.no} - ${hesap.ad} hesabında bu dosyada kalan borç ${kalan.toLocaleString("tr-TR")} TL; daha fazlası düşülemez.`);
+  }
+  const not = metin(formData, "aciklama");
+  if (kaynak === "indirim") {
+    await prisma.cariHareketi.create({
+      data: { musteriId, dosyaId, hesapId: hesap.id, yon: "ALACAK", tarih, tutar, aciklama: not ? `İNDİRİM — ${not}` : "İNDİRİM" },
+    });
+    yenile();
+    return;
+  }
+  const fd = new FormData();
+  fd.set("dosyaId", dosyaId);
+  fd.set("tarih", String(formData.get("tarih") ?? ""));
+  fd.set("tutar", String(tutar));
+  fd.set("yontemId", "");
+  fd.set("aciklama", kaynak === "karsi" ? (not ? `KARŞI TARAF TAHSİLATI — ${not}` : "KARŞI TARAF TAHSİLATI") : not ? `MÜVEKKİL ÖDEMESİ — ${not}` : "MÜVEKKİL ÖDEMESİ");
+  fd.set("paraGrup", kaynak === "karsi" ? "BORCLU" : "MUVEKKIL");
+  fd.set("virman", "1");
+  fd.append("virmanHedefId", hesap.id);
+  fd.append("virmanTutari", String(tutar));
+  await odemeEkle_(musteriId, fd);
 }
 
 // Harcama (Masraflar): mevcut masraf kaydi akisi; dosya secimi formdan gelir.
@@ -920,6 +965,14 @@ export async function borcEkleSonuclu(musteriId: string, formData: FormData): Pr
     await borcEkle(musteriId, formData);
   });
 }
+// Akdi Vekalet borçlandırması: kaydedilen borcun kimliğini de döndürür (ardından "Anlaşma kaydı açılsın mı?" sorulur).
+export async function borcEkleHareketliSonuc(musteriId: string, formData: FormData): Promise<{ hata?: string; hareketId?: string }> {
+  try {
+    return { hareketId: await borcEkle(musteriId, formData) };
+  } catch (e) {
+    return { hata: e instanceof Error ? e.message : "İşlem başarısız oldu." };
+  }
+}
 export async function masrafEkleSonuclu(musteriId: string, formData: FormData): Promise<{ hata?: string }> {
   return hataDondur(async () => {
     await masrafEkle(musteriId, formData);
@@ -987,6 +1040,14 @@ export async function odemeEkle(...a: Parameters<typeof odemeEkle_>): ReturnType
 }
 export async function borcEkle(...a: Parameters<typeof borcEkle_>): ReturnType<typeof borcEkle_> {
   return cariGunlukle("Borç kaydı eklendi", [a[0]], () => borcEkle_(...a));
+}
+export async function borcAzalt(...a: Parameters<typeof borcAzalt_>): ReturnType<typeof borcAzalt_> {
+  return cariGunlukle("Dosya borcu azaltıldı (kapak hesabı)", [a[0]], () => borcAzalt_(...a));
+}
+export async function borcAzaltSonuclu(musteriId: string, formData: FormData): Promise<{ hata?: string }> {
+  return hataDondur(async () => {
+    await borcAzalt(musteriId, formData);
+  });
 }
 export async function masrafEkle(...a: Parameters<typeof masrafEkle_>): ReturnType<typeof masrafEkle_> {
   return cariGunlukle("Masraf kaydı eklendi", [a[0]], () => masrafEkle_(...a));
