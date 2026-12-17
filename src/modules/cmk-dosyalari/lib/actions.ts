@@ -3,10 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { Prisma } from "@prisma/client";
-import type { CMKDosyaDurumu } from "@prisma/client";
 import { prisma } from "@/core/db/prisma";
 import { tcknGecerliMi } from "@/core/metin/tckn";
-import { DOSYA_DURUMU_ETIKETLERI } from "@/modules/cmk-dosyalari/lib/sabitler";
+import {
+  CMK_DURUM_KODU_ESLEMESI,
+  CMK_DURUM_LISTESI,
+  CMK_KAPALI_DURUM_KODU,
+  CMK_VARSAYILAN_DURUM_KODU,
+} from "@/modules/cmk-dosyalari/lib/sabitler";
 import { CMK_TUR_KODU } from "@/modules/cmk-dosyalari/lib/queries";
 import { cmkDurumuGunluge } from "@/core/gunluk/islem-gunlugu";
 
@@ -33,7 +37,9 @@ type CMKAlanlari = {
   birim: string;
   dosyaNo: string;
   durusmaTarihi: Date | null;
-  dosyaDurumu: CMKDosyaDurumu;
+  dosyaDurumu: string; // durum KODU
+  dosyaDurumuId: string;
+  dosyaDurumuEtiketi: string;
   hukum: string | null;
   cezaMiktari: string | null;
   sonrakiKontrolTarihi: Date | null;
@@ -44,14 +50,14 @@ type CMKAlanlari = {
 // paylasir (bkz. ARCHITECTURE.md "CMK Dosyalari" - tek dogrulama noktasi).
 // Kullaniciya asla ham bir veritabani hatasi gostermemek icin butun
 // zorunlu/format kontrolleri burada, anlasilir Turkce mesajlarla yapilir.
-async function formVerisiniHazirla(formData: FormData): Promise<CMKAlanlari> {
+async function formVerisiniHazirla(formData: FormData, haricDurumId?: string | null): Promise<CMKAlanlari> {
   const musteriId = metinYaAlNull(formData, "musteriId");
   let adSoyad = metinYaAlNull(formData, "adSoyad");
   let telefon = metinYaAlNull(formData, "telefon");
   const suc = metinYaAlNull(formData, "suc");
   const birim = metinYaAlNull(formData, "birim");
   const dosyaNo = metinYaAlNull(formData, "dosyaNo");
-  const dosyaDurumu = String(formData.get("dosyaDurumu") ?? "").trim() as CMKDosyaDurumu;
+  const dosyaDurumu = String(formData.get("dosyaDurumu") ?? "").trim();
 
   if (!musteriId && !adSoyad) {
     throw new Error("Müvekkil seçin veya ad soyad girin.");
@@ -65,7 +71,10 @@ async function formVerisiniHazirla(formData: FormData): Promise<CMKAlanlari> {
   if (!dosyaNo) {
     throw new Error("Dosya No alanı zorunludur.");
   }
-  if (!dosyaDurumu || !(dosyaDurumu in DOSYA_DURUMU_ETIKETLERI)) {
+  // Durum listesi duzenlenebilir: kod veritabanindan cozulur. Pasife alinmis bir durum yeni secilemez;
+  // ancak dosyanin MEVCUT durumu pasif olsa bile (kayit bozulmasin diye) korunabilir.
+  const durum = dosyaDurumu ? await durumuCoz(dosyaDurumu, haricDurumId) : null;
+  if (!durum) {
     throw new Error("Geçerli bir dosya durumu seçin.");
   }
 
@@ -105,7 +114,9 @@ async function formVerisiniHazirla(formData: FormData): Promise<CMKAlanlari> {
     birim,
     dosyaNo,
     durusmaTarihi: tarihYaAlNull(formData, "durusmaTarihi"),
-    dosyaDurumu,
+    dosyaDurumu: durum.kod,
+    dosyaDurumuId: durum.id,
+    dosyaDurumuEtiketi: durum.etiket,
     hukum: metinYaAlNull(formData, "hukum"),
     cezaMiktari: metinYaAlNull(formData, "cezaMiktari"),
     sonrakiKontrolTarihi: tarihYaAlNull(formData, "sonrakiKontrolTarihi"),
@@ -117,35 +128,32 @@ function ayniDosyaHatasiMi(hata: unknown): boolean {
   return hata instanceof Prisma.PrismaClientKnownRequestError && hata.code === "P2002";
 }
 
-// Eski CMK durumunun, ortak dosya kartindaki "Dosya Durum Kodu" karsiligi (tasima ile ayni esleme).
-const DURUM_KODU: Record<CMKDosyaDurumu, string | null> = {
-  AKTIF: "derdest",
-  DURUSMASI_BEKLENIYOR: "derdest",
-  DERDEST: "derdest",
-  KARAR_VERILDI: "karara_cikmis",
-  ISTINAF_BASVURUSU: "istinafta",
-  TEMYIZ: "yargitayda",
-  KESINLESTI: "kesinlesme_serhi",
-  KAPANDI: null,
-};
+async function durumuCoz(kod: string, mevcutDurumId?: string | null) {
+  const d = await prisma.secenekDegeri.findFirst({
+    where: { kod, liste: { anahtar: CMK_DURUM_LISTESI } },
+    select: { id: true, kod: true, etiket: true, aktifMi: true },
+  });
+  if (!d || (!d.aktifMi && d.id !== mevcutDurumId)) return null;
+  return { id: d.id, kod: d.kod, etiket: d.etiket };
+}
 
 async function secenekId(liste: string, kod: string): Promise<string | null> {
   const d = await prisma.secenekDegeri.findFirst({ where: { kod, liste: { anahtar: liste } }, select: { id: true } });
   return d?.id ?? null;
 }
 
-async function ortakDegerler(durumu: CMKDosyaDurumu) {
+async function ortakDegerler(durumu: string) {
   const [turId, yargiKoluId, acikId, kapaliId, durumKoduId] = await Promise.all([
     secenekId("dosya_turu", CMK_TUR_KODU),
     secenekId("yargi_kolu", "ceza"),
     secenekId("dava_dosyasi_durumu", "acik"),
     secenekId("dava_dosyasi_durumu", "kapali"),
-    DURUM_KODU[durumu] ? secenekId("dosya_durum_kodu", DURUM_KODU[durumu]!) : Promise.resolve(null),
+    CMK_DURUM_KODU_ESLEMESI[durumu] ? secenekId("dosya_durum_kodu", CMK_DURUM_KODU_ESLEMESI[durumu]!) : Promise.resolve(null),
   ]);
   if (!turId || !acikId || !kapaliId) {
     throw new Error("CMK dosya türü sistemde tanımlı değil. Sayfayı yenileyip tekrar deneyin; sürerse yöneticiye bildirin.");
   }
-  return { turId, yargiKoluId, durumId: durumu === "KAPANDI" ? kapaliId : acikId, durumKoduId };
+  return { turId, yargiKoluId, durumId: durumu === CMK_KAPALI_DURUM_KODU ? kapaliId : acikId, durumKoduId };
 }
 
 // Ayni birim + dosya no ikinci kez kaydedilmesin (eski tablodaki benzersizlik kurali).
@@ -164,7 +172,7 @@ function ekVerisi(v: CMKAlanlari) {
     tckn: v.tckn,
     smsGonderilebilirMi: v.smsGonderilebilirMi,
     cmkGorevlendirmeVarMi: v.cmkGorevlendirmeVarMi,
-    cmkDurumu: v.dosyaDurumu,
+    cmkDurumId: v.dosyaDurumuId,
     hukum: v.hukum,
     cezaMiktari: v.cezaMiktari,
     notlar: v.notlar,
@@ -191,7 +199,7 @@ export async function cmkDosyasiOlustur(formData: FormData) {
         durumId: o.durumId,
         durumKoduId: o.durumKoduId,
         acilisTarihi: new Date(),
-        kapanisTarihi: veri.dosyaDurumu === "KAPANDI" ? new Date() : null,
+        kapanisTarihi: veri.dosyaDurumu === CMK_KAPALI_DURUM_KODU ? new Date() : null,
         durusmaTarihi: veri.durusmaTarihi,
         sonrakiKontrolTarihi: veri.sonrakiKontrolTarihi,
         cmkEki: { create: ekVerisi(veri) },
@@ -209,17 +217,17 @@ export async function cmkDosyasiOlustur(formData: FormData) {
 }
 
 export async function cmkDosyasiGuncelle(id: string, formData: FormData) {
-  const veri = await formVerisiniHazirla(formData);
   const mevcut = await prisma.davaDosyasi.findFirst({
     where: { id, tur: { is: { kod: CMK_TUR_KODU } } },
-    select: { id: true, cmkEki: { select: { cmkDurumu: true } }, muvekkiller: { select: { id: true, musteriId: true } } },
+    select: { id: true, cmkEki: { select: { cmkDurumId: true, cmkDurum: { select: { kod: true } } } }, muvekkiller: { select: { id: true, musteriId: true } } },
   });
   if (!mevcut) throw new Error("CMK dosyası bulunamadı.");
+  const veri = await formVerisiniHazirla(formData, mevcut.cmkEki?.cmkDurumId);
   if (await ayniDosyaVarMi(veri.birim, veri.dosyaNo, id)) {
     throw new Error(`"${veri.birim}" biriminde "${veri.dosyaNo}" numaralı başka bir CMK dosyası zaten kayıtlı.`);
   }
   const o = await ortakDegerler(veri.dosyaDurumu);
-  const durumDegisti = (mevcut.cmkEki?.cmkDurumu ?? "AKTIF") !== veri.dosyaDurumu;
+  const durumDegisti = (mevcut.cmkEki?.cmkDurum?.kod ?? CMK_VARSAYILAN_DURUM_KODU) !== veri.dosyaDurumu;
 
   try {
     await prisma.$transaction(async (tx) => {
@@ -234,7 +242,7 @@ export async function cmkDosyasiGuncelle(id: string, formData: FormData) {
           sonrakiKontrolTarihi: veri.sonrakiKontrolTarihi,
           // Durum yalnizca CMK durumu degistiyse ortak alanlara yansir (elle ayarlanmis durum kodu ezilmesin).
           ...(durumDegisti
-            ? { durumId: o.durumId, durumKoduId: o.durumKoduId ?? undefined, kapanisTarihi: veri.dosyaDurumu === "KAPANDI" ? new Date() : null }
+            ? { durumId: o.durumId, durumKoduId: o.durumKoduId ?? undefined, kapanisTarihi: veri.dosyaDurumu === CMK_KAPALI_DURUM_KODU ? new Date() : null }
             : {}),
           surum: { increment: 1 },
         },
@@ -261,25 +269,26 @@ export async function cmkDosyasiGuncelle(id: string, formData: FormData) {
 }
 
 // Listeden tek tikla durum degistirme. Ust cubuktaki "geri al" ile geri alinabilir.
-export async function cmkDurumDegistir(id: string, durum: CMKDosyaDurumu): Promise<{ hata?: string }> {
-  if (!(durum in DOSYA_DURUMU_ETIKETLERI)) return { hata: "Geçerli bir dosya durumu seçin." };
+export async function cmkDurumDegistir(id: string, durum: string): Promise<{ hata?: string }> {
   const mevcut = await prisma.davaDosyasi.findFirst({
     where: { id, tur: { is: { kod: CMK_TUR_KODU } } },
-    select: { dosyaNo: true, durumId: true, durumKoduId: true, kapanisTarihi: true, cmkEki: { select: { cmkDurumu: true, muvekkilAdi: true } } },
+    select: { dosyaNo: true, durumId: true, durumKoduId: true, kapanisTarihi: true, cmkEki: { select: { cmkDurumId: true, cmkDurum: { select: { kod: true } }, muvekkilAdi: true } } },
   });
   if (!mevcut) return { hata: "CMK dosyası bulunamadı." };
-  const eski = mevcut.cmkEki?.cmkDurumu ?? "AKTIF";
+  const yeniDurum = await durumuCoz(durum, mevcut.cmkEki?.cmkDurumId);
+  if (!yeniDurum) return { hata: "Geçerli bir dosya durumu seçin." };
+  const eski = mevcut.cmkEki?.cmkDurum?.kod ?? CMK_VARSAYILAN_DURUM_KODU;
   if (eski === durum) return {};
   const o = await ortakDegerler(durum);
   const durumKoduId = o.durumKoduId ?? mevcut.durumKoduId;
-  const kapanisTarihi = durum === "KAPANDI" ? new Date() : null;
+  const kapanisTarihi = durum === CMK_KAPALI_DURUM_KODU ? new Date() : null;
 
   await prisma.$transaction([
     prisma.davaDosyasi.update({ where: { id }, data: { durumId: o.durumId, durumKoduId, kapanisTarihi, surum: { increment: 1 } } }),
-    prisma.cMKDosyaEki.upsert({ where: { davaDosyasiId: id }, create: { davaDosyasiId: id, cmkDurumu: durum }, update: { cmkDurumu: durum } }),
+    prisma.cMKDosyaEki.upsert({ where: { davaDosyasiId: id }, create: { davaDosyasiId: id, cmkDurumId: yeniDurum.id }, update: { cmkDurumId: yeniDurum.id } }),
   ]);
   await cmkDurumuGunluge(
-    `CMK durumu: ${mevcut.cmkEki?.muvekkilAdi ?? mevcut.dosyaNo} → ${DOSYA_DURUMU_ETIKETLERI[durum]}`,
+    `CMK durumu: ${mevcut.cmkEki?.muvekkilAdi ?? mevcut.dosyaNo} → ${yeniDurum.etiket}`,
     id,
     { cmkDurumu: eski, durumId: mevcut.durumId, durumKoduId: mevcut.durumKoduId, kapanisTarihi: mevcut.kapanisTarihi?.toISOString() ?? null },
     { cmkDurumu: durum, durumId: o.durumId, durumKoduId, kapanisTarihi: kapanisTarihi?.toISOString() ?? null },

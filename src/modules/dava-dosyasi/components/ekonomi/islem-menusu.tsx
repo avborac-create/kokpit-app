@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { usePathname } from "next/navigation";
 
 // Defter satirinin tek "⋯" islem menusu (Material 3 / Fluent 2 veri tablosu kurali):
 // Duzenle, Mahsup yap, Sil ... hepsi bu menunun icinde. Cocuklar HEP bagli kalir
@@ -12,6 +13,14 @@ export function IslemMenusu({ children }: { children: ReactNode }) {
   const [konum, setKonum] = useState<{ top?: number; bottom?: number; right: number }>({ right: 0 });
   const dugme = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
+
+  // Sekme / sayfa degisince acik menu yetim kalmasin (sayfa degisince kapanir; sekme degisince panel zaten kaldirilir).
+  const adres = usePathname();
+  const [sonAdres, setSonAdres] = useState(adres);
+  if (adres !== sonAdres) {
+    setSonAdres(adres);
+    setAcik(false);
+  }
 
   useEffect(() => {
     if (!acik) return;
@@ -61,7 +70,8 @@ export function IslemMenusu({ children }: { children: ReactNode }) {
             ref={panel}
             role="menu"
             onClick={() => setAcik(false)}
-            style={{ position: "fixed", ...konum }}
+            style={{ position: "fixed", ...konum, ...(acik ? {} : { display: "none" }) }}
+            hidden={!acik}
             className={`popover islem-menusu z-[150] w-48 rounded-xl p-1 ${acik ? "" : "hidden"}`}
           >
             {children}

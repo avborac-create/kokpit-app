@@ -26,6 +26,13 @@ export type GorunumTercihi = { tema: TemaModu; cam: CamKademesi; palet: Palet; p
 
 export const VARSAYILAN_GORUNUM: GorunumTercihi = { tema: "koyu", cam: "orta", palet: "fluent", punto: "normal", logo: "k2" };
 
+// Sol panel yogunlugu: yalniz sol menuyu ve Dosya Ekonomisi hesap menusunu etkiler (ana icerik
+// puntosu degismez). Cihaza ozel (localStorage); varsayilan "kompakt", "normal" eski genis gorunumdur.
+export const SOL_PANEL_YOGUNLUKLARI = ["kompakt", "normal"] as const;
+export type SolPanelYogunlugu = (typeof SOL_PANEL_YOGUNLUKLARI)[number];
+export const SOL_PANEL_ANAHTARI = "kokpit-sol-panel";
+export const SOL_PANEL_ETIKETLERI: Record<SolPanelYogunlugu, string> = { kompakt: "Kompakt", normal: "Normal" };
+
 export const GORUNUM_COOKIE_ADI = "kokpit_gorunum";
 export const GORUNUM_COOKIE_OMRU_SN = 60 * 60 * 24 * 365;
 
@@ -91,4 +98,4 @@ export function etkinTema(tema: TemaModu, sistemAcikMi: boolean): "acik" | "koyu
 
 // <head> icinde ilk boyamadan once calisan satir ici betik. Hata olursa
 // (cookie/matchMedia yok) sunucunun yazdigi varsayilan nitelikler kalir.
-export const GORUNUM_BASLATMA_BETIGI = `(function(){try{var m=document.cookie.match(/(?:^|; )${GORUNUM_COOKIE_ADI}=([^;]*)/);var p=m?decodeURIComponent(m[1]).split("."):[];var T=["acik","koyu","sistem"],C=["kapali","hafif","orta","yogun"],K=["fluent"],P=["kucuk","normal","buyuk","cokbuyuk"],G=["k2","k1","k5","s4"];var t=T.indexOf(p[0])>-1?p[0]:"koyu",c=C.indexOf(p[1])>-1?p[1]:"orta",k=K.indexOf(p[2])>-1?p[2]:"fluent",u=P.indexOf(p[3])>-1?p[3]:"normal",g=G.indexOf(p[4])>-1?p[4]:"k2";if(t==="sistem")t=matchMedia("(prefers-color-scheme: light)").matches?"acik":"koyu";var d=document.documentElement;d.setAttribute("data-tema",t);d.setAttribute("data-cam","kapali");d.setAttribute("data-palet",k);d.setAttribute("data-punto",u);d.setAttribute("data-logo",g);var R={fluent:"#1f1f21"};var H=t==="acik"?"#ffffff":R[k];var M=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<M.length;i++){M[i].removeAttribute("media");M[i].setAttribute("content",H)}}catch(e){}})()`;
+export const GORUNUM_BASLATMA_BETIGI = `(function(){try{var m=document.cookie.match(/(?:^|; )${GORUNUM_COOKIE_ADI}=([^;]*)/);var p=m?decodeURIComponent(m[1]).split("."):[];var T=["acik","koyu","sistem"],C=["kapali","hafif","orta","yogun"],K=["fluent"],P=["kucuk","normal","buyuk","cokbuyuk"],G=["k2","k1","k5","s4"];var t=T.indexOf(p[0])>-1?p[0]:"koyu",c=C.indexOf(p[1])>-1?p[1]:"orta",k=K.indexOf(p[2])>-1?p[2]:"fluent",u=P.indexOf(p[3])>-1?p[3]:"normal",g=G.indexOf(p[4])>-1?p[4]:"k2";if(t==="sistem")t=matchMedia("(prefers-color-scheme: light)").matches?"acik":"koyu";var d=document.documentElement;d.setAttribute("data-tema",t);d.setAttribute("data-cam","kapali");d.setAttribute("data-palet",k);d.setAttribute("data-punto",u);d.setAttribute("data-logo",g);if(localStorage.getItem("kokpit-sol-panel")==="normal")d.setAttribute("data-sol","normal");var R={fluent:"#1f1f21"};var H=t==="acik"?"#ffffff":R[k];var M=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<M.length;i++){M[i].removeAttribute("media");M[i].setAttribute("content",H)}}catch(e){}})()`;

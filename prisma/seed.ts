@@ -263,6 +263,10 @@ const SECENEK_LISTELERI: {
       { kod: "davaci", etiket: "Davacı" },
       { kod: "davali", etiket: "Davalı" },
       { kod: "3_kisi", etiket: "3. kişi" },
+      // Ceza davalarında yalnızca bu üç sıfat seçilir.
+      { kod: "magdur", etiket: "Mağdur" },
+      { kod: "musteki", etiket: "Müşteki" },
+      { kod: "sanik", etiket: "Sanık" },
     ],
   },
   {

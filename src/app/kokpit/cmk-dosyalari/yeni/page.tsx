@@ -1,12 +1,15 @@
 import Link from "next/link";
 import { cmkDosyasiOlustur } from "@/modules/cmk-dosyalari/lib/actions";
 import { musterileriCMKIcinListele, cmkBirimleriListele } from "@/modules/cmk-dosyalari/lib/queries";
+import { cmkDurumSecenekleri, cmkDurumListesiniDuzenlemeIcin } from "@/modules/cmk-dosyalari/lib/durumlar";
 import { CMKFormu } from "@/modules/cmk-dosyalari/components/cmk-formu";
 
 export default async function YeniCMKDosyasiSayfasi() {
-  const [musteriler, birimOnerileri] = await Promise.all([
+  const [musteriler, birimOnerileri, durumlar, durumListesi] = await Promise.all([
     musterileriCMKIcinListele(),
     cmkBirimleriListele(),
+    cmkDurumSecenekleri(),
+    cmkDurumListesiniDuzenlemeIcin(),
   ]);
 
   return (
@@ -19,6 +22,8 @@ export default async function YeniCMKDosyasiSayfasi() {
         action={cmkDosyasiOlustur}
         musteriler={musteriler}
         birimOnerileri={birimOnerileri}
+        durumlar={durumlar}
+        durumListesi={durumListesi}
         gonderButonuMetni="Oluştur"
       />
     </div>
