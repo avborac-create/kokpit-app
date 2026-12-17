@@ -1,11 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Dugme } from "@/core/ui/button";
 import { Girdi } from "@/core/ui/form";
 import { evrakYukle, type EvrakHedefi } from "@/modules/cmk-dosyalari/lib/evrak-actions";
-import { IZINLI_UZANTILAR } from "@/modules/cmk-dosyalari/components/evrak-birakma-alani";
 import { koseBul, perspektifDuzelt, tamKare, temizle, type Koseler, type Resim, type TaramaModu } from "@/modules/cmk-dosyalari/lib/tarama";
 
 type Sayfa = { id: number; resim: Resim; url: string; koseler: Koseler; bulundu: boolean };
@@ -60,18 +59,7 @@ async function pdfUret(sayfalar: Sayfa[], mod: TaramaModu) {
   throw new Error("Belge 4 MB'a sığmadı. Sayfaları iki ayrı belge olarak kaydedin.");
 }
 
-// "Belge yükle": her cihazda dosya seçici açar (PDF, UDF, TIFF, resim); seçilen dosyalar sürükle-bırak ile
-// aynı yükleme akışına gider. "Kamerayla çek" (belge tarama) yalnızca dokunmatik/mobil cihazda görünür.
-export function BelgeTarayici({ dosyaId, klasorler, ozel, hedef, dosyalarSecildi }: { dosyaId: string; klasorler: string[]; ozel: boolean; hedef: EvrakHedefi; dosyalarSecildi: (dosyalar: File[]) => void }) {
-  const [dokunmatik, setDokunmatik] = useState(false);
-  const yukleRef = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    const mq = window.matchMedia("(pointer: coarse)");
-    const guncelle = () => setDokunmatik(mq.matches);
-    guncelle();
-    mq.addEventListener("change", guncelle);
-    return () => mq.removeEventListener("change", guncelle);
-  }, []);
+export function BelgeTarayici({ dosyaId, klasorler, ozel, hedef }: { dosyaId: string; klasorler: string[]; ozel: boolean; hedef: EvrakHedefi }) {
   const [acik, setAcik] = useState(false);
   const [sayfalar, setSayfalar] = useState<Sayfa[]>([]);
   const [aktifNo, setAktifNo] = useState(0);
@@ -160,33 +148,15 @@ export function BelgeTarayici({ dosyaId, klasorler, ozel, hedef, dosyalarSecildi
 
   return (
     <>
-      <input
-        ref={yukleRef}
-        type="file"
-        multiple
-        accept={IZINLI_UZANTILAR.map((u) => `.${u}`).join(",")}
-        className="hidden"
-        onChange={(e) => {
-          if (e.target.files?.length) dosyalarSecildi(Array.from(e.target.files));
-          e.target.value = "";
-        }}
-      />
-      <div className="mb-2 flex gap-2">
-        <Dugme type="button" varyant="ikincil" onClick={() => yukleRef.current?.click()} className="w-full !bg-[var(--accent-soft)] !text-[var(--link)]">
-          📎 Belge yükle
-        </Dugme>
-        {dokunmatik && (
-          <Dugme type="button" varyant="ikincil" onClick={() => setAcik(true)} className="shrink-0">
-            📷 Kamerayla çek
-          </Dugme>
-        )}
-      </div>
+      <Dugme type="button" varyant="ikincil" onClick={() => setAcik(true)} className="mb-2 w-full !bg-[var(--accent-soft)] !text-[var(--link)]">
+        📷 Belge tara
+      </Dugme>
       {acik &&
         createPortal(
           <div className="fixed inset-0 z-[100] overflow-y-auto bg-[#121419] p-3 text-[#ffffff]">
             <div className="mx-auto max-w-xl space-y-3 pb-10">
               <div className="flex items-center justify-between">
-                <h2 className="text-lg font-semibold">Kamerayla belge çek</h2>
+                <h2 className="text-lg font-semibold">Belge tara</h2>
                 <button type="button" onClick={kapat} className="rounded-lg px-3 py-2 text-sm text-[#6db8ff]">
                   Kapat
                 </button>
@@ -199,7 +169,7 @@ export function BelgeTarayici({ dosyaId, klasorler, ozel, hedef, dosyalarSecildi
                   {sayfalar.length ? "+ Sayfa çek" : "Kamerayla çek"}
                 </Dugme>
                 <Dugme type="button" varyant="ikincil" disabled={!!mesgul} onClick={() => galeriRef.current?.click()}>
-                  Dosya seç
+                  Galeriden seç
                 </Dugme>
               </div>
 

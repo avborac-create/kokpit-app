@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { Alan, Etiket, Girdi, Secim } from "@/core/ui/form";
 import { BirimSecici } from "./birim-secici";
-import { EkNumaralar } from "./ek-numaralar";
 import {
   DOSYA_NO_TURLERI,
   dosyaNoAyristir,
@@ -21,7 +20,6 @@ export function DosyaKimligiAlanlari({
   varsayilanBirim,
   birimler,
   varsayilanDosyaNo,
-  varsayilanEkNumaralar,
   birimGoster,
   dosyaNoGoster,
   etiketler,
@@ -29,7 +27,6 @@ export function DosyaKimligiAlanlari({
   varsayilanBirim: string;
   birimler: string[];
   varsayilanDosyaNo: string;
-  varsayilanEkNumaralar: string;
   birimGoster: boolean;
   dosyaNoGoster: boolean;
   etiketler: { birim: string; dosyaNo: string };
@@ -105,7 +102,6 @@ export function DosyaKimligiAlanlari({
           <input type="hidden" name="dosyaNo" value={dosyaNoDegeri} readOnly />
         </Alan>
       )}
-      {dosyaNoGoster && <EkNumaralar varsayilan={varsayilanEkNumaralar} birimler={birimler} />}
     </>
   );
 }

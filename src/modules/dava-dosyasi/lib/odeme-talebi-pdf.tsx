@@ -1,7 +1,7 @@
 import { Document, Page, Text, View, Image, StyleSheet, Font, renderToBuffer } from "@react-pdf/renderer";
 import { LIBERATION_SANS_REGULAR, LIBERATION_SANS_BOLD } from "@/modules/haciz-raporu/lib/yazi-tipleri/liberation-sans";
 import { BURO_LOGOSU } from "@/modules/dava-dosyasi/lib/varliklar/buro-logosu";
-import type { MasrafDokumuSatiri, TalepGrubu, TalepSatiri } from "@/modules/dava-dosyasi/lib/odeme-talebi";
+import type { MasrafDokumuSatiri, TalepSatiri } from "@/modules/dava-dosyasi/lib/odeme-talebi";
 
 Font.register({
   family: "Liberation Sans",
@@ -40,10 +40,6 @@ const s = StyleSheet.create({
   sonucSatir: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", backgroundColor: R.zemin, borderRadius: 12, paddingVertical: 14, paddingHorizontal: 16, marginTop: 10 },
   sonucEtiket: { fontSize: 15, fontWeight: 700 },
   sonucTutar: { fontSize: 24, fontWeight: 700 },
-  grupBaslik: { backgroundColor: R.zemin, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 10, marginTop: 14 },
-  grupAd: { fontSize: 13, fontWeight: 700 },
-  grupAyrinti: { fontSize: 10, color: R.ikincil, marginTop: 2, lineHeight: 1.35 },
-  grupToplam: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 8, paddingHorizontal: 10, borderTopWidth: 0.5, borderTopColor: R.cizgi },
   dokumBaslik: { fontSize: 14, fontWeight: 700, marginTop: 22, marginBottom: 8 },
   dokumSatir: { flexDirection: "row", paddingVertical: 5, borderTopWidth: 0.5, borderTopColor: R.cizgi, fontSize: 10.5 },
   dokumToplam: { flexDirection: "row", paddingTop: 6, borderTopWidth: 1, borderTopColor: R.yazi, fontSize: 11 },
@@ -80,7 +76,6 @@ export type OdemeTalebiVerisi = {
   olusturmaTarihi: string; // ISO
   sonOdemeTarihi: string | null; // ISO
   satirlar: TalepSatiri[];
-  gruplar?: TalepGrubu[]; // satirlarin ait oldugu dosyalar (satir.grupId); 2+ ise dosya bazli duzen
   masrafDokumu: MasrafDokumuSatiri[] | null;
   ekler: string[]; // belgenin sonuna eklenen dosyalarin adlari (EK-1, EK-2 ...)
   banka: string;
@@ -151,9 +146,6 @@ function MuvekkilHesapOzeti({ v }: { v: OdemeTalebiVerisi }) {
       </View>
     </View>
   );
-  // 2+ dosya: dosya bazli ana baslik / alt satir duzeni. Tek dosya secildiyse mevcut sade duzen, dosya adi bir satir olarak.
-  const gruplu = (v.gruplar?.length ?? 0) >= 2;
-  const tekDosya = v.gruplar?.length === 1 && v.gruplar[0].id !== "genel" ? v.gruplar[0] : null;
   const odemeBilgisiVar = v.banka || v.iban || v.hesapSahibi;
 
   return (
@@ -180,43 +172,14 @@ function MuvekkilHesapOzeti({ v }: { v: OdemeTalebiVerisi }) {
         </Text>
 
         <Text style={s.bolumBaslik}>Hesabınız</Text>
-        {gruplu ? (
-          v.gruplar!.map((g) => {
-            const gs = v.satirlar.filter((x) => x.grupId === g.id);
-            const gToplam = gs.reduce((t, x) => t + x.tutar, 0);
-            return (
-              <View key={g.id}>
-                <View style={s.grupBaslik} wrap={false} minPresenceAhead={70}>
-                  <Text style={s.grupAd}>{g.etiket}</Text>
-                  {g.ayrinti ? <Text style={s.grupAyrinti}>{g.ayrinti}</Text> : null}
-                </View>
-                {gs.filter((x) => x.tutar > 0).map(kalem)}
-                {gs.filter((x) => x.tutar < 0).map(kalem)}
-                <View style={s.grupToplam} wrap={false}>
-                  <Text style={s.satirBaslik}>Dosya toplamı</Text>
-                  <Text style={s.satirBaslik}>{gToplam < 0 ? `- ${tl(-gToplam)}` : tl(gToplam)}</Text>
-                </View>
-              </View>
-            );
-          })
-        ) : (
-          <>
-            {tekDosya ? (
-              <Text style={[s.satirAciklama, { marginBottom: 6 }]}>
-                Dosya: {tekDosya.etiket}
-                {tekDosya.ayrinti ? ` — ${tekDosya.ayrinti}` : ""}
-              </Text>
-            ) : null}
-            {kalemler.map(kalem)}
-            {dusulenler.length > 0 && kalemler.length > 0 && (
-              <View style={s.toplamSatir}>
-                <Text style={s.satirBaslik}>Toplam</Text>
-                <Text style={s.satirBaslik}>{tl(kalemler.reduce((t, x) => t + x.tutar, 0))}</Text>
-              </View>
-            )}
-            {dusulenler.map(kalem)}
-          </>
+        {kalemler.map(kalem)}
+        {dusulenler.length > 0 && kalemler.length > 0 && (
+          <View style={s.toplamSatir}>
+            <Text style={s.satirBaslik}>Toplam</Text>
+            <Text style={s.satirBaslik}>{tl(kalemler.reduce((t, x) => t + x.tutar, 0))}</Text>
+          </View>
         )}
+        {dusulenler.map(kalem)}
         <View style={s.sonucSatir} wrap={false}>
           <Text style={s.sonucEtiket}>Ödemeniz gereken</Text>
           <Text style={s.sonucTutar}>{tl(toplam)}</Text>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { CMKDosyaEki, CMKNufusKisisi } from "@prisma/client";
 import { MuvekkilBilgileri } from "@/modules/cmk-dosyalari/components/muvekkil-bilgileri";
+import { DOSYA_DURUMU_ETIKETLERI } from "@/modules/cmk-dosyalari/lib/sabitler";
 
 // CMK'ya OZGU ek modul: dosya karti her turde ayni (Kunye/Icerik/Vekil/Agac...); yalniz tur=CMK Dosyasi
 // olan dosyalarda bu blok ek olarak gorunur (CMK bilgileri, muvekkil nufus bilgileri, dosya ozeti).
@@ -46,7 +47,7 @@ function Satir({ baslik, children }: { baslik: string; children: React.ReactNode
   );
 }
 
-export function CMKEkModulu({ dosyaId, ek, kisiler }: { dosyaId: string; ek: (CMKDosyaEki & { cmkDurum: { kod: string; etiket: string } | null }) | null; kisiler: CMKNufusKisisi[] }) {
+export function CMKEkModulu({ dosyaId, ek, kisiler }: { dosyaId: string; ek: CMKDosyaEki | null; kisiler: CMKNufusKisisi[] }) {
   return (
     <div className="min-w-0">
       <div className="glass mb-4 rounded-2xl p-4 sm:p-5">
@@ -57,7 +58,7 @@ export function CMKEkModulu({ dosyaId, ek, kisiler }: { dosyaId: string; ek: (CM
           </Link>
         </div>
         <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
-          <Satir baslik="CMK durumu">{ek ? (ek.cmkDurum?.etiket ?? "Aktif") : "—"}</Satir>
+          <Satir baslik="CMK durumu">{ek ? DOSYA_DURUMU_ETIKETLERI[ek.cmkDurumu] : "—"}</Satir>
           <Satir baslik="TCKN">{ek?.tckn ? <span className="select-all font-mono">{ek.tckn}</span> : "—"}</Satir>
           <Satir baslik="Telefon">{ek?.telefon ?? "—"}</Satir>
           <Satir baslik="SMS gönderilebilir">{ek?.smsGonderilebilirMi ? "Evet" : "Hayır"}</Satir>

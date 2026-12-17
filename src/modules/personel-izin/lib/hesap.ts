@@ -1,8 +1,5 @@
 import { tatilAdi } from "@/core/tarih/is-gunu";
 
-// Hak ve bakiyeden bagimsiz, yalniz "su tarihler arasinda izindeydi" belgesi icin tur (veritabani alani eklenmedi).
-export const BELGE_TURU = "BELGE";
-
 // Izin turleri (evrensel IK siniflamasi). Yalniz YILLIK tur yillik izin bakiyesinden duser.
 export const IZIN_TURLERI = [
   { k: "YILLIK", ad: "Yıllık izin", bakiyedenDuser: true, ipucu: "Yıllık izin hakkından düşer." },
@@ -13,7 +10,6 @@ export const IZIN_TURLERI = [
   { k: "DUGUN", ad: "Düğün izni", bakiyedenDuser: false, ipucu: "Büronun uyguladığı düğün izni." },
   { k: "MAZERET", ad: "Mazeret izni", bakiyedenDuser: false, ipucu: "Kısa süreli özel durumlar." },
   { k: "UCRETLI", ad: "Ücretli izin", bakiyedenDuser: false, ipucu: "Yıllık izinden düşmeyen, ücreti ödenen izin." },
-  { k: BELGE_TURU, ad: "İzin belgesi (hak bağımsız)", bakiyedenDuser: false, ipucu: "Yalnızca belirtilen tarihlerde izinde olunduğunu belgeler; izin hakkından ve bakiyeden düşmez." },
 ] as const;
 
 // Izin formundaki "Isveren" imza alani (buronun kendi formundaki gibi).
