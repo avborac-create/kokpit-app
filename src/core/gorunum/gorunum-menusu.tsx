@@ -6,7 +6,13 @@ import {
   LOGOLAR,
   LOGO_ETIKETLERI,
   PUNTO_ETIKETLERI,
+  PUNTO_ADIM,
+  PUNTO_EN_AZ,
+  PUNTO_EN_COK,
   PUNTO_KADEMELERI,
+  puntoYuzdesi,
+  yuzdedenPunto,
+  type SabitPunto,
   SOL_PANEL_ETIKETLERI,
   SOL_PANEL_YOGUNLUKLARI,
   type SolPanelYogunlugu,
@@ -14,6 +20,7 @@ import {
   TEMA_MODLARI,
   VARSAYILAN_GORUNUM,
   type GorunumTercihi,
+  type PuntoKademesi,
 } from "./sabitler";
 import { cookieGorunumunuOku, gorunumCookiesiniYaz, gorunumuUygula, solPaneliKaydet, solPaneliOku } from "./gorunum-uygulayici";
 
@@ -121,12 +128,7 @@ export function GorunumMenusu() {
           </div>
 
           <Baslik className="mt-4">Yazı boyutu</Baslik>
-          <Segment
-            degerler={PUNTO_KADEMELERI}
-            etiketler={PUNTO_ETIKETLERI}
-            secili={tercih.punto}
-            sec={(punto) => degistir({ punto })}
-          />
+          <PuntoSecici punto={tercih.punto} sec={(punto) => degistir({ punto })} />
 
           <Baslik className="mt-4">Sol panel</Baslik>
           <Segment
@@ -174,6 +176,38 @@ function Segment<T extends string>({
           {etiketler[d]}
         </button>
       ))}
+    </div>
+  );
+}
+
+// Esnek yazı boyutu: kaydırıcı (%80-%150, 5'er adım) + hızlı kademe düğmeleri.
+// "Normal" düğmesi aynı zamanda geri dönüş yoludur (yanlış ayarı tek tıkla düzeltir).
+function PuntoSecici({ punto, sec }: { punto: PuntoKademesi; sec: (p: PuntoKademesi) => void }) {
+  const yuzde = puntoYuzdesi(punto);
+  const hizli = PUNTO_KADEMELERI.find((k) => puntoYuzdesi(k) === yuzde);
+  return (
+    <div>
+      <div className="mb-2 flex items-center gap-2">
+        <button type="button" aria-label="Yazıyı küçült" onClick={() => sec(yuzdedenPunto(Math.max(PUNTO_EN_AZ, yuzde - PUNTO_ADIM)))} className="rounded-full border border-white/10 px-2.5 py-0.5 text-sm text-white/80 hover:bg-white/[0.06]">A−</button>
+        <input
+          type="range"
+          min={PUNTO_EN_AZ}
+          max={PUNTO_EN_COK}
+          step={PUNTO_ADIM}
+          value={Math.round(yuzde)}
+          onChange={(e) => sec(yuzdedenPunto(Number(e.target.value)))}
+          aria-label="Yazı boyutu yüzdesi"
+          className="min-w-0 flex-1 accent-[var(--accent)]"
+        />
+        <button type="button" aria-label="Yazıyı büyüt" onClick={() => sec(yuzdedenPunto(Math.min(PUNTO_EN_COK, yuzde + PUNTO_ADIM)))} className="rounded-full border border-white/10 px-2.5 py-0.5 text-base text-white/80 hover:bg-white/[0.06]">A+</button>
+        <span className="w-12 text-right text-sm tabular-nums text-white/80">%{Math.round(yuzde)}</span>
+      </div>
+      <Segment<SabitPunto>
+        degerler={PUNTO_KADEMELERI}
+        etiketler={PUNTO_ETIKETLERI}
+        secili={hizli as SabitPunto}
+        sec={(k) => sec(k)}
+      />
     </div>
   );
 }

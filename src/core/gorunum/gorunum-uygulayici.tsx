@@ -45,7 +45,14 @@ export function gorunumuUygula(tercih: GorunumTercihi) {
   // Cam efekti kaldirildi: yuzeyler her zaman duz (bkz. globals.css "kapali").
   kok.setAttribute("data-cam", "kapali");
   kok.setAttribute("data-palet", tercih.palet);
-  kok.setAttribute("data-punto", tercih.punto);
+  if (tercih.punto.startsWith("p")) {
+    // Esnek punto: ozel yuzde dogrudan kok yazi boyutuna baglanir.
+    kok.setAttribute("data-punto", "ozel");
+    kok.style.setProperty("--punto-yuzde", `${tercih.punto.slice(1)}%`);
+  } else {
+    kok.setAttribute("data-punto", tercih.punto);
+    kok.style.removeProperty("--punto-yuzde");
+  }
   kok.setAttribute("data-logo", tercih.logo);
   solPaneliUygula(solPaneliOku());
   durumCubugunuBoya(kok);

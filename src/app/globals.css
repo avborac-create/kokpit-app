@@ -58,6 +58,8 @@
 html[data-punto="kucuk"] { font-size: 90%; }
 html[data-punto="buyuk"] { font-size: 112.5%; }
 html[data-punto="cokbuyuk"] { font-size: 125%; }
+/* Esnek secim: Gorunum menusundeki kaydirici --punto-yuzde degerini yazar (%80-%150). */
+html[data-punto="ozel"] { font-size: var(--punto-yuzde, 100%); }
 
 html {
   color-scheme: dark;
