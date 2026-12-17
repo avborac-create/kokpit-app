@@ -1,3 +1,4 @@
+import { KapakHesabi } from "@/modules/dava-dosyasi/components/ekonomi/kapak-hesabi";
 import { Fragment } from "react";
 import Link from "next/link";
 import { OnayliButon } from "@/core/ui/onayli-buton";
@@ -160,7 +161,7 @@ export async function EkonomiPaneli({
       ? "dosyalar"
       : alt === "yonet" && silmeYetkisiVar
         ? "yonet"
-        : ["adliye", "ozet200", "ozet300", "ekstre"].includes(alt)
+        : ["adliye", "ozet200", "ozet300", "ekstre", ...(kapsam.dosyaId ? ["kapak"] : [])].includes(alt)
           ? alt
           : "ozet100";
   const kayitSayilari = new Map(
@@ -224,7 +225,7 @@ export async function EkonomiPaneli({
     bolum("anlasma-yeni", "＋ Yeni anlaşma"),
   ];
   const belgeSatirlari: MenuSatiri[] = [
-    ...(kapsam.dosyaId ? [bolum("not", "Notlar")] : []),
+    ...(kapsam.dosyaId ? [bolum("kapak", "Dosya Kapak Hesabı"), bolum("not", "Notlar")] : []),
     ...(musteriDuzeyi ? [bolum("dosyalar", disindakiSayisi > 0 ? `Dosyaları seç (${disindakiSayisi} dışında)` : "Dosyaları seç")] : []),
     { anahtar: "hesap-ozeti", etiket: "Müvekkile hesap özeti", href: `/kokpit/finans/musteri-iliskileri/${kapsam.musteriId}/odeme-talebi` },
     bolum("ekstre", "Tarih sıralı ekstre"),
@@ -409,6 +410,7 @@ export async function EkonomiPaneli({
               silmeYetkisiVar={silmeYetkisiVar}
             />
           )}
+          {aktif === "kapak" && kapsam.dosyaId && <KapakHesabi musteriId={kapsam.musteriId} dosyaId={kapsam.dosyaId} ozet={ozet} hrefYaz={hrefYaz} />}
           {aktif === "adliye" && kapsam.dosyaId && <AdliyeSekmesi dosyaId={kapsam.dosyaId} silmeYetkisiVar={silmeYetkisiVar} />}
           {aktif === "adliye" && !kapsam.dosyaId && (
             <p className="text-sm text-white/55">
