@@ -441,6 +441,23 @@ export default async function DavaDosyasiDetaySayfasi({
     },
   ];
   const agacAlanlari: KartAlani[] = [
+    ...(dosya.uyusmazlikGrubu
+      ? [
+          {
+            anahtar: "grupDosya",
+            varsayilanEtiket: "Grup dosya",
+            tip: "salt" as const,
+            gosterim: (
+              <Link
+                href={`/kokpit/dava-dosyalari/gruplar/${dosya.uyusmazlikGrubu.id}`}
+                className="hover:text-[#6db8ff] hover:underline"
+              >
+                {dosya.uyusmazlikGrubu.ad}
+              </Link>
+            ),
+          },
+        ]
+      : []),
     ...(dosya.anaDosya
       ? [
           {
