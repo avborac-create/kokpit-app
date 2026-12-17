@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { masrafDokumu, odemeTalebiVarsayilanlari } from "@/modules/dava-dosyasi/lib/odeme-talebi";
+import { masrafDokumu, odemeTalebiGruplari, odemeTalebiVarsayilanlari } from "@/modules/dava-dosyasi/lib/odeme-talebi";
 import { ParaTalebiKarti } from "@/modules/dava-dosyasi/components/ekonomi/para-talebi-karti";
 import { kullanilmisBankalar, paraTalebiVerileri } from "@/modules/dava-dosyasi/lib/hesap-ozeti-sorgu";
 import { prisma } from "@/core/db/prisma";
@@ -13,6 +13,7 @@ export default async function OdemeTalebiSayfasi({ params }: { params: Promise<{
   const { id } = await params;
   const [varsayilan, dokum] = await Promise.all([odemeTalebiVarsayilanlari(id), masrafDokumu(id)]);
   if (!varsayilan.musteriAdi) notFound();
+  const gruplar = await odemeTalebiGruplari(id, varsayilan.satirlar);
   const [iletisim, erisim] = await Promise.all([
     prisma.musteri.findUnique({ where: { id }, select: { eposta: true, telefon: true, adSoyadUnvan: true, telefonlar: { select: { telefon: true, telefonTipi: true, aidiyet: true } } } }),
     telefonErisimDurumu(id),
@@ -53,8 +54,8 @@ export default async function OdemeTalebiSayfasi({ params }: { params: Promise<{
         musteriEposta={iletisim?.eposta ?? ""}
         musteriTelefon={iletisim?.telefon || rehberCebi || ""}
         baslangicSatirlari={varsayilan.satirlar}
-        dokumSayisi={dokum.length}
-        dokumToplami={Math.round(dokum.reduce((t, m) => t + m.tutar, 0) * 100) / 100}
+        gruplar={gruplar}
+        dokum={dokum.map((m) => ({ dosyaId: m.dosyaId ?? "", tutar: m.tutar }))}
       />
     </div>
   );

@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
 import { prisma } from "@/core/db/prisma";
-import { masrafDokumu } from "@/modules/dava-dosyasi/lib/odeme-talebi";
+import { GENEL_GRUP_ETIKETI, GENEL_GRUP_ID, masrafDokumu } from "@/modules/dava-dosyasi/lib/odeme-talebi";
 import { hesapBul } from "@/modules/dava-dosyasi/lib/odeme-ayari";
+import { muvekkilDosyalari } from "@/modules/dava-dosyasi/lib/cari-sistem";
 import { odemeAyariGetir } from "@/modules/dava-dosyasi/lib/odeme-ayari-actions";
 import { odemeTalebiPdfUret } from "@/modules/dava-dosyasi/lib/odeme-talebi-pdf";
 import {
@@ -43,8 +44,13 @@ export async function POST(request: Request) {
       return undefined;
     }
   };
+  // Birden fazla dosya dahilse her satir hangi dosyaya ait oldugunu tasir; dosya adlari sunucuda kayittan okunur.
+  const grupIdleri = fd.getAll("satirGrup").map(String);
+  const dosyalar = await muvekkilDosyalari(musteriId);
+  const dosyaBul = new Map(dosyalar.map((d) => [d.id, d]));
+  const grupGecerli = (g: string) => g === GENEL_GRUP_ID || dosyaBul.has(g);
   const satirlar = basliklar
-    .map((baslik, i) => ({ baslik: baslik.trim(), aciklama: (aciklamalar[i] ?? "").trim(), tutar: tutarlar[i], altSatirlar: altSatirlar(i) }))
+    .map((baslik, i) => ({ baslik: baslik.trim(), aciklama: (aciklamalar[i] ?? "").trim(), tutar: tutarlar[i], altSatirlar: altSatirlar(i), grupId: grupGecerli(grupIdleri[i] ?? "") ? grupIdleri[i] : undefined }))
     .filter((x) => x.baslik && Number.isFinite(x.tutar) && x.tutar !== 0)
     .slice(0, 30);
   if (satirlar.length === 0) return NextResponse.json({ hata: "En az bir tutar satırı gerekli." }, { status: 400 });
@@ -62,7 +68,14 @@ export async function POST(request: Request) {
     ekler.push({ ad: ekGorunenAd(dosya.name), tur, bayt: new Uint8Array(await dosya.arrayBuffer()) });
   }
 
-  const dokum = metin(fd, "dokum") === "1" ? await masrafDokumu(musteriId) : null;
+  const gruplar = [...new Set(satirlar.map((x) => x.grupId).filter((g): g is string => !!g))].map((id) => ({
+    id,
+    etiket: id === GENEL_GRUP_ID ? GENEL_GRUP_ETIKETI : (dosyaBul.get(id)?.etiket ?? ""),
+    ayrinti: id === GENEL_GRUP_ID ? "" : (dosyaBul.get(id)?.ayrinti ?? ""),
+  }));
+  // Masraf dokumu yalniz secilen dosyalar icin (dosya secimi yoksa muvekkilin tum dosyalari).
+  const seciliDosyalar = fd.getAll("dosyaId").map(String).filter((g) => dosyaBul.has(g));
+  const dokum = metin(fd, "dokum") === "1" ? await masrafDokumu(musteriId, seciliDosyalar.length ? seciliDosyalar : undefined) : null;
   const sonOdeme = metin(fd, "sonOdemeTarihi");
 
   // QR yalniz belgedeki IBAN kayitli hesapla birebir ayniysa eklenir.
@@ -81,6 +94,7 @@ export async function POST(request: Request) {
     olusturmaTarihi: new Date().toISOString(),
     sonOdemeTarihi: /^\d{4}-\d{2}-\d{2}$/.test(sonOdeme) ? sonOdeme : null,
     satirlar,
+    gruplar,
     ekler: ekler.map((e) => e.ad),
     masrafDokumu: dokum,
     banka: metin(fd, "banka").slice(0, 80),
