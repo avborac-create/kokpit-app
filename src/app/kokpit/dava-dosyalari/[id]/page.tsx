@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { sorusturmaMi } from "@/modules/dava-dosyasi/lib/dosya-kimligi";
+import { sorusturmaMi, dosyaNoEtiketi, talimatKaynagi } from "@/modules/dava-dosyasi/lib/dosya-kimligi";
 import { dosyaDurumSinifi } from "@/modules/dava-dosyasi/lib/durum-rengi";
 import { KunyeSeridi } from "@/core/ui/kunye-seridi";
 import { MobilSabitBaslik } from "@/core/ui/mobil-sabit-baslik";
@@ -346,11 +346,21 @@ export default async function DavaDosyasiDetaySayfasi({
     },
     {
       anahtar: "dosyaNo",
-      varsayilanEtiket: "Dosya Numarası",
+      varsayilanEtiket: dosyaNoEtiketi(dosya.dosyaNo),
       tip: "metin",
       deger: dosya.dosyaNo ?? "",
       gosterim: dosya.dosyaNo ?? "—",
     },
+    ...(talimatKaynagi(dosya.dosyaNo, dosya.konu)
+      ? [
+          {
+            anahtar: "talimatKaynagi",
+            varsayilanEtiket: "Talimatı Veren Mahkeme / Asıl Esas",
+            tip: "salt" as const,
+            gosterim: talimatKaynagi(dosya.dosyaNo, dosya.konu),
+          },
+        ]
+      : []),
     {
       anahtar: "buroNo",
       varsayilanEtiket: "Objekt Büro No (BN)",
