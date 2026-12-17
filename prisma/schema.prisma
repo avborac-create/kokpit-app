@@ -674,6 +674,7 @@ model DavaDosyasi {
   gelenAvansAktarimlari  DosyaAvansAktarimi[]    @relation("AvansAktarimiHedef")
   uyapVekilleri          DosyaUyapVekili[]
   durusmaDokumanlari     DurusmaDokumani[]
+  notBolumleri           DosyaNotBolumu[]
   evraklar               CMKEvrak[]
   takvimOgeleri          TakvimOgesi[]
   ihtarGonderimi         IhtarGonderimi?
@@ -2573,4 +2574,63 @@ model DurusmaDokumaniSurumu {
 
   @@index([bolumId, createdAt])
   @@map("durusma_dokumani_surumleri")
+}
+
+// Dosya kartı > Notlar sekmesi: dosya başına bölümler ("Müvekkil notları", "Duruşma notları"...), bölüm içinde numaralı notlar ve alt notlar.
+// Numara (1, 1a, 1a1) kaydedilmez; sıradan hesaplanır. Silme yok: arşivlenir, geri alınır. Her düzeltme önceki metni sürüm olarak bırakır.
+model DosyaNotBolumu {
+  id              String      @id @default(cuid())
+  davaDosyasiId   String
+  davaDosyasi     DavaDosyasi @relation(fields: [davaDosyasiId], references: [id], onDelete: Cascade)
+  ad              String
+  sira            Int         @default(0)
+  // Doluysa bölüm "avukata özel": yalnız bu kullanıcı görür.
+  ozelKullaniciId String?
+  olusturanId     String?
+  // Dolu: arşivde (geri alınabilir).
+  arsivTarihi     DateTime?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  notlar DosyaNotKaydi[]
+
+  @@index([davaDosyasiId, sira])
+  @@index([ozelKullaniciId])
+  @@map("dosya_not_bolumleri")
+}
+
+model DosyaNotKaydi {
+  id          String          @id @default(cuid())
+  bolumId     String
+  bolum       DosyaNotBolumu  @relation(fields: [bolumId], references: [id], onDelete: Cascade)
+  // Alt not ise üst notun kimliği.
+  ustNotId    String?
+  ustNot      DosyaNotKaydi?  @relation("AltNotlar", fields: [ustNotId], references: [id], onDelete: Cascade)
+  altNotlar   DosyaNotKaydi[] @relation("AltNotlar")
+  metin       String
+  sira        Int             @default(0)
+  olusturanId String?
+  guncelleyenId String?
+  arsivTarihi DateTime?
+  arsivleyenId String?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  surumler DosyaNotSurumu[]
+
+  @@index([bolumId, ustNotId, sira])
+  @@map("dosya_notlari")
+}
+
+// Düzeltme izi: not değiştirilmeden hemen önceki metin, değiştiren ve zaman.
+model DosyaNotSurumu {
+  id        String        @id @default(cuid())
+  notId     String
+  not       DosyaNotKaydi @relation(fields: [notId], references: [id], onDelete: Cascade)
+  metin     String
+  kimId     String?
+  createdAt DateTime      @default(now())
+
+  @@index([notId, createdAt])
+  @@map("dosya_not_surumleri")
 }
