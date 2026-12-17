@@ -669,6 +669,7 @@ model DavaDosyasi {
   hukukiMudahaleler      HukukiMudahale[]
   dilekceler             Dilekce[]
   hacizRaporlari         HacizRaporu[]
+  ekNumaralar            DosyaNumarasi[]
   adliBirimHareketleri   AdliBirimHareketi[]
   gidenAvansAktarimlari  DosyaAvansAktarimi[]    @relation("AvansAktarimiKaynak")
   gelenAvansAktarimlari  DosyaAvansAktarimi[]    @relation("AvansAktarimiHedef")
@@ -2574,6 +2575,26 @@ model DurusmaDokumaniSurumu {
 
   @@index([bolumId, createdAt])
   @@map("durusma_dokumani_surumleri")
+}
+
+// Bir dosyanin "asil" numarasi (DavaDosyasi.dosyaNo + birimAdi) disindaki ek
+// numaralari: ayni dosyanin baska birimdeki esas/talimat/degisik is/sorusturma
+// numaralari. Yalnizca eklemelidir; kaldirilan satir silinmez, kaldirmaTarihi
+// ile gizlenir (kim/ne zaman izi korunur).
+model DosyaNumarasi {
+  id             String       @id @default(cuid())
+  dosyaId        String
+  dosya          DavaDosyasi  @relation(fields: [dosyaId], references: [id], onDelete: Cascade)
+  birimAdi       String?
+  dosyaNo        String
+  sira           Int          @default(0)
+  ekleyenAd      String?
+  olusturmaTarihi DateTime    @default(now())
+  kaldirmaTarihi DateTime?
+  kaldiranAd     String?
+
+  @@index([dosyaId])
+  @@map("dosya_numarasi")
 }
 
 // Dosya kartı > Notlar sekmesi: dosya başına bölümler ("Müvekkil notları", "Duruşma notları"...), bölüm içinde numaralı notlar ve alt notlar.
