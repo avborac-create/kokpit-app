@@ -240,16 +240,16 @@ export async function EkonomiPaneli({
         scroll={false}
         draggable={false}
         aria-current={secili ? "page" : undefined}
-        className={`flex min-h-10 shrink-0 items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-[15px] font-medium leading-snug transition-colors ${
+        className={`eko-satir flex min-h-10 shrink-0 items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-[15px] font-medium leading-snug transition-colors ${
           secili ? "bg-[var(--accent)] font-semibold text-white shadow-md shadow-black/25" : `${m.soluk ? "text-white/70" : "text-white"} hover:bg-white/[0.1]`
         }`}
       >
         {m.no !== undefined && (
-          <span className={`w-10 shrink-0 rounded-md py-0.5 text-center text-[13px] font-semibold tabular-nums ${secili ? "bg-black/20 text-white" : "bg-white/10 text-white/75"}`}>{m.no}</span>
+          <span className={`eko-no w-10 shrink-0 rounded-md py-0.5 text-center text-[13px] font-semibold tabular-nums ${secili ? "bg-black/20 text-white" : "bg-white/10 text-white/75"}`}>{m.no}</span>
         )}
         <span className="min-w-0 flex-1">{m.etiket}</span>
         {m.bakiye !== undefined && Math.abs(m.bakiye) > 0.001 && (
-          <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[13px] font-semibold tabular-nums ${secili ? "bg-black/20 text-white" : `bg-white/[0.07] ${m.renk}`}`}>{bakiyeYaz(m.bakiye)}</span>
+          <span className={`eko-bakiye shrink-0 rounded-md px-1.5 py-0.5 text-[13px] font-semibold tabular-nums ${secili ? "bg-black/20 text-white" : `bg-white/[0.07] ${m.renk}`}`}>{bakiyeYaz(m.bakiye)}</span>
         )}
       </Link>
     );
@@ -327,7 +327,7 @@ export async function EkonomiPaneli({
                 {menuBaglantisi(b.ozetSatiri)}
                 {b.gruplar.map((g) => (
                   <Fragment key={g.kod}>
-                    {g.baslik && g.satirlar.length > 0 && <p className="w-full px-2.5 pb-0.5 pt-3 text-xs font-bold uppercase tracking-wider text-white/55">{g.baslik}</p>}
+                    {g.baslik && g.satirlar.length > 0 && <p className="eko-grup w-full px-2.5 pb-0.5 pt-3 text-xs font-bold uppercase tracking-wider text-white/55">{g.baslik}</p>}
                     <SiraliListe grup={g.kod} ogeler={siraliOgeler(g.satirlar)} />
                   </Fragment>
                 ))}
