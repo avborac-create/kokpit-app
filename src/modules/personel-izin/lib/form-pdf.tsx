@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Document, Page, Text, View, Image, StyleSheet, Font, renderToBuffer } from "@react-pdf/renderer";
 import { LIBERATION_SANS_REGULAR, LIBERATION_SANS_BOLD } from "@/modules/haciz-raporu/lib/yazi-tipleri/liberation-sans";
 import { BURO_LOGOSU } from "@/modules/dava-dosyasi/lib/varliklar/buro-logosu";
-import { BURO_ADI, ISVEREN_ADI, IZIN_TURLERI, GUN, gunMetni, isGunuSay, ogle, trTarih } from "./hesap";
+import { BELGE_TURU, BURO_ADI, ISVEREN_ADI, IZIN_TURLERI, GUN, gunMetni, isGunuSay, ogle, trTarih } from "./hesap";
 
 Font.register({
   family: "Liberation Sans",
@@ -133,6 +133,7 @@ function Alan({ etiket, deger }: { etiket: string; deger?: string }) {
 }
 
 function Form({ v }: { v: IzinFormVerisi }) {
+  const belge = v.tur === BELGE_TURU;
   const donus = v.yarimGun ? v.bitis : iseBaslama(v.bitis);
   const onaylandi = v.durumAdi === "Onaylandı";
   const reddedildi = v.durumAdi === "Reddedildi";
@@ -146,7 +147,7 @@ function Form({ v }: { v: IzinFormVerisi }) {
   ];
 
   return (
-    <Document title={`İzin Talep Formu - ${v.personel}`}>
+    <Document title={`${belge ? "İzin Belgesi" : "İzin Talep Formu"} - ${v.personel}`}>
       <Page size="A4" style={s.sayfa}>
         <View style={s.ust}>
           <View style={s.logoHucre}>
@@ -155,7 +156,7 @@ function Form({ v }: { v: IzinFormVerisi }) {
           </View>
           <View style={s.baslikHucre}>
             <Text style={s.buro}>{BURO_ADI}</Text>
-            <Text style={s.baslik}>İZİN TALEP FORMU</Text>
+            <Text style={s.baslik}>{belge ? "İZİN BELGESİ" : "İZİN TALEP FORMU"}</Text>
           </View>
           <View style={s.bilgiHucre}>
             <View style={[s.bilgiSatir, { borderTopWidth: 0 }]}>
@@ -182,7 +183,7 @@ function Form({ v }: { v: IzinFormVerisi }) {
 
         <Bolum baslik="İZİN TİPİ">
           <View style={s.turler}>
-            {IZIN_TURLERI.map((t) => {
+            {IZIN_TURLERI.filter((t) => belge || t.k !== BELGE_TURU).map((t) => {
               const secili = t.k === v.tur;
               return (
                 <View key={t.k} style={secili ? [s.tur, s.turSecili] : s.tur}>
@@ -207,6 +208,13 @@ function Form({ v }: { v: IzinFormVerisi }) {
           <Text style={s.adres}>{v.adresTelefon ?? ""}</Text>
         </Bolum>
 
+        {belge ? (
+          <Bolum baslik="BELGE AMAÇLIDIR">
+            <Text style={s.adres}>
+              Bu belge, personelin yıllık izin hakkından bağımsız olarak düzenlenmiştir; yalnızca yukarıda belirtilen tarihler ({trTarih(v.baslangic)} – {trTarih(v.bitis)}) arasında izinde olduğunu belgelemek içindir. Yıllık izin hakkından ve izin bakiyesinden düşülmez.
+            </Text>
+          </Bolum>
+        ) : (
         <Bolum baslik="YILLIK İZİN DURUMU">
           {bakiyeler.map((b, i) => (
             <View key={b.e} style={[s.bakiyeSatir, i === 0 ? { borderTopWidth: 0 } : {}, b.kalin ? { backgroundColor: R.zemin } : {}]}>
@@ -215,6 +223,7 @@ function Form({ v }: { v: IzinFormVerisi }) {
             </View>
           ))}
         </Bolum>
+        )}
 
         <Bolum baslik="İMZALAR">
           <View style={s.satir}>

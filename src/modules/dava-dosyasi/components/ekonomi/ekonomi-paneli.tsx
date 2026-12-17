@@ -1,3 +1,4 @@
+import { KapakHesabi } from "@/modules/dava-dosyasi/components/ekonomi/kapak-hesabi";
 import { Fragment } from "react";
 import Link from "next/link";
 import { OnayliButon } from "@/core/ui/onayli-buton";
@@ -19,6 +20,7 @@ import { tahsilatDagit } from "@/modules/dava-dosyasi/lib/anlasma";
 import { DosyaNotlari } from "@/modules/dava-dosyasi/components/ekonomi/dosya-notlari";
 import { AcilirHesapSatiri } from "@/modules/dava-dosyasi/components/ekonomi/acilir-hesap-satiri";
 import {
+  AkdiVekaletBorcFormu,
   BorcFormu,
   DosyalarArasiVirmanFormu,
   VirmanFormu,
@@ -160,7 +162,7 @@ export async function EkonomiPaneli({
       ? "dosyalar"
       : alt === "yonet" && silmeYetkisiVar
         ? "yonet"
-        : ["adliye", "ozet200", "ozet300", "ekstre"].includes(alt)
+        : ["adliye", "ozet200", "ozet300", "ekstre", ...(kapsam.dosyaId ? ["kapak"] : [])].includes(alt)
           ? alt
           : "ozet100";
   const kayitSayilari = new Map(
@@ -224,7 +226,7 @@ export async function EkonomiPaneli({
     bolum("anlasma-yeni", "＋ Yeni anlaşma"),
   ];
   const belgeSatirlari: MenuSatiri[] = [
-    ...(kapsam.dosyaId ? [bolum("not", "Notlar")] : []),
+    ...(kapsam.dosyaId ? [bolum("kapak", "Dosya Kapak Hesabı"), bolum("not", "Notlar")] : []),
     ...(musteriDuzeyi ? [bolum("dosyalar", disindakiSayisi > 0 ? `Dosyaları seç (${disindakiSayisi} dışında)` : "Dosyaları seç")] : []),
     { anahtar: "hesap-ozeti", etiket: "Müvekkile hesap özeti", href: `/kokpit/finans/musteri-iliskileri/${kapsam.musteriId}/odeme-talebi` },
     bolum("ekstre", "Tarih sıralı ekstre"),
@@ -409,6 +411,7 @@ export async function EkonomiPaneli({
               silmeYetkisiVar={silmeYetkisiVar}
             />
           )}
+          {aktif === "kapak" && kapsam.dosyaId && <KapakHesabi musteriId={kapsam.musteriId} dosyaId={kapsam.dosyaId} ozet={ozet} hrefYaz={hrefYaz} />}
           {aktif === "adliye" && kapsam.dosyaId && <AdliyeSekmesi dosyaId={kapsam.dosyaId} silmeYetkisiVar={silmeYetkisiVar} />}
           {aktif === "adliye" && !kapsam.dosyaId && (
             <p className="text-sm text-white/55">
@@ -1039,23 +1042,6 @@ async function HesapSekmesi({
               />
             </>
           )}
-          {!hesap.tutulanHesapMi && !hesap.masrafHesabiMi && (
-            <>
-              <h3 className="mb-1 mt-6 text-sm font-semibold text-white">+ Para Girişi (Alacak)</h3>
-              <p className="mb-2 text-xs text-white/45">
-                Kayıt arka planda Para Trafiği üzerinden yapılır: para önce Para Trafiği’ne girer (Kasa ve ödeme şekli dahil), ardından bu hesaba mahsup edilir.
-              </p>
-              <OdemeFormu
-                action={(karsiPara ? karsiOdemeEkleSonuclu : odemeEkleSonuclu).bind(null, kapsam.musteriId)}
-                paraKaynagiGizli={karsiPara}
-                dosyalar={dosyalar}
-                sabitDosyaId={kapsam.dosyaId}
-                yontemler={yontemler}
-                yontemListesi={yontemListesi ?? undefined}
-                sabitVirmanHedefi={{ id: hesap.id, etiket: `${hesap.no} - ${hesap.ad}` }}
-              />
-            </>
-          )}
           {hesap.masrafHesabiMi && (
             <>
               <h3 id="borclandir" className="mb-2 mt-6 scroll-mt-20 text-sm font-semibold text-white">+ Masraf Ekle</h3>
@@ -1070,14 +1056,17 @@ async function HesapSekmesi({
           {!hesap.tutulanHesapMi && !hesap.masrafHesabiMi && (
             <>
               <h3 id="borclandir" className="mb-2 mt-6 scroll-mt-20 text-sm font-semibold text-white">+ Borçlandırma</h3>
+              {/akdi vekalet/i.test(hesap.ad) ? (
+                <AkdiVekaletBorcFormu musteriId={kapsam.musteriId} hesapId={hesap.id} dosyalar={dosyalar} sabitDosyaId={kapsam.dosyaId ?? undefined} />
+              ) : (
               <BorcFormu
                 action={borcEkleSonuclu.bind(null, kapsam.musteriId)}
                 hesapId={hesap.id}
                 dosyalar={dosyalar}
                 sabitDosyaId={kapsam.dosyaId}
-                neIcin={/akdi vekalet/i.test(hesap.ad)}
-                aciklamaIpucu={/akdi vekalet/i.test(hesap.ad) ? "ör. dosyanın hizmet bedeli" : /avans/i.test(hesap.ad) ? "ör. dosya giderleri için istenen avans" : undefined}
+                aciklamaIpucu={/avans/i.test(hesap.ad) ? "ör. dosya giderleri için istenen avans" : undefined}
               />
+              )}
             </>
           )}
         </>

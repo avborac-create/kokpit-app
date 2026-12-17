@@ -292,7 +292,14 @@ export default async function DavaDosyasiDetaySayfasi({
       deger: dosya.muvekkilSifatiId ?? "",
       gosterim: dosya.muvekkilSifatiDegeri?.etiket ?? { ALACAKLI: "Alacaklı", BORCLU: "Borçlu", DIGER: "3. kişi" }[dosya.muvekkilSifati],
       // Dava dosyasinda "Borçlu" secilemez (mevcut deger bozulmasin diye secili ise listede kalir).
+      // Ceza davasinda yalnizca Magdur / Musteki / Sanik; diger dosyalarda bu uc sifat cikmaz.
       secenekler: muvekkilSifatlari
+        .filter((o) => {
+          const cezaSifati = ["magdur", "musteki", "sanik"].includes(o.kod);
+          const cezaMi = dosya.yargiKolu?.kod === "ceza";
+          if (o.id === dosya.muvekkilSifatiId) return true;
+          return cezaMi ? cezaSifati : !cezaSifati;
+        })
         .filter((o) => !(dosya.tur?.kod !== "icra_dosyasi" && o.kod === "borclu" && o.id !== dosya.muvekkilSifatiId))
         .map((o) => ({ value: o.id, label: o.etiket })),
     },

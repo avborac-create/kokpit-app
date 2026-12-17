@@ -7,6 +7,8 @@ import { GonderButonu } from "@/core/ui/gonder-butonu";
 import { HataliForm, type FormEylemi } from "@/modules/dava-dosyasi/components/ekonomi/hatali-form";
 import { ParaGirdisi } from "@/core/ui/para-girdisi";
 import { DosyaSecici } from "@/core/ui/dosya-secici";
+import { borcEkleHareketliSonuc } from "@/modules/dava-dosyasi/lib/cari-sistem-actions";
+import { borcuAnlasmayaDonustur } from "@/modules/dava-dosyasi/lib/anlasma-actions";
 
 const bugun = () => new Date().toISOString().slice(0, 10);
 const kutu = "glass grid grid-cols-1 gap-3 rounded-2xl p-4 sm:grid-cols-2 md:grid-cols-4";
@@ -82,6 +84,74 @@ export function BorcFormu({
         <GonderButonu>{butonMetni}</GonderButonu>
       </div>
     </HataliForm>
+  );
+}
+
+// Akdi Vekalet borclandirmasi: kayit yazildiktan sonra "Anlasmalar paneline kayit acilsin mi?" diye sorar.
+// Evet: tutar, tarih ve dosya borctan alinarak anlasma acilir (Anlasmalar panelinden duzeltilir / iptal edilir). Hayir: yalniz borc kalir.
+export function AkdiVekaletBorcFormu({
+  musteriId,
+  hesapId,
+  dosyalar,
+  sabitDosyaId,
+}: {
+  musteriId: string;
+  hesapId: string;
+  dosyalar: DosyaSecenegi[];
+  sabitDosyaId?: string;
+}) {
+  const [soru, setSoru] = useState<{ hareketId: string; tutar: string } | null>(null);
+  const [sonuc, setSonuc] = useState<{ tur: "ok" | "hata"; metin: string } | null>(null);
+  const [bekliyor, setBekliyor] = useState(false);
+
+  async function kaydet(formData: FormData) {
+    setSonuc(null);
+    setSoru(null);
+    const tutar = String(formData.get("tutar") ?? "");
+    const r = await borcEkleHareketliSonuc(musteriId, formData);
+    if (r.hata) return { hata: r.hata };
+    if (r.hareketId) setSoru({ hareketId: r.hareketId, tutar });
+    return {};
+  }
+
+  async function anlasmaAc() {
+    if (!soru) return;
+    setBekliyor(true);
+    const r = await borcuAnlasmayaDonustur(soru.hareketId);
+    setBekliyor(false);
+    if (r.hata) {
+      setSonuc({ tur: "hata", metin: `Anlaşma kaydı açılamadı: ${r.hata} Borçlandırma kaydedildi; anlaşmayı Anlaşmalar panelinden elle açabilirsiniz.` });
+    } else {
+      setSonuc({ tur: "ok", metin: "Anlaşmalar paneline kayıt açıldı. Gerekirse oradan düzeltebilir ya da iptal edebilirsiniz." });
+    }
+    setSoru(null);
+  }
+
+  return (
+    <div>
+      <BorcFormu action={kaydet} hesapId={hesapId} dosyalar={dosyalar} sabitDosyaId={sabitDosyaId} neIcin aciklamaIpucu="ör. dosyanın hizmet bedeli" />
+      {soru && (
+        <div role="alertdialog" aria-label="Anlaşma kaydı" className="mt-3 rounded-2xl border border-[#6db8ff]/40 bg-[#6db8ff]/10 p-4">
+          <p className="text-sm font-medium text-white">Borçlandırma kaydedildi.</p>
+          <p className="mt-1 text-sm text-white/75">
+            Bu borçlandırma için Anlaşmalar paneline kayıt açılsın mı? (Tutar, tarih ve dosya bilgisi borçtan alınarak önceden doldurulur.)
+          </p>
+          <div className="mt-3 flex gap-2">
+            <button type="button" disabled={bekliyor} onClick={anlasmaAc} className="rounded-full bg-[#6db8ff] px-4 py-1.5 text-sm font-medium text-black disabled:opacity-60">
+              {bekliyor ? "Açılıyor…" : "Evet, kayıt açılsın"}
+            </button>
+            <button type="button" disabled={bekliyor} onClick={() => setSoru(null)} className="rounded-full border border-white/20 px-4 py-1.5 text-sm text-white/80 hover:bg-white/10">
+              Hayır, yalnız borçlandırma kalsın
+            </button>
+          </div>
+        </div>
+      )}
+      {sonuc && (
+        <p role="status" className={`mt-3 text-sm ${sonuc.tur === "ok" ? "text-[#4cd98a]" : "text-[#ff7a70]"}`}>
+          {sonuc.metin}
+        </p>
+      )}
+    </div>
   );
 }
 
