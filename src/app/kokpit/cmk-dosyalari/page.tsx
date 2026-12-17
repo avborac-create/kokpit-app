@@ -11,6 +11,7 @@ import { CMKDosyalarTablosu } from "./cmk-dosyalar-tablosu";
 import { Dugme } from "@/core/ui/button";
 import { CanliFiltreFormu } from "@/core/ui/canli-filtre-formu";
 import { Girdi, Secim } from "@/core/ui/form";
+import { muvekkilAdiniAyir } from "@/modules/cmk-dosyalari/lib/muvekkil-sifati";
 
 const tarihFormatlayici = new Intl.DateTimeFormat("tr-TR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Istanbul" });
 const tarihSaatFormatlayici = new Intl.DateTimeFormat("tr-TR", {
@@ -119,7 +120,8 @@ export default async function CMKDosyalariSayfasi({
         simdiMs={simdi.getTime()}
         satirlar={dosyalar.map((d) => ({
           id: d.id,
-          adSoyad: d.adSoyad,
+          adSoyad: muvekkilAdiniAyir(d.adSoyad).ad,
+          sifat: muvekkilAdiniAyir(d.adSoyad).sifat,
           suc: d.suc,
           birim: d.birim,
           dosyaNo: d.dosyaNo,

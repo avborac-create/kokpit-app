@@ -9,6 +9,7 @@ import { CMKDurumSecici } from "@/modules/cmk-dosyalari/components/cmk-durum-sec
 export type CMKSatiri = {
   id: string;
   adSoyad: string;
+  sifat: string | null;
   suc: string;
   birim: string;
   dosyaNo: string;
@@ -31,6 +32,7 @@ export type CMKSatiri = {
 // Duzeltme yolu: Duzenle baglantisi + durum rozeti (geri alinabilir) satirda kalir.
 const SUTUNLAR: { anahtar: string; etiket: string; genislik: number }[] = [
   { anahtar: "adSoyad", etiket: "Müvekkil", genislik: 190 },
+  { anahtar: "sifat", etiket: "Müvekkil sıfatı", genislik: 150 },
   { anahtar: "suc", etiket: "Suç", genislik: 210 },
   { anahtar: "birim", etiket: "Birim", genislik: 220 },
   { anahtar: "dosyaNo", etiket: "Dosya No", genislik: 90 },
@@ -171,6 +173,9 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumlar 
                     {d.adSoyad}
                   </Link>
                 </Hucre>
+              </td>
+              <td className="px-2.5 py-1.5 text-white/60">
+                <Hucre metin={d.sifat ?? undefined}>{d.sifat ?? "—"}</Hucre>
               </td>
               <td className="px-2.5 py-1.5 text-white/85">
                 <Hucre metin={d.suc}>{d.suc}</Hucre>
