@@ -43,6 +43,14 @@ export default async function UyusmazlikGrubuSayfasi({
       </Link>
       <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-[#8fb4e8]">Grup Dosya</p>
       <h1 className="mb-1 text-2xl font-semibold tracking-tight text-white">{grup.ad}</h1>
+      {grup.dosyalar.length >= 2 && (
+        <Link
+          href={`/kokpit/finans/musteri-iliskileri/${grup.musteriId}/cari-hesap?sayfa=g-${grup.id}`}
+          className="mb-3 inline-block rounded-full border border-white/15 px-3.5 py-1.5 text-xs text-white/80 hover:bg-white/[0.08]"
+        >
+          Grup ekonomisini aç (tek panelden giriş) →
+        </Link>
+      )}
       {grup.notlar && <p className="mb-6 max-w-2xl text-sm text-white/50">{grup.notlar}</p>}
 
       <h2 className="mb-3 mt-6 text-lg font-semibold tracking-tight text-white">

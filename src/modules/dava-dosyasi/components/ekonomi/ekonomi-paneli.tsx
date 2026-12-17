@@ -131,11 +131,14 @@ export async function EkonomiPaneli({
   aktifSayfa?: string;
 }) {
   const musteriDuzeyi = !kapsam.dosyaId;
-  const [hesaplar, ozet, dosyalar] = await Promise.all([
+  const grupMu = Boolean(kapsam.grupId);
+  const [hesaplar, ozet, tumDosyalar] = await Promise.all([
     hesaplariGetir(silmeYetkisiVar),
     kapsamOzeti(kapsam),
     muvekkilDosyalari(kapsam.musteriId),
   ]);
+  // Grup kapsaminda formlardaki dosya secici yalniz gruptaki dosyalari listeler.
+  const dosyalar = grupMu ? tumDosyalar.filter((d) => d.grupId === kapsam.grupId) : tumDosyalar;
   // Dosya ekraninda: muvekkilin henuz dosyalara aktarilmamis havuz parasi
   const havuzBakiyesi = kapsam.dosyaId ? (await kapsamOzeti({ musteriId: kapsam.musteriId })).paraBakiyesi : undefined;
   // Ekonomi disi tutulan dosyalar: dosya ekraninda uyari, muvekkil ekraninda sayac
@@ -156,7 +159,7 @@ export async function EkonomiPaneli({
       ? alt
       : alt === "not" && kapsam.dosyaId
       ? "not"
-      : alt === "dosyalar" && musteriDuzeyi
+      : alt === "dosyalar" && musteriDuzeyi && !grupMu
       ? "dosyalar"
       : alt === "yonet" && silmeYetkisiVar
         ? "yonet"
@@ -225,7 +228,7 @@ export async function EkonomiPaneli({
   ];
   const belgeSatirlari: MenuSatiri[] = [
     ...(kapsam.dosyaId ? [bolum("not", "Notlar")] : []),
-    ...(musteriDuzeyi ? [bolum("dosyalar", disindakiSayisi > 0 ? `Dosyaları seç (${disindakiSayisi} dışında)` : "Dosyaları seç")] : []),
+    ...(musteriDuzeyi && !grupMu ? [bolum("dosyalar", disindakiSayisi > 0 ? `Dosyaları seç (${disindakiSayisi} dışında)` : "Dosyaları seç")] : []),
     { anahtar: "hesap-ozeti", etiket: "Müvekkile hesap özeti", href: `/kokpit/finans/musteri-iliskileri/${kapsam.musteriId}/odeme-talebi` },
     bolum("ekstre", "Tarih sıralı ekstre"),
   ];
@@ -283,7 +286,7 @@ export async function EkonomiPaneli({
                     : "border-white/15 text-white/70 hover:bg-white/[0.08] hover:text-white"
                 }`}
               >
-                {s.anahtar === "genel" ? "Müvekkil geneli (tüm dosyalar)" : s.etiket}
+                {s.anahtar === "genel" ? "Müvekkil geneli (tüm dosyalar)" : s.anahtar.startsWith("g-") ? `Grup: ${s.etiket}` : s.etiket}
               </Link>
             ))}
           </div>
@@ -292,9 +295,11 @@ export async function EkonomiPaneli({
       <div className="mb-3">
         {musteriDuzeyi ? (
           <>
-            <h2 className="text-lg font-semibold tracking-tight text-white">Tüm dosyaların toplamı</h2>
+            <h2 className="text-lg font-semibold tracking-tight text-white">{grupMu ? "Grup dosyanın toplamı" : "Tüm dosyaların toplamı"}</h2>
             <p className="text-xs text-white/45">
-              Müvekkilin bütün dosyalarındaki kayıtların toplamıdır. Her dosyanın kendi ekonomisi aşağıdaki kartlarda; karta tıklayarak dosyanın içine girersiniz.
+              {grupMu
+                ? "Bu grup dosyadaki bütün dosyaların kayıtlarının toplamıdır. Giriş yaparken kaydın hangi dosyaya yazılacağını seçersiniz; düzeltme ve iptal o dosyanın kaydı üzerinden yapılır."
+                : "Müvekkilin bütün dosyalarındaki kayıtların toplamıdır. Her dosyanın kendi ekonomisi aşağıdaki kartlarda; karta tıklayarak dosyanın içine girersiniz."}
             </p>
           </>
         ) : (
