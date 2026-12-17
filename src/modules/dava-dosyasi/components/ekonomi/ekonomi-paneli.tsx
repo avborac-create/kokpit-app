@@ -1,3 +1,4 @@
+import { KapakHesabi } from "@/modules/dava-dosyasi/components/ekonomi/kapak-hesabi";
 import { Fragment } from "react";
 import Link from "next/link";
 import { OnayliButon } from "@/core/ui/onayli-buton";
@@ -160,7 +161,7 @@ export async function EkonomiPaneli({
       ? "dosyalar"
       : alt === "yonet" && silmeYetkisiVar
         ? "yonet"
-        : ["adliye", "ozet200", "tahsil200", "ozet300", "ekstre"].includes(alt)
+        : ["adliye", "ozet200", "ozet300", "ekstre", ...(kapsam.dosyaId ? ["kapak"] : [])].includes(alt)
           ? alt
           : "ozet100";
   const kayitSayilari = new Map(
@@ -215,7 +216,7 @@ export async function EkonomiPaneli({
       ozetSatiri: bolum("ozet300", "Genel Özet", { no: 300 }),
       gruplar: [{ kod: "adliye", satirlar: [...(kapsam.dosyaId ? [bolum("adliye", "Adliye para trafiği")] : []), ...grupSatirlari("ADLIYE")] }],
     },
-    { baslik: "Karşı Taraf Hesapları", simge: "karsi", ozetSatiri: bolum("ozet200", "Genel Özet", { no: 200 }), gruplar: [{ kod: "karsi", satirlar: [...grupSatirlari("BORCLU"), bolum("tahsil200", "Tahsil takibi")] }] },
+    { baslik: "Karşı Taraf Hesapları", simge: "karsi", ozetSatiri: bolum("ozet200", "Genel Özet", { no: 200 }), gruplar: [{ kod: "karsi", satirlar: grupSatirlari("BORCLU") }] },
   ];
   // Her anlaşma menüde ayrı satır: "Anlaşma 1", "Anlaşma 2"…; iptal edilenler sayılmaz.
   const anlasmalar = (await anlasmaListesi(kapsam.musteriId, kapsam.dosyaId ?? null)).filter((a) => !a.iptalTarihi);
@@ -224,7 +225,7 @@ export async function EkonomiPaneli({
     bolum("anlasma-yeni", "＋ Yeni anlaşma"),
   ];
   const belgeSatirlari: MenuSatiri[] = [
-    ...(kapsam.dosyaId ? [bolum("not", "Notlar")] : []),
+    ...(kapsam.dosyaId ? [bolum("kapak", "Dosya Kapak Hesabı"), bolum("not", "Notlar")] : []),
     ...(musteriDuzeyi ? [bolum("dosyalar", disindakiSayisi > 0 ? `Dosyaları seç (${disindakiSayisi} dışında)` : "Dosyaları seç")] : []),
     { anahtar: "hesap-ozeti", etiket: "Müvekkile hesap özeti", href: `/kokpit/finans/musteri-iliskileri/${kapsam.musteriId}/odeme-talebi` },
     bolum("ekstre", "Tarih sıralı ekstre"),
@@ -392,22 +393,6 @@ export async function EkonomiPaneli({
               </div>
             </details>
           )}
-          {aktif === "tahsil200" && (
-            <div>
-              <p className="mb-3 text-sm text-white/55">
-                Dosya borcunun karşı taraftan tahsili: beklenen alacaklar ve tahsil durumu. Gelen para{" "}
-                <Link href={hrefYaz({ alt: karsiParaNo })} className="text-[#6db8ff] hover:underline">
-                  {karsiParaNo} - Para Trafiği →
-                </Link>{" "}
-                hesabına işlenir; bu görünüm yalnızca takip içindir, yeni kayıt veya hesap açmaz.
-              </p>
-              {kapsam.dosyaId ? (
-                <BorcluSekmesi dosyaId={kapsam.dosyaId} silmeYetkisiVar={silmeYetkisiVar} />
-              ) : (
-                <p className="text-sm text-white/55">Tahsil takibi dosya bazındadır. Yukarıdan bir dosya seçin.</p>
-              )}
-            </div>
-          )}
           {(aktif === "ozet200" || aktif === "ozet300") && (
             <GrupOzeti
               karsiTarafMi={aktif === "ozet200"}
@@ -425,6 +410,7 @@ export async function EkonomiPaneli({
               silmeYetkisiVar={silmeYetkisiVar}
             />
           )}
+          {aktif === "kapak" && kapsam.dosyaId && <KapakHesabi musteriId={kapsam.musteriId} dosyaId={kapsam.dosyaId} ozet={ozet} hrefYaz={hrefYaz} />}
           {aktif === "adliye" && kapsam.dosyaId && <AdliyeSekmesi dosyaId={kapsam.dosyaId} silmeYetkisiVar={silmeYetkisiVar} />}
           {aktif === "adliye" && !kapsam.dosyaId && (
             <p className="text-sm text-white/55">
