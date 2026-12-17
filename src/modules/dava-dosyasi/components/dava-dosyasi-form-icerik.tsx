@@ -32,6 +32,7 @@ type DosyaDegerleri = {
   talepKalemleri?: unknown;
   durusmaTarihi: Date | null;
   surum?: number;
+  ekNumaralar?: { id: string; birimAdi: string | null; dosyaNo: string }[];
 };
 
 // Hangi alanin hangi kartta gorunecegini sabitler - admin panelinden
@@ -264,6 +265,9 @@ export function DavaDosyasiFormIcerik({
   const yeniMi = !dosyaId;
 
   const sinifVarMi = alanSirasi.includes("dosyaSinifi");
+  const [sinifTurId, setSinifTurId] = useState(dosya?.turId ?? g?.turId ?? dosyaTurleri.find((t) => t.kod === "dava_dosyasi")?.id ?? "");
+  const [sinifKolId, setSinifKolId] = useState(g?.yargiKoluId ?? dosya?.yargiKoluId ?? "");
+  const sinifSecim = { turId: sinifTurId, setTurId: setSinifTurId, kolId: sinifKolId, setKolId: setSinifKolId };
   const sinifOzellikleri = {
     turler: dosyaTurleri,
     yargiKollari,
@@ -347,7 +351,7 @@ export function DavaDosyasiFormIcerik({
         </div>
         {sinifVarMi && (
           <div key={`${anahtar}-s`}>
-            <DosyaSinifiAlanlari {...sinifOzellikleri} bolum="sifat" />
+            <DosyaSinifiAlanlari {...sinifOzellikleri} secim={sinifSecim} bolum="sifat" />
           </div>
         )}
         <KarsiTarafEkleyici key={taslak ? "taslak" : "ilk"} baslangicKarsiTaraflar={baslangicKarsiTaraflar} taslakCipler={taslakCipler} />
@@ -355,7 +359,7 @@ export function DavaDosyasiFormIcerik({
       <FormKarti baslik="2 · Dosya Bilgileri">
         {sinifVarMi && (
           <div key={`${anahtar}-t`}>
-            <DosyaSinifiAlanlari {...sinifOzellikleri} bolum="tur" />
+            <DosyaSinifiAlanlari {...sinifOzellikleri} secim={sinifSecim} bolum="tur" />
           </div>
         )}
         <div key={`${anahtar}-k`}>
@@ -363,6 +367,7 @@ export function DavaDosyasiFormIcerik({
             varsayilanBirim={g?.birimAdi ?? dosya?.birimAdi ?? ""}
             birimler={birimler}
             varsayilanDosyaNo={g?.dosyaNo ?? dosya?.dosyaNo ?? ""}
+            varsayilanEkNumaralar={g?.ekNumaralarJson ?? JSON.stringify((dosya?.ekNumaralar ?? []).map((n) => ({ id: n.id, birimAdi: n.birimAdi, dosyaNo: n.dosyaNo })))}
             birimGoster={alanSirasi.includes("birimAdi")}
             dosyaNoGoster={alanSirasi.includes("dosyaNo")}
             etiketler={{

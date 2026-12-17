@@ -7,7 +7,8 @@ import { EkBelgePaneli } from "@/modules/dava-dosyasi/components/ekonomi/ek-belg
 import { OdemeHesaplariPaneli } from "@/modules/dava-dosyasi/components/ekonomi/odeme-hesaplari-paneli";
 import { hesapBul, type OdemeAyari } from "@/modules/dava-dosyasi/lib/odeme-ayari";
 
-type Satir = { anahtar: number; dahil: boolean; baslik: string; aciklama: string; tutar: string; altSatirlar?: { ad: string; tutar: number }[] };
+type Grup = { id: string; etiket: string; ayrinti: string; satirlar: { baslik: string; aciklama: string; tutar: number; altSatirlar?: { ad: string; tutar: number }[] }[] };
+type Satir = { anahtar: number; grupId: string; dahil: boolean; baslik: string; aciklama: string; tutar: string; altSatirlar?: { ad: string; tutar: number }[] };
 
 const BANKA_ANAHTARI = "kokpit-odeme-talebi-banka";
 const para = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -55,8 +56,8 @@ export function OdemeTalebiFormu({
   musteriEposta,
   musteriTelefon,
   baslangicSatirlari,
-  dokumSayisi,
-  dokumToplami,
+  gruplar,
+  dokum: dokumListesi,
   baslangicAyari,
   hesapDuzenleyebilir,
 }: {
@@ -65,22 +66,35 @@ export function OdemeTalebiFormu({
   musteriEposta: string;
   musteriTelefon: string;
   baslangicSatirlari: { baslik: string; aciklama: string; tutar: number; altSatirlar?: { ad: string; tutar: number }[] }[];
-  dokumSayisi: number;
-  dokumToplami: number;
+  // 2+ dosyasi olan muvekkilde dosya bazli kalemler; yoksa bos (eski, tek parça düzen)
+  gruplar: Grup[];
+  dokum: { dosyaId: string; tutar: number }[];
   baslangicAyari: OdemeAyari;
   hesapDuzenleyebilir: boolean;
 }) {
   const [bolum, setBolum] = useState<Bolum>("kalem");
-  const [satirlar, setSatirlar] = useState<Satir[]>(
-    baslangicSatirlari.map((s, i) => ({
+  const gruplu = gruplar.length >= 2;
+  // Hesaba dahil edilecek dosyalar: varsayilan hepsi dahil. Isaretsiz dosyanin kalemleri belgeye, toplama ve masraf dokumune girmez.
+  const [seciliGruplar, setSeciliGruplar] = useState<string[]>(() => gruplar.map((g) => g.id));
+  const [satirlar, setSatirlar] = useState<Satir[]>(() => {
+    const kaynak = gruplu
+      ? gruplar.flatMap((g) => g.satirlar.map((s) => ({ ...s, grupId: g.id })))
+      : baslangicSatirlari.map((s) => ({ ...s, grupId: "" }));
+    return kaynak.map((s, i) => ({
       anahtar: i + 1,
+      grupId: s.grupId,
       dahil: true,
       baslik: s.baslik,
       aciklama: s.aciklama,
       tutar: s.tutar.toFixed(2),
       altSatirlar: s.altSatirlar,
-    })),
-  );
+    }));
+  });
+  const grupAktif = (grupId: string) => !gruplu || seciliGruplar.includes(grupId);
+  const aktifGruplar = gruplar.filter((g) => seciliGruplar.includes(g.id));
+  const dokumKapsami = dokumListesi.filter((m) => !gruplu || seciliGruplar.includes(m.dosyaId));
+  const dokumSayisi = dokumKapsami.length;
+  const dokumToplami = Math.round(dokumKapsami.reduce((t, m) => t + m.tutar, 0) * 100) / 100;
   const [sonOdeme, setSonOdeme] = useState("");
   const [banka, setBanka] = useState({ hesapSahibi: "", banka: "", iban: "" });
   const [ayar, setAyar] = useState(baslangicAyari);
@@ -92,7 +106,7 @@ export function OdemeTalebiFormu({
       .replace(/Ç/g, "C").replace(/Ğ/g, "G").replace(/İ/g, "I").replace(/Ö/g, "O").replace(/Ş/g, "S").replace(/Ü/g, "U");
     return `${soyad}-${new Date().getFullYear()}`;
   });
-  const [dokum, setDokum] = useState(dokumSayisi > 0);
+  const [dokum, setDokum] = useState(dokumListesi.length > 0);
   const [kopyalandi, setKopyalandi] = useState(false);
   const [hitap, setHitap] = useState("");
   const [ekHazir, setEkHazir] = useState(true);
@@ -281,15 +295,30 @@ export function OdemeTalebiFormu({
 
   const sayi = (t: string) => Number(t.replace(",", ".")) || 0;
   const seciliHesap = hesapBul(ayar, banka.iban);
-  const dahilSatirlar = satirlar.filter((s) => s.dahil && s.baslik.trim() && sayi(s.tutar) !== 0);
+  const dahilSatirlar = satirlar.filter((s) => grupAktif(s.grupId) && s.dahil && s.baslik.trim() && sayi(s.tutar) !== 0);
   const toplam = dahilSatirlar.reduce((t, s) => t + sayi(s.tutar), 0);
 
   function guncelle(anahtar: number, yama: Partial<Satir>) {
     setSatirlar((onceki) => onceki.map((s) => (s.anahtar === anahtar ? { ...s, ...yama } : s)));
   }
 
+  function satirEkle(grupId: string) {
+    setSatirlar((o) => [...o, { anahtar: Math.max(0, ...o.map((x) => x.anahtar)) + 1, grupId, dahil: true, baslik: "", aciklama: "", tutar: "" }]);
+  }
+
   function mesajMetni() {
-    const satirMetni = dahilSatirlar.map((s) => `• ${s.baslik}: ${para.format(sayi(s.tutar))} TL`).join("\n");
+    const satirYaz = (s: Satir) => `• ${s.baslik}: ${para.format(sayi(s.tutar))} TL`;
+    // Birden fazla dosyada: dosya adi ana baslik, kalemler altinda.
+    const satirMetni =
+      gruplu && aktifGruplar.length > 1
+        ? aktifGruplar
+            .map((g) => {
+              const gs = dahilSatirlar.filter((s) => s.grupId === g.id);
+              return gs.length ? `*${g.etiket}*\n${gs.map(satirYaz).join("\n")}` : "";
+            })
+            .filter(Boolean)
+            .join("\n\n")
+        : dahilSatirlar.map(satirYaz).join("\n");
     const tamAd = adBicimle(musteriAdi);
     const selam = hitap ? `${tamAd.split(" ")[0]} ${hitap}` : tamAd;
     const metin =
@@ -352,6 +381,71 @@ export function OdemeTalebiFormu({
     </div>
   );
 
+  const satirKutusu = (s: Satir) => (
+                <div key={s.anahtar} className={`p-3 transition-opacity ${s.dahil ? "" : "opacity-40"}`}>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={s.dahil}
+                      onChange={(e) => guncelle(s.anahtar, { dahil: e.target.checked })}
+                      aria-label="Belgeye ekle"
+                      className="h-5 w-5 shrink-0 accent-[var(--accent)]"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <Girdi
+                        value={s.baslik}
+                        onChange={(e) => guncelle(s.anahtar, { baslik: e.target.value })}
+                        placeholder="Ne için (ör. Avukatlık ücreti)"
+                        className={`font-semibold ${girdiStili}`}
+                      />
+                    </div>
+                    <div className="flex w-36 shrink-0 items-center gap-1.5">
+                      <Girdi
+                        value={s.tutar}
+                        onChange={(e) => guncelle(s.anahtar, { tutar: e.target.value })}
+                        inputMode="decimal"
+                        placeholder="0,00"
+                        aria-label="Tutar (TL)"
+                        className={`text-right font-semibold ${girdiStili}`}
+                      />
+                      <span className="text-xs text-white/40">TL</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSatirlar((o) => o.filter((x) => x.anahtar !== s.anahtar))}
+                      className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-lg text-white/40 hover:bg-white/10 hover:text-[#ff7a70]"
+                      title="Satırı sil"
+                      aria-label="Satırı sil"
+                    >
+                      ×
+                    </button>
+                  </div>
+                  <div className="mt-1.5 pl-7 pr-10">
+                    <Girdi
+                      value={s.aciklama}
+                      onChange={(e) => guncelle(s.anahtar, { aciklama: e.target.value })}
+                      placeholder="Kısa açıklama"
+                      className={girdiStili}
+                    />
+                    {s.altSatirlar?.map((a) => (
+                      <p key={a.ad} className="mt-1.5 flex justify-between gap-3 text-xs text-white/55 tabular-nums">
+                        <span>{a.ad}</span>
+                        <span className="shrink-0">{para.format(a.tutar)} TL</span>
+                      </p>
+                    ))}
+                  </div>
+                  {grupAktif(s.grupId) && s.dahil && s.baslik.trim() && sayi(s.tutar) !== 0 && (
+                    <>
+                      <input type="hidden" name="satirAlt" value={s.altSatirlar ? JSON.stringify(s.altSatirlar) : ""} />
+                      <input type="hidden" name="satirGrup" value={s.grupId} />
+                      <input type="hidden" name="satirBaslik" value={s.baslik} />
+                      <input type="hidden" name="satirAciklama" value={s.aciklama} />
+                      <input type="hidden" name="satirTutar" value={s.tutar} />
+                    </>
+                  )}
+                </div>
+  );
+
   const tarihYazi = (iso: string) => (iso ? iso.split("-").reverse().join(".") : "");
   const kart = "rounded-2xl border border-white/[0.08] bg-white/[0.035] p-4 shadow-[0_1px_0_rgba(255,255,255,0.05)_inset] backdrop-blur-xl sm:p-5";
   const baslikStili = "text-lg font-semibold tracking-[-0.01em] text-white";
@@ -363,6 +457,7 @@ export function OdemeTalebiFormu({
       <input type="hidden" name="musteriId" value={musteriId} />
       {/* QR/kase degisince belge yeniden hazirlansin */}
       <input type="hidden" name="gorselSurumu" value={ayar.surum} />
+      {gruplu && seciliGruplar.map((id) => <input key={id} type="hidden" name="dosyaId" value={id} />)}
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-[14rem_minmax(0,1fr)] md:items-start">
         <nav aria-label="Hesap özeti menüsü" className="rounded-2xl border border-white/15 bg-white/[0.06] p-2 shadow-lg shadow-black/20 md:sticky md:top-6">
@@ -417,78 +512,61 @@ export function OdemeTalebiFormu({
             <p className={altYazi}>
               İstemediğiniz satırın işaretini kaldırın. Yalnız avans isteyecekseniz “Ödediğiniz” dahil diğer satırları kapatın.
             </p>
-            <div className="mt-5 divide-y divide-white/[0.08] overflow-hidden rounded-2xl border border-white/10 bg-black/10">
-              {satirlar.map((s) => (
-                <div key={s.anahtar} className={`p-3 transition-opacity ${s.dahil ? "" : "opacity-40"}`}>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={s.dahil}
-                      onChange={(e) => guncelle(s.anahtar, { dahil: e.target.checked })}
-                      aria-label="Belgeye ekle"
-                      className="h-5 w-5 shrink-0 accent-[var(--accent)]"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <Girdi
-                        value={s.baslik}
-                        onChange={(e) => guncelle(s.anahtar, { baslik: e.target.value })}
-                        placeholder="Ne için (ör. Avukatlık ücreti)"
-                        className={`font-semibold ${girdiStili}`}
-                      />
-                    </div>
-                    <div className="flex w-36 shrink-0 items-center gap-1.5">
-                      <Girdi
-                        value={s.tutar}
-                        onChange={(e) => guncelle(s.anahtar, { tutar: e.target.value })}
-                        inputMode="decimal"
-                        placeholder="0,00"
-                        aria-label="Tutar (TL)"
-                        className={`text-right font-semibold ${girdiStili}`}
-                      />
-                      <span className="text-xs text-white/40">TL</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setSatirlar((o) => o.filter((x) => x.anahtar !== s.anahtar))}
-                      className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-lg text-white/40 hover:bg-white/10 hover:text-[#ff7a70]"
-                      title="Satırı sil"
-                      aria-label="Satırı sil"
-                    >
-                      ×
-                    </button>
-                  </div>
-                  <div className="mt-1.5 pl-7 pr-10">
-                    <Girdi
-                      value={s.aciklama}
-                      onChange={(e) => guncelle(s.anahtar, { aciklama: e.target.value })}
-                      placeholder="Kısa açıklama"
-                      className={girdiStili}
-                    />
-                    {s.altSatirlar?.map((a) => (
-                      <p key={a.ad} className="mt-1.5 flex justify-between gap-3 text-xs text-white/55 tabular-nums">
-                        <span>{a.ad}</span>
-                        <span className="shrink-0">{para.format(a.tutar)} TL</span>
-                      </p>
-                    ))}
-                  </div>
-                  {s.dahil && s.baslik.trim() && sayi(s.tutar) !== 0 && (
-                    <>
-                      <input type="hidden" name="satirAlt" value={s.altSatirlar ? JSON.stringify(s.altSatirlar) : ""} />
-                      <input type="hidden" name="satirBaslik" value={s.baslik} />
-                      <input type="hidden" name="satirAciklama" value={s.aciklama} />
-                      <input type="hidden" name="satirTutar" value={s.tutar} />
-                    </>
-                  )}
+            {gruplu && (
+              <fieldset className="mt-5 rounded-2xl border border-white/10 bg-black/10 p-3">
+                <legend className="px-1 text-sm font-semibold text-white">Hesaba dahil edilecek dosyalar</legend>
+                <p className="mb-2 text-xs text-white/50">
+                  İşaretli dosyalar hesap özetinde dosya başlığı altında ayrı ayrı gösterilir; işaretini kaldırdığınız dosya belgeye ve toplama girmez.
+                </p>
+                <div className="space-y-1">
+                  {gruplar.map((g) => {
+                    const secili = seciliGruplar.includes(g.id);
+                    const gToplam = satirlar.filter((s) => s.grupId === g.id && s.dahil && sayi(s.tutar) !== 0).reduce((n, s) => n + sayi(s.tutar), 0);
+                    return (
+                      <label key={g.id} className={`flex cursor-pointer items-start gap-3 rounded-xl px-2 py-2 hover:bg-white/[0.05] ${secili ? "" : "opacity-50"}`}>
+                        <input
+                          type="checkbox"
+                          checked={secili}
+                          onChange={(e) => setSeciliGruplar((o) => (e.target.checked ? [...o, g.id] : o.filter((x) => x !== g.id)))}
+                          className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--accent)]"
+                        />
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-sm font-semibold text-white">{g.etiket}</span>
+                          {g.ayrinti && <span className="block text-xs text-white/50">{g.ayrinti}</span>}
+                        </span>
+                        <span className="shrink-0 text-sm tabular-nums text-white/70">{g.satirlar.length === 0 ? "Bakiye yok" : `${para.format(gToplam)} TL`}</span>
+                      </label>
+                    );
+                  })}
                 </div>
-              ))}
+                {seciliGruplar.length === 0 && <p className="mt-2 text-xs text-[#ff7a70]">En az bir dosya işaretleyin.</p>}
+              </fieldset>
+            )}
+            <div className="mt-5 divide-y divide-white/[0.08] overflow-hidden rounded-2xl border border-white/10 bg-black/10">
+              {gruplu
+                ? gruplar.filter((g) => seciliGruplar.includes(g.id)).map((g) => (
+                    <div key={g.id}>
+                      <div className="bg-white/[0.05] px-3 py-2">
+                        <p className="text-sm font-semibold text-white">{g.etiket}</p>
+                        {g.ayrinti && <p className="text-xs text-white/50">{g.ayrinti}</p>}
+                      </div>
+                      <div className="divide-y divide-white/[0.08]">{satirlar.filter((s) => s.grupId === g.id).map(satirKutusu)}</div>
+                      <button type="button" onClick={() => satirEkle(g.id)} className="px-3 py-2 text-xs font-medium text-[#6db8ff] hover:underline">
+                        ＋ Bu dosyaya satır ekle
+                      </button>
+                    </div>
+                  ))
+                : satirlar.map(satirKutusu)}
             </div>
-            <button
-              type="button"
-              onClick={() => setSatirlar((o) => [...o, { anahtar: Math.max(0, ...o.map((x) => x.anahtar)) + 1, dahil: true, baslik: "", aciklama: "", tutar: "" }])}
-              className="mt-3 rounded-full px-3 py-2 text-sm font-medium text-[#6db8ff] hover:bg-white/[0.06]"
-            >
-              ＋ Satır ekle
-            </button>
+            {!gruplu && (
+              <button
+                type="button"
+                onClick={() => satirEkle("")}
+                className="mt-3 rounded-full px-3 py-2 text-sm font-medium text-[#6db8ff] hover:bg-white/[0.06]"
+              >
+                ＋ Satır ekle
+              </button>
+            )}
             {dokumSayisi > 0 && (
               <label className="mt-3 flex cursor-pointer items-center gap-3 rounded-2xl bg-white/[0.04] px-4 py-3 text-sm text-white/80">
                 <input type="checkbox" name="dokum" value="1" checked={dokum} onChange={(e) => setDokum(e.target.checked)} className="h-5 w-5 accent-[var(--accent)]" />
@@ -595,21 +673,51 @@ export function OdemeTalebiFormu({
             </div>
             <div className="px-6 py-4">
               {dahilSatirlar.length === 0 && <p className="py-3 text-xs text-[#6e6e73]">Henüz satır yok.</p>}
-              {[...dahilSatirlar].sort((a, b) => Number(sayi(a.tutar) < 0) - Number(sayi(b.tutar) < 0)).map((x) => (
-                <div key={x.anahtar} className="border-t border-[#d2d2d7] py-2">
-                  <div className="flex items-start justify-between gap-3 text-xs font-bold">
-                    <p className="min-w-0">{x.baslik}</p>
-                    <p className={`shrink-0 tabular-nums ${sayi(x.tutar) < 0 ? "text-[#1e8e3e]" : ""}`}>{para.format(sayi(x.tutar))} TL</p>
-                  </div>
-                  {x.aciklama && <p className="text-[10px] text-[#6e6e73]">{x.aciklama}</p>}
-                  {x.altSatirlar?.map((a) => (
-                    <div key={a.ad} className="mt-0.5 flex justify-between gap-3 pl-2 text-[10px] text-[#6e6e73] tabular-nums">
-                      <p className="min-w-0">{a.ad}</p>
-                      <p className="shrink-0">{para.format(a.tutar)}</p>
+              {(() => {
+                const sirali = (liste: Satir[]) => [...liste].sort((a, b) => Number(sayi(a.tutar) < 0) - Number(sayi(b.tutar) < 0));
+                const satirOnizleme = (x: Satir) => (
+                  <div key={x.anahtar} className="border-t border-[#d2d2d7] py-2">
+                    <div className="flex items-start justify-between gap-3 text-xs font-bold">
+                      <p className="min-w-0">{x.baslik}</p>
+                      <p className={`shrink-0 tabular-nums ${sayi(x.tutar) < 0 ? "text-[#1e8e3e]" : ""}`}>{para.format(sayi(x.tutar))} TL</p>
                     </div>
-                  ))}
-                </div>
-              ))}
+                    {x.aciklama && <p className="text-[10px] text-[#6e6e73]">{x.aciklama}</p>}
+                    {x.altSatirlar?.map((a) => (
+                      <div key={a.ad} className="mt-0.5 flex justify-between gap-3 pl-2 text-[10px] text-[#6e6e73] tabular-nums">
+                        <p className="min-w-0">{a.ad}</p>
+                        <p className="shrink-0">{para.format(a.tutar)}</p>
+                      </div>
+                    ))}
+                  </div>
+                );
+                if (!gruplu || aktifGruplar.length < 2) {
+                  const tek = gruplu ? aktifGruplar[0] : undefined;
+                  return (
+                    <>
+                      {tek && <p className="pb-1 text-[10px] text-[#6e6e73]">Dosya: {tek.etiket}</p>}
+                      {sirali(dahilSatirlar).map(satirOnizleme)}
+                    </>
+                  );
+                }
+                return aktifGruplar.map((g) => {
+                  const gs = dahilSatirlar.filter((s) => s.grupId === g.id);
+                  if (gs.length === 0) return null;
+                  const gToplam = gs.reduce((n, s) => n + sayi(s.tutar), 0);
+                  return (
+                    <div key={g.id} className="mt-2">
+                      <div className="rounded-lg bg-[#f5f5f7] px-2 py-1.5">
+                        <p className="text-xs font-bold">{g.etiket}</p>
+                        {g.ayrinti && <p className="text-[10px] text-[#6e6e73]">{g.ayrinti}</p>}
+                      </div>
+                      {sirali(gs).map(satirOnizleme)}
+                      <div className="flex justify-between border-t border-[#d2d2d7] px-2 py-1.5 text-xs font-bold">
+                        <p>Dosya toplamı</p>
+                        <p className="tabular-nums">{para.format(gToplam)} TL</p>
+                      </div>
+                    </div>
+                  );
+                });
+              })()}
               <div className="rounded-xl bg-[#f5f5f7] px-3 py-3">
                 <p className="text-[11px] text-[#6e6e73]">Ödemeniz gereken</p>
                 <p className="text-2xl font-bold tracking-tight">{para.format(toplam)} TL</p>

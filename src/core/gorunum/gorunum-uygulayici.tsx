@@ -4,6 +4,7 @@ import { useLayoutEffect } from "react";
 import {
   GORUNUM_COOKIE_ADI,
   GORUNUM_COOKIE_OMRU_SN,
+  SOL_PANEL_ANAHTARI,
   etkinTema,
   gorunumuBirlestir,
   gorunumuCozumle,
@@ -15,6 +16,28 @@ export function cookieGorunumunuOku(): GorunumTercihi {
   return gorunumuCozumle(eslesme ? decodeURIComponent(eslesme[1]) : null);
 }
 
+export function solPaneliOku(): "kompakt" | "normal" {
+  try {
+    return localStorage.getItem(SOL_PANEL_ANAHTARI) === "normal" ? "normal" : "kompakt";
+  } catch {
+    return "kompakt";
+  }
+}
+
+export function solPaneliUygula(yogunluk: "kompakt" | "normal") {
+  if (yogunluk === "normal") document.documentElement.setAttribute("data-sol", "normal");
+  else document.documentElement.removeAttribute("data-sol");
+}
+
+export function solPaneliKaydet(yogunluk: "kompakt" | "normal") {
+  try {
+    localStorage.setItem(SOL_PANEL_ANAHTARI, yogunluk);
+  } catch {
+    // localStorage erisilemez - bu oturumda gecerli kalir
+  }
+  solPaneliUygula(yogunluk);
+}
+
 export function gorunumuUygula(tercih: GorunumTercihi) {
   const sistemAcikMi = window.matchMedia("(prefers-color-scheme: light)").matches;
   const kok = document.documentElement;
@@ -24,6 +47,7 @@ export function gorunumuUygula(tercih: GorunumTercihi) {
   kok.setAttribute("data-palet", tercih.palet);
   kok.setAttribute("data-punto", tercih.punto);
   kok.setAttribute("data-logo", tercih.logo);
+  solPaneliUygula(solPaneliOku());
   durumCubugunuBoya(kok);
 }
 

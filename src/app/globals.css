@@ -451,6 +451,8 @@ select.alan-bmw {
 
 /* Defter satiri ⋯ menusu: icindeki dugme/baglantilar menu ogesi gibi gorunur */
 .islem-menusu { display: flex; flex-direction: column; }
+/* Kapali menu gizli kalsin: yukaridaki display:flex Tailwind'in .hidden'ini ezmesin. */
+.islem-menusu.hidden { display: none; }
 .islem-menusu button,
 .islem-menusu a {
   display: flex; width: 100%; align-items: center; justify-content: flex-start;
@@ -483,13 +485,13 @@ main table:not([data-serbest]) > tfoot > tr > td {
    ------------------------------------------------------------------ */
 html[data-palet="fluent"][data-punto="normal"] { font-size: 92%; }
 html[data-palet="fluent"][data-tema="koyu"] {
-  --background: #1c1c1f; --background-2: #272729; --yuzey: #272729;
+  --background: #26262a; --background-2: #323236; --yuzey: #323236;
   --foreground: #ffffff; --foreground-muted: #c8c8c8;
   --accent: #60cdff; --accent-soft: rgba(96, 205, 255, 0.16); --link: #60cdff;
   --danger: #ff8a80; --danger-soft: rgba(255, 138, 128, 0.16);
   --success: #7bd88f; --success-soft: rgba(123, 216, 143, 0.16);
-  --blob-1: #2b2f4a; --blob-2: #1c1c1f; --blob-3: #1c1c1f;
-  --glass-border: rgba(255, 255, 255, 0.1); --glass-cizgi: #3a3a3d;
+  --blob-1: #363a5a; --blob-2: #26262a; --blob-3: #26262a;
+  --glass-border: rgba(255, 255, 255, 0.1); --glass-cizgi: #47474c;
   --glass-parilti: rgba(255, 255, 255, 0.06); --glass-golge: rgba(0, 0, 0, 0.3);
   --popover-golge: rgba(0, 0, 0, 0.6);
 }
@@ -506,7 +508,7 @@ html[data-palet="fluent"] body {
   letter-spacing: 0;
   -webkit-font-smoothing: antialiased;
 }
-html[data-palet="fluent"][data-tema="koyu"] body { background-image: radial-gradient(800px 500px at 0% 0%, #2b2f4a, transparent 60%); background-attachment: fixed; }
+html[data-palet="fluent"][data-tema="koyu"] body { background-image: radial-gradient(800px 500px at 0% 0%, #363a5a, transparent 60%); background-attachment: fixed; }
 html[data-palet="fluent"] h1 { font-size: 1.5rem; line-height: 2rem; font-weight: 600; letter-spacing: 0; }
 html[data-palet="fluent"] h2 { font-weight: 600; }
 html[data-palet="fluent"] .uppercase { text-transform: none; letter-spacing: 0; }
@@ -527,3 +529,44 @@ html[data-palet="fluent"] .menu-daralt-dugme { border: 1px solid var(--glass-bor
   html[data-palet="fluent"] .menu-satir { height: 1.875rem; font-size: 0.875rem; border-radius: 0.375rem; }
   html[data-palet="fluent"] .menu-ikon, html[data-palet="fluent"] .menu-ikon svg { width: 1.125rem; height: 1.125rem; }
 }
+
+/* ------------------------------------------------------------------
+   SOL PANEL YOGUNLUGU (Gorunum > Sol panel). Varsayilan KOMPAKT;
+   "Normal" secilince <html data-sol="normal"> olur ve asagidaki kurallar
+   devre disi kalir (eski genis gorunum). Yalniz sol menu ve Dosya
+   Ekonomisi hesap menusu etkilenir; ana icerik puntosu degismez.
+   Olculer rem tabanlidir, Yazi boyutu secimiyle birlikte olceklenir.
+   ------------------------------------------------------------------ */
+html:not([data-sol="normal"]) {
+  --eko-menu-genislik: 15rem;
+}
+/* Uygulama sol menusu */
+html:not([data-sol="normal"]) .sol-panel .sol-panel-ust { gap: 0.625rem; padding: 0.75rem 0.75rem 0.375rem; }
+html:not([data-sol="normal"]) .sol-panel .sol-panel-ust p:first-child { font-size: 0.875rem; }
+html:not([data-sol="normal"]) .sol-panel .sol-panel-ust p:nth-child(2) { font-size: 0.6875rem; }
+html:not([data-sol="normal"]) .sol-panel .sol-panel-ust img, html:not([data-sol="normal"]) .sol-panel .sol-panel-ust svg:not(.h-4) { max-width: 1.75rem; max-height: 1.75rem; }
+html:not([data-sol="normal"]) .sol-panel-nav { gap: 0.5rem; padding: 0.375rem 0.5rem; }
+html:not([data-sol="normal"]) .sol-panel-nav .menu-satir { gap: 0.5rem; padding-left: 0.5rem; padding-right: 0.5rem; }
+html:not([data-sol="normal"]) .sol-panel-nav .menu-altbaslik { padding-top: 0.25rem; font-size: 0.6875rem; }
+html:not([data-sol="normal"]) .sol-panel-nav .menu-rozet { padding: 0 0.375rem; font-size: 0.6875rem; min-width: 1.125rem; }
+/* Telefon: dokunma alani rahat kalsin diye masaustunden biraz yuksek, ama eskisinden belirgin daha kucuk */
+html:not([data-sol="normal"]) .sol-panel-nav .menu-satir { height: 2.25rem; font-size: 0.875rem; }
+html:not([data-sol="normal"]) .sol-panel-nav .menu-ikon, html:not([data-sol="normal"]) .sol-panel-nav .menu-ikon svg { width: 1.125rem; height: 1.125rem; }
+html:not([data-sol="normal"]) .sol-panel-nav .menu-satir[class*="pl-9"] { padding-left: 2.25rem; }
+html:not([data-sol="normal"]) .sol-panel .sol-panel-ust { padding: 0.625rem 0.75rem 0.25rem; }
+@media (min-width: 768px) {
+  html:not([data-sol="normal"]) .sol-panel-nav .menu-satir { height: 1.625rem; font-size: 0.8125rem; }
+  html:not([data-sol="normal"]) .sol-panel-nav .menu-ikon, html:not([data-sol="normal"]) .sol-panel-nav .menu-ikon svg { width: 1rem; height: 1rem; }
+}
+/* Dosya Ekonomisi sol hesap menusu (Musteri/Dosya hesaplari, 100-109 satirlari) */
+html:not([data-sol="normal"]) .eko-menu { row-gap: 0.375rem; }
+html:not([data-sol="normal"]) .eko-menu > * + * { margin-top: 0; }
+html:not([data-sol="normal"]) .eko-bolum { padding: 0.25rem; border-radius: 0.5rem; box-shadow: none; }
+html:not([data-sol="normal"]) .eko-bolum-baslik { font-size: 0.8125rem; gap: 0.5rem; padding: 0.125rem 0.375rem; }
+html:not([data-sol="normal"]) .eko-bolum-simge { width: 1.5rem; height: 1.5rem; border-radius: 0.375rem; }
+html:not([data-sol="normal"]) .eko-bolum-simge svg { width: 0.875rem; height: 0.875rem; }
+html:not([data-sol="normal"]) .eko-satir { min-height: 1.75rem; gap: 0.375rem; padding: 0.125rem 0.375rem; font-size: 0.8125rem; line-height: 1.25; font-weight: 400; border-radius: 0.375rem; }
+html:not([data-sol="normal"]) .eko-satir[aria-current="page"] { font-weight: 600; box-shadow: none; }
+html:not([data-sol="normal"]) .eko-no { width: 2.125rem; padding: 0; font-size: 0.6875rem; border-radius: 0.25rem; }
+html:not([data-sol="normal"]) .eko-bakiye { padding: 0 0.25rem; font-size: 0.6875rem; border-radius: 0.25rem; }
+html:not([data-sol="normal"]) .eko-grup { padding: 0.5rem 0.375rem 0.125rem; font-size: 0.6875rem; font-weight: 600; letter-spacing: 0; }
