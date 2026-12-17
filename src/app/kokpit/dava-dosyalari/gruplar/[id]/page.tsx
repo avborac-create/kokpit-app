@@ -6,8 +6,10 @@ import {
   uyusmazlikGrubuGetir,
   uyusmazlikGrubuCariHesapOzeti,
   kumeDokumSatirlari,
+  dosyaCariHesapOzeti,
 } from "@/modules/dava-dosyasi/lib/queries";
 import { CariHesapOzeti } from "@/modules/dava-dosyasi/components/cari-hesap-ozeti";
+import { GrupDosyaKirilimi } from "@/modules/dava-dosyasi/components/grup-dosya-kirilimi";
 import { DokumTablosu } from "@/modules/dava-dosyasi/components/dokum-tablosu";
 
 export default async function UyusmazlikGrubuSayfasi({
@@ -22,6 +24,14 @@ export default async function UyusmazlikGrubuSayfasi({
     kumeDokumSatirlari(id),
   ]);
   if (!grup) notFound();
+  const kirilim = await Promise.all(
+    grup.dosyalar.map(async (d) => ({
+      id: d.id,
+      etiket: kokpitNoGoster(d),
+      konu: d.konu,
+      ozet: await dosyaCariHesapOzeti(d.id),
+    })),
+  );
 
   return (
     <div className="pt-3">
@@ -31,6 +41,7 @@ export default async function UyusmazlikGrubuSayfasi({
       >
         ‹ {grup.musteri.adSoyadUnvan}
       </Link>
+      <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-[#8fb4e8]">Grup Dosya</p>
       <h1 className="mb-1 text-2xl font-semibold tracking-tight text-white">{grup.ad}</h1>
       {grup.notlar && <p className="mb-6 max-w-2xl text-sm text-white/50">{grup.notlar}</p>}
 
@@ -44,6 +55,16 @@ export default async function UyusmazlikGrubuSayfasi({
       </p>
       <div className="mb-8">
         <CariHesapOzeti ozet={ozet} />
+      </div>
+
+      <h2 className="mb-3 text-lg font-semibold tracking-tight text-white">
+        Dosya Bazlı Kırılım
+      </h2>
+      <p className="mb-3 text-sm text-white/45">
+        Grup toplamının hangi dosyadan geldiği. Kayıtlar ilgili dosyada durur; düzeltme ve iptal oradan yapılır.
+      </p>
+      <div className="mb-8">
+        <GrupDosyaKirilimi satirlar={kirilim} />
       </div>
 
       <h2 className="mb-3 text-lg font-semibold tracking-tight text-white">
