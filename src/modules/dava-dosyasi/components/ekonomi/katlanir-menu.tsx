@@ -175,6 +175,8 @@ export function MenuDuzeni({ menu, children }: { menu: ReactNode; children: Reac
   const kayitliGenislik = Number(useKayit(GENISLIK));
   // Kullanici ayiraci surukleyene dek genislik Gorunum > Sol panel ayarindan gelir (--eko-menu-genislik).
   const genislik = kayitliGenislik >= 220 && kayitliGenislik <= 520 ? kayitliGenislik : null;
+  // Telefonda menü sayfayı itmez: üstte "Hesap listesi ▾" düğmesi, açılınca kaydırılabilir panel; bir hesap seçilince kapanır.
+  const [mobilAcik, setMobilAcik] = useState(false);
   const ustDugme = "flex items-center gap-2 rounded-lg border border-white/15 px-3 py-1.5 text-sm font-medium text-white/80 hover:bg-white/[0.08] hover:text-white";
 
   // Ayirac: fareyle tutup surukleyince menu genisler/daralir; cift tik varsayilana doner. Yalniz gorunumu etkiler.
@@ -195,18 +197,28 @@ export function MenuDuzeni({ menu, children }: { menu: ReactNode; children: Reac
     <div className={acik ? "lg:grid lg:grid-cols-[var(--menu-genislik)_0.875rem_minmax(0,1fr)] lg:items-start" : ""} style={{ "--menu-genislik": genislik ? `${genislik}px` : "var(--eko-menu-genislik, 18rem)" } as React.CSSProperties}>
       <div className="mb-3 lg:mb-0">
         <div className="mb-2 flex flex-wrap gap-2">
-          <button type="button" onClick={() => setAcik(!acik)} aria-expanded={acik} className={ustDugme}>
+          <button type="button" onClick={() => setMobilAcik(!mobilAcik)} aria-expanded={mobilAcik} className={`${ustDugme} w-full justify-between lg:hidden`}>
+            <span>Hesap listesi</span>
+            <span aria-hidden className={`transition-transform ${mobilAcik ? "rotate-180" : ""}`}>▾</span>
+          </button>
+          <button type="button" onClick={() => setAcik(!acik)} aria-expanded={acik} className={`${ustDugme} hidden lg:flex`}>
             <span aria-hidden>☰</span>
             {acik ? "Menüyü gizle" : "Menüyü göster"}
           </button>
           {acik && siralandi && (
-            <button type="button" onClick={() => yaz(SIRA, null)} className={ustDugme}>
+            <button type="button" onClick={() => yaz(SIRA, null)} className={`${ustDugme} hidden lg:flex`}>
               Sıralamayı sıfırla
             </button>
           )}
         </div>
-        {acik && (
-          <nav aria-label="Dosya ekonomisi menüsü" className="eko-menu space-y-2">
+        {(acik || mobilAcik) && (
+          <nav
+            aria-label="Dosya ekonomisi menüsü"
+            onClick={(e) => {
+              if ((e.target as HTMLElement).closest("a")) setMobilAcik(false);
+            }}
+            className={`eko-menu space-y-2 max-lg:max-h-[65vh] max-lg:overflow-y-auto max-lg:rounded-xl max-lg:border max-lg:border-white/15 max-lg:bg-[#1f2630] max-lg:p-2 ${mobilAcik ? "block" : "max-lg:hidden"} ${acik ? "lg:block" : "lg:hidden"}`}
+          >
             {menu}
           </nav>
         )}

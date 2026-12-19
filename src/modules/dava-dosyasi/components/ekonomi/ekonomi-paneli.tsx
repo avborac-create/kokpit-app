@@ -219,10 +219,10 @@ export async function EkonomiPaneli({
     {
       baslik: "Büro – Adliye Hesapları",
       simge: "adliye",
-      ozetSatiri: bolum("ozet300", "Genel Özet", { no: 300 }),
+      ozetSatiri: bolum("ozet300", "Dosya özeti", { no: 300 }),
       gruplar: [{ kod: "adliye", satirlar: [...(kapsam.dosyaId ? [bolum("adliye", "Adliye para trafiği")] : []), ...grupSatirlari("ADLIYE")] }],
     },
-    { baslik: "Karşı Taraf Hesapları", simge: "karsi", ozetSatiri: bolum("ozet200", "Genel Özet", { no: 200 }), gruplar: [{ kod: "karsi", satirlar: grupSatirlari("BORCLU") }] },
+    { baslik: "Karşı Taraf Hesapları", simge: "karsi", ozetSatiri: bolum("ozet200", "Dosya özeti", { no: 200 }), gruplar: [{ kod: "karsi", satirlar: grupSatirlari("BORCLU") }] },
   ];
   const dosyaOzetiSatiri = bolum("ozet100", musteriDuzeyi ? "Müvekkil özeti" : "Dosya özeti", { no: 100 });
   // Her anlaşma menüde ayrı satır: "Anlaşma 1", "Anlaşma 2"…; iptal edilenler sayılmaz.
