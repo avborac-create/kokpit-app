@@ -67,6 +67,9 @@ export async function KapakHesabi({
             "Dosyada açık borç yok"
           )}
         </p>
+        {satirlar.some((x) => x.kalan < -0.001) && (
+          <p className="text-xs text-[#ffb340]">Bazı kalemlerde fazla ödeme var (aşağıda turuncu); toplam kalan borç, bu fazlalık düşülerek gösterilir.</p>
+        )}
         <p className="text-xs text-white/55">
           Toplam borçlandırılan {tl.format(toplamBorc)}. Borcu azaltan her şey (karşı taraf tahsilatı, müvekkil ödemesi, indirim) buradan girilir.
         </p>
@@ -95,7 +98,10 @@ export async function KapakHesabi({
                   </td>
                   <td className="px-2 py-2 text-right tabular-nums text-white/85 md:px-4">{tl.format(h.borc)}</td>
                   <td className="px-2 py-2 text-right tabular-nums text-[#32d74b] md:px-4">{tl.format(h.alacak)}</td>
-                  <td className={`px-2 py-2 text-right font-semibold tabular-nums md:px-4 ${kalan > 0.001 ? "text-[#ff7a70]" : "text-white/50"}`}>{tl.format(kalan)}</td>
+                  <td className={`px-2 py-2 text-right font-semibold tabular-nums md:px-4 ${kalan > 0.001 ? "text-[#ff7a70]" : kalan < -0.001 ? "text-[#ffb340]" : "text-white/50"}`}>
+                    {tl.format(kalan)}
+                    {kalan < -0.001 && <span className="block text-[10px] font-normal">fazla ödeme</span>}
+                  </td>
                 </tr>
               ))}
             </tbody>
