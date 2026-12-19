@@ -88,7 +88,7 @@ export async function AnlasmaSekmesi({
               )}
             </details>
             {a.kaydedenAdi && (
-              <p className="mt-2 text-[11px] text-white/35">
+              <p className="mt-2 text-xs text-white/35">
                 Son değişiklik: {a.kaydedenAdi} · {tarih.format(a.guncellemeTarihi)}
               </p>
             )}

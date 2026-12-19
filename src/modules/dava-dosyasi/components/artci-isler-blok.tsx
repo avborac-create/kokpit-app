@@ -48,7 +48,7 @@ export function ArtciIslerBlok({
             <span className="flex items-center gap-2">
               <span className="text-white/85">{paraFormatlayici.format(alacak.tutar)}</span>
               <span
-                className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] ${
+                className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs ${
                   alacak.tahsilEdildiMi ? "bg-[#30d158]/15 text-[#30d158]" : "bg-white/[0.06] text-white/50"
                 }`}
               >

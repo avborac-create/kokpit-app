@@ -77,7 +77,7 @@ export default async function FinansSayfasi() {
       <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
         {ozetler.map((o) => (
           <div key={o.ad} className="glass rounded-2xl p-4">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-white/50">{o.ad}</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-white/50">{o.ad}</p>
             <p className="mt-1 text-xl font-semibold tabular-nums" style={{ color: o.renk }}>
               {o.deger}
             </p>
@@ -101,7 +101,7 @@ export default async function FinansSayfasi() {
                   <div key={k.ad} className="glass rounded-2xl border-l-4 p-4 opacity-50" style={{ borderLeftColor: g.renk }}>
                     <div className="flex items-center gap-2">
                       <p className="font-medium text-white">{k.ad}</p>
-                      <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[10px] font-medium text-white/50">Yakında</span>
+                      <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-xs font-medium text-white/50">Yakında</span>
                     </div>
                     <p className="mt-1 text-sm text-white/40">{k.aciklama}</p>
                   </div>

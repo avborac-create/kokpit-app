@@ -169,7 +169,7 @@ export function EvrakBirakmaAlani({
                 <p className="truncate text-xs text-white" title={d.name}>
                   {d.name}
                 </p>
-                <p className="text-[11px] text-white/45">{boyutYaz(d.size)}</p>
+                <p className="text-xs text-white/45">{boyutYaz(d.size)}</p>
               </div>
               <button
                 type="button"
@@ -183,7 +183,7 @@ export function EvrakBirakmaAlani({
           ))}
         </ul>
       )}
-      <p className="mt-1.5 text-[11px] text-white/35">{ipucu ?? "PDF, TIF, resim ve UYAP UDF yüklenebilir. Dosya başına en çok 4 MB."}</p>
+      <p className="mt-1.5 text-xs text-white/35">{ipucu ?? "PDF, TIF, resim ve UYAP UDF yüklenebilir. Dosya başına en çok 4 MB."}</p>
     </div>
   );
 }

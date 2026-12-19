@@ -105,11 +105,11 @@ export default async function CMKDosyalariSayfasi({
             </option>
           ))}
         </Secim>
-        <label className="min-w-0 text-[11px] text-white/50 md:w-40">
+        <label className="min-w-0 text-xs text-white/50 md:w-40">
           Duruşma günü
           <Girdi type="date" name="durusmaTarihi" defaultValue={params.durusmaTarihi} />
         </label>
-        <label className="min-w-0 text-[11px] text-white/50 md:w-40">
+        <label className="min-w-0 text-xs text-white/50 md:w-40">
           Kontrol (en geç)
           <Girdi type="date" name="sonrakiKontrolTarihi" defaultValue={params.sonrakiKontrolTarihi} />
         </label>

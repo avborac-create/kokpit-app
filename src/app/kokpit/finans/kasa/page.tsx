@@ -84,19 +84,19 @@ export default async function KasaSayfasi({ searchParams }: { searchParams: Prom
 
       <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4">
         <div className="glass rounded-2xl p-4 md:col-span-1">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-white/50">Kasadaki nakit</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-white/50">Kasadaki nakit</p>
           <p className={`mt-1 text-xl font-semibold tabular-nums ${bakiye < 0 ? "text-[#ff7a70]" : "text-white"}`}>{para.format(bakiye)}</p>
         </div>
         <div className="glass rounded-2xl p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-white/50">Dönem girişi</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-white/50">Dönem girişi</p>
           <p className="mt-1 text-xl font-semibold tabular-nums text-[#32d74b]">{para.format(donemGiris)}</p>
         </div>
         <div className="glass rounded-2xl p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-white/50">Dönem çıkışı</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-white/50">Dönem çıkışı</p>
           <p className="mt-1 text-xl font-semibold tabular-nums text-[#ff7a70]">{para.format(donemCikis)}</p>
         </div>
         <div className="glass rounded-2xl p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-white/50">Dönem net</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-white/50">Dönem net</p>
           <p className="mt-1 text-xl font-semibold tabular-nums text-white">{para.format(donemGiris - donemCikis)}</p>
         </div>
       </div>
@@ -142,7 +142,7 @@ export default async function KasaSayfasi({ searchParams }: { searchParams: Prom
                   <tr key={s.id} className="border-t border-white/[0.06]">
                     <td className="whitespace-nowrap px-4 py-3 text-white/60">{gun.format(s.tarih)}</td>
                     <td className="px-4 py-3 text-white/85">
-                      <span className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--link)]">
+                      <span className="block text-xs font-semibold uppercase tracking-wider text-[var(--link)]">
                         {s.kodNo} - {s.kodAd}
                       </span>
                       {s.aciklama}

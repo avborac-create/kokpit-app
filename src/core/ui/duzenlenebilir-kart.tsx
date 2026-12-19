@@ -139,8 +139,8 @@ export function DuzenlenebilirKart({
                 key={a.anahtar}
                 className="grid grid-cols-1 gap-x-4 border-b border-white/[0.06] px-4 py-1.5 last:border-b-0 sm:grid-cols-[minmax(7.5rem,10rem)_minmax(0,1fr)] sm:px-5"
               >
-                <p className="pt-0.5 text-xs font-medium text-[#8fb4e8] sm:text-[13px]">{gecerliEtiket(a)}</p>
-                <div className="break-words text-[15px] font-semibold text-white">{a.gosterim}</div>
+                <p className="pt-0.5 text-xs font-medium text-[#8fb4e8] sm:text-sm">{gecerliEtiket(a)}</p>
+                <div className="break-words text-base font-semibold text-white">{a.gosterim}</div>
               </div>
             ))}
           </div>
@@ -163,7 +163,7 @@ export function DuzenlenebilirKart({
       {alanlar.map((a) => (
         <div
           key={a.anahtar}
-          className={`min-w-0 text-[15px] font-medium ${a.tip === "salt" || a.tip === "cokSatir" || duzenleniyor ? "col-span-2 sm:col-span-2 xl:col-span-3" : typeof a.gosterim === "string" && a.gosterim.length > 20 ? "col-span-2 sm:col-span-1" : ""}`}
+          className={`min-w-0 text-base font-medium ${a.tip === "salt" || a.tip === "cokSatir" || duzenleniyor ? "col-span-2 sm:col-span-2 xl:col-span-3" : typeof a.gosterim === "string" && a.gosterim.length > 20 ? "col-span-2 sm:col-span-1" : ""}`}
         >
           {duzenleniyor ? (
             <>

@@ -57,7 +57,7 @@ export async function KapakHesabi({
   return (
     <div>
       <div className="mb-4 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-white/50">Dosya kapak hesabı</p>
+        <p className="text-xs font-semibold uppercase tracking-wider text-white/50">Dosya kapak hesabı</p>
         <p className="mt-1 text-lg font-semibold text-white md:text-xl">
           {toplamKalan > 0.001 ? (
             <>
@@ -103,7 +103,7 @@ export async function KapakHesabi({
         </div>
       )}
 
-      <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-white/45">Borcu azaltan kayıt ekle</p>
+      <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-white/45">Borcu azaltan kayıt ekle</p>
       {acik.length === 0 ? (
         <p className="mb-4 text-sm text-white/55">Düşülecek açık borç yok.</p>
       ) : (
@@ -112,7 +112,7 @@ export async function KapakHesabi({
         </div>
       )}
 
-      <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-white/45">Borcu azaltan kayıtlar</p>
+      <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-white/45">Borcu azaltan kayıtlar</p>
       {hareketler.length === 0 ? (
         <p className="text-sm text-white/55">Henüz borcu azaltan kayıt yok.</p>
       ) : (

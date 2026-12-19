@@ -43,6 +43,11 @@
 }
 
 @theme inline {
+  /* Okunabilirlik: Tailwind yazi olcegi bir kademe buyutuldu (renklere dokunulmadi). */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.15rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.35rem;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
@@ -53,6 +58,8 @@
 html[data-punto="kucuk"] { font-size: 90%; }
 html[data-punto="buyuk"] { font-size: 112.5%; }
 html[data-punto="cokbuyuk"] { font-size: 125%; }
+/* Esnek secim: Gorunum menusundeki kaydirici --punto-yuzde degerini yazar (standardin %100-%140'i). */
+html[data-punto="ozel"] { font-size: calc(var(--punto-yuzde, 100%) * 1.125); }
 
 html {
   color-scheme: dark;
@@ -89,7 +96,7 @@ html[data-tema="acik"] {
 }
 .tikon {
   display: grid; place-items: center; flex: none; width: 1.875rem; height: 1.875rem;
-  border-radius: 0.5rem; font-size: 0.8rem; background: var(--accent-soft); color: var(--link);
+  border-radius: 0.5rem; font-size: 0.875rem; background: var(--accent-soft); color: var(--link);
 }
 
 /* Kart alan hucreleri (Kunye/Icerik vb.): tema dilinde ince cerceveli hucre. */
@@ -419,7 +426,7 @@ table.sutun-ayarli th, table.sutun-ayarli td { overflow: hidden; text-overflow: 
   width: 100%;
   min-height: 3rem;
   padding: 0.7rem 0.9rem;
-  font-size: 15px;
+  font-size: 1rem;
   font-weight: 500;
   color: var(--foreground);
   background-color: color-mix(in srgb, var(--foreground) 7%, transparent);
@@ -457,7 +464,7 @@ select.alan-bmw {
 .islem-menusu a {
   display: flex; width: 100%; align-items: center; justify-content: flex-start;
   border: 0; border-radius: 8px; background: transparent; box-shadow: none;
-  padding: 8px 12px; text-align: left; font-size: 13px; color: rgb(255 255 255 / 0.9);
+  padding: 8px 12px; text-align: left; font-size: 0.9375rem; color: rgb(255 255 255 / 0.9);
   white-space: nowrap; text-decoration: none;
 }
 .islem-menusu button:hover,
@@ -483,7 +490,8 @@ main table:not([data-serbest]) > tfoot > tr > td {
    KALIR (sade paletteki tek renk zorlamasi yok). Kompaktlik: "normal"
    punto %92'ye iner; Kucuk/Buyuk secimleri aynen calisir.
    ------------------------------------------------------------------ */
-html[data-palet="fluent"][data-punto="normal"] { font-size: 92%; }
+/* 19 Ara 2026 kullanici karari: STANDART = eski "Buyuk" (%112,5), en kucuk secim de bu; daha buyugu kisi ayarlar. */
+html[data-palet="fluent"][data-punto="normal"] { font-size: 112.5%; }
 html[data-palet="fluent"][data-tema="koyu"] {
   --background: #26262a; --background-2: #323236; --yuzey: #323236;
   --foreground: #ffffff; --foreground-muted: #c8c8c8;
@@ -521,12 +529,12 @@ html[data-palet="fluent"] :is(a, button, input, select, textarea, summary):focus
 /* Sol menu: simgeler renkli kalir; secili satir solda vurgu cubuguyla. */
 html[data-palet="fluent"] .menu-satir[aria-current="page"] { background: rgb(255 255 255 / 0.09); }
 html[data-palet="fluent"][data-tema="acik"] .menu-satir[aria-current="page"] { background: rgba(0, 0, 0, 0.06); }
-html[data-palet="fluent"] .menu-altbaslik { font-size: 0.75rem; font-weight: 400; }
+html[data-palet="fluent"] .menu-altbaslik { font-size: 0.8125rem; font-weight: 400; }
 html[data-palet="fluent"] .menu-rozet { background: var(--danger); color: #1c1c1f; font-weight: 600; }
 html[data-palet="fluent"] .menu-rozet-notr { background: transparent; color: var(--foreground-muted); font-weight: 400; }
 html[data-palet="fluent"] .menu-daralt-dugme { border: 1px solid var(--glass-border); color: var(--foreground-muted); }
 @media (min-width: 768px) {
-  html[data-palet="fluent"] .menu-satir { height: 1.875rem; font-size: 0.875rem; border-radius: 0.375rem; }
+  html[data-palet="fluent"] .menu-satir { height: 2.125rem; font-size: 0.9375rem; border-radius: 0.375rem; }
   html[data-palet="fluent"] .menu-ikon, html[data-palet="fluent"] .menu-ikon svg { width: 1.125rem; height: 1.125rem; }
 }
 

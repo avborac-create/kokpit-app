@@ -94,7 +94,7 @@ function PttSorguPaneli({ dosyaId, hedef, kapat }: { dosyaId: string; hedef: Ptt
       <button type="button" onClick={ac} className="mb-1 w-full rounded-lg bg-[#ffd60a]/90 px-3 py-2 text-sm font-semibold text-black hover:bg-[#ffd60a]">
         Barkodu kopyala ve PTT penceresini aç
       </button>
-      <p className="mb-3 text-[11px] text-white/50">
+      <p className="mb-3 text-xs text-white/50">
         {kopyalandi ? "Barkod panoya kopyalandı: açılan küçük PTT penceresinde “Gönderi takip no” kutusuna yapıştırıp Sorgula’ya basın (Ctrl+V)." : "Küçük bir PTT penceresi açılır; barkod panoya kopyalanır, kutuya yapıştırmanız yeterli."}
       </p>
       {t ? (
@@ -127,7 +127,7 @@ function Grup({ baslik, children, alt }: { baslik?: string; children: React.Reac
     <section className="mb-4">
       {baslik && <h3 className="mb-1.5 px-3 text-xs font-semibold text-white/55">{baslik}</h3>}
       <div className="divide-y divide-white/10 overflow-hidden rounded-xl bg-white/[0.06]">{children}</div>
-      {alt && <p className="mt-1.5 px-3 text-[11px] text-white/50">{alt}</p>}
+      {alt && <p className="mt-1.5 px-3 text-xs text-white/50">{alt}</p>}
     </section>
   );
 }
@@ -148,7 +148,7 @@ function Bolmeli({ etiket, secili, secenekler, sec }: { etiket: string; secili: 
     <div className="p-2">
       <div role="group" aria-label={etiket} className="flex rounded-lg bg-black/15 p-0.5">
         {secenekler.map(([v, ad]) => (
-          <button key={v} type="button" aria-pressed={secili === v} onClick={() => sec(v)} className={`flex-1 rounded-md px-1 py-1.5 text-[13px] ${secili === v ? "bg-white/20 font-semibold text-white shadow" : "text-white/65 hover:text-white"}`}>
+          <button key={v} type="button" aria-pressed={secili === v} onClick={() => sec(v)} className={`flex-1 rounded-md px-1 py-1.5 text-sm ${secili === v ? "bg-white/20 font-semibold text-white shadow" : "text-white/65 hover:text-white"}`}>
             {ad}
           </button>
         ))}

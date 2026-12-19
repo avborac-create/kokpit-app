@@ -135,7 +135,7 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumlar 
             {SUTUNLAR.map((s, i) => (
               <th
                 key={s.anahtar}
-                className={`select-none whitespace-nowrap py-2 text-left text-[13px] font-medium ${i === 0 ? "pl-3 pr-2.5" : "px-2.5"}`}
+                className={`select-none whitespace-nowrap py-2 text-left text-sm font-medium ${i === 0 ? "pl-3 pr-2.5" : "px-2.5"}`}
               >
                 {s.anahtar === "durusma" ? (
                   <button type="button" onClick={durusmaBasligaTiklandi} className="font-medium hover:text-white" title="Duruşma tarihine göre sırala (tekrar tıklayınca ters çevirir)">
@@ -190,10 +190,10 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumlar 
                 <Hucre>
                   {d.durusma ?? "—"}
                   {d.durusmaIsareti === "yaklasiyor" && (
-                    <span className="ml-2 rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-medium text-[#6db8ff]">Yaklaşıyor</span>
+                    <span className="ml-2 rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-xs font-medium text-[#6db8ff]">Yaklaşıyor</span>
                   )}
                   {d.durusmaIsareti === "gecmis" && (
-                    <span className="ml-2 rounded-full bg-white/[0.06] px-2 py-0.5 text-[10px] font-medium text-white/40">Geçmiş</span>
+                    <span className="ml-2 rounded-full bg-white/[0.06] px-2 py-0.5 text-xs font-medium text-white/40">Geçmiş</span>
                   )}
                 </Hucre>
               </td>
@@ -210,7 +210,7 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumlar 
                 <Hucre>
                   {d.sonrakiKontrol ?? "—"}
                   {d.kontrolGecikti && (
-                    <span className="ml-2 rounded-full bg-[var(--danger-soft)] px-2 py-0.5 text-[10px] font-medium text-[#ff7a70]">Gecikti</span>
+                    <span className="ml-2 rounded-full bg-[var(--danger-soft)] px-2 py-0.5 text-xs font-medium text-[#ff7a70]">Gecikti</span>
                   )}
                 </Hucre>
               </td>

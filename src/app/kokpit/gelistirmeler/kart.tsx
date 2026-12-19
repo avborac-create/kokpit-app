@@ -38,10 +38,10 @@ export function GelistirmeSatiri({ g }: { g: GelistirmeKarti }) {
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
           <p className="font-medium text-white">{g.baslik}</p>
-          {g.modul && <p className="text-[11px] text-white/40">{g.modul}</p>}
+          {g.modul && <p className="text-xs text-white/40">{g.modul}</p>}
           {g.aciklama && <p className="mt-1 text-xs text-white/60">{g.aciklama}</p>}
         </div>
-        <span title={olg?.aciklama} className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${olg?.sinif}`}>
+        <span title={olg?.aciklama} className={`rounded-full px-2 py-0.5 text-xs font-medium ${olg?.sinif}`}>
           {olg?.ad}
         </span>
       </div>
@@ -60,7 +60,7 @@ export function GelistirmeSatiri({ g }: { g: GelistirmeKarti }) {
             </option>
           ))}
         </select>
-        <button type="button" onClick={() => setGecmisAcik((a) => !a)} className="ml-auto text-[11px] text-white/45 hover:underline">
+        <button type="button" onClick={() => setGecmisAcik((a) => !a)} className="ml-auto text-xs text-white/45 hover:underline">
           Geçmiş ({g.gecmis.length})
         </button>
       </div>

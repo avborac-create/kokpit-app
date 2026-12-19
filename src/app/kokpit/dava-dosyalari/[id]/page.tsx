@@ -70,7 +70,7 @@ function SiraRozeti({ no }: { no: number }) {
   return (
     <span
       aria-label={`${no}. sıra`}
-      className="mr-1.5 inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-1 align-middle text-[11px] font-bold leading-none text-[#8fb4e8]"
+      className="mr-1.5 inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-1 align-middle text-xs font-bold leading-none text-[#8fb4e8]"
     >
       {no}
     </span>
@@ -500,7 +500,7 @@ export default async function DavaDosyasiDetaySayfasi({
                       </span>
                       {alt.birimAdi && <span className="text-sm font-semibold text-white">{alt.birimAdi}</span>}
                       <span className={alt.birimAdi ? "rounded-md bg-[var(--accent-soft)] px-1.5 py-0.5 text-sm font-semibold text-[#8fb4e8]" : "text-sm font-semibold text-white"}>{alt.dosyaNo ?? "—"}</span>
-                      <span className="ml-auto rounded-full bg-white/[0.08] px-2 py-0.5 text-[11px] font-medium text-white/70">{alt.durum.etiket}</span>
+                      <span className="ml-auto rounded-full bg-white/[0.08] px-2 py-0.5 text-xs font-medium text-white/70">{alt.durum.etiket}</span>
                     </span>
                     <span className="block text-xs text-white/45">
                       {[alt.tur?.kod === "dava_dosyasi" && sorusturmaMi(alt.birimAdi, alt.dosyaNo) ? "Soruşturma Dosyası" : alt.tur?.etiket, alt.konu].filter(Boolean).join(" · ")}
@@ -548,7 +548,7 @@ export default async function DavaDosyasiDetaySayfasi({
           <div className="min-w-[min(100%,22rem)] flex-1">
             <div className="md:flex md:flex-wrap md:items-center md:gap-x-3 md:gap-y-1">
             <div className="flex flex-wrap items-center gap-1.5 max-md:pr-28">
-              <span className="hidden rounded-full border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-2 py-0 text-[10px] font-semibold uppercase tracking-widest text-[#8fb4e8] md:inline">
+              <span className="hidden rounded-full border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-2 py-0 text-xs font-semibold uppercase tracking-widest text-[#8fb4e8] md:inline">
                 Dosya Kartı
               </span>
               <span
@@ -590,7 +590,7 @@ export default async function DavaDosyasiDetaySayfasi({
               <div className={`tsatir tsatir-muv ${muvekkilDavali ? "order-2" : "order-1"}`}>
                 <span className="tikon" aria-hidden>👤</span>
                 <div className="min-w-0 flex-1">
-                  <span className="muv-etiket etiket-ust block text-[11px] font-semibold uppercase tracking-wider sm:text-xs">
+                  <span className="muv-etiket etiket-ust block text-xs font-semibold uppercase tracking-wider sm:text-xs">
                     Müvekkil{dosya.muvekkilSifatiDegeri && !(dosya.muvekkilSifati === "BORCLU" && dosya.tur?.kod !== "icra_dosyasi") ? ` · ${dosya.muvekkilSifatiDegeri.etiket}` : ""}
                   </span>
                   <span className="break-words text-sm font-medium text-white sm:text-base">
@@ -601,7 +601,7 @@ export default async function DavaDosyasiDetaySayfasi({
               <div className={`tsatir tsatir-karsi ${muvekkilDavali ? "order-1" : "order-2"}`}>
                 <span className="tikon tikon-karsi" aria-hidden>⚖</span>
                 <div className="min-w-0 flex-1">
-                  <span className="karsi-etiket etiket-ust block text-[11px] font-semibold uppercase tracking-wider sm:text-xs">Karşı Taraf</span>
+                  <span className="karsi-etiket etiket-ust block text-xs font-semibold uppercase tracking-wider sm:text-xs">Karşı Taraf</span>
                   <span className="break-words text-sm font-medium text-white sm:text-base">
                     <NumaraliAdlar adlar={dosya.karsiTaraflar.map((kt) => kt.karsiTaraf.ad)} />
                   </span>
@@ -611,7 +611,7 @@ export default async function DavaDosyasiDetaySayfasi({
                 <div className="tsatir tsatir-konu order-3">
                   <span className="tikon tikon-konu" aria-hidden>§</span>
                   <div className="min-w-0 flex-1">
-                    <span className="konu-etiket etiket-ust block text-[11px] font-semibold uppercase tracking-wider sm:text-xs">Konu</span>
+                    <span className="konu-etiket etiket-ust block text-xs font-semibold uppercase tracking-wider sm:text-xs">Konu</span>
                     <span className="break-words text-sm font-medium text-white sm:text-base">
                       {dosya.hukukiIliskiTuru?.etiket ?? (dosya.davaKonusu || dosya.konu)}
                     </span>
@@ -655,7 +655,7 @@ export default async function DavaDosyasiDetaySayfasi({
                     key={String(arti)}
                     className={`w-full rounded-xl border px-3 py-1.5 md:w-auto md:min-w-[15rem] ${arti ? "border-[#32d74b]/25 bg-[#32d74b]/10" : "border-[#ff7a70]/25 bg-[#ff7a70]/10"}`}
                   >
-                    <p className={`text-[11px] font-bold uppercase tracking-wider ${arti ? "text-[#32d74b]" : "text-[#ff7a70]"}`}>
+                    <p className={`text-xs font-bold uppercase tracking-wider ${arti ? "text-[#32d74b]" : "text-[#ff7a70]"}`}>
                       {arti ? "Artı bakiye veren hesaplar" : "Eksi bakiye veren hesaplar"}
                     </p>
                     <ul className="m-0 list-none space-y-0.5 p-0">
@@ -667,9 +667,9 @@ export default async function DavaDosyasiDetaySayfasi({
                         >
                           <span className="min-w-0 truncate">
                             {e.ad}
-                            {(e.karsiParaMi || e.karsiTarafMi) && <span className="ml-1 text-[11px] opacity-70">(karşı taraf)</span>}
-                            {e.iadeMi && <span className="ml-1 text-[11px] opacity-70">(müvekkile iade)</span>}
-                            {e.iadeMi && <span className="ml-1 text-[11px] opacity-70">(müvekkile iade)</span>}
+                            {(e.karsiParaMi || e.karsiTarafMi) && <span className="ml-1 text-xs opacity-70">(karşı taraf)</span>}
+                            {e.iadeMi && <span className="ml-1 text-xs opacity-70">(müvekkile iade)</span>}
+                            {e.iadeMi && <span className="ml-1 text-xs opacity-70">(müvekkile iade)</span>}
                           </span>
                           <b className="shrink-0 tabular-nums">{paraFormatlayici.format(Math.abs(e.tutar))}</b>
                         </li>

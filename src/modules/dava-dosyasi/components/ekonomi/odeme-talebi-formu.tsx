@@ -343,7 +343,7 @@ export function OdemeTalebiFormu({
   }
 
   const kapali = dahilSatirlar.length === 0 || !ekHazir || uretiyor;
-  const dugme = "flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-[15px] font-semibold tracking-tight transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40";
+  const dugme = "flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-base font-semibold tracking-tight transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40";
   const gonderPaneli = (
     <div className="space-y-2.5">
       <button type="button" onClick={whatsappGonder} disabled={kapali || !telefonNumarasi()} title={telefonNumarasi() ? "" : "Müvekkilin telefonu kayıtlı değil"} className={`${dugme} bg-[#25d366] text-[#06260f] shadow-[0_8px_24px_-10px_rgba(37,211,102,0.7)] hover:brightness-105`}>
@@ -366,7 +366,7 @@ export function OdemeTalebiFormu({
           <input value={alici} onChange={(e) => setAlici(e.target.value)} type="email" placeholder="müvekkil@eposta.com" className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/20 px-2.5 py-1.5 text-sm text-white outline-none focus:border-[#0a84ff]" />
         </label>
         <p className="flex items-center gap-2"><span className="w-16 shrink-0">WhatsApp</span><span className="text-sm text-white/80">{musteriTelefon || "telefon kayıtlı değil"}</span></p>
-        <p className="text-[11px] leading-snug text-white/40">Düğmeye basınca PDF otomatik hazırlanıp indirilir ve seçtiğiniz uygulama hazır mesajla açılır. PDF&apos;i mesaja ek olarak ekleyin.</p>
+        <p className="text-xs leading-snug text-white/40">Düğmeye basınca PDF otomatik hazırlanıp indirilir ve seçtiğiniz uygulama hazır mesajla açılır. PDF&apos;i mesaja ek olarak ekleyin.</p>
       </div>
       <button type="button" onClick={whatsappKopyala} disabled={dahilSatirlar.length === 0} className="w-full rounded-xl py-1.5 text-xs font-medium text-[#6db8ff] hover:bg-white/[0.06] disabled:opacity-40">
         {kopyalandi ? "Kopyalandı ✓" : "Mesaj metnini kopyala"}
@@ -473,7 +473,7 @@ export function OdemeTalebiFormu({
             </button>
           ))}
           <div className="mt-2 border-t border-white/10 px-3 pb-1 pt-2">
-            <p className="text-[11px] text-white/50">Toplam</p>
+            <p className="text-xs text-white/50">Toplam</p>
             <p className="text-lg font-semibold tabular-nums text-white">{para.format(toplam)} TL</p>
           </div>
           {bolum !== "gonder" && (
@@ -664,7 +664,7 @@ export function OdemeTalebiFormu({
           <section className={`${bolum === "gonder" ? "grid" : "hidden"} grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start`}>
           <div className="overflow-hidden rounded-3xl border border-white/10 bg-[#ffffff] text-[#1d1d1f] shadow-[0_20px_60px_-20px_rgba(0,0,0,0.6)]">
             <div className="px-6 pb-2 pt-6">
-              <p className="text-[10px] font-semibold tracking-[0.14em] text-[#6e6e73]">ECES HUKUK BÜROSU</p>
+              <p className="text-xs font-semibold tracking-[0.14em] text-[#6e6e73]">ECES HUKUK BÜROSU</p>
               <p className="text-xl font-bold leading-tight">Müvekkil Hesap Özeti</p>
               <p className="mt-2 text-xs text-[#6e6e73]">
                 Sayın {adBicimle(musteriAdi)}
@@ -681,9 +681,9 @@ export function OdemeTalebiFormu({
                       <p className="min-w-0">{x.baslik}</p>
                       <p className={`shrink-0 tabular-nums ${sayi(x.tutar) < 0 ? "text-[#1e8e3e]" : ""}`}>{para.format(sayi(x.tutar))} TL</p>
                     </div>
-                    {x.aciklama && <p className="text-[10px] text-[#6e6e73]">{x.aciklama}</p>}
+                    {x.aciklama && <p className="text-xs text-[#6e6e73]">{x.aciklama}</p>}
                     {x.altSatirlar?.map((a) => (
-                      <div key={a.ad} className="mt-0.5 flex justify-between gap-3 pl-2 text-[10px] text-[#6e6e73] tabular-nums">
+                      <div key={a.ad} className="mt-0.5 flex justify-between gap-3 pl-2 text-xs text-[#6e6e73] tabular-nums">
                         <p className="min-w-0">{a.ad}</p>
                         <p className="shrink-0">{para.format(a.tutar)}</p>
                       </div>
@@ -694,7 +694,7 @@ export function OdemeTalebiFormu({
                   const tek = gruplu ? aktifGruplar[0] : undefined;
                   return (
                     <>
-                      {tek && <p className="pb-1 text-[10px] text-[#6e6e73]">Dosya: {tek.etiket}</p>}
+                      {tek && <p className="pb-1 text-xs text-[#6e6e73]">Dosya: {tek.etiket}</p>}
                       {sirali(dahilSatirlar).map(satirOnizleme)}
                     </>
                   );
@@ -707,7 +707,7 @@ export function OdemeTalebiFormu({
                     <div key={g.id} className="mt-2">
                       <div className="rounded-lg bg-[#f5f5f7] px-2 py-1.5">
                         <p className="text-xs font-bold">{g.etiket}</p>
-                        {g.ayrinti && <p className="text-[10px] text-[#6e6e73]">{g.ayrinti}</p>}
+                        {g.ayrinti && <p className="text-xs text-[#6e6e73]">{g.ayrinti}</p>}
                       </div>
                       {sirali(gs).map(satirOnizleme)}
                       <div className="flex justify-between border-t border-[#d2d2d7] px-2 py-1.5 text-xs font-bold">
@@ -719,12 +719,12 @@ export function OdemeTalebiFormu({
                 });
               })()}
               <div className="rounded-xl bg-[#f5f5f7] px-3 py-3">
-                <p className="text-[11px] text-[#6e6e73]">Ödemeniz gereken</p>
+                <p className="text-xs text-[#6e6e73]">Ödemeniz gereken</p>
                 <p className="text-2xl font-bold tracking-tight">{para.format(toplam)} TL</p>
                 {sonOdeme && <p className="mt-1 text-xs font-semibold text-[#0071e3]">Son ödeme tarihi: {tarihYazi(sonOdeme)}</p>}
               </div>
               {banka.iban && (
-                <div className="mt-3 rounded-xl border border-[#d2d2d7] p-3 text-[11px]">
+                <div className="mt-3 rounded-xl border border-[#d2d2d7] p-3 text-xs">
                   <p className="mb-1 font-bold">Nasıl ödeyebilirsiniz?</p>
                   <p className="text-[#6e6e73]">{banka.hesapSahibi}</p>
                   <p className="font-semibold">{banka.iban}</p>

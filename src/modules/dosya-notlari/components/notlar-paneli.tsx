@@ -255,7 +255,7 @@ function BolumIcerigi({ bolum, beklemede, calistir, arsivGoster }: { bolum: Bolu
                     ) : (
                       <Metin metin={n.metin} />
                     )}
-                    <p className="mt-1 text-[11px] text-white/45">
+                    <p className="mt-1 text-xs text-white/45">
                       {n.yazan} · {tarihSaat.format(new Date(n.yazilma))}
                       {n.duzelten && ` · düzeltildi: ${n.duzelten}, ${tarihSaat.format(new Date(n.duzeltme!))} (${n.duzeltmeSayisi} düzeltme)`}
                       {n.arsivde && " · arşivde"}
@@ -288,7 +288,7 @@ function BolumIcerigi({ bolum, beklemede, calistir, arsivGoster }: { bolum: Bolu
                       <ul className="mt-2 flex flex-col gap-1.5 border-l-2 border-white/15 pl-3">
                         {gecmis.liste.map((v) => (
                           <li key={v.id}>
-                            <p className="text-[11px] text-white/45">Önceki metin · {v.kim} düzeltti · {tarihSaat.format(new Date(v.tarih))}</p>
+                            <p className="text-xs text-white/45">Önceki metin · {v.kim} düzeltti · {tarihSaat.format(new Date(v.tarih))}</p>
                             <Metin metin={v.metin} />
                           </li>
                         ))}

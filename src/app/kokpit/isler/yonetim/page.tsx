@@ -127,7 +127,7 @@ export default async function GorevYonetimSayfasi({ searchParams }: { searchPara
               </span>
             </Link>
           )}
-          <p className="px-3 pb-1 pt-2 text-[11px] text-white/35">Sayılar: devam eden · tamamlanan · iptal/silinen</p>
+          <p className="px-3 pb-1 pt-2 text-xs text-white/35">Sayılar: devam eden · tamamlanan · iptal/silinen</p>
         </nav>
 
         <div className="flex min-w-0 flex-1 flex-col gap-3">
@@ -149,7 +149,7 @@ export default async function GorevYonetimSayfasi({ searchParams }: { searchPara
               const icerik = (
                 <>
                   <div className="flex items-start gap-2">
-                    <span className={`min-w-0 flex-1 text-[15px] font-medium ${x.silindi ? "text-white/60 line-through" : "text-white"}`}>{x.baslik}</span>
+                    <span className={`min-w-0 flex-1 text-base font-medium ${x.silindi ? "text-white/60 line-through" : "text-white"}`}>{x.baslik}</span>
                     <span className="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold" style={{ background: x.renk + "26", color: x.renk }}>
                       {x.durumAd}
                     </span>

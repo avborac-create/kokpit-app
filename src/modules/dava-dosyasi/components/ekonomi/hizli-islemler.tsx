@@ -13,7 +13,7 @@ const yuvarla = (n: number) => Math.round(n * 100) / 100 + 0;
 
 const Grup = ({ baslik, children }: { baslik: string; children: ReactNode }) => (
   <div className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2">
-    <p className="mb-1.5 text-[13px] font-semibold uppercase tracking-wide text-white/65">{baslik}</p>
+    <p className="mb-1.5 text-sm font-semibold uppercase tracking-wide text-white/65">{baslik}</p>
     <div className="flex min-h-9 flex-wrap items-center gap-2">{children}</div>
   </div>
 );

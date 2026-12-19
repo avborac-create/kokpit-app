@@ -505,7 +505,7 @@ function BolumAlani({
     <div className={gizliSilah ? "rounded-2xl border border-[#e5373d]/30 p-2" : ""}>
       <div className="mb-1 flex flex-wrap items-center gap-1">
         {bolum.sabitTur ? (
-          <h4 className="mr-1 text-base font-semibold text-white">{gizliSilah ? "🔒 " : ""}{bolum.ad} <span className="ml-1 rounded-md bg-white/10 px-1.5 py-0.5 text-[10px] font-normal text-white/55">sabit</span></h4>
+          <h4 className="mr-1 text-base font-semibold text-white">{gizliSilah ? "🔒 " : ""}{bolum.ad} <span className="ml-1 rounded-md bg-white/10 px-1.5 py-0.5 text-xs font-normal text-white/55">sabit</span></h4>
         ) : (
           <input defaultValue={bolum.ad} onBlur={(e) => onAd(e.target.value)} maxLength={80} aria-label="Başlık adı" className={`${girdiSinifi} mr-1 min-w-0 flex-1 text-base font-semibold`} />
         )}
@@ -533,7 +533,7 @@ function BolumAlani({
         onInput={(e) => onYazildi((e.currentTarget as HTMLDivElement).innerHTML)}
         onBlur={onAyril}
         dangerouslySetInnerHTML={{ __html: ilk }}
-        className={`min-h-40 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-[15px] leading-relaxed text-white/90 outline-none focus:border-[var(--accent)] [&_li]:ml-5 [&_ol]:list-decimal [&_ul]:list-disc ${bulanik ? "pointer-events-none select-none blur-md" : ""}`}
+        className={`min-h-40 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-base leading-relaxed text-white/90 outline-none focus:border-[var(--accent)] [&_li]:ml-5 [&_ol]:list-decimal [&_ul]:list-disc ${bulanik ? "pointer-events-none select-none blur-md" : ""}`}
         aria-label={bolum.ad}
       />
       )}

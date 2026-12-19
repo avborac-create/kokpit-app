@@ -120,7 +120,7 @@ export function SecenekDuzenleyici({
             </Dugme>
           </div>
           {hata && <p className="text-xs text-[#ff7a70]">{hata}</p>}
-          <p className="text-[11px] text-white/35">
+          <p className="text-xs text-white/35">
             Ad değişikliği bu seçeneği kullanan tüm dosyalarda görünür. “Kaldır” seçeneği yalnız listeden gizler;
             eski dosyalar etkilenmez.
           </p>

@@ -102,7 +102,7 @@ export default async function DilekceYonetimiSayfasi({ searchParams }: { searchP
           return (
             <div key={d.id} className="glass rounded-2xl p-4">
               <div className="flex flex-wrap items-center gap-2">
-                <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${d.durum === "GONDERILDI" ? "bg-[#2fb58a]/20 text-[#5fd6ae]" : "bg-[#f5a524]/20 text-[#f5b54c]"}`}>
+                <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${d.durum === "GONDERILDI" ? "bg-[#2fb58a]/20 text-[#5fd6ae]" : "bg-[#f5a524]/20 text-[#f5b54c]"}`}>
                   {d.durum === "GONDERILDI" ? "Gönderildi" : "Taslak"}
                 </span>
                 <span className="font-medium text-white">{d.baslik}</span>

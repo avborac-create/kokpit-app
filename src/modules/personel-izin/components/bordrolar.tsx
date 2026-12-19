@@ -63,7 +63,7 @@ export function Bordrolar({ kayitlar }: { kayitlar: BordroKaydi[] }) {
               <input type="month" defaultValue={b.donem} disabled={bekliyor} onBlur={(e) => e.target.value && e.target.value !== b.donem && calistir(() => bordroDegistir(b.id, { donem: e.target.value }))} className="rounded border border-white/15 bg-black/20 px-1.5 py-0.5 text-xs text-white" />
             </label>
             <button type="button" disabled={bekliyor} className={DUGME} onClick={() => calistir(() => bordroDegistir(b.id, { kaldirildi: !b.kaldirildi }))}>{b.kaldirildi ? "Geri al" : "Kaldır"}</button>
-            <span className="w-full text-[11px] text-white/35">{b.gecmis.at(-1) ? `${b.gecmis.at(-1)!.kim}: ${b.gecmis.at(-1)!.ozet}, ${new Date(b.gecmis.at(-1)!.t).toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" })}` : ""}</span>
+            <span className="w-full text-xs text-white/35">{b.gecmis.at(-1) ? `${b.gecmis.at(-1)!.kim}: ${b.gecmis.at(-1)!.ozet}, ${new Date(b.gecmis.at(-1)!.t).toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" })}` : ""}</span>
           </div>
         ))}
       </div>

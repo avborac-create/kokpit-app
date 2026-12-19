@@ -53,11 +53,11 @@ export default async function ParaHavuzuSayfasi({ searchParams }: { searchParams
 
       <div className="mb-5 grid grid-cols-2 gap-3">
         <div className="glass rounded-2xl p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-white/50">Havuzda bekleyen</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-white/50">Havuzda bekleyen</p>
           <p className="mt-1 text-xl font-semibold tabular-nums text-[#f2b04c]">{para.format(havuzToplami)}</p>
         </div>
         <div className="glass rounded-2xl p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-white/50">Bekleyen kayıt</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-white/50">Bekleyen kayıt</p>
           <p className="mt-1 text-xl font-semibold tabular-nums text-white">{bekleyenler.length}</p>
         </div>
       </div>
