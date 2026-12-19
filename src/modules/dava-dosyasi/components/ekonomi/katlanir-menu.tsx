@@ -115,38 +115,84 @@ const SIMGELER = {
   ayar: { renk: "#64748b", cizim: "M4 7h10m4 0h2M4 17h2m4 0h10M16 5v4M8 15v4" },
 };
 
-export function MenuBolumu({ baslik, simge, varsayilanAcik, children }: { baslik: string; simge: keyof typeof SIMGELER; varsayilanAcik: boolean; children: ReactNode }) {
+export function MenuBolumu({ baslik, simge, varsayilanAcik, adet, children }: { baslik: string; simge: keyof typeof SIMGELER; varsayilanAcik: boolean; adet?: number; children: ReactNode }) {
   const [acik, setAcik] = useTercih(baslik, varsayilanAcik);
   const { renk, cizim } = SIMGELER[simge];
   return (
-    <div className="rounded-2xl border border-white/15 bg-white/[0.06] p-2 shadow-lg shadow-black/20">
+    <div className="rounded-xl border border-white/15 border-l-[3px] bg-white/[0.06] p-1.5 shadow-md shadow-black/20" style={{ borderLeftColor: renk }}>
       <button
         type="button"
         onClick={() => setAcik(!acik)}
         aria-expanded={acik}
-        className="flex w-full items-center gap-2.5 rounded-xl px-1.5 py-1 text-left text-[15px] font-semibold text-white hover:bg-white/[0.06]"
+        className="flex w-full items-center gap-2 rounded-lg px-1.5 py-0.5 text-left text-[14px] font-semibold text-white hover:bg-white/[0.06]"
       >
-        <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-[10px] text-[#ffffff] shadow-sm" style={{ background: `linear-gradient(160deg, ${renk}, ${renk}b3)` }}>
-          <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-lg text-[#ffffff] shadow-sm" style={{ background: `linear-gradient(160deg, ${renk}, ${renk}b3)` }}>
+          <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
             <path d={cizim} />
           </svg>
         </span>
         <span className="min-w-0 flex-1">{baslik}</span>
-        <span aria-hidden className={`text-xl leading-none text-white/55 transition-transform ${acik ? "rotate-90" : ""}`}>
+        {!acik && adet !== undefined && adet > 0 && <span className="rounded-full bg-white/15 px-2 text-[11px] font-semibold tabular-nums text-white/85">{adet}</span>}
+        <span aria-hidden className={`text-lg leading-none text-white/55 transition-transform duration-200 ${acik ? "rotate-90" : ""}`}>
           ›
         </span>
       </button>
-      {acik && <div className="mt-1.5 flex flex-wrap gap-0.5 border-t border-white/10 pt-1.5 lg:flex-col lg:flex-nowrap">{children}</div>}
+      {acik && <div className="mt-1 flex flex-wrap gap-0.5 border-t border-white/10 pt-1 lg:flex-col lg:flex-nowrap">{children}</div>}
     </div>
   );
 }
 
+// Bolumun icindeki alt baslik (Muvekkil varliklari, Borclandirici hesaplar...): yumusakca katlanir.
+// Secili hesap bu grubun icindeyse grup kapali tutulamaz; tercih bu bilgisayarda hatirlanir.
+export function AltBaslik({ grup, baslik, adet, aktifIcerir, children }: { grup: string; baslik: string; adet: number; aktifIcerir: boolean; children: ReactNode }) {
+  const [acik, setAcik] = useTercih("alt:" + grup, true);
+  const gorunur = acik || aktifIcerir;
+  return (
+    <div className="w-full">
+      <button
+        type="button"
+        onClick={() => setAcik(!acik)}
+        aria-expanded={gorunur}
+        className="mt-1.5 flex w-full items-center gap-1.5 rounded-md px-1.5 py-0.5 text-left text-[11px] font-bold uppercase tracking-wider text-white/65 hover:bg-white/[0.06]"
+      >
+        <span aria-hidden className={`inline-block w-2.5 text-[13px] leading-none transition-transform duration-200 ${gorunur ? "rotate-90" : ""}`}>
+          ›
+        </span>
+        <span>{baslik}</span>
+        {!gorunur && <span className="rounded-full bg-white/15 px-1.5 text-[10px] font-semibold tabular-nums normal-case tracking-normal text-white/85">{adet}</span>}
+        <span aria-hidden className="h-px flex-1 bg-white/25" />
+      </button>
+      {gorunur && <div className="flex animate-[altacil_.22s_ease] flex-col gap-0.5">{children}</div>}
+    </div>
+  );
+}
+
+const GENISLIK = "genislik";
+const GENISLIK_VARSAYILAN = 288;
+
 export function MenuDuzeni({ menu, children }: { menu: ReactNode; children: ReactNode }) {
   const [acik, setAcik] = useTercih("tamami", true);
   const siralandi = useKayit(SIRA) !== null;
+  const kayitliGenislik = Number(useKayit(GENISLIK));
+  const genislik = kayitliGenislik >= 220 && kayitliGenislik <= 520 ? kayitliGenislik : GENISLIK_VARSAYILAN;
   const ustDugme = "flex items-center gap-2 rounded-lg border border-white/15 px-3 py-1.5 text-sm font-medium text-white/80 hover:bg-white/[0.08] hover:text-white";
+
+  // Ayirac: fareyle tutup surukleyince menu genisler/daralir; cift tik varsayilana doner. Yalniz gorunumu etkiler.
+  function surukle(e: React.PointerEvent<HTMLDivElement>) {
+    e.preventDefault();
+    const baslangicX = e.clientX;
+    const baslangicGenislik = genislik;
+    const tasi = (ev: PointerEvent) => yaz(GENISLIK, String(Math.max(220, Math.min(520, Math.round(baslangicGenislik + ev.clientX - baslangicX)))));
+    const birak = () => {
+      window.removeEventListener("pointermove", tasi);
+      window.removeEventListener("pointerup", birak);
+    };
+    window.addEventListener("pointermove", tasi);
+    window.addEventListener("pointerup", birak);
+  }
+
   return (
-    <div className={acik ? "lg:grid lg:grid-cols-[18rem_minmax(0,1fr)] lg:items-start lg:gap-4" : ""}>
+    <div className={acik ? "lg:grid lg:grid-cols-[var(--menu-genislik)_0.875rem_minmax(0,1fr)] lg:items-start" : ""} style={{ "--menu-genislik": `${genislik}px` } as React.CSSProperties}>
       <div className="mb-3 lg:mb-0">
         <div className="mb-2 flex flex-wrap gap-2">
           <button type="button" onClick={() => setAcik(!acik)} aria-expanded={acik} className={ustDugme}>
@@ -160,11 +206,29 @@ export function MenuDuzeni({ menu, children }: { menu: ReactNode; children: Reac
           )}
         </div>
         {acik && (
-          <nav aria-label="Dosya ekonomisi menüsü" className="space-y-3">
+          <nav aria-label="Dosya ekonomisi menüsü" className="space-y-2">
             {menu}
           </nav>
         )}
       </div>
+      {acik && (
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Menü genişliğini ayarla"
+          title="Tutup sürükleyin; çift tıklayınca eski genişliğe döner"
+          onPointerDown={surukle}
+          onDoubleClick={() => yaz(GENISLIK, null)}
+          className="group relative hidden cursor-col-resize self-stretch lg:block"
+        >
+          <span aria-hidden className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-white/15 group-hover:bg-[var(--accent)]" />
+          <span aria-hidden className="absolute left-1/2 top-24 flex h-9 w-3 -translate-x-1/2 flex-col items-center justify-center gap-[3px] rounded-md border border-white/25 bg-[#2d3541] opacity-70 group-hover:opacity-100">
+            <i className="size-[3px] rounded-full bg-white/60" />
+            <i className="size-[3px] rounded-full bg-white/60" />
+            <i className="size-[3px] rounded-full bg-white/60" />
+          </span>
+        </div>
+      )}
       <div className="min-w-0">{children}</div>
     </div>
   );
