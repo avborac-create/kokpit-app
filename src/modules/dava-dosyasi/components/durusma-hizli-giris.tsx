@@ -75,6 +75,14 @@ export function DurusmaHizliGiris({ dosyaId, durusmaTarihi }: { dosyaId: string;
             type="datetime-local"
             value={deger}
             onChange={(e) => setDeger(e.target.value)}
+            // Tarayıcı takvimi yalnız küçük simgeye tıklanınca açar; alanın herhangi bir yerine tıklamak da açsın.
+            onClick={(e) => {
+              try {
+                e.currentTarget.showPicker?.();
+              } catch {
+                /* showPicker desteklenmiyorsa ya da zaten açıksa sessizce geç */
+              }
+            }}
             aria-label="Duruşma günü ve saati"
             className="alan-bmw [color-scheme:dark]"
           />
