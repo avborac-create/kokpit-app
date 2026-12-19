@@ -4,8 +4,8 @@ import { upload } from "@vercel/blob/client";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { OdakDugmesi } from "../odak-dugmesi";
-import { type YeniEk, durumDegistir, isBilgisiniGuncelle, isSil, maddeDurumu, maddeEkle, maddeSil, maddeSirala, maddeTasi, sorumluDegistir, vadeGuncelle, yardimIste, yardimKaldir, yorumEkle, yorumDuzelt, yorumGeriCek, operasyonYapildi, operasyonKaydiSil, hedefGuncelle, turDegistir, sinifDegistir, zamanBaskisiDegistir, yargiTuruDegistir, periyotDegistir, tetikleyiciGuncelle } from "../actions";
-import { DURUMLAR, SINIFLAR, TURLER, ZAMAN_BASKILARI, turBilgisi, zamanBaskisiBilgisi } from "../durum";
+import { type YeniEk, durumDegistir, isBilgisiniGuncelle, isSil, maddeDurumu, maddeEkle, maddeSil, maddeSirala, maddeTasi, sorumluDegistir, vadeGuncelle, yardimIste, yardimKaldir, yorumEkle, yorumDuzelt, yorumGeriCek, operasyonYapildi, operasyonKaydiSil, hedefGuncelle, turDegistir, sinifDegistir, oncelikDegistir, zamanBaskisiDegistir, yargiTuruDegistir, periyotDegistir, tetikleyiciGuncelle } from "../actions";
+import { DURUMLAR, ONCELIKLER, SINIFLAR, TURLER, ZAMAN_BASKILARI, turBilgisi, zamanBaskisiBilgisi } from "../durum";
 import { PERIYOTLAR, periyotBilgisi } from "../hafta";
 import type { Detay } from "../detay-veri";
 
@@ -137,6 +137,18 @@ export function IsDetayi({ is, kisiler, yargiTurleri, benimId, kapatHref, odakta
             ))}
           </select>
           <p className="mt-1 text-xs text-white/40">{tur.aciklama}</p>
+        </div>
+
+        <span className={etiket}>Öncelik</span>
+        <div className="flex flex-wrap gap-1.5">
+          {[...ONCELIKLER.map((o) => ({ anahtar: o.anahtar as string, ad: `${o.ad} · ${o.aciklama}`, renk: o.renk as string })), { anahtar: "", ad: "Belirsiz", renk: "#94a3b8" }].map((o) => {
+            const secili = is.oncelik === o.anahtar;
+            return (
+              <button key={o.anahtar || "yok"} type="button" disabled={bekliyor} onClick={() => basla(() => oncelikDegistir(is.id, o.anahtar).then(yenile))} className="rounded-full border px-3 py-1 text-sm font-medium" style={secili ? { background: o.renk, borderColor: o.renk, color: "#fff" } : { borderColor: "rgba(255,255,255,0.15)", color: "rgba(255,255,255,0.65)" }}>
+                {o.ad}
+              </button>
+            );
+          })}
         </div>
 
         <span className={etiket}>Sınıf</span>

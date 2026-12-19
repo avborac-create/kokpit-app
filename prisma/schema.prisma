@@ -1821,6 +1821,8 @@ model Is {
   tur              String       @default("PARCA")
   // Sinif (tasnif): ANA / YAN / bos. Kullanici gorevlerini onem sirasina gore ayirir.
   sinif            String?
+  // Oncelik (A / B / C): bos = belirlenmemis. Siniftan bagimsiz; Notion'daki "!!!" alaninin karsiligi.
+  oncelik          String?
   haftalikHedef    Int?
   // Periyodik gorevde donem: HAFTA / AY / YIL (haftalikHedef = donemdeki hedef kez).
   periyot          String       @default("HAFTA")
