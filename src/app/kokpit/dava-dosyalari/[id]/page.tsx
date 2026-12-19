@@ -579,6 +579,12 @@ export default async function DavaDosyasiDetaySayfasi({
                       {dosya.dosyaNo}
                     </span>
                   )}
+                  {dosya.ekNumaralar.map((n) => (
+                    <span key={n.id} title={n.birimAdi ?? undefined} className="rounded-md border border-white/15 px-1.5 py-0 text-sm text-white/75">
+                      {n.dosyaNo}
+                      {n.birimAdi ? ` · ${n.birimAdi}` : ""}
+                    </span>
+                  ))}
                 </>
               ) : (
                 <span>{dosya.hukukiIliskiTuru?.etiket ?? (dosya.davaKonusu || dosya.konu)}</span>
@@ -708,7 +714,7 @@ export default async function DavaDosyasiDetaySayfasi({
             )}
           </>
         }
-        kimlik={`${kokpitNoGoster(dosya)}${dosya.birimAdi ? ` · ${dosya.birimAdi}` : ""}${dosya.dosyaNo ? ` · ${dosya.dosyaNo}` : ""}`}
+        kimlik={`${kokpitNoGoster(dosya)}${dosya.birimAdi ? ` · ${dosya.birimAdi}` : ""}${dosya.dosyaNo ? ` · ${dosya.dosyaNo}` : ""}${dosya.ekNumaralar.map((n) => ` · ek: ${n.dosyaNo}`).join("")}`}
         taraflar={`Müvekkil ${dosya.muvekkiller.map((m) => m.musteri.adSoyadUnvan).join(", ") || dosya.cmkEki?.muvekkilAdi || "—"} · Karşı Taraf ${dosya.karsiTaraflar.map((kt) => kt.karsiTaraf.ad).join(", ") || "—"} · Konu ${dosya.hukukiIliskiTuru?.etiket ?? (dosya.davaKonusu || dosya.konu)}`}
       />
 
