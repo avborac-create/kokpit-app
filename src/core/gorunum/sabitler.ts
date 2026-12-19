@@ -26,7 +26,7 @@ export type SabitPunto = (typeof PUNTO_KADEMELERI)[number];
 export type PuntoKademesi = SabitPunto | `p${number}`;
 export const PUNTO_YUZDELERI: Record<SabitPunto, number> = { normal: 112.5, cokbuyuk: 125 };
 export const PUNTO_STANDART_YUZDE = 112.5; // kok yazi boyutu (%)
-export const PUNTO_EN_AZ = 100;
+export const PUNTO_EN_AZ = 80;
 export const PUNTO_EN_COK = 140;
 export const PUNTO_ADIM = 5;
 export type Logo = (typeof LOGOLAR)[number];
@@ -92,6 +92,8 @@ export const puntoMu = (d: unknown): d is PuntoKademesi => {
 export const puntoYuzdesi = (p: PuntoKademesi): number => (p.startsWith("p") ? (Number(p.slice(1)) * PUNTO_STANDART_YUZDE) / 100 : PUNTO_YUZDELERI[p as SabitPunto]);
 // Kaydirici konumu: standardin yuzdesi (100 = standart).
 export const puntoGoreli = (p: PuntoKademesi): number => Math.round((puntoYuzdesi(p) / PUNTO_STANDART_YUZDE) * 100);
+// Gövde yazısının (text-sm) yaklaşık punto karşılığı: 0,9375rem × kök boyut × 0,75.
+export const yaklasikPunto = (p: PuntoKademesi): number => Math.round(0.9375 * 16 * (puntoYuzdesi(p) / 100) * 0.75 * 10) / 10;
 export const yuzdedenPunto = (y: number): PuntoKademesi => (Math.round(y) === 100 ? "normal" : `p${Math.round(y)}`);
 export const logoMu = (d: unknown): d is Logo => listedeMi(LOGOLAR, d);
 
@@ -115,4 +117,4 @@ export function etkinTema(tema: TemaModu, sistemAcikMi: boolean): "acik" | "koyu
 
 // <head> icinde ilk boyamadan once calisan satir ici betik. Hata olursa
 // (cookie/matchMedia yok) sunucunun yazdigi varsayilan nitelikler kalir.
-export const GORUNUM_BASLATMA_BETIGI = `(function(){try{var m=document.cookie.match(/(?:^|; )${GORUNUM_COOKIE_ADI}=([^;]*)/);var p=m?decodeURIComponent(m[1]).split("."):[];var T=["acik","koyu","sistem"],C=["kapali","hafif","orta","yogun"],K=["fluent"],P=["normal","cokbuyuk"],Z=/^p(1[0-3]\\d|140)$/,G=["k2","k1","k5","s4"];var t=T.indexOf(p[0])>-1?p[0]:"koyu",c=C.indexOf(p[1])>-1?p[1]:"orta",k=K.indexOf(p[2])>-1?p[2]:"fluent",u=(P.indexOf(p[3])>-1||Z.test(p[3]||""))?p[3]:"normal",g=G.indexOf(p[4])>-1?p[4]:"k2";if(t==="sistem")t=matchMedia("(prefers-color-scheme: light)").matches?"acik":"koyu";var d=document.documentElement;d.setAttribute("data-tema",t);d.setAttribute("data-cam","kapali");d.setAttribute("data-palet",k);if(u.charAt(0)==="p"){d.setAttribute("data-punto","ozel");d.style.setProperty("--punto-yuzde",u.slice(1)+"%")}else{d.setAttribute("data-punto",u);d.style.removeProperty("--punto-yuzde")}d.setAttribute("data-logo",g);if(localStorage.getItem("kokpit-sol-panel")==="normal")d.setAttribute("data-sol","normal");var R={fluent:"#1f1f21"};var H=t==="acik"?"#ffffff":R[k];var M=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<M.length;i++){M[i].removeAttribute("media");M[i].setAttribute("content",H)}}catch(e){}})()`;
+export const GORUNUM_BASLATMA_BETIGI = `(function(){try{var m=document.cookie.match(/(?:^|; )${GORUNUM_COOKIE_ADI}=([^;]*)/);var p=m?decodeURIComponent(m[1]).split("."):[];var T=["acik","koyu","sistem"],C=["kapali","hafif","orta","yogun"],K=["fluent"],P=["normal","cokbuyuk"],Z=/^p([89]\\d|1[0-3]\\d|140)$/,G=["k2","k1","k5","s4"];var t=T.indexOf(p[0])>-1?p[0]:"koyu",c=C.indexOf(p[1])>-1?p[1]:"orta",k=K.indexOf(p[2])>-1?p[2]:"fluent",u=(P.indexOf(p[3])>-1||Z.test(p[3]||""))?p[3]:"normal",g=G.indexOf(p[4])>-1?p[4]:"k2";if(t==="sistem")t=matchMedia("(prefers-color-scheme: light)").matches?"acik":"koyu";var d=document.documentElement;d.setAttribute("data-tema",t);d.setAttribute("data-cam","kapali");d.setAttribute("data-palet",k);if(u.charAt(0)==="p"){d.setAttribute("data-punto","ozel");d.style.setProperty("--punto-yuzde",u.slice(1)+"%")}else{d.setAttribute("data-punto",u);d.style.removeProperty("--punto-yuzde")}d.setAttribute("data-logo",g);if(localStorage.getItem("kokpit-sol-panel")==="normal")d.setAttribute("data-sol","normal");var R={fluent:"#1f1f21"};var H=t==="acik"?"#ffffff":R[k];var M=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<M.length;i++){M[i].removeAttribute("media");M[i].setAttribute("content",H)}}catch(e){}})()`;
