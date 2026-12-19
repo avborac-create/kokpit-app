@@ -11,6 +11,7 @@ import { DavaDosyasiSilmeButonu } from "@/modules/dava-dosyasi/components/dava-d
 import { EkonomiPaneli } from "@/modules/dava-dosyasi/components/ekonomi/ekonomi-paneli";
 import { kapsamOzeti } from "@/modules/dava-dosyasi/lib/cari-sistem";
 import { secenekleriGetir } from "@/core/secenek/secenek-service";
+import { DosyaBilgileriKabugu } from "@/modules/dava-dosyasi/components/dosya-bilgileri-kabugu";
 import { DavaDosyasiSekmeleri } from "@/modules/dava-dosyasi/components/dava-dosyasi-sekmeleri";
 import { BakiyeUyariOzeti } from "@/modules/dava-dosyasi/components/bakiye-uyari-ozeti";
 import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
@@ -719,6 +720,41 @@ export default async function DavaDosyasiDetaySayfasi({
         taraflar={`Müvekkil ${dosya.muvekkiller.map((m) => m.musteri.adSoyadUnvan).join(", ") || dosya.cmkEki?.muvekkilAdi || "—"} · Karşı Taraf ${dosya.karsiTaraflar.map((kt) => kt.karsiTaraf.ad).join(", ") || "—"} · Konu ${dosya.hukukiIliskiTuru?.etiket ?? (dosya.davaKonusu || dosya.konu)}`}
       />
 
+      <DosyaBilgileriKabugu
+        varsayilanAcik={aktifSekme !== "ekonomi"}
+        panel={
+          <dl className="space-y-2.5 text-sm">
+            {[
+              ["Kokpit No", kokpitNoGoster(dosya)],
+              ["Büro No", dosya.buroNo ? buroNoGoster(dosya.buroNo) : null],
+              ["Durum", dosya.durum.etiket],
+              ["Birim", dosya.birimAdi],
+              ["Dosya No", [dosya.dosyaNo, ...dosya.ekNumaralar.map((n) => `${n.dosyaNo} (ek)`)].filter(Boolean).join(" · ") || null],
+              ["Müvekkil", dosya.muvekkiller.map((m) => m.musteri.adSoyadUnvan).join(", ") || dosya.cmkEki?.muvekkilAdi || null],
+              ["Karşı Taraf", dosya.karsiTaraflar.map((kt) => kt.karsiTaraf.ad).join(", ") || null],
+              ["Konu", dosya.hukukiIliskiTuru?.etiket ?? (dosya.davaKonusu || dosya.konu) ?? null],
+            ].map(([ad, deger]) => (
+              <div key={ad as string}>
+                <dt className="text-xs font-semibold uppercase tracking-wider text-white/45">{ad}</dt>
+                <dd className="break-words text-white/90">{deger || "—"}</dd>
+              </div>
+            ))}
+            {bakiyeEtiketleri.length > 0 && (
+              <div>
+                <dt className="text-xs font-semibold uppercase tracking-wider text-white/45">Bakiye</dt>
+                <dd className="space-y-0.5">
+                  {bakiyeEtiketleri.map((e) => (
+                    <p key={e.hesapId} className={`flex justify-between gap-3 ${e.artiMi ? "text-[#32d74b]" : "text-[#ff7a70]"}`}>
+                      <span className="min-w-0 truncate">{e.ad}</span>
+                      <b className="tabular-nums">{paraFormatlayici.format(Math.abs(e.tutar))}</b>
+                    </p>
+                  ))}
+                </dd>
+              </div>
+            )}
+          </dl>
+        }
+      >
       {aktifSekme === "evrak" ? (
         <EvrakPaneli dosyaId={id} evraklar={evrakKayitlari} hedef={cmkMi ? "cmk" : "dava"} />
       ) : aktifSekme === "notlar" ? (
@@ -953,6 +989,7 @@ export default async function DavaDosyasiDetaySayfasi({
           <p className="text-sm text-white/55">Ekonomi için dosyaya bir müvekkil bağlanmalıdır.</p>
         )
       )}
+      </DosyaBilgileriKabugu>
     </div>
   );
 
