@@ -58,8 +58,8 @@
 html[data-punto="kucuk"] { font-size: 90%; }
 html[data-punto="buyuk"] { font-size: 112.5%; }
 html[data-punto="cokbuyuk"] { font-size: 125%; }
-/* Esnek secim: Gorunum menusundeki kaydirici --punto-yuzde degerini yazar (%80-%150). */
-html[data-punto="ozel"] { font-size: var(--punto-yuzde, 100%); }
+/* Esnek secim: Gorunum menusundeki kaydirici --punto-yuzde degerini yazar (standardin %100-%140'i). */
+html[data-punto="ozel"] { font-size: calc(var(--punto-yuzde, 100%) * 1.125); }
 
 html {
   color-scheme: dark;
@@ -490,8 +490,8 @@ main table:not([data-serbest]) > tfoot > tr > td {
    KALIR (sade paletteki tek renk zorlamasi yok). Kompaktlik: "normal"
    punto %92'ye iner; Kucuk/Buyuk secimleri aynen calisir.
    ------------------------------------------------------------------ */
-/* 16 Ara 2026: "normal" artik %100 (okunabilirlik; eski %92 kompakt tabani kaldirildi). */
-html[data-palet="fluent"][data-punto="normal"] { font-size: 100%; }
+/* 19 Ara 2026 kullanici karari: STANDART = eski "Buyuk" (%112,5), en kucuk secim de bu; daha buyugu kisi ayarlar. */
+html[data-palet="fluent"][data-punto="normal"] { font-size: 112.5%; }
 html[data-palet="fluent"][data-tema="koyu"] {
   --background: #1c1c1f; --background-2: #272729; --yuzey: #272729;
   --foreground: #ffffff; --foreground-muted: #c8c8c8;

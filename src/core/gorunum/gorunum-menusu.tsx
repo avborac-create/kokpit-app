@@ -10,6 +10,7 @@ import {
   PUNTO_EN_AZ,
   PUNTO_EN_COK,
   PUNTO_KADEMELERI,
+  puntoGoreli,
   puntoYuzdesi,
   yuzdedenPunto,
   type SabitPunto,
@@ -181,10 +182,10 @@ function Segment<T extends string>({
 }
 
 // Esnek yazı boyutu: kaydırıcı (%80-%150, 5'er adım) + hızlı kademe düğmeleri.
-// "Normal" düğmesi aynı zamanda geri dönüş yoludur (yanlış ayarı tek tıkla düzeltir).
+// Standart (en küçük) boyut aynı zamanda geri dönüş yoludur: "Standart" düğmesi tek tıkla döndürür.
 function PuntoSecici({ punto, sec }: { punto: PuntoKademesi; sec: (p: PuntoKademesi) => void }) {
-  const yuzde = puntoYuzdesi(punto);
-  const hizli = PUNTO_KADEMELERI.find((k) => puntoYuzdesi(k) === yuzde);
+  const yuzde = puntoGoreli(punto);
+  const hizli = PUNTO_KADEMELERI.find((k) => puntoYuzdesi(k) === puntoYuzdesi(punto));
   return (
     <div>
       <div className="mb-2 flex items-center gap-2">
@@ -194,13 +195,13 @@ function PuntoSecici({ punto, sec }: { punto: PuntoKademesi; sec: (p: PuntoKadem
           min={PUNTO_EN_AZ}
           max={PUNTO_EN_COK}
           step={PUNTO_ADIM}
-          value={Math.round(yuzde)}
+          value={yuzde}
           onChange={(e) => sec(yuzdedenPunto(Number(e.target.value)))}
           aria-label="Yazı boyutu yüzdesi"
           className="min-w-0 flex-1 accent-[var(--accent)]"
         />
         <button type="button" aria-label="Yazıyı büyüt" onClick={() => sec(yuzdedenPunto(Math.min(PUNTO_EN_COK, yuzde + PUNTO_ADIM)))} className="rounded-full border border-white/10 px-2.5 py-0.5 text-base text-white/80 hover:bg-white/[0.06]">A+</button>
-        <span className="w-12 text-right text-sm tabular-nums text-white/80">%{Math.round(yuzde)}</span>
+        <span className="w-16 text-right text-sm tabular-nums text-white/80">{yuzde === 100 ? "Standart" : `%${yuzde}`}</span>
       </div>
       <Segment<SabitPunto>
         degerler={PUNTO_KADEMELERI}
