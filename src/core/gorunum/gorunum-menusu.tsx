@@ -12,6 +12,7 @@ import {
   PUNTO_KADEMELERI,
   puntoGoreli,
   puntoYuzdesi,
+  yaklasikPunto,
   yuzdedenPunto,
   type SabitPunto,
   SOL_PANEL_ETIKETLERI,
@@ -202,6 +203,9 @@ function PuntoSecici({ punto, sec }: { punto: PuntoKademesi; sec: (p: PuntoKadem
         />
         <button type="button" aria-label="Yazıyı büyüt" onClick={() => sec(yuzdedenPunto(Math.min(PUNTO_EN_COK, yuzde + PUNTO_ADIM)))} className="rounded-full border border-white/10 px-2.5 py-0.5 text-base text-white/80 hover:bg-white/[0.06]">A+</button>
         <span className="w-16 text-right text-sm tabular-nums text-white/80">{yuzde === 100 ? "Standart" : `%${yuzde}`}</span>
+      </div>
+      <p className="mb-2 text-xs text-white/50">Gövde yazısı yaklaşık {Math.round(yaklasikPunto(punto))} punto. Küçültmek için kaydırıcıyı sola çekin.</p>
+      <div className="hidden">
       </div>
       <Segment<SabitPunto>
         degerler={PUNTO_KADEMELERI}
