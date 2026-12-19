@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { BELGE_TURU, IZIN_TURLERI, DURUMLAR, gunMetni, isGunuSay, trTarih, turAdi, type Iz } from "../lib/hesap";
+import { IZIN_TURLERI, DURUMLAR, gunMetni, isGunuSay, trTarih, turAdi, type Iz } from "../lib/hesap";
 import { durusmaUyarisi, hakDuzeltmesiEkle, hakDuzeltmesiIptal, iseGirisKaydet, unvanKaydet, izinBelgeYukle, izinDuzelt, izinGeriAl, izinIptal, izinKararVer, izinTalepEt } from "../lib/actions";
 
 const GIRDI = "rounded-md border border-white/20 bg-black/20 px-3 py-1.5 text-sm text-white outline-none focus:border-[var(--accent)]";
@@ -17,8 +17,6 @@ export function TalepFormu({ kisiler, benimId, yonetici, kalan }: { kisiler: Kis
   const router = useRouter();
   const [kim, setKim] = useState(benimId);
   const [tur, setTur] = useState("YILLIK");
-  const [belgeAmacli, setBelgeAmacli] = useState(false);
-  const etkinTur = belgeAmacli ? BELGE_TURU : tur;
   const [bas, setBas] = useState("");
   const [bit, setBit] = useState("");
   const [yarim, setYarim] = useState(false);
@@ -39,12 +37,12 @@ export function TalepFormu({ kisiler, benimId, yonetici, kalan }: { kisiler: Kis
   }, [kim, bas, bit]);
   const hesap = isGunuSay(bas, bit || bas, yarim);
   const gun = yonetici && Number(elleGun.replace(",", ".")) > 0 ? Number(elleGun.replace(",", ".")) : hesap;
-  const asiyor = etkinTur === "YILLIK" && kim === benimId && gun > kalan;
-  const turBilgisi = IZIN_TURLERI.find((t) => t.k === etkinTur);
+  const asiyor = tur === "YILLIK" && kim === benimId && gun > kalan;
+  const turBilgisi = IZIN_TURLERI.find((t) => t.k === tur);
 
   function gonder() {
     basla(async () => {
-      const s = await izinTalepEt({ kullaniciId: kim, tur: etkinTur, baslangic: bas, bitis: bit || bas, yarimGun: yarim, gerekce, vekilId: vekil, iletisim, gunSayisi: yonetici ? Number(elleGun.replace(",", ".")) || undefined : undefined });
+      const s = await izinTalepEt({ kullaniciId: kim, tur, baslangic: bas, bitis: bit || bas, yarimGun: yarim, gerekce, vekilId: vekil, iletisim, gunSayisi: yonetici ? Number(elleGun.replace(",", ".")) || undefined : undefined });
       if (s.hata) return setHata(s.hata);
       setHata("");
       setBas("");
@@ -59,19 +57,12 @@ export function TalepFormu({ kisiler, benimId, yonetici, kalan }: { kisiler: Kis
     <div className="glass mb-5 rounded-2xl p-4">
       <p className="mb-3 text-sm font-medium text-white">Yeni izin talebi</p>
       <div className="flex flex-wrap gap-1.5">
-        {IZIN_TURLERI.filter((t) => t.k !== BELGE_TURU).map((t) => (
-          <button key={t.k} type="button" disabled={belgeAmacli} onClick={() => setTur(t.k)} className={`rounded-full border px-3 py-1 text-xs disabled:opacity-40 ${!belgeAmacli && tur === t.k ? "border-[var(--accent)] bg-[var(--accent)]/20 text-white" : "border-white/15 text-white/60 hover:bg-white/10"}`}>
+        {IZIN_TURLERI.map((t) => (
+          <button key={t.k} type="button" onClick={() => setTur(t.k)} className={`rounded-full border px-3 py-1 text-xs ${tur === t.k ? "border-[var(--accent)] bg-[var(--accent)]/20 text-white" : "border-white/15 text-white/60 hover:bg-white/10"}`}>
             {t.ad}
           </button>
         ))}
       </div>
-      <label className="mt-2 flex items-start gap-2 text-xs text-white/75">
-        <input type="checkbox" className="mt-0.5" checked={belgeAmacli} onChange={(e) => setBelgeAmacli(e.target.checked)} />
-        <span>
-          İzin hakkından bağımsız, yalnızca belge amaçlı (belirtilen tarihler arasında izinde olduğunu belgelemek için)
-          <span className="block text-[11px] text-white/45">İşaretlenirse kayıt yıllık izin hakkından ve bakiyeden düşmez; form çıktısında bu durum açıkça yazılır.</span>
-        </span>
-      </label>
       {turBilgisi && <p className="mt-1.5 text-[11px] text-white/45">{turBilgisi.ipucu}</p>}
       <div className="mt-3 grid gap-2 sm:grid-cols-3">
         {yonetici && (

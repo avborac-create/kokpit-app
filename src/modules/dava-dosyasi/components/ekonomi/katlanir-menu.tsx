@@ -119,14 +119,14 @@ export function MenuBolumu({ baslik, simge, varsayilanAcik, children }: { baslik
   const [acik, setAcik] = useTercih(baslik, varsayilanAcik);
   const { renk, cizim } = SIMGELER[simge];
   return (
-    <div className="eko-bolum rounded-2xl border border-white/15 bg-white/[0.06] p-2 shadow-lg shadow-black/20">
+    <div className="rounded-2xl border border-white/15 bg-white/[0.06] p-2 shadow-lg shadow-black/20">
       <button
         type="button"
         onClick={() => setAcik(!acik)}
         aria-expanded={acik}
-        className="eko-bolum-baslik flex w-full items-center gap-2.5 rounded-xl px-1.5 py-1 text-left text-[15px] font-semibold text-white hover:bg-white/[0.06]"
+        className="flex w-full items-center gap-2.5 rounded-xl px-1.5 py-1 text-left text-[15px] font-semibold text-white hover:bg-white/[0.06]"
       >
-        <span aria-hidden className="eko-bolum-simge grid size-8 shrink-0 place-items-center rounded-[10px] text-[#ffffff] shadow-sm" style={{ background: `linear-gradient(160deg, ${renk}, ${renk}b3)` }}>
+        <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-[10px] text-[#ffffff] shadow-sm" style={{ background: `linear-gradient(160deg, ${renk}, ${renk}b3)` }}>
           <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
             <path d={cizim} />
           </svg>
@@ -146,7 +146,7 @@ export function MenuDuzeni({ menu, children }: { menu: ReactNode; children: Reac
   const siralandi = useKayit(SIRA) !== null;
   const ustDugme = "flex items-center gap-2 rounded-lg border border-white/15 px-3 py-1.5 text-sm font-medium text-white/80 hover:bg-white/[0.08] hover:text-white";
   return (
-    <div className={acik ? "lg:grid lg:grid-cols-[var(--eko-menu-genislik,18rem)_minmax(0,1fr)] lg:items-start lg:gap-4" : ""}>
+    <div className={acik ? "lg:grid lg:grid-cols-[18rem_minmax(0,1fr)] lg:items-start lg:gap-4" : ""}>
       <div className="mb-3 lg:mb-0">
         <div className="mb-2 flex flex-wrap gap-2">
           <button type="button" onClick={() => setAcik(!acik)} aria-expanded={acik} className={ustDugme}>
@@ -160,7 +160,7 @@ export function MenuDuzeni({ menu, children }: { menu: ReactNode; children: Reac
           )}
         </div>
         {acik && (
-          <nav aria-label="Dosya ekonomisi menüsü" className="eko-menu space-y-3">
+          <nav aria-label="Dosya ekonomisi menüsü" className="space-y-3">
             {menu}
           </nav>
         )}

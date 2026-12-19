@@ -18,9 +18,7 @@ import { dosyaAgaciCariHesapOzeti } from "@/modules/dava-dosyasi/lib/queries";
 // Net = Σ diger hesap bakiyeleri - Para Trafigi bakiyesi
 //   (pozitifse muvekkil bize borclu, negatifse lehine fazla/bekleyen para var).
 
-// grupId: Grup Dosya (Dosya Kumesi) kapsami - muvekkil duzeyi gibi calisir ama yalniz
-// o gruptaki dosyalarin kayitlarini toplar. dosyaId ile birlikte kullanilmaz.
-export type Kapsam = { musteriId: string; dosyaId?: string; grupId?: string };
+export type Kapsam = { musteriId: string; dosyaId?: string };
 
 export type SatirSilme =
   | { tip: "hareket"; id: string }
@@ -163,11 +161,7 @@ export async function hesaplariGetir(hepsi = false) {
 export async function kapsamDosyaIdleri(kapsam: Kapsam): Promise<string[]> {
   if (kapsam.dosyaId) return [kapsam.dosyaId];
   const dosyalar = await prisma.davaDosyasi.findMany({
-    where: {
-      muvekkiller: { some: { musteriId: kapsam.musteriId } },
-      ekonomiDisi: false,
-      ...(kapsam.grupId ? { uyusmazlikGrubuId: kapsam.grupId } : {}),
-    },
+    where: { muvekkiller: { some: { musteriId: kapsam.musteriId } }, ekonomiDisi: false },
     select: { id: true },
   });
   return dosyalar.map((d) => d.id);
@@ -195,9 +189,7 @@ export async function kapsamOzeti(kapsam: Kapsam): Promise<KapsamOzeti> {
     musteriId: kapsam.musteriId,
     ...(kapsam.dosyaId
       ? { dosyaId: kapsam.dosyaId }
-      : kapsam.grupId
-        ? { dosya: { ekonomiDisi: false, uyusmazlikGrubuId: kapsam.grupId } }
-        : { OR: [{ dosyaId: null }, { dosya: { ekonomiDisi: false } }] }),
+      : { OR: [{ dosyaId: null }, { dosya: { ekonomiDisi: false } }] }),
   };
   const [hesaplar, hareketler, masraflar, eskiOzet] = await Promise.all([
     hesaplariGetir(),
@@ -318,9 +310,7 @@ export async function hesapDefteri(kapsam: Kapsam, hesap: { id: string; paraHesa
     hesapId: hesap.id,
     ...(kapsam.dosyaId
       ? { dosyaId: kapsam.dosyaId }
-      : kapsam.grupId
-        ? { dosya: { ekonomiDisi: false, uyusmazlikGrubuId: kapsam.grupId } }
-        : { OR: [{ dosyaId: null }, { dosya: { ekonomiDisi: false } }] }),
+      : { OR: [{ dosyaId: null }, { dosya: { ekonomiDisi: false } }] }),
   };
   const musteriBazli = !kapsam.dosyaId;
 
@@ -546,8 +536,6 @@ export async function muvekkilDosyalari(musteriId: string) {
       konu: true,
       birimAdi: true,
       davaKonusu: true,
-      uyusmazlikGrubuId: true,
-      uyusmazlikGrubu: { select: { ad: true } },
       karsiTaraflar: { select: { karsiTaraf: { select: { ad: true } } } },
     },
     orderBy: { olusturmaTarihi: "asc" },
@@ -559,7 +547,7 @@ export async function muvekkilDosyalari(musteriId: string) {
     const ayrinti = [mahkeme, konu && `Konu: ${konu}`, taraflar.length > 0 && `Karşı taraf: ${taraflar.join(", ")}`]
       .filter(Boolean)
       .join(" — ");
-    return { id: d.id, etiket: dosyaEtiketiYaz(d), konu: d.konu, birimAdi: d.birimAdi, ayrinti, grupId: d.uyusmazlikGrubuId, grupAdi: d.uyusmazlikGrubu?.ad ?? null };
+    return { id: d.id, etiket: dosyaEtiketiYaz(d), konu: d.konu, birimAdi: d.birimAdi, ayrinti };
   });
 }
 

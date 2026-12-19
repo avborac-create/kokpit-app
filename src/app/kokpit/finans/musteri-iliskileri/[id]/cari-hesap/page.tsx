@@ -20,29 +20,12 @@ export default async function CariHesapSayfasi({
   const { id } = await params;
   const { sayfa, alt } = await searchParams;
   const dosyalar = await muvekkilDosyalari(id);
-  // Grup Dosya sekmeleri: ayni gruba bagli en az iki dosyasi olan gruplar.
-  const gruplar = new Map<string, { ad: string; adet: number }>();
-  for (const x of dosyalar) {
-    if (!x.grupId) continue;
-    const g = gruplar.get(x.grupId) ?? { ad: x.grupAdi ?? "Grup", adet: 0 };
-    g.adet += 1;
-    gruplar.set(x.grupId, g);
-  }
-  const grupSekmeleri = [...gruplar.entries()]
-    .filter(([, g]) => g.adet >= 2)
-    .map(([gid, g]) => ({ anahtar: `g-${gid}`, etiket: g.ad, baslik: `${g.adet} dosya` }));
-  const aktifSayfa =
-    dosyalar.some((x) => x.id === sayfa) || grupSekmeleri.some((x) => x.anahtar === sayfa) ? (sayfa as string) : "genel";
+  const aktifSayfa = dosyalar.some((x) => x.id === sayfa) ? (sayfa as string) : "genel";
   const sayfaSekmeleri = [
     { anahtar: "genel", etiket: "MÜVEKKİL ANA EKONOMİ" },
-    ...grupSekmeleri,
     ...dosyalar.map((x) => ({ anahtar: x.id, etiket: x.etiket, baslik: x.konu })),
   ];
-  const kapsam = aktifSayfa === "genel"
-    ? { musteriId: id }
-    : aktifSayfa.startsWith("g-")
-      ? { musteriId: id, grupId: aktifSayfa.slice(2) }
-      : { musteriId: id, dosyaId: aktifSayfa };
+  const kapsam = aktifSayfa === "genel" ? { musteriId: id } : { musteriId: id, dosyaId: aktifSayfa };
   const [musteri, kullanici] = await Promise.all([musteriGetir(id), mevcutKullanici()]);
   if (!musteri) notFound();
 

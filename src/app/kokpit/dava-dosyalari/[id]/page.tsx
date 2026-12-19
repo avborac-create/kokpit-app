@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { sorusturmaMi, dosyaNoEtiketi, talimatKaynagi } from "@/modules/dava-dosyasi/lib/dosya-kimligi";
+import { sorusturmaMi } from "@/modules/dava-dosyasi/lib/dosya-kimligi";
 import { dosyaDurumSinifi } from "@/modules/dava-dosyasi/lib/durum-rengi";
 import { KunyeSeridi } from "@/core/ui/kunye-seridi";
 import { MobilSabitBaslik } from "@/core/ui/mobil-sabit-baslik";
@@ -25,8 +25,6 @@ import { YOL_ADLARI } from "@/modules/dava-dosyasi/lib/hesap-ozeti-yollari";
 import { AkisBandi } from "@/modules/akis/components/akis-bandi";
 import { AkisSecimi } from "@/modules/akis/components/akis-secimi";
 import { IHTAR, OZEL_ON_EKI, YARGILAMA, akisAdi, akisBelirle, type AkisIzi } from "@/modules/akis/lib/tanim";
-import { NotlarPaneli } from "@/modules/dosya-notlari/components/notlar-paneli";
-import { notBolumleriGetir } from "@/modules/dosya-notlari/lib/veri";
 import { EvrakPaneli, type EvrakKaydi } from "@/modules/cmk-dosyalari/components/evrak-paneli";
 import { CMKEkModulu } from "@/modules/cmk-dosyalari/components/cmk-ek-modulu";
 import { DosyaBaglayici } from "@/modules/dava-dosyasi/components/dosya-baglayici";
@@ -129,7 +127,7 @@ export default async function DavaDosyasiDetaySayfasi({
 }) {
   const { id } = await params;
   const { sekme, alt } = await searchParams;
-  const aktifSekme = sekme === "ekonomi" || sekme === "evrak" || sekme === "gorevler" || sekme === "tebligat" || sekme === "notlar" ? sekme : "genel";
+  const aktifSekme = sekme === "ekonomi" || sekme === "evrak" || sekme === "gorevler" || sekme === "tebligat" ? sekme : "genel";
   const dosyaGorevleri: DosyaGorevi[] = [];
   let gorevKisileri: { id: string; adSoyad: string }[] = [];
   if (aktifSekme === "gorevler") {
@@ -202,9 +200,6 @@ export default async function DavaDosyasiDetaySayfasi({
         prisma.is.findMany({ where: { kaynak: { startsWith: `akis:${id}:` }, durum: { not: "TAMAMLANDI" } }, select: { kaynak: true } }),
       ]);
 
-  // Notlar sekmesi: baska avukatların "avukata özel" bölümleri hiç çekilmez.
-  const notBolumleri = aktifSekme === "notlar" && kullanici ? await notBolumleriGetir(id, kullanici.kullaniciId) : [];
-
   // Dosya Evrakları sekmesi: baska avukatların "avukata özel" evrakları hiç çekilmez.
   let evrakKayitlari: EvrakKaydi[] = [];
   if (aktifSekme === "evrak") {
@@ -250,9 +245,7 @@ export default async function DavaDosyasiDetaySayfasi({
   const bakiyeEtiketleri = dosyaEkonomisi.hesaplar
     .filter((h) => !h.tutulanHesapMi || h.iadeHesabiMi)
     .map((h) => {
-      let tutar = Math.round((h.paraHesabiMi || h.iadeHesabiMi ? h.bakiye : -h.bakiye) * 100) / 100;
-      // Avans hesabi eksiye dusmez (yalniz Avans'a virmanla giren para gorunur); eksi: Harcama / Akdi Vekalet.
-      if (h.grup === "MUVEKKIL" && !h.paraHesabiMi && !h.iadeHesabiMi && /avans/i.test(h.ad)) tutar = Math.max(0, tutar);
+      const tutar = Math.round((h.paraHesabiMi || h.iadeHesabiMi ? h.bakiye : -h.bakiye) * 100) / 100;
       return { hesapId: h.hesapId, ad: h.ad, tutar, artiMi: tutar > 0, karsiTarafMi: h.grup === "BORCLU", karsiParaMi: h.grup === "BORCLU" && h.paraHesabiMi, iadeMi: h.iadeHesabiMi };
     })
     .filter((e) => e.tutar !== 0);
@@ -299,14 +292,7 @@ export default async function DavaDosyasiDetaySayfasi({
       deger: dosya.muvekkilSifatiId ?? "",
       gosterim: dosya.muvekkilSifatiDegeri?.etiket ?? { ALACAKLI: "Alacaklı", BORCLU: "Borçlu", DIGER: "3. kişi" }[dosya.muvekkilSifati],
       // Dava dosyasinda "Borçlu" secilemez (mevcut deger bozulmasin diye secili ise listede kalir).
-      // Ceza davasinda yalnizca Magdur / Musteki / Sanik; diger dosyalarda bu uc sifat cikmaz.
       secenekler: muvekkilSifatlari
-        .filter((o) => {
-          const cezaSifati = ["magdur", "musteki", "sanik"].includes(o.kod);
-          const cezaMi = dosya.yargiKolu?.kod === "ceza";
-          if (o.id === dosya.muvekkilSifatiId) return true;
-          return cezaMi ? cezaSifati : !cezaSifati;
-        })
         .filter((o) => !(dosya.tur?.kod !== "icra_dosyasi" && o.kod === "borclu" && o.id !== dosya.muvekkilSifatiId))
         .map((o) => ({ value: o.id, label: o.etiket })),
     },
@@ -344,23 +330,38 @@ export default async function DavaDosyasiDetaySayfasi({
         ...[...(dosya.birimAdi && !birimKatalogu.includes(dosya.birimAdi) ? [dosya.birimAdi] : []), ...birimKatalogu].map((b) => ({ value: b, label: b })),
       ],
     },
+    ...(cmkMi || dosya.yargiKolu?.etiket === "Ceza"
+      ? [
+          {
+            anahtar: "iddianameSavciligi",
+            varsayilanEtiket: "İddianameyi Düzenleyen Savcılık",
+            tip: "metin" as const,
+            deger: dosya.iddianameSavciligi ?? "",
+            gosterim: dosya.iddianameSavciligi ?? "—",
+          },
+          {
+            anahtar: "sorusturmaNo",
+            varsayilanEtiket: "Soruşturma No",
+            tip: "metin" as const,
+            deger: dosya.sorusturmaNo ?? "",
+            gosterim: dosya.sorusturmaNo ?? "—",
+          },
+          {
+            anahtar: "iddianameTarihi",
+            varsayilanEtiket: "İddianame Tarihi",
+            tip: "tarih" as const,
+            deger: dosya.iddianameTarihi ? dosya.iddianameTarihi.toISOString().slice(0, 10) : "",
+            gosterim: dosya.iddianameTarihi ? tarihFormatlayici.format(dosya.iddianameTarihi) : "—",
+          },
+        ]
+      : []),
     {
       anahtar: "dosyaNo",
-      varsayilanEtiket: dosyaNoEtiketi(dosya.dosyaNo),
+      varsayilanEtiket: "Dosya Numarası",
       tip: "metin",
       deger: dosya.dosyaNo ?? "",
       gosterim: dosya.dosyaNo ?? "—",
     },
-    ...(talimatKaynagi(dosya.dosyaNo, dosya.konu)
-      ? [
-          {
-            anahtar: "talimatKaynagi",
-            varsayilanEtiket: "Talimatı Veren Mahkeme / Asıl Esas",
-            tip: "salt" as const,
-            gosterim: talimatKaynagi(dosya.dosyaNo, dosya.konu),
-          },
-        ]
-      : []),
     {
       anahtar: "buroNo",
       varsayilanEtiket: "Objekt Büro No (BN)",
@@ -441,23 +442,6 @@ export default async function DavaDosyasiDetaySayfasi({
     },
   ];
   const agacAlanlari: KartAlani[] = [
-    ...(dosya.uyusmazlikGrubu
-      ? [
-          {
-            anahtar: "grupDosya",
-            varsayilanEtiket: "Grup dosya",
-            tip: "salt" as const,
-            gosterim: (
-              <Link
-                href={`/kokpit/dava-dosyalari/gruplar/${dosya.uyusmazlikGrubu.id}`}
-                className="hover:text-[#6db8ff] hover:underline"
-              >
-                {dosya.uyusmazlikGrubu.ad}
-              </Link>
-            ),
-          },
-        ]
-      : []),
     ...(dosya.anaDosya
       ? [
           {
@@ -714,8 +698,6 @@ export default async function DavaDosyasiDetaySayfasi({
 
       {aktifSekme === "evrak" ? (
         <EvrakPaneli dosyaId={id} evraklar={evrakKayitlari} hedef={cmkMi ? "cmk" : "dava"} />
-      ) : aktifSekme === "notlar" ? (
-        <NotlarPaneli dosyaId={id} bolumler={notBolumleri} />
       ) : aktifSekme === "tebligat" ? (
         <TebligatPaneli dosyaId={id} tebligatlar={tebligatKayitlari} karsiTaraflar={dosya.karsiTaraflar.map((kt) => kt.karsiTaraf.ad)} />
       ) : aktifSekme === "gorevler" ? (

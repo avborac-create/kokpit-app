@@ -1,15 +1,11 @@
 import { prisma } from "@/core/db/prisma";
-import { dosyaEtiketiYaz, kapsamOzeti, muvekkilDosyalari } from "@/modules/dava-dosyasi/lib/cari-sistem";
+import { dosyaEtiketiYaz, kapsamOzeti } from "@/modules/dava-dosyasi/lib/cari-sistem";
 
 // Belge duzeni: kalemler (arti), sonra "Odediginiz" (eksi), sonunda odenmesi gereken.
 // altSatirlar: kalemin dokumu (ör. hizmet bedelinin anlasma anlasma kirilimi).
 export type TalepAltSatiri = { ad: string; tutar: number };
-export type TalepSatiri = { baslik: string; aciklama: string; tutar: number; altSatirlar?: TalepAltSatiri[]; grupId?: string };
-// Birden fazla dosya dahil edildiginde belge dosya bazli ana baslik / alt satir duzenine gecer.
-export type TalepGrubu = { id: string; etiket: string; ayrinti: string };
-export const GENEL_GRUP_ID = "genel";
-export const GENEL_GRUP_ETIKETI = "Dosyaya bağlı olmayan kalemler";
-export type MasrafDokumuSatiri = { dosyaId?: string; dosya: string; karsiTaraf?: string; tarih: string; tur: string; aciklama: string; tutar: number };
+export type TalepSatiri = { baslik: string; aciklama: string; tutar: number; altSatirlar?: TalepAltSatiri[] };
+export type MasrafDokumuSatiri = { dosya: string; karsiTaraf?: string; tarih: string; tur: string; aciklama: string; tutar: number };
 
 // Cari hesabin, belgeyi okuyan musterinin anlayacagi dildeki karsiligi; sira belgedeki siradir.
 // Hesap numaralari kurulumda degisebildigi icin hesap ADIYLA eslenir.
@@ -33,10 +29,10 @@ function nisbiYazi(a: { yuzde: unknown; matrah: unknown; kdvDahilMi: boolean | n
 }
 
 // Hizmet bedelinin dokumu: her borclandirma anlasmasinin konusu ve (nisbiyse) neyin yuzdesi oldugu ile yazilir.
-async function hizmetDokumu(musteriId: string, hesapId: string, toplam: number, dosyaId?: string): Promise<TalepAltSatiri[] | undefined> {
+async function hizmetDokumu(musteriId: string, hesapId: string, toplam: number): Promise<TalepAltSatiri[] | undefined> {
   const [hareketler, anlasmalar] = await Promise.all([
     prisma.cariHareketi.findMany({
-      where: { musteriId, hesapId, yon: "BORC", virmanId: null, ...(dosyaId ? { dosyaId } : { OR: [{ dosyaId: null }, { dosya: { ekonomiDisi: false } }] }) },
+      where: { musteriId, hesapId, yon: "BORC", virmanId: null, OR: [{ dosyaId: null }, { dosya: { ekonomiDisi: false } }] },
       orderBy: [{ tarih: "asc" }, { olusturmaTarihi: "asc" }],
     }),
     prisma.muvekkilAnlasma.findMany({ where: { musteriId, iptalTarihi: null } }),
@@ -59,13 +55,13 @@ async function hizmetDokumu(musteriId: string, hesapId: string, toplam: number, 
 
 // "Ne kadar isteyelim" onerisi. Her kalem kendi hesabina yazilan borcu gosterir; buronun hesaplar arasi
 // mahsuplari belgeye girmez. "Odediginiz" = kalemler toplami - hesaptaki net borc.
-export async function odemeTalebiVarsayilanlari(musteriId: string, dosyaId?: string) {
+export async function odemeTalebiVarsayilanlari(musteriId: string) {
   const [musteri, ozet, mahsupCikislari] = await Promise.all([
     prisma.musteri.findUnique({ where: { id: musteriId }, select: { adSoyadUnvan: true } }),
-    kapsamOzeti({ musteriId, dosyaId }),
+    kapsamOzeti({ musteriId }),
     prisma.cariHareketi.groupBy({
       by: ["hesapId"],
-      where: { musteriId, yon: "BORC", virmanId: { not: null }, ...(dosyaId ? { dosyaId } : { OR: [{ dosyaId: null }, { dosya: { ekonomiDisi: false } }] }) },
+      where: { musteriId, yon: "BORC", virmanId: { not: null }, OR: [{ dosyaId: null }, { dosya: { ekonomiDisi: false } }] },
       _sum: { tutar: true },
     }),
   ]);
@@ -83,7 +79,7 @@ export async function odemeTalebiVarsayilanlari(musteriId: string, dosyaId?: str
     const tutar = h.avansta !== undefined ? para2(h.bakiye > 0 ? h.bakiye + h.avansta : 0) : para2(h.borc - (mahsup.get(h.hesapId) ?? 0));
     if (tutar <= 0.009) continue;
     const tanim = HESAP_ACIKLAMALARI[sira(h.ad)];
-    const altSatirlar = /vekalet|vekâlet/i.test(h.ad) ? await hizmetDokumu(musteriId, h.hesapId, tutar, dosyaId) : undefined;
+    const altSatirlar = /vekalet|vekâlet/i.test(h.ad) ? await hizmetDokumu(musteriId, h.hesapId, tutar) : undefined;
     satirlar.push({ baslik: tanim?.baslik ?? h.ad, aciklama: tanim?.aciklama ?? "", tutar, altSatirlar });
   }
 
@@ -94,31 +90,10 @@ export async function odemeTalebiVarsayilanlari(musteriId: string, dosyaId?: str
   return { musteriAdi: musteri?.adSoyadUnvan ?? "", satirlar };
 }
 
-// Dosya bazli duzen: her dosyanin kendi kalemleri. Dosyaya baglanmamis kayitlar ve dosya gorunumunun
-// hesaplama farklari "genel" grupta toplanir; boylece TUM gruplarin toplami, dosya secimi yokken
-// hesaplanan toplamla birebir ayni kalir. Ekonomiye dahil tek dosya varsa dosya bazli duzen gerekmez (bos doner).
-export async function odemeTalebiGruplari(musteriId: string, genel: TalepSatiri[]): Promise<{ id: string; etiket: string; ayrinti: string; satirlar: TalepSatiri[] }[]> {
-  const dosyalar = await muvekkilDosyalari(musteriId);
-  if (dosyalar.length < 2) return [];
-  const dosyaSatirlari = await Promise.all(dosyalar.map((d) => odemeTalebiVarsayilanlari(musteriId, d.id)));
-  const kalan = new Map<string, TalepSatiri>();
-  for (const g of genel) kalan.set(g.baslik, { baslik: g.baslik, aciklama: g.aciklama, tutar: g.tutar });
-  for (const ds of dosyaSatirlari) {
-    for (const g of ds.satirlar) {
-      const k = kalan.get(g.baslik) ?? { baslik: g.baslik, aciklama: g.aciklama, tutar: 0 };
-      kalan.set(g.baslik, { ...k, tutar: para2(k.tutar - g.tutar) });
-    }
-  }
-  const gruplar = dosyalar.map((d, i) => ({ id: d.id, etiket: d.etiket, ayrinti: d.ayrinti, satirlar: dosyaSatirlari[i].satirlar }));
-  const artik = [...kalan.values()].filter((x) => Math.abs(x.tutar) > 0.009);
-  if (artik.length > 0) gruplar.push({ id: GENEL_GRUP_ID, etiket: GENEL_GRUP_ETIKETI, ayrinti: "", satirlar: artik });
-  return gruplar.filter((g) => g.satirlar.length > 0 || g.id !== GENEL_GRUP_ID);
-}
-
 // Isteyen icin eklenebilen masraf dokumu: muvekkile yansitilan masraflar, dosya dosya.
-export async function masrafDokumu(musteriId: string, dosyaIdleri?: string[]): Promise<MasrafDokumuSatiri[]> {
+export async function masrafDokumu(musteriId: string): Promise<MasrafDokumuSatiri[]> {
   const masraflar = await prisma.dosyaMasrafi.findMany({
-    where: { yansitmaHedefi: "MUVEKKIL", ...(dosyaIdleri ? { dosyaId: { in: dosyaIdleri } } : {}), dosya: { muvekkiller: { some: { musteriId } }, ekonomiDisi: false } },
+    where: { yansitmaHedefi: "MUVEKKIL", dosya: { muvekkiller: { some: { musteriId } }, ekonomiDisi: false } },
     include: {
       tur: true,
       dosya: { select: { kayitNo: true, altSiraNo: true, buroNo: true, dosyaNo: true, birimAdi: true, anaDosya: { select: { kayitNo: true } }, karsiTaraflar: { select: { karsiTaraf: { select: { ad: true } } } } } },
@@ -126,7 +101,6 @@ export async function masrafDokumu(musteriId: string, dosyaIdleri?: string[]): P
     orderBy: [{ tarih: "asc" }],
   });
   return masraflar.map((m) => ({
-    dosyaId: m.dosyaId,
     karsiTaraf: m.dosya.karsiTaraflar.map((k) => k.karsiTaraf.ad).filter(Boolean).join(", ") || undefined,
     // Belgede dosya, birim adi ve esas numarasiyla yazilir (ör. "Bursa 18. İş Mahkemesi 2026/213"); bilgi yoksa KN numarasi.
     dosya: [m.dosya.birimAdi, m.dosya.dosyaNo].filter(Boolean).join(" ") || dosyaEtiketiYaz(m.dosya),

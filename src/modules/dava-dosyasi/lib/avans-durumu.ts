@@ -41,9 +41,8 @@ export function aktarilabilirTutar(o: { bakiye: number; avansta?: number } | und
   return yuvarla(Math.max(0, o.avansta ?? (tutulan ? o.bakiye : -o.bakiye)));
 }
 
-// Gosterim: Avans bakiyesi yalnizca Avans'a virman/mahsupla giren paradan olusur; hicbir zaman EKSI olmaz.
-// Mahsup bekleyen harcama (105) ayri bilgi olarak kalir, avansi eksiye dusurmez; eksi bakiye Harcama
-// ve Akdi Vekalet hesaplarinda gorunur.
+// Gosterim: avansta duran para, henuz mahsup edilmemis harcamayi karsiliyorsa ARTI; yetmiyorsa EKSI
+// (muvekkil bize borclu).
 type Hesap = { ad: string; grup: string; paraHesabiMi: boolean; tutulanHesapMi: boolean; bakiye: number; avansta?: number };
 
 export function avansDurumu(hesaplar: Hesap[]) {
@@ -51,5 +50,5 @@ export function avansDurumu(hesaplar: Hesap[]) {
   const avanslar = cariler.filter((h) => /avans/i.test(h.ad));
   const avansta = yuvarla(avanslar.reduce((t, h) => t + aktarilabilirTutar(h, false), 0));
   const bekleyenHarcama = yuvarla(cariler.filter((h) => /harcama/i.test(h.ad)).reduce((t, h) => t + Math.max(0, h.bakiye), 0));
-  return { avansta, bekleyenHarcama, durum: avansta };
+  return { avansta, bekleyenHarcama, durum: yuvarla(-avanslar.reduce((t, h) => t + h.bakiye, 0) - bekleyenHarcama) };
 }

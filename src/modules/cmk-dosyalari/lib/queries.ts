@@ -1,8 +1,7 @@
 import { varyantlarla } from "@/core/arama";
 import { unstable_cache } from "next/cache";
 import { prisma } from "@/core/db/prisma";
-import type { Prisma } from "@prisma/client";
-import { CMK_KAPALI_DURUM_KODU, CMK_VARSAYILAN_DURUM_KODU } from "@/modules/cmk-dosyalari/lib/sabitler";
+import type { CMKDosyaDurumu, Prisma } from "@prisma/client";
 
 // CMK dosyalari artik diger yargi dosyalariyla AYNI tabloda (DavaDosyasi, tur kodu "cmk_dosyasi");
 // CMK'ya ozgu bilgiler 1:1 ek tabloda (CMKDosyaEki). Bu dosyadaki sorgular eski ekranlarin bekledigi
@@ -11,7 +10,7 @@ export const CMK_TUR_KODU = "cmk_dosyasi";
 const cmkOlanlar: Prisma.DavaDosyasiWhereInput = { tur: { is: { kod: CMK_TUR_KODU } } };
 
 const cmkInclude = {
-  cmkEki: { include: { cmkDurum: { select: { kod: true, etiket: true } } } },
+  cmkEki: true,
   muvekkiller: { orderBy: { olusturmaTarihi: "asc" as const }, include: { musteri: { select: { id: true, adSoyadUnvan: true, telefon: true } } } },
 } satisfies Prisma.DavaDosyasiInclude;
 
@@ -33,8 +32,7 @@ export function cmkDuzles(d: CmkKayit) {
     birim: d.birimAdi ?? "",
     dosyaNo: d.dosyaNo ?? "",
     durusmaTarihi: d.durusmaTarihi,
-    dosyaDurumu: e?.cmkDurum?.kod ?? CMK_VARSAYILAN_DURUM_KODU,
-    dosyaDurumuEtiketi: e?.cmkDurum?.etiket ?? null,
+    dosyaDurumu: (e?.cmkDurumu ?? "AKTIF") as CMKDosyaDurumu,
     hukum: e?.hukum ?? null,
     cezaMiktari: e?.cezaMiktari ?? null,
     sonrakiKontrolTarihi: d.sonrakiKontrolTarihi,
@@ -66,7 +64,7 @@ export async function cmkBirimleriListele() {
 
 export type CMKDosyaFiltre = {
   arama?: string;
-  dosyaDurumu?: string; // durum KODU
+  dosyaDurumu?: CMKDosyaDurumu;
   birim?: string;
   durusmaTarihi?: string; // YYYY-MM-DD - o gune ait durusmalar
   sonrakiKontrolTarihiKadar?: string; // YYYY-MM-DD - bu tarihe kadar (gecikmisler dahil) kontrol gerekenler
@@ -95,7 +93,7 @@ export async function cmkDosyalariniListele(filtre: CMKDosyaFiltre = {}) {
           ],
         }
       : {}),
-    ...(filtre.dosyaDurumu ? { cmkEki: { is: { cmkDurum: { is: { kod: filtre.dosyaDurumu } } } } } : {}),
+    ...(filtre.dosyaDurumu ? { cmkEki: { is: { cmkDurumu: filtre.dosyaDurumu } } } : {}),
     ...(filtre.birim ? { birimAdi: filtre.birim } : {}),
     ...(filtre.durusmaTarihi ? { durusmaTarihi: gunAraligi(filtre.durusmaTarihi) } : {}),
     ...(filtre.sonrakiKontrolTarihiKadar
@@ -105,7 +103,7 @@ export async function cmkDosyalariniListele(filtre: CMKDosyaFiltre = {}) {
 
   const kayitlar = await prisma.davaDosyasi.findMany({ where, include: cmkInclude, orderBy: { olusturmaTarihi: "desc" } });
   // Kapanan dosyalar listenin sonuna iner (kendi aralarinda sira korunur).
-  return kayitlar.map(cmkDuzles).sort((a, b) => Number(a.dosyaDurumu === CMK_KAPALI_DURUM_KODU) - Number(b.dosyaDurumu === CMK_KAPALI_DURUM_KODU));
+  return kayitlar.map(cmkDuzles).sort((a, b) => Number(a.dosyaDurumu === "KAPANDI") - Number(b.dosyaDurumu === "KAPANDI"));
 }
 
 export async function cmkDosyasiGetir(id: string) {

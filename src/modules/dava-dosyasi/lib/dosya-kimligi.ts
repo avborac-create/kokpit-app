@@ -67,19 +67,3 @@ export function dosyaKimligiHatasi(
   }
   return null;
 }
-
-// Kunyede "Dosya Numarasi" satirinin etiketi dosya no turune gore degisir
-// (Esas No / Talimat No / Degisik Is No ...). Tur yoksa eski etiket korunur.
-export function dosyaNoEtiketi(dosyaNo: string | null | undefined): string {
-  const tur = dosyaNoAyristir(dosyaNo)?.tur;
-  if (!tur) return "Dosya Numarası";
-  return /\sno$/i.test(tur) ? tur : `${tur} No`;
-}
-
-// Talimat dosyasinda konu "Talimat (Elazığ 3. Ağır Ceza 2026/197 E.) — ..." biciminde
-// asil mahkemeyi ve esasi tasir; yeni alan gerekmeden kunyede ayri satir olarak gosterilir.
-export function talimatKaynagi(dosyaNo: string | null | undefined, konu: string | null | undefined): string | null {
-  if (dosyaNoAyristir(dosyaNo)?.tur !== "Talimat") return null;
-  const m = /^\s*Talimat\s*\(([^)]+)\)/i.exec(konu ?? "");
-  return m ? m[1].trim() : null;
-}

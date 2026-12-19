@@ -31,8 +31,6 @@ export function YerindeDuzenle({
   const [hata, setHata] = useState<string | null>(null);
   const [beklemede, baslat] = useTransition();
   const [virmanModu, setVirmanModu] = useState(false);
-  // "Virman yap" dugmesi ayni pencereyi acar; para once Avans gibi hesaba ayrilmak uzere onerilir.
-  const [virmanAdi, setVirmanAdi] = useState<"Mahsup" | "Virman">("Mahsup");
   const [hizliKalan, setHizliKalan] = useState(false);
   const [dagilim, setDagilim] = useState<Record<string, string>>({});
   const [dagitTarih, setDagitTarih] = useState(duzenle.tarih);
@@ -70,15 +68,8 @@ export function YerindeDuzenle({
   const avansHedefi = virman?.hedefler.find((h) => /avans/i.test(h.etiket))?.id ?? "";
 
   // Pencere acilirken para otomatik bolunur: once borcu acik hesaplar, artan Avans'a (varsa).
-  function oneriHazirla(adi: "Mahsup" | "Virman" = "Mahsup") {
-    setVirmanAdi(adi);
+  function oneriHazirla() {
     const oneri: Record<string, string> = {};
-    if (adi === "Virman" && avansHedefi) {
-      oneri[avansHedefi] = String(dagitilacak).replace(".", ",");
-      setDagilim(oneri);
-      setDagitTarih(duzenle.tarih);
-      return;
-    }
     let kalan = dagitilacak;
     for (const h of virman?.hedefler ?? []) {
       if (kalan <= 0.001) break;
@@ -133,28 +124,12 @@ export function YerindeDuzenle({
           Mahsup yap
         </button>
       )}
-      {virman && !virmanMi && virmanKalan !== undefined && virmanKalan > 0.001 && (
-        <button
-          type="button"
-          onClick={() => {
-            setHata(null);
-            setHizliKalan(true);
-            oneriHazirla("Virman");
-            setVirmanModu(true);
-            setAcik(true);
-          }}
-          title="Bu paradan henüz virman yapılmamış kısmı bir hesaba (ör. Avans) aktarın"
-          className="whitespace-nowrap rounded-md bg-[#6db8ff]/15 px-1.5 py-0.5 text-[11px] text-[#6db8ff] hover:bg-[#6db8ff]/25"
-        >
-          Virman yap
-        </button>
-      )}
       {acik &&
         createPortal(
           <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 p-4" onClick={() => { setAcik(false); setVirmanModu(false); setHizliKalan(false); setHedefOdak(false); }}>
             {virmanModu && virman ? (
               <form action={dagit} className="popover w-full max-w-lg rounded-2xl p-5" onClick={(e) => e.stopPropagation()}>
-                <h3 className="mb-1 text-base font-semibold text-white">⇄ {virmanAdi} yap</h3>
+                <h3 className="mb-1 text-base font-semibold text-white">⇄ Mahsup yap</h3>
                 <p className="mb-3 text-xs text-white/45">
                   Dağıtılacak: <b className="text-white">{para0.format(dagitilacak)}</b>. Borcu açık hesaplara otomatik bölündü; tutarları değiştirebilir, boş bırakabilirsiniz.
                   Borç hesabına ayrılan tutar <b>MAHSUP</b>, Avans gibi hesaba ayrılan <b>VİRMAN</b> yazılır.
@@ -189,7 +164,7 @@ export function YerindeDuzenle({
                     {hizliKalan ? "Vazgeç" : "Geri"}
                   </Dugme>
                   <Dugme type="submit" disabled={beklemede || artan < -0.001 || dagitilan <= 0}>
-                    {beklemede ? "Kaydediliyor…" : `${virmanAdi} yap`}
+                    {beklemede ? "Kaydediliyor…" : "Mahsup yap"}
                   </Dugme>
                 </div>
               </form>
@@ -265,11 +240,6 @@ export function YerindeDuzenle({
                 {virmanYapilabilir && (
                   <Dugme type="button" varyant="ikincil" onClick={() => { setHata(null); oneriHazirla(); setVirmanModu(true); }}>
                     ⇄ Mahsup yap
-                  </Dugme>
-                )}
-                {virmanYapilabilir && (
-                  <Dugme type="button" varyant="ikincil" onClick={() => { setHata(null); oneriHazirla("Virman"); setVirmanModu(true); }}>
-                    ⇄ Virman yap
                   </Dugme>
                 )}
                 <Dugme type="button" varyant="ikincil" onClick={() => { setAcik(false); setHedefOdak(false); }}>
