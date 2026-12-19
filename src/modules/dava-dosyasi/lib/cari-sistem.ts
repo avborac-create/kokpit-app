@@ -81,6 +81,8 @@ export type HesapOzeti = {
   tutulanHesapMi: boolean;
   // Muvekkile iade edilecek para hesabi (109): "tutulan" sayilir ama adliye toplamina girmez.
   iadeHesabiMi: boolean;
+  tur: "OZEL" | "BORCLANDIRICI" | "MUVEKKIL_VARLIGI" | null;
+  varlikTuru: string | null;
   borc: number;
   alacak: number;
   bakiye: number;
@@ -252,6 +254,8 @@ export async function kapsamOzeti(kapsam: Kapsam): Promise<KapsamOzeti> {
       grup: h.grup,
       tutulanHesapMi: h.tutulanHesapMi,
       iadeHesabiMi: h.iadeHesabiMi,
+      tur: h.tur,
+      varlikTuru: h.varlikTuru,
       borc,
       alacak,
       bakiye: h.paraHesabiMi || h.tutulanHesapMi ? alacak - borc : borc - alacak,

@@ -629,9 +629,33 @@ export async function hesapEkle(formData: FormData) {
   // Adliye hesaplari varsayilan olarak "tutulan" (adliyede duran para) hesabidir.
   const tur = metin(formData, "tur");
   const tutulan = tur ? tur === "tutulan" : grup === "ADLIYE";
+  // Hesap turu zorunlu: "Bu hesap neyi yonetecek?"
+  const hesapTuru = metin(formData, "hesapTuru");
+  if (hesapTuru !== "BORCLANDIRICI" && hesapTuru !== "MUVEKKIL_VARLIGI") throw new Error("Bu hesabın neyi yöneteceğini seçin (müvekkilin büroya borçları ya da büronun müvekkile borçları).");
+  const kullanici = await mevcutKullanici();
   if (await prisma.cariHesap.findUnique({ where: { no } })) throw new Error(`${no} kodlu bir hesap zaten var.`);
-  await prisma.cariHesap.create({ data: { no, ad, grup, tutulanHesapMi: tutulan } });
+  await prisma.cariHesap.create({
+    data: { no, ad, grup, tutulanHesapMi: tutulan, tur: hesapTuru, varlikTuru: hesapTuru === "MUVEKKIL_VARLIGI" ? metin(formData, "varlikTuru") || null : null, turDegistiren: kullanici?.adSoyad ?? null, turDegisimi: new Date() },
+  });
   yenile();
+}
+
+// Hesap turu degistirme: yalniz hareketi olmayan hesapta; kim/ne zaman izi tutulur; sonuc eski turu dondurur (Geri al icin).
+export async function hesapTuruKaydet(id: string, tur: "BORCLANDIRICI" | "MUVEKKIL_VARLIGI", varlikTuru: string | null) {
+  return hesapSonucuyla(async () => {
+    const hesap = await prisma.cariHesap.findUnique({ where: { id } });
+    if (!hesap) return { hata: "Hesap bulunamadı." };
+    if (hesap.tur === "OZEL" || hesap.paraHesabiMi) return { hata: "Para Trafiği özel hesaptır; türü değişmez." };
+    if (hesap.tur === tur && (hesap.varlikTuru ?? null) === (varlikTuru ?? null)) return {};
+    if (hesap.tur && hesap.tur !== tur) {
+      const kayit = await prisma.cariHareketi.count({ where: { hesapId: id } });
+      if (kayit > 0) return { hata: `"${hesap.ad}" hesabında ${kayit} kayıt var; türü değiştirilemez. Gerekirse yeni bir hesap açıp kayıtları virmanla taşıyın.` };
+    }
+    const kullanici = await mevcutKullanici();
+    await prisma.cariHesap.update({ where: { id }, data: { tur, varlikTuru: tur === "MUVEKKIL_VARLIGI" ? varlikTuru : null, turDegistiren: kullanici?.adSoyad ?? null, turDegisimi: new Date() } });
+    yenile();
+    return {};
+  });
 }
 
 type HesapSonucu = { hata?: string; dolu?: string };
@@ -722,10 +746,12 @@ export async function hesapYerindeKaydet(id: string, no: number, ad: string, tak
   return hesapSonucuyla(() => hesapKodAdKaydet(id, no, ad.trim(), takas));
 }
 
-export async function hesapYerindeEkle(no: number, ad: string) {
+export async function hesapYerindeEkle(no: number, ad: string, hesapTuru: string, varlikTuru = "") {
   const formData = new FormData();
   formData.set("no", String(no));
   formData.set("ad", ad);
+  formData.set("hesapTuru", hesapTuru);
+  formData.set("varlikTuru", varlikTuru);
   return hesapSonucuyla(() => hesapEkle(formData));
 }
 

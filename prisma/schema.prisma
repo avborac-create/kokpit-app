@@ -1586,9 +1586,25 @@ model CariHesap {
   aktifMi         Boolean  @default(true)
   olusturmaTarihi DateTime @default(now())
 
+  // Hesabin NEYI yonettigi: BORCLANDIRICI = muvekkilin buroya borclari (aktif; Akdi Vekalet, Harcama),
+  // MUVEKKIL_VARLIGI = buronun muvekkile borclari (pasif; Avans, Iade, Hakedis, Bloke, Emanet), OZEL = Para Trafigi.
+  // Bos (null) = henuz secilmemis; yeni hesapta secim zorunludur. Hareketi olan hesabin turu degismez.
+  tur            CariTur?
+  // Muvekkil varligi alt turu (serbest): avans, iade, hakedis, bloke, emanet ...
+  varlikTuru     String?
+  // Kimin ne zaman degistirdigi (iz).
+  turDegistiren  String?
+  turDegisimi    DateTime?
+
   hareketler CariHareketi[]
 
   @@map("cari_hesaplar")
+}
+
+enum CariTur {
+  OZEL
+  BORCLANDIRICI
+  MUVEKKIL_VARLIGI
 }
 
 enum CariGrup {
