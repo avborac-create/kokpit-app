@@ -679,7 +679,7 @@ async function OzetSekmesi({
             Kaynakta borç, hedefte alacak olarak iki satır yazılır; kaynakta aktarılabilir tutarı aşamazsınız.
           </p>
           <DosyalarArasiVirmanFormu
-            action={dosyalarArasiVirmanSonuclu.bind(null, kapsam.musteriId)}
+            action={dosyalarArasiVirmanSonuclu.bind(null, kapsam.musteriId, kapsam.grupId ?? null)}
             dosyalar={dosyalar}
             sabitKaynakDosyaId={kapsam.dosyaId}
             hesaplar={ozet.hesaplar.map((h) => ({ id: h.hesapId, etiket: `${h.no} - ${h.ad}` }))}

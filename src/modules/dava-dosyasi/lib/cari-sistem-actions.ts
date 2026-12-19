@@ -864,7 +864,8 @@ async function topluTasnif_(musteriId: string, kapsamDosyaId: string, formData: 
 // B dosyasindaki bir hesaba aktarir. Iki satir (ayni virmanId): kaynakta BORC, hedefte ALACAK.
 // Kaynakta aktarilabilir tutar: Para Trafigi'nde dosyanin kendi bakiyesi, normal hesapta fazla odeme
 // (= -bakiye), tutulan (adliye) hesapta orada duran tutar (= +bakiye).
-async function dosyalarArasiVirman_(musteriId: string, formData: FormData) {
+// grupId verilirse (Grup Dosya ekonomisinden gelindiyse) iki dosya da o gruba ait olmak zorunda.
+async function dosyalarArasiVirman_(musteriId: string, formData: FormData, grupId?: string | null) {
   const kaynakDosyaId = metin(formData, "kaynakDosyaId");
   const hedefDosyaId = metin(formData, "hedefDosyaId");
   const kaynakHesapId = metin(formData, "kaynakHesapId");
@@ -872,6 +873,12 @@ async function dosyalarArasiVirman_(musteriId: string, formData: FormData) {
   if (!kaynakDosyaId || !hedefDosyaId || !kaynakHesapId) throw new Error("Kaynak dosya, hedef dosya ve hesap seçilmelidir.");
   if (kaynakDosyaId === hedefDosyaId) throw new Error("Kaynak ve hedef dosya aynı olamaz; aynı dosyada hesaplar arası mahsup kullanın.");
   await Promise.all([dosyaMuvekkilinMi(musteriId, kaynakDosyaId), dosyaMuvekkilinMi(musteriId, hedefDosyaId)]);
+  if (grupId) {
+    const gruptaMi = await prisma.davaDosyasi.count({
+      where: { id: { in: [kaynakDosyaId, hedefDosyaId] }, uyusmazlikGrubuId: grupId },
+    });
+    if (gruptaMi !== 2) throw new Error("Grup dosya ekonomisinde yalnızca gruptaki dosyalar arasında mahsup yapılabilir.");
+  }
   const tutar = tutarAl(formData);
   const tarih = tarihAl(formData);
   const aciklamaEk = metin(formData, "aciklama");
@@ -944,9 +951,9 @@ export async function karsiOdemeEkleSonuclu(musteriId: string, formData: FormDat
     await karsiOdemeEkle(musteriId, formData);
   });
 }
-export async function dosyalarArasiVirmanSonuclu(musteriId: string, formData: FormData): Promise<{ hata?: string }> {
+export async function dosyalarArasiVirmanSonuclu(musteriId: string, grupId: string | null, formData: FormData): Promise<{ hata?: string }> {
   return hataDondur(async () => {
-    await dosyalarArasiVirman(musteriId, formData);
+    await dosyalarArasiVirman(musteriId, formData, grupId);
   });
 }
 export async function topluTasnifSonuclu(karsi: boolean, musteriId: string, kapsamDosyaId: string, formData: FormData): Promise<{ hata?: string }> {
@@ -1079,6 +1086,6 @@ export async function topluVirman(...a: Parameters<typeof topluVirman_>): Return
 export async function topluTasnif(...a: Parameters<typeof topluTasnif_>): ReturnType<typeof topluTasnif_> {
   return cariGunlukle("Toplu tasnif yapıldı", [a[0]], () => topluTasnif_(...a));
 }
-export async function dosyalarArasiVirman(...a: Parameters<typeof dosyalarArasiVirman_>): ReturnType<typeof dosyalarArasiVirman_> {
-  return cariGunlukle("Dosyalar arası mahsup yapıldı", [a[0]], () => dosyalarArasiVirman_(...a));
+export async function dosyalarArasiVirman(musteriId: string, formData: FormData, grupId?: string | null) {
+  return cariGunlukle("Dosyalar arası mahsup yapıldı", [musteriId], () => dosyalarArasiVirman_(musteriId, formData, grupId));
 }
