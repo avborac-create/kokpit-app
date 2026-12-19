@@ -14,6 +14,7 @@ import { AltBaslik, MenuBolumu, MenuDuzeni, SiraliListe } from "@/modules/dava-d
 import { HataliForm } from "@/modules/dava-dosyasi/components/ekonomi/hatali-form";
 import { HizliIslemler } from "@/modules/dava-dosyasi/components/ekonomi/hizli-islemler";
 import { MusteriEkstresi } from "@/modules/dava-dosyasi/components/ekonomi/musteri-ekstresi";
+import { DosyaOzetiNet } from "@/modules/dava-dosyasi/components/ekonomi/dosya-ozeti-net";
 import { GenelHesapOzeti } from "@/modules/dava-dosyasi/components/ekonomi/genel-hesap-ozeti";
 import { GelenParaDagilimi } from "@/modules/dava-dosyasi/components/ekonomi/gelen-para-dagilimi";
 import { tahsilatDagit } from "@/modules/dava-dosyasi/lib/anlasma";
@@ -359,7 +360,7 @@ export async function EkonomiPaneli({
             {silmeYetkisiVar && (
               <MenuBolumu baslik="Hesap Ayarları" simge="ayar" varsayilanAcik>
                 <HesapListesiDuzenle
-                  hesaplar={hesaplar.map((h) => ({ id: h.id, no: h.no, ad: h.ad, grup: h.grup, aktifMi: h.aktifMi, paraHesabiMi: h.paraHesabiMi, kayit: kayitSayilari.get(h.id) ?? 0 }))}
+                  hesaplar={hesaplar.map((h) => ({ id: h.id, no: h.no, ad: h.ad, grup: h.grup, aktifMi: h.aktifMi, paraHesabiMi: h.paraHesabiMi, tur: h.tur, varlikTuru: h.varlikTuru, turDegistiren: h.turDegistiren, kayit: kayitSayilari.get(h.id) ?? 0 }))}
                 />
                 {menuBaglantisi(bolum("yonet", "Hesapları yönet"))}
               </MenuBolumu>
@@ -495,6 +496,10 @@ async function OzetSekmesi({
     <div>
       {kapsam.dosyaId && <HizliIslemler kapsam={kapsam} dosyaId={kapsam.dosyaId} ozet={ozet} hesapNesneleri={hesapNesneleri} />}
       <div className="max-w-xl">
+        <DosyaOzetiNet
+          anahtar={kapsam.dosyaId ?? kapsam.musteriId}
+          hesaplar={ozetHesaplari.filter((h) => !h.paraHesabiMi).map((h) => ({ hesapId: h.hesapId, no: h.no, ad: h.ad, tur: h.tur, varlikTuru: h.varlikTuru, borc: h.borc, alacak: h.alacak }))}
+        />
         <GenelHesapOzeti ozet={ozet} hrefYaz={hrefYaz} amaclar={amaclar} />
         <GelenParaDagilimi kapsam={kapsam} ozet={ozet} hrefYaz={hrefYaz} />
       </div>
@@ -1131,6 +1136,7 @@ function HesapYonetimi({ hesaplar }: { hesaplar: Awaited<ReturnType<typeof hesap
               <span className="w-28 shrink-0 text-white/55">
                 {h.grup === "ADLIYE" ? "Adliye" : h.grup === "BORCLU" ? "Karşı Taraf" : "Müvekkil"}
                 {h.tutulanHesapMi ? " · tutulan" : h.paraHesabiMi ? " · para" : ""}
+                {h.tur === "BORCLANDIRICI" ? " · borçlandırıcı" : h.tur === "MUVEKKIL_VARLIGI" ? ` · varlık${h.varlikTuru ? ` (${h.varlikTuru})` : ""}` : h.tur === "OZEL" ? " · özel" : " · tür seçilmedi"}
               </span>
               <span className="w-10 shrink-0 text-white/55">{h.aktifMi ? "Aktif" : "Pasif"}</span>
               {!h.paraHesabiMi && (
@@ -1168,6 +1174,31 @@ function HesapYonetimi({ hesaplar }: { hesaplar: Awaited<ReturnType<typeof hesap
             <option value="">Otomatik (300 serisi tutulan, diğerleri normal)</option>
             <option value="normal">Normal (müvekkilin borcu)</option>
             <option value="tutulan">Tutulan (üçüncü kişide duran para)</option>
+          </Secim>
+        </div>
+        <div className="sm:col-span-2">
+          <label className="mb-1 block text-sm font-medium text-white/70" htmlFor="yeni-hesap-turu">
+            Bu hesap neyi yönetecek?
+          </label>
+          <Secim id="yeni-hesap-turu" name="hesapTuru" defaultValue="" required>
+            <option value="" disabled>
+              Seçin…
+            </option>
+            <option value="BORCLANDIRICI">Müvekkilin büroya olan borçlarını (borçlandırıcı hesap)</option>
+            <option value="MUVEKKIL_VARLIGI">Büronun müvekkile olan borçlarını (müvekkil varlığı)</option>
+          </Secim>
+        </div>
+        <div>
+          <label className="mb-1 block text-sm font-medium text-white/70" htmlFor="yeni-varlik-turu">
+            Varlık cinsi (varlıksa)
+          </label>
+          <Secim id="yeni-varlik-turu" name="varlikTuru" defaultValue="">
+            <option value="">—</option>
+            <option value="avans">Avans</option>
+            <option value="iade">İade</option>
+            <option value="hakedis">Hakediş</option>
+            <option value="bloke">Bloke (teminat)</option>
+            <option value="emanet">Emanet</option>
           </Secim>
         </div>
         <div className="flex items-end">
