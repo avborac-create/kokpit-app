@@ -1,4 +1,5 @@
 import { Alan, Etiket, Girdi, MetinAlani, Secim } from "@/core/ui/form";
+import { SUC_ALANI_IPUCU } from "../lib/suc-alani";
 import { TelefonGirdisi } from "@/core/ui/telefon-girdisi";
 import { GonderButonu } from "@/core/ui/gonder-butonu";
 import { SecenekDuzenleyiciPenceresi } from "@/core/secenek/secenek-duzenleyici-penceresi";
@@ -99,6 +100,7 @@ export function CMKFormu({
           placeholder="ör. Bina İçi Hırsızlık"
           defaultValue={dosya?.suc ?? ""}
         />
+        <p className="mt-1 text-xs text-[var(--muted)]">{SUC_ALANI_IPUCU}</p>
       </Alan>
       <Alan>
         <Etiket htmlFor="birim">Birim</Etiket>

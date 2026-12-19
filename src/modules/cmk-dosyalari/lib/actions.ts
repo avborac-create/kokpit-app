@@ -1,5 +1,6 @@
 "use server";
 
+import { sucAlaniHatasi } from "./suc-alani";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { Prisma } from "@prisma/client";
@@ -64,6 +65,10 @@ async function formVerisiniHazirla(formData: FormData, haricDurumId?: string | n
   }
   if (!suc) {
     throw new Error("Suç alanı zorunludur.");
+  }
+  const sucHatasi = sucAlaniHatasi(suc);
+  if (sucHatasi) {
+    throw new Error(sucHatasi);
   }
   if (!birim) {
     throw new Error("Birim alanı zorunludur.");
