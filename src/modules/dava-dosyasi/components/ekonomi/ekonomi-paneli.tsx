@@ -316,7 +316,9 @@ export async function EkonomiPaneli({
               ‹ Müvekkil Ekonomisi (tüm dosyalar)
             </Link>
             <h2 className="text-base font-semibold tracking-tight text-white md:text-lg">
-              Dosya Ekonomisi{buDosya ? ` — ${buDosya.etiket}` : ""}
+              Dosya Ekonomisi
+              {/* Numarası olmayan dosyada etiket "—" ile başlar; başlıkta boş çizgi görünmesin. */}
+              {buDosya && buDosya.etiket.replace(/^—(\s·\s)?/, "").trim() ? ` · ${buDosya.etiket.replace(/^—(\s·\s)?/, "").trim()}` : ""}
             </h2>
           </>
         )}
@@ -494,15 +496,17 @@ async function OzetSekmesi({
 
   return (
     <div>
-      {kapsam.dosyaId && <HizliIslemler kapsam={kapsam} dosyaId={kapsam.dosyaId} ozet={ozet} hesapNesneleri={hesapNesneleri} />}
       <div className="max-w-xl">
         <DosyaOzetiNet
+          baslik={kapsam.dosyaId ? "Dosya özeti" : "Müvekkil özeti"}
           anahtar={kapsam.dosyaId ?? kapsam.musteriId}
           hesaplar={ozetHesaplari.filter((h) => !h.paraHesabiMi).map((h) => ({ hesapId: h.hesapId, no: h.no, ad: h.ad, tur: h.tur, varlikTuru: h.varlikTuru, borc: h.borc, alacak: h.alacak }))}
         />
         <GenelHesapOzeti ozet={ozet} hrefYaz={hrefYaz} amaclar={amaclar} />
         <GelenParaDagilimi kapsam={kapsam} ozet={ozet} hrefYaz={hrefYaz} />
       </div>
+      {/* İşlem düğmeleri (para girişi, borçlandır...) özetin altında: ilk bakışta dosyanın özeti görünür. */}
+      {kapsam.dosyaId && <HizliIslemler kapsam={kapsam} dosyaId={kapsam.dosyaId} ozet={ozet} hesapNesneleri={hesapNesneleri} />}
       {!kapsam.dosyaId && (
         <>
       {kirilim.length > 0 && (
