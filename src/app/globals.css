@@ -538,6 +538,18 @@ html[data-palet="fluent"] .menu-daralt-dugme { border: 1px solid var(--glass-bor
   html[data-palet="fluent"] .menu-ikon, html[data-palet="fluent"] .menu-ikon svg { width: 1.125rem; height: 1.125rem; }
 }
 
+/* Dosya ekonomisi menusu: alt baslik acilirken yumusak giris */
+@keyframes altacil {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 /* ------------------------------------------------------------------
    SOL PANEL YOGUNLUGU (Gorunum > Sol panel). Varsayilan KOMPAKT;
    "Normal" secilince <html data-sol="normal"> olur ve asagidaki kurallar
