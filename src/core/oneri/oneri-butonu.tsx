@@ -47,7 +47,7 @@ function ogeTarifi(secim: Secim): string {
   return `${sonBaslik ? `Yakın başlık: ${(sonBaslik.textContent ?? "").trim().slice(0, 80)}\n` : ""}Öğeler (içten dışa): ${parcalar.join(" › ")}`;
 }
 
-export function OneriButonu() {
+export function OneriButonu({ yuzen = false }: { yuzen?: boolean }) {
   const pathname = usePathname();
   const [asama, setAsama] = useState<Asama>("kapali");
   const [secim, setSecim] = useState<Secim | null>(null);
@@ -55,6 +55,7 @@ export function OneriButonu() {
   const [metin, setMetin] = useState("");
   const [dinliyor, setDinliyor] = useState(false);
   const [oge, setOge] = useState("");
+  const [hata, setHata] = useState("");
   const baslangicRef = useRef<{ x: number; y: number } | null>(null);
   const tanimaRef = useRef<KonusmaTanima | null>(null);
   const metinRef = useRef("");
@@ -80,6 +81,7 @@ export function OneriButonu() {
     setGorselVeri(null);
     setMetin("");
     setOge("");
+    setHata("");
     baslangicRef.current = null;
   }
 
@@ -90,10 +92,25 @@ export function OneriButonu() {
     try {
       // html2canvas modern CSS renk fonksiyonlarini (oklab/oklch) parse edemiyor; html-to-image edebiliyor.
       const { toCanvas } = await import("html-to-image");
-      const tamSayfa = await toCanvas(document.body, {
-        backgroundColor: getComputedStyle(document.body).backgroundColor,
-        pixelRatio: 1,
-      });
+      // Telefonda ve masaüstünde sayfa çoğu zaman pencere değil, içteki bir alan (ör. <main>) kaydırılır.
+      // Klonlanan görüntüde kaydırma konumu kaybolduğu için, yakalama süresince çocukları kaydırma kadar geri alırız.
+      const geriAlinacak: { el: HTMLElement; onceki: string }[] = [];
+      for (const el of Array.from(document.querySelectorAll<HTMLElement>("main, [data-kaydirma]"))) {
+        if (el.scrollTop <= 0) continue;
+        for (const cocuk of Array.from(el.children) as HTMLElement[]) {
+          geriAlinacak.push({ el: cocuk, onceki: cocuk.style.translate });
+          cocuk.style.translate = `0 -${el.scrollTop}px`;
+        }
+      }
+      let tamSayfa: HTMLCanvasElement;
+      try {
+        tamSayfa = await toCanvas(document.body, {
+          backgroundColor: getComputedStyle(document.body).backgroundColor,
+          pixelRatio: 1,
+        });
+      } finally {
+        for (const g of geriAlinacak) g.el.style.translate = g.onceki;
+      }
       const olcek = Math.min(1, 1600 / window.innerWidth);
       const kirpilmis = document.createElement("canvas");
       kirpilmis.width = Math.round(window.innerWidth * olcek);
@@ -170,9 +187,12 @@ export function OneriButonu() {
     const teknik = [
       secim ? `[BÖLGE ${secim.x.toFixed(1)},${secim.y.toFixed(1)},${secim.w.toFixed(1)},${secim.h.toFixed(1)}] (ekranın % değeri: sol, üst, genişlik, yükseklik)` : "",
       oge,
-      `Ekran: ${window.innerWidth}x${window.innerHeight}`,
+      `Cihaz: ${window.matchMedia("(max-width: 767px)").matches ? "telefon" : "masaüstü/tablet"}${window.matchMedia("(pointer: coarse)").matches ? " (dokunmatik)" : ""} · Ekran: ${window.innerWidth}x${window.innerHeight} · Yön: ${window.innerHeight > window.innerWidth ? "dikey" : "yatay"}`,
+      `Sayfa: ${document.title} · ${window.location.pathname}${window.location.search}`,
+      `Tarayıcı: ${navigator.userAgent.slice(0, 160)}`,
     ].filter(Boolean).join("\n");
     fd.set("metin", `${yazi}\n\n— Teknik not —\n${teknik}`);
+    setHata("");
     fd.set("sayfaYolu", pathname);
     fd.set("gorselVeri", gorselVeri ?? "");
     setAsama("gonderiliyor");
@@ -182,23 +202,38 @@ export function OneriButonu() {
       setTimeout(() => sifirla(), 1800);
     } catch (err) {
       console.error("Öneri Yolla: gönderilemedi", err);
+      setHata("Gönderilemedi (bağlantı ya da oturum sorunu olabilir). Yazdığınız ve işaretlediğiniz korundu; tekrar “Gönder”e dokunun.");
       setAsama("form"); // yazılan/işaretlenen kaybolmasın, tekrar denenebilsin
     }
   }
 
   return (
     <>
-      <Dugme
-        type="button"
-        varyant="ikincil"
-        aria-label="Öneri Yolla"
-        title="Öneri Yolla"
-        className="!h-8 !w-8 !p-0  md:!h-auto md:!w-auto md:!px-4 md:!py-2"
-        onClick={ekraniYakala}
-      >
-        <svg viewBox="0 0 24 24" className="h-[18px] w-[18px] md:hidden" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z" /></svg>
-        <span className="hidden md:inline">Öneri Yolla</span>
-      </Dugme>
+      {yuzen ? (
+        asama === "kapali" && (
+          <button
+            type="button"
+            aria-label="Öneri Yolla: ekranı işaretleyip bildir"
+            title="Öneri Yolla"
+            onClick={ekraniYakala}
+            data-oneri-katman
+            className="glass-strong fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom,0px))] right-3 z-40 inline-flex h-11 w-11 items-center justify-center rounded-full text-[#f2b04c] opacity-90 shadow-2xl active:scale-95 active:opacity-100 md:hidden"
+          >
+            <svg viewBox="0 0 24 24" className="h-[22px] w-[22px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z" /></svg>
+          </button>
+        )
+      ) : (
+        <Dugme
+          type="button"
+          varyant="ikincil"
+          aria-label="Öneri Yolla"
+          title="Öneri Yolla"
+          className="!hidden md:!inline-flex md:!h-auto md:!w-auto md:!px-4 md:!py-2"
+          onClick={ekraniYakala}
+        >
+          Öneri Yolla
+        </Dugme>
+      )}
 
       {asama === "yakalaniyor" &&
         createPortal(
@@ -218,8 +253,8 @@ export function OneriButonu() {
             onPointerMove={mouseMove}
             onPointerUp={mouseUp}
           >
-            <div className="absolute left-1/2 top-4 flex -translate-x-1/2 items-center gap-3 rounded-full bg-black/80 px-4 py-2 text-sm text-white" onPointerDown={(e) => e.stopPropagation()}>
-              <span>Değişmesini istediğiniz yeri sürükleyerek işaretleyin</span>
+            <div className="absolute left-1/2 top-[max(1rem,env(safe-area-inset-top,0px))] flex w-[calc(100%-1.5rem)] max-w-xl -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-2xl bg-black/80 px-4 py-2 text-sm text-white" onPointerDown={(e) => e.stopPropagation()}>
+              <span>Değişmesini istediğiniz yeri parmakla/fareyle sürükleyerek işaretleyin</span>
               <button type="button" className="rounded-full bg-white/15 px-3 py-1 text-xs hover:bg-white/25" onClick={() => setAsama("form")}>İşaretlemeden devam</button>
               <button type="button" className="rounded-full bg-white/15 px-3 py-1 text-xs hover:bg-white/25" onClick={sifirla}>İptal (ESC)</button>
             </div>
@@ -235,8 +270,8 @@ export function OneriButonu() {
 
       {asama === "form" &&
         createPortal(
-          <div data-oneri-katman className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4">
-            <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[var(--background-2)] p-5">
+          <div data-oneri-katman className="fixed inset-0 z-[100] flex items-end justify-center bg-black/60 p-0 md:items-center md:p-4">
+            <div className="max-h-[92svh] w-full max-w-md overflow-y-auto rounded-t-2xl border pb-[max(1.25rem,env(safe-area-inset-bottom,0px))] md:rounded-2xl md:pb-5 border-white/10 bg-[var(--background-2)] p-5">
               <p className="mb-3 text-base font-semibold text-white">Öneri</p>
               {gorselVeri && (
                 <div className="mb-3">
@@ -257,7 +292,7 @@ export function OneriButonu() {
                   rows={3}
                   autoFocus
                   placeholder="Ne değişmeli? (yazmak yerine mikrofona basıp anlatabilirsiniz)"
-                  className="glass w-full rounded-xl px-3 py-2 text-sm text-white placeholder-white/35 outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/40"
+                  className="glass w-full rounded-xl px-3 py-2 text-base md:text-sm text-white placeholder-white/35 outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/40"
                 />
                 {konusmaTanimaOlustur() !== null && (
                   <button
@@ -269,6 +304,7 @@ export function OneriButonu() {
                   </button>
                 )}
                 {konusmaTanimaOlustur() === null && <p className="mt-2 text-xs text-white/35">Sesle anlatma bu tarayıcıda desteklenmiyor (Chrome/Edge/Safari kullanın).</p>}
+                {hata && <p role="alert" className="mt-2 rounded-lg bg-[var(--danger-soft)] px-3 py-2 text-xs text-[#ff7a70]">{hata}</p>}
                 <div className="mt-3 flex justify-end gap-2">
                   <Dugme type="button" varyant="ikincil" onClick={sifirla}>İptal</Dugme>
                   <Dugme type="submit" disabled={!metin.trim() && !gorselVeri}>Gönder</Dugme>
