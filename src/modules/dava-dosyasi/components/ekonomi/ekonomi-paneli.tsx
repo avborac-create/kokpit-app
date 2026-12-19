@@ -1,3 +1,4 @@
+import { KapakHesabi } from "@/modules/dava-dosyasi/components/ekonomi/kapak-hesabi";
 import { Fragment } from "react";
 import Link from "next/link";
 import { OnayliButon } from "@/core/ui/onayli-buton";
@@ -19,6 +20,7 @@ import { tahsilatDagit } from "@/modules/dava-dosyasi/lib/anlasma";
 import { DosyaNotlari } from "@/modules/dava-dosyasi/components/ekonomi/dosya-notlari";
 import { AcilirHesapSatiri } from "@/modules/dava-dosyasi/components/ekonomi/acilir-hesap-satiri";
 import {
+  AkdiVekaletBorcFormu,
   BorcFormu,
   DosyalarArasiVirmanFormu,
   VirmanFormu,
@@ -131,11 +133,14 @@ export async function EkonomiPaneli({
   aktifSayfa?: string;
 }) {
   const musteriDuzeyi = !kapsam.dosyaId;
-  const [hesaplar, ozet, dosyalar] = await Promise.all([
+  const grupMu = Boolean(kapsam.grupId);
+  const [hesaplar, ozet, tumDosyalar] = await Promise.all([
     hesaplariGetir(silmeYetkisiVar),
     kapsamOzeti(kapsam),
     muvekkilDosyalari(kapsam.musteriId),
   ]);
+  // Grup kapsaminda formlardaki dosya secici yalniz gruptaki dosyalari listeler.
+  const dosyalar = grupMu ? tumDosyalar.filter((d) => d.grupId === kapsam.grupId) : tumDosyalar;
   // Dosya ekraninda: muvekkilin henuz dosyalara aktarilmamis havuz parasi
   const havuzBakiyesi = kapsam.dosyaId ? (await kapsamOzeti({ musteriId: kapsam.musteriId })).paraBakiyesi : undefined;
   // Ekonomi disi tutulan dosyalar: dosya ekraninda uyari, muvekkil ekraninda sayac
@@ -156,11 +161,11 @@ export async function EkonomiPaneli({
       ? alt
       : alt === "not" && kapsam.dosyaId
       ? "not"
-      : alt === "dosyalar" && musteriDuzeyi
+      : alt === "dosyalar" && musteriDuzeyi && !grupMu
       ? "dosyalar"
       : alt === "yonet" && silmeYetkisiVar
         ? "yonet"
-        : ["adliye", "ozet200", "ozet300", "ekstre"].includes(alt)
+        : ["adliye", "ozet200", "ozet300", "ekstre", ...(kapsam.dosyaId ? ["kapak"] : [])].includes(alt)
           ? alt
           : "ozet100";
   const kayitSayilari = new Map(
@@ -224,8 +229,8 @@ export async function EkonomiPaneli({
     bolum("anlasma-yeni", "＋ Yeni anlaşma"),
   ];
   const belgeSatirlari: MenuSatiri[] = [
-    ...(kapsam.dosyaId ? [bolum("not", "Notlar")] : []),
-    ...(musteriDuzeyi ? [bolum("dosyalar", disindakiSayisi > 0 ? `Dosyaları seç (${disindakiSayisi} dışında)` : "Dosyaları seç")] : []),
+    ...(kapsam.dosyaId ? [bolum("kapak", "Dosya Kapak Hesabı"), bolum("not", "Notlar")] : []),
+    ...(musteriDuzeyi && !grupMu ? [bolum("dosyalar", disindakiSayisi > 0 ? `Dosyaları seç (${disindakiSayisi} dışında)` : "Dosyaları seç")] : []),
     { anahtar: "hesap-ozeti", etiket: "Müvekkile hesap özeti", href: `/kokpit/finans/musteri-iliskileri/${kapsam.musteriId}/odeme-talebi` },
     bolum("ekstre", "Tarih sıralı ekstre"),
   ];
@@ -238,16 +243,16 @@ export async function EkonomiPaneli({
         scroll={false}
         draggable={false}
         aria-current={secili ? "page" : undefined}
-        className={`flex min-h-10 shrink-0 items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-[15px] font-medium leading-snug transition-colors ${
+        className={`eko-satir flex min-h-10 shrink-0 items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-[15px] font-medium leading-snug transition-colors ${
           secili ? "bg-[var(--accent)] font-semibold text-white shadow-md shadow-black/25" : `${m.soluk ? "text-white/70" : "text-white"} hover:bg-white/[0.1]`
         }`}
       >
         {m.no !== undefined && (
-          <span className={`w-10 shrink-0 rounded-md py-0.5 text-center text-[13px] font-semibold tabular-nums ${secili ? "bg-black/20 text-white" : "bg-white/10 text-white/75"}`}>{m.no}</span>
+          <span className={`eko-no w-10 shrink-0 rounded-md py-0.5 text-center text-[13px] font-semibold tabular-nums ${secili ? "bg-black/20 text-white" : "bg-white/10 text-white/75"}`}>{m.no}</span>
         )}
         <span className="min-w-0 flex-1">{m.etiket}</span>
         {m.bakiye !== undefined && Math.abs(m.bakiye) > 0.001 && (
-          <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[13px] font-semibold tabular-nums ${secili ? "bg-black/20 text-white" : `bg-white/[0.07] ${m.renk}`}`}>{bakiyeYaz(m.bakiye)}</span>
+          <span className={`eko-bakiye shrink-0 rounded-md px-1.5 py-0.5 text-[13px] font-semibold tabular-nums ${secili ? "bg-black/20 text-white" : `bg-white/[0.07] ${m.renk}`}`}>{bakiyeYaz(m.bakiye)}</span>
         )}
       </Link>
     );
@@ -283,7 +288,7 @@ export async function EkonomiPaneli({
                     : "border-white/15 text-white/70 hover:bg-white/[0.08] hover:text-white"
                 }`}
               >
-                {s.anahtar === "genel" ? "Müvekkil geneli (tüm dosyalar)" : s.etiket}
+                {s.anahtar === "genel" ? "Müvekkil geneli (tüm dosyalar)" : s.anahtar.startsWith("g-") ? `Grup: ${s.etiket}` : s.etiket}
               </Link>
             ))}
           </div>
@@ -292,9 +297,11 @@ export async function EkonomiPaneli({
       <div className="mb-3">
         {musteriDuzeyi ? (
           <>
-            <h2 className="text-lg font-semibold tracking-tight text-white">Tüm dosyaların toplamı</h2>
+            <h2 className="text-lg font-semibold tracking-tight text-white">{grupMu ? "Grup dosyanın toplamı" : "Tüm dosyaların toplamı"}</h2>
             <p className="text-xs text-white/45">
-              Müvekkilin bütün dosyalarındaki kayıtların toplamıdır. Her dosyanın kendi ekonomisi aşağıdaki kartlarda; karta tıklayarak dosyanın içine girersiniz.
+              {grupMu
+                ? "Bu grup dosyadaki bütün dosyaların kayıtlarının toplamıdır. Giriş yaparken kaydın hangi dosyaya yazılacağını seçersiniz; düzeltme ve iptal o dosyanın kaydı üzerinden yapılır."
+                : "Müvekkilin bütün dosyalarındaki kayıtların toplamıdır. Her dosyanın kendi ekonomisi aşağıdaki kartlarda; karta tıklayarak dosyanın içine girersiniz."}
             </p>
           </>
         ) : (
@@ -325,7 +332,7 @@ export async function EkonomiPaneli({
                 {menuBaglantisi(b.ozetSatiri)}
                 {b.gruplar.map((g) => (
                   <Fragment key={g.kod}>
-                    {g.baslik && g.satirlar.length > 0 && <p className="w-full px-2.5 pb-0.5 pt-3 text-xs font-bold uppercase tracking-wider text-white/55">{g.baslik}</p>}
+                    {g.baslik && g.satirlar.length > 0 && <p className="eko-grup w-full px-2.5 pb-0.5 pt-3 text-xs font-bold uppercase tracking-wider text-white/55">{g.baslik}</p>}
                     <SiraliListe grup={g.kod} ogeler={siraliOgeler(g.satirlar)} />
                   </Fragment>
                 ))}
@@ -409,6 +416,7 @@ export async function EkonomiPaneli({
               silmeYetkisiVar={silmeYetkisiVar}
             />
           )}
+          {aktif === "kapak" && kapsam.dosyaId && <KapakHesabi musteriId={kapsam.musteriId} dosyaId={kapsam.dosyaId} ozet={ozet} hrefYaz={hrefYaz} />}
           {aktif === "adliye" && kapsam.dosyaId && <AdliyeSekmesi dosyaId={kapsam.dosyaId} silmeYetkisiVar={silmeYetkisiVar} />}
           {aktif === "adliye" && !kapsam.dosyaId && (
             <p className="text-sm text-white/55">
@@ -1039,23 +1047,6 @@ async function HesapSekmesi({
               />
             </>
           )}
-          {!hesap.tutulanHesapMi && !hesap.masrafHesabiMi && (
-            <>
-              <h3 className="mb-1 mt-6 text-sm font-semibold text-white">+ Para Girişi (Alacak)</h3>
-              <p className="mb-2 text-xs text-white/45">
-                Kayıt arka planda Para Trafiği üzerinden yapılır: para önce Para Trafiği’ne girer (Kasa ve ödeme şekli dahil), ardından bu hesaba mahsup edilir.
-              </p>
-              <OdemeFormu
-                action={(karsiPara ? karsiOdemeEkleSonuclu : odemeEkleSonuclu).bind(null, kapsam.musteriId)}
-                paraKaynagiGizli={karsiPara}
-                dosyalar={dosyalar}
-                sabitDosyaId={kapsam.dosyaId}
-                yontemler={yontemler}
-                yontemListesi={yontemListesi ?? undefined}
-                sabitVirmanHedefi={{ id: hesap.id, etiket: `${hesap.no} - ${hesap.ad}` }}
-              />
-            </>
-          )}
           {hesap.masrafHesabiMi && (
             <>
               <h3 id="borclandir" className="mb-2 mt-6 scroll-mt-20 text-sm font-semibold text-white">+ Masraf Ekle</h3>
@@ -1070,14 +1061,17 @@ async function HesapSekmesi({
           {!hesap.tutulanHesapMi && !hesap.masrafHesabiMi && (
             <>
               <h3 id="borclandir" className="mb-2 mt-6 scroll-mt-20 text-sm font-semibold text-white">+ Borçlandırma</h3>
+              {/akdi vekalet/i.test(hesap.ad) ? (
+                <AkdiVekaletBorcFormu musteriId={kapsam.musteriId} hesapId={hesap.id} dosyalar={dosyalar} sabitDosyaId={kapsam.dosyaId ?? undefined} />
+              ) : (
               <BorcFormu
                 action={borcEkleSonuclu.bind(null, kapsam.musteriId)}
                 hesapId={hesap.id}
                 dosyalar={dosyalar}
                 sabitDosyaId={kapsam.dosyaId}
-                neIcin={/akdi vekalet/i.test(hesap.ad)}
-                aciklamaIpucu={/akdi vekalet/i.test(hesap.ad) ? "ör. dosyanın hizmet bedeli" : /avans/i.test(hesap.ad) ? "ör. dosya giderleri için istenen avans" : undefined}
+                aciklamaIpucu={/avans/i.test(hesap.ad) ? "ör. dosya giderleri için istenen avans" : undefined}
               />
+              )}
             </>
           )}
         </>

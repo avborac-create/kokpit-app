@@ -69,11 +69,11 @@ export function KokpitKabuk({
     <div className={`flex min-h-0 flex-1 ${modulSeciliMi ? "" : "max-md:flex-col max-md:overflow-y-auto"}`}>
       <aside
         data-dar={dar ? "true" : "false"}
-        className={`glass group/menu m-3 max-md:mb-[max(env(safe-area-inset-bottom,0px),1.5rem)] grow min-h-0 shrink-0 flex-col rounded-[20px] md:mr-0 md:flex md:rounded-[10px] md:grow-0 ${
+        className={`sol-panel glass group/menu m-3 max-md:mb-[max(env(safe-area-inset-bottom,0px),1.5rem)] grow min-h-0 shrink-0 flex-col rounded-[20px] md:mr-0 md:flex md:rounded-[10px] md:grow-0 ${
           dar ? "md:w-[76px]" : "md:w-60"
         } ${modulSeciliMi ? "hidden" : "flex max-md:order-2 max-md:grow-0"}`}
       >
-        <div className="flex shrink-0 items-center gap-3 px-5 pb-3 pt-5 md:group-data-[dar=true]/menu:flex-col md:group-data-[dar=true]/menu:gap-2 md:group-data-[dar=true]/menu:px-2">
+        <div className="sol-panel-ust flex shrink-0 items-center gap-3 px-5 pb-3 pt-5 md:group-data-[dar=true]/menu:flex-col md:group-data-[dar=true]/menu:gap-2 md:group-data-[dar=true]/menu:px-2">
           <MarkaLogosu boyut={40} className="shrink-0 rounded-xl" />
           <div className="min-w-0 flex-1 md:group-data-[dar=true]/menu:hidden">
             <p className="text-base font-semibold tracking-tight text-white">KOKPİT</p>

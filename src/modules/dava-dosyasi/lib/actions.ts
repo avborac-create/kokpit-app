@@ -13,6 +13,8 @@ import { ekonomiYetkisiniDogrula } from "@/core/auth/finans-yetki";
 import { secenekleriGetir } from "@/core/secenek/secenek-service";
 import { dosyaCariHesapOzeti } from "./queries";
 import { dosyaKimligiHatasi } from "./dosya-kimligi";
+import { EK_NUMARA_ANAHTARI, ekNumaralariniOku, ekNumaraHatasi } from "./ek-numaralar";
+import { ekNumaralariniYaz } from "./ek-numaralar-yaz";
 import { birimKatalogHatasi } from "./adli-birim";
 import { KISA_UNVAN_UYARISI, unvanKisaMi } from "@/core/unvan/unvan-kontrol";
 import { unvanGoreviOlustur } from "@/core/unvan/unvan-gorevi";
@@ -272,6 +274,7 @@ export async function davaDosyasiOlustur(
 
   const kimlikHatasi =
     dosyaKimligiHatasi(metinYaAlNull(formData, "birimAdi"), metinYaAlNull(formData, "dosyaNo")) ??
+    ekNumaraHatasi(ekNumaralariniOku(metinYaAlNull(formData, EK_NUMARA_ANAHTARI))) ??
     (await birimKatalogHatasi(metinYaAlNull(formData, "birimAdi")));
   if (kimlikHatasi) {
     return {
@@ -340,6 +343,12 @@ export async function davaDosyasiOlustur(
     },
   });
 
+  const ekListe = ekNumaralariniOku(metinYaAlNull(formData, EK_NUMARA_ANAHTARI));
+  if (ekListe.length > 0) {
+    const kisi = await mevcutKullanici();
+    await prisma.$transaction((tx) => ekNumaralariniYaz(tx, dosya.id, ekListe, kisi?.adSoyad ?? null));
+  }
+
   // "Bağlı dosya oluştur" ile açıldıysa seçilen role göre (alt / üst / yalnız bağlı) bağlanır.
   // Bağlanamazsa (ör. o arada başka biri dosyayı alt yaptıysa) dosya yine de oluşmuş olur.
   const bagliDosyaId = metinYaAlNull(formData, "bagliDosyaId");
@@ -394,7 +403,8 @@ export async function davaDosyasiGuncelle(
       g("birimAdi") ? metinYaAlNull(formData, "birimAdi") : null,
       g("dosyaNo") ? metinYaAlNull(formData, "dosyaNo") : null,
       mevcut,
-    ) ?? (g("birimAdi") ? await birimKatalogHatasi(metinYaAlNull(formData, "birimAdi"), mevcut.birimAdi) : null);
+    ) ?? (g("dosyaNo") && formData.has(EK_NUMARA_ANAHTARI) ? ekNumaraHatasi(ekNumaralariniOku(metinYaAlNull(formData, EK_NUMARA_ANAHTARI))) : null) ??
+    (g("birimAdi") ? await birimKatalogHatasi(metinYaAlNull(formData, "birimAdi"), mevcut.birimAdi) : null);
   if (kimlikHatasi) {
     return {
       hata: kimlikHatasi,
@@ -453,6 +463,11 @@ export async function davaDosyasiGuncelle(
       const mevcut = await tx.davaDosyasi.findUnique({ where: { id }, select: { surum: true } });
       if (!mevcut) throw new Error("Dosya bulunamadı (silinmiş olabilir).");
       return mevcut.surum;
+    }
+
+    if (g("dosyaNo") && formData.has(EK_NUMARA_ANAHTARI)) {
+      const kisi = await mevcutKullanici();
+      await ekNumaralariniYaz(tx, id, ekNumaralariniOku(metinYaAlNull(formData, EK_NUMARA_ANAHTARI)), kisi?.adSoyad ?? null);
     }
 
     await tx.dosyaMuvekkili.deleteMany({ where: { dosyaId: id, musteriId: { notIn: musteriIdleri } } });
@@ -666,7 +681,7 @@ export async function davaDosyalariTopluSorumlu(idler: string[], avukatId: strin
 // yeniden uretilir (bkz. davaDosyasiGuncelle ile ayni kural).
 const DETAY_DUZENLENEBILIR_ALANLAR = [
   "turId", "yargiKoluId", "durumKoduId", "durumGidisSayisi", "durumDiger", "muvekkilSifatiId", "hukukiIliskiTuruId", "davaTuruId",
-  "birimAdi", "iddianameSavciligi", "sorusturmaNo", "iddianameTarihi", "davaKonusu", "buroNo", "dosyaNo", "talepSonucu", "durusmaTarihi",
+  "birimAdi", "davaKonusu", "buroNo", "dosyaNo", "talepSonucu", "durusmaTarihi",
 ];
 
 export async function dosyaAlanlariniGuncelle(dosyaId: string, degerler: Record<string, string>) {
@@ -747,16 +762,6 @@ export async function dosyaAlanlariniGuncelle(dosyaId: string, degerler: Record<
       case "durusmaTarihi":
         data.durusmaTarihi = deger ? new Date(deger) : null;
         break;
-      case "iddianameSavciligi":
-      case "sorusturmaNo":
-        data[alan] = deger ? deger.slice(0, 200) : null;
-        break;
-      case "iddianameTarihi": {
-        const tarih = deger ? new Date(deger) : null;
-        if (tarih && Number.isNaN(tarih.getTime())) throw new Error("İddianame tarihi geçerli bir tarih olmalı.");
-        data.iddianameTarihi = tarih;
-        break;
-      }
       case "talepSonucu":
         data.talepSonucu =
           deger.split("\n").map((m) => m.trim()).filter(Boolean).join("\n") || null;
