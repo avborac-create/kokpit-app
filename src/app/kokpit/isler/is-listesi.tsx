@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useSyncExternalStore, useTransition } from "react";
-import { durumDegistir, eksiBakiyeErtele, eksiBakiyeIstendi, isEkle, operasyonYapildi, sinifDegistir, smmKestim } from "./actions";
-import { DURUMLAR, SINIFLAR, TURLER, durumBilgisi, sinifBilgisi, turBilgisi, zamanBaskisiBilgisi } from "./durum";
+import { durumDegistir, eksiBakiyeErtele, eksiBakiyeIstendi, isEkle, operasyonYapildi, oncelikDegistir, sinifDegistir, smmKestim } from "./actions";
+import { DURUMLAR, ONCELIKLER, SINIFLAR, TURLER, durumBilgisi, oncelikBilgisi, oncelikSirasi, sinifBilgisi, turBilgisi, zamanBaskisiBilgisi } from "./durum";
 import { periyotBilgisi } from "./hafta";
 import { OdakDugmesi } from "./odak-dugmesi";
 import { IslemMenusu } from "@/modules/dava-dosyasi/components/ekonomi/islem-menusu";
@@ -18,6 +18,7 @@ type Is = {
   durum: string;
   tur: string;
   sinif: string;
+  oncelik: string;
   hedef: number;
   periyot: string;
   zamanBaskisi: string;
@@ -253,7 +254,7 @@ export function IsListesi({ odakIdleri = [], isler, kisiler, benimId, secili, bu
   const [yeniSinif, setYeniSinif] = useState("");
   const tasnifHam = useSyncExternalStore(tasnifAbone, tasnifOku, () => null);
   const tasnifAyar = useMemo(() => tasnifCoz(tasnifHam), [tasnifHam]);
-  const [listeGrup, setListeGrup] = useState<"yok" | "durum" | "sinif" | "tur" | "sorumlu" | "vade">("yok");
+  const [listeGrup, setListeGrup] = useState<"yok" | "durum" | "oncelik" | "sinif" | "tur" | "sorumlu" | "vade">("yok");
   const [katlanan, setKatlanan] = useState<string[]>([]);
   const [tasnifDuzenle, setTasnifDuzenle] = useState(false);
   const etiketAdi = (k: string, varsayilan: string) => tasnifAyar.ad[k]?.trim() || varsayilan;
@@ -277,7 +278,7 @@ export function IsListesi({ odakIdleri = [], isler, kisiler, benimId, secili, bu
   const acikSayisi = (id: string) => isler.filter((i) => i.sorumluId === id && i.durum !== "TAMAMLANDI" && i.tur !== "OPERASYONEL").length;
   const acikSonGun = (i: Is) => i.zamanBaskisi === "SON_GUN" && i.durum !== "TAMAMLANDI";
   // Son gunlu (acik) gorevler en ustte, tarihi en yakin olan once; digerlerinin sirasi korunur.
-  const sonGunSirasi = (a: Is, b: Is) => (acikSonGun(a) === acikSonGun(b) ? (acikSonGun(a) ? (a.vade || "9999").localeCompare(b.vade || "9999") : 0) : acikSonGun(a) ? -1 : 1);
+  const sonGunSirasi = (a: Is, b: Is) => (acikSonGun(a) === acikSonGun(b) ? (acikSonGun(a) ? (a.vade || "9999").localeCompare(b.vade || "9999") : oncelikSirasi(a.oncelik) - oncelikSirasi(b.oncelik)) : acikSonGun(a) ? -1 : 1);
   const gorunen = turdeki
     .filter((i) => i.tur === "OPERASYONEL" || tamamlananlar || i.durum !== "TAMAMLANDI")
     .sort(sonGunSirasi);
@@ -354,6 +355,11 @@ export function IsListesi({ odakIdleri = [], isler, kisiler, benimId, secili, bu
     return (
       <li className={`flex min-h-10 items-center gap-3 border-b border-[var(--glass-cizgi)] px-3 last:border-b-0 hover:bg-white/[0.05] ${seciliId === i.id ? "bg-[var(--accent-soft)]" : ""}`}>
         <Link href={gorevHref(i.id)} scroll={false} className="flex min-w-0 flex-1 items-center gap-2 py-2">
+          {oncelikBilgisi(i.oncelik) && (
+            <span title={`Öncelik ${i.oncelik}: ${oncelikBilgisi(i.oncelik)?.aciklama}`} className="shrink-0 rounded px-1.5 py-0.5 text-[11px] font-bold leading-none" style={{ background: (oncelikBilgisi(i.oncelik)?.renk ?? "") + "33", color: oncelikBilgisi(i.oncelik)?.renk }}>
+              {i.oncelik}
+            </span>
+          )}
           <span className="min-w-0 truncate text-sm font-medium text-white">{i.baslik}</span>
           <span className="hidden shrink-0 text-xs text-white/55 sm:inline">
             {etiketAdi(`tur:${i.tur}`, turBilgisi(i.tur).kisa)}
@@ -378,6 +384,13 @@ export function IsListesi({ odakIdleri = [], isler, kisiler, benimId, secili, bu
         )}
         <IslemMenusu>
           {i.durum !== "TAMAMLANDI" && <OdakDugmesi isId={i.id} odakta={odakta} />}
+          {[...ONCELIKLER.map((x) => ({ k: x.anahtar as string, ad: `Öncelik ${x.ad} yap` })), { k: "", ad: "Önceliği kaldır" }]
+            .filter((x) => x.k !== (i.oncelik || ""))
+            .map((x) => (
+              <button key={"o" + (x.k || "yok")} type="button" disabled={bekliyor} onClick={() => basla(async () => { await oncelikDegistir(i.id, x.k); yonlendirici.refresh(); })}>
+                {x.ad}
+              </button>
+            ))}
           {[...SINIFLAR.map((x) => ({ k: x.anahtar as string, ad: `${x.ad} yap` })), { k: "", ad: "Sınıfsız yap" }]
             .filter((x) => x.k !== (i.sinif || ""))
             .map((x) => (
@@ -583,7 +596,7 @@ export function IsListesi({ odakIdleri = [], isler, kisiler, benimId, secili, bu
       {gorunum === "liste" && (
         <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Gruplandır">
           <span className="mr-1 text-xs font-semibold uppercase tracking-wide text-white/40">Gruplandır</span>
-          {([["yok", "Yok"], ["durum", "Duruma göre"], ["sinif", "Sınıfa göre"], ["tur", "Türe göre"], ["sorumlu", "Sorumluya göre"], ["vade", "Tarihe göre"]] as const).map(([k, ad]) => (
+          {([["yok", "Yok"], ["durum", "Duruma göre"], ["oncelik", "Önceliğe göre"], ["sinif", "Sınıfa göre"], ["tur", "Türe göre"], ["sorumlu", "Sorumluya göre"], ["vade", "Tarihe göre"]] as const).map(([k, ad]) => (
             <button key={k} type="button" onClick={() => { setListeGrup(k); setKatlanan([]); }} className={`rounded-full border px-3 py-1 text-sm font-medium ${listeGrup === k ? "border-[var(--accent)] bg-[var(--accent)]/20 text-white" : "border-white/15 text-white/65 hover:bg-white/10"}`}>
               {ad}
             </button>
@@ -605,6 +618,8 @@ export function IsListesi({ odakIdleri = [], isler, kisiler, benimId, secili, bu
         const gruplar: { k: string; ad: string; renk: string; uyar: (i: Is) => boolean }[] =
           listeGrup === "durum"
             ? DURUMLAR.map((d) => ({ k: d.anahtar, ad: d.ad, renk: d.renk, uyar: (i: Is) => i.durum === d.anahtar }))
+            : listeGrup === "oncelik"
+              ? [...ONCELIKLER.map((o) => ({ k: o.anahtar as string, ad: `Öncelik ${o.ad} · ${o.aciklama}`, renk: o.renk as string, uyar: (i: Is) => i.oncelik === o.anahtar })), { k: "YOK", ad: "Önceliksiz", renk: "#94a3b8", uyar: (i: Is) => !i.oncelik }]
             : listeGrup === "sinif"
               ? [...SINIFLAR.map((x) => ({ k: x.anahtar as string, ad: etiketAdi(`sinif:${x.anahtar}`, x.ad), renk: x.renk as string, uyar: (i: Is) => i.sinif === x.anahtar })), { k: "YOK", ad: etiketAdi("sinif:YOK", "Sınıfsız"), renk: "#94a3b8", uyar: (i: Is) => !i.sinif }]
               : listeGrup === "tur"
