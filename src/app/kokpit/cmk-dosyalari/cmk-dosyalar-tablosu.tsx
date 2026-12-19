@@ -2,19 +2,21 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import type { CMKDosyaDurumu } from "@prisma/client";
+import { useEffect, useMemo, useState } from "react";
+import type { CmkDurumSecenegi } from "@/modules/cmk-dosyalari/lib/sabitler";
 import { CMKDurumSecici } from "@/modules/cmk-dosyalari/components/cmk-durum-secici";
 
 export type CMKSatiri = {
   id: string;
   adSoyad: string;
+  sifat: string | null;
   suc: string;
   birim: string;
   dosyaNo: string;
   durusma: string | null;
+  durusmaMs: number | null;
   durusmaIsareti: "yaklasiyor" | "gecmis" | null;
-  durum: CMKDosyaDurumu;
+  durum: string;
   hukum: string | null;
   cezaMiktari: string | null;
   sonrakiKontrol: string | null;
@@ -30,6 +32,7 @@ export type CMKSatiri = {
 // Duzeltme yolu: Duzenle baglantisi + durum rozeti (geri alinabilir) satirda kalir.
 const SUTUNLAR: { anahtar: string; etiket: string; genislik: number }[] = [
   { anahtar: "adSoyad", etiket: "Müvekkil", genislik: 190 },
+  { anahtar: "sifat", etiket: "Müvekkil sıfatı", genislik: 150 },
   { anahtar: "suc", etiket: "Suç", genislik: 210 },
   { anahtar: "birim", etiket: "Birim", genislik: 220 },
   { anahtar: "dosyaNo", etiket: "Dosya No", genislik: 90 },
@@ -55,9 +58,39 @@ function Isaret({ var_ }: { var_: boolean }) {
   return <span className={var_ ? "text-[#32d74b]" : "text-white/25"}>{var_ ? "✓" : "—"}</span>;
 }
 
-export function CMKDosyalarTablosu({ satirlar }: { satirlar: CMKSatiri[] }) {
+// Duruşma sıralaması: yalnızca görünümü değiştirir, kayıtlı veriye dokunmaz.
+// "yakin": bugünden sonraki duruşmalar en yakından uzağa, sonra geçmişler en yeniden eskiye,
+// en altta tarihsizler. "uzak": tersi (tarihsizler yine en altta). "yok": sunucudan gelen sıra.
+type DurusmaSirasi = "yok" | "yakin" | "uzak";
+const SIRA_ANAHTARI = "cmk-durusma-sirasi";
+
+function durusmayaGoreSirala(satirlar: CMKSatiri[], sira: DurusmaSirasi, simdi: number): CMKSatiri[] {
+  if (sira === "yok") return satirlar;
+  const tarihli = satirlar.filter((d) => d.durusmaMs !== null);
+  const tarihsiz = satirlar.filter((d) => d.durusmaMs === null);
+  const gelecek = tarihli.filter((d) => d.durusmaMs! >= simdi).sort((a, b) => a.durusmaMs! - b.durusmaMs!);
+  const gecmis = tarihli.filter((d) => d.durusmaMs! < simdi).sort((a, b) => b.durusmaMs! - a.durusmaMs!);
+  const yakin = [...gelecek, ...gecmis];
+  return [...(sira === "yakin" ? yakin : yakin.reverse()), ...tarihsiz];
+}
+
+export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumlar }: { satirlar: CMKSatiri[]; simdiMs: number; durumlar: CmkDurumSecenegi[] }) {
   const router = useRouter();
   const [aktifId, setAktifId] = useState<string | null>(null);
+  const [sira, setSira] = useState<DurusmaSirasi>("yok");
+  useEffect(() => {
+    const kayitli = window.sessionStorage.getItem(SIRA_ANAHTARI);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- oturumda saklanan seçim yalnızca istemcide okunabilir
+    if (kayitli === "yakin" || kayitli === "uzak") setSira(kayitli);
+  }, []);
+  function siraDegistir(yeni: DurusmaSirasi) {
+    setSira(yeni);
+    window.sessionStorage.setItem(SIRA_ANAHTARI, yeni);
+  }
+  function durusmaBasligaTiklandi() {
+    siraDegistir(sira === "yakin" ? "uzak" : "yakin");
+  }
+  const satirlar = useMemo(() => durusmayaGoreSirala(gelenSatirlar, sira, simdiMs), [gelenSatirlar, sira, simdiMs]);
   const toplam = SUTUNLAR.reduce((t, s) => t + s.genislik, 0);
 
   function ac(e: React.MouseEvent, id: string) {
@@ -67,6 +100,25 @@ export function CMKDosyalarTablosu({ satirlar }: { satirlar: CMKSatiri[] }) {
   }
 
   return (
+    <>
+    <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
+      <button
+        type="button"
+        onClick={() => siraDegistir("yakin")}
+        aria-pressed={sira !== "yok"}
+        className={`rounded-full px-3 py-1.5 font-medium ${sira !== "yok" ? "bg-[var(--accent-soft)] text-[#6db8ff]" : "bg-white/[0.06] text-white/70 hover:bg-white/10"}`}
+      >
+        Duruşmaya göre sırala
+      </button>
+      {sira !== "yok" && (
+        <>
+          <span className="text-white/50">{sira === "yakin" ? "Yakından uzağa" : "Uzaktan yakına"}</span>
+          <button type="button" onClick={() => siraDegistir("yok")} className="text-[var(--link)] hover:underline">
+            Sıralamayı kaldır
+          </button>
+        </>
+      )}
+    </div>
     <div className="glass overflow-x-auto rounded-2xl">
       <table
         className="table-fixed text-left text-sm [@media(pointer:coarse)]:[--ac-sutun:52px]"
@@ -83,9 +135,16 @@ export function CMKDosyalarTablosu({ satirlar }: { satirlar: CMKSatiri[] }) {
             {SUTUNLAR.map((s, i) => (
               <th
                 key={s.anahtar}
-                className={`select-none whitespace-nowrap py-2 text-left text-[13px] font-medium ${i === 0 ? "pl-3 pr-2.5" : "px-2.5"}`}
+                className={`select-none whitespace-nowrap py-2 text-left text-sm font-medium ${i === 0 ? "pl-3 pr-2.5" : "px-2.5"}`}
               >
-                {s.etiket}
+                {s.anahtar === "durusma" ? (
+                  <button type="button" onClick={durusmaBasligaTiklandi} className="font-medium hover:text-white" title="Duruşma tarihine göre sırala (tekrar tıklayınca ters çevirir)">
+                    {s.etiket}
+                    {sira !== "yok" && <span className="ml-1 text-[#6db8ff]">{sira === "yakin" ? "▲" : "▼"}</span>}
+                  </button>
+                ) : (
+                  s.etiket
+                )}
               </th>
             ))}
             <th className="sticky right-0 hidden w-[52px] bg-[var(--yuzey,#1c2432)] p-0 [@media(pointer:coarse)]:table-cell" />
@@ -115,6 +174,9 @@ export function CMKDosyalarTablosu({ satirlar }: { satirlar: CMKSatiri[] }) {
                   </Link>
                 </Hucre>
               </td>
+              <td className="px-2.5 py-1.5 text-white/60">
+                <Hucre metin={d.sifat ?? undefined}>{d.sifat ?? "—"}</Hucre>
+              </td>
               <td className="px-2.5 py-1.5 text-white/85">
                 <Hucre metin={d.suc}>{d.suc}</Hucre>
               </td>
@@ -128,15 +190,15 @@ export function CMKDosyalarTablosu({ satirlar }: { satirlar: CMKSatiri[] }) {
                 <Hucre>
                   {d.durusma ?? "—"}
                   {d.durusmaIsareti === "yaklasiyor" && (
-                    <span className="ml-2 rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-medium text-[#6db8ff]">Yaklaşıyor</span>
+                    <span className="ml-2 rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-xs font-medium text-[#6db8ff]">Yaklaşıyor</span>
                   )}
                   {d.durusmaIsareti === "gecmis" && (
-                    <span className="ml-2 rounded-full bg-white/[0.06] px-2 py-0.5 text-[10px] font-medium text-white/40">Geçmiş</span>
+                    <span className="ml-2 rounded-full bg-white/[0.06] px-2 py-0.5 text-xs font-medium text-white/40">Geçmiş</span>
                   )}
                 </Hucre>
               </td>
               <td className="px-2.5 py-1">
-                <CMKDurumSecici id={d.id} durum={d.durum} />
+                <CMKDurumSecici id={d.id} durum={d.durum} secenekler={durumlar} />
               </td>
               <td className="px-2.5 py-1.5 text-white/60">
                 <Hucre metin={d.hukum ?? undefined}>{d.hukum ?? "—"}</Hucre>
@@ -148,7 +210,7 @@ export function CMKDosyalarTablosu({ satirlar }: { satirlar: CMKSatiri[] }) {
                 <Hucre>
                   {d.sonrakiKontrol ?? "—"}
                   {d.kontrolGecikti && (
-                    <span className="ml-2 rounded-full bg-[var(--danger-soft)] px-2 py-0.5 text-[10px] font-medium text-[#ff7a70]">Gecikti</span>
+                    <span className="ml-2 rounded-full bg-[var(--danger-soft)] px-2 py-0.5 text-xs font-medium text-[#ff7a70]">Gecikti</span>
                   )}
                 </Hucre>
               </td>
@@ -187,5 +249,6 @@ export function CMKDosyalarTablosu({ satirlar }: { satirlar: CMKSatiri[] }) {
         </tbody>
       </table>
     </div>
+    </>
   );
 }

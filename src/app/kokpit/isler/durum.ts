@@ -29,6 +29,23 @@ export function sinifBilgisi(anahtar: string | null | undefined) {
   return SINIFLAR.find((s) => s.anahtar === anahtar) ?? null;
 }
 
+// Oncelik: A en acil/onemli, C en dusuk. Bos = belirlenmemis. Yalniz arayuz etiketi; kayitli anahtar A/B/C.
+export const ONCELIKLER = [
+  { anahtar: "A", ad: "A", aciklama: "En öncelikli", renk: "#ef4444" },
+  { anahtar: "B", ad: "B", aciklama: "Orta öncelikli", renk: "#f59e0b" },
+  { anahtar: "C", ad: "C", aciklama: "Düşük öncelikli", renk: "#3b82f6" },
+] as const;
+
+export function oncelikBilgisi(anahtar: string | null | undefined) {
+  return ONCELIKLER.find((o) => o.anahtar === anahtar) ?? null;
+}
+
+// Siralama anahtari: A=0, B=1, C=2, bos=3.
+export function oncelikSirasi(anahtar: string | null | undefined) {
+  const s = ONCELIKLER.findIndex((o) => o.anahtar === anahtar);
+  return s < 0 ? ONCELIKLER.length : s;
+}
+
 export const ZAMAN_BASKILARI = [
   { anahtar: "SON_GUN", ad: "Son günlü", tarihEtiketi: "Son gün", renk: "#ef4444", aciklama: "Günü kaçarsa sorumluluk doğar" },
   { anahtar: "TESLIM", ad: "Teslimli", tarihEtiketi: "Teslim", renk: "#f59e0b", aciklama: "Teslim tarihi vardır" },

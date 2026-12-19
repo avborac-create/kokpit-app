@@ -145,7 +145,7 @@ export default async function ParaTrafigiKaydetSayfasi({
 
       <div className="mb-5 grid grid-cols-2 gap-3">
         <div className="glass rounded-2xl p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-white/50">
+          <p className="text-xs font-semibold uppercase tracking-wider text-white/50">
             Teyit bekleyen tutar
           </p>
           <p className="mt-1 text-xl font-semibold tabular-nums text-[#f2b04c]">
@@ -153,7 +153,7 @@ export default async function ParaTrafigiKaydetSayfasi({
           </p>
         </div>
         <div className="glass rounded-2xl p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-white/50">
+          <p className="text-xs font-semibold uppercase tracking-wider text-white/50">
             Teyit bekleyen kayıt
           </p>
           <p className="mt-1 text-xl font-semibold tabular-nums text-white">
@@ -322,7 +322,7 @@ export default async function ParaTrafigiKaydetSayfasi({
                       {d.ad}
                     </span>
                     {incelemede && x.incelemeZamani && (
-                      <p className="mt-1 text-[11px] text-white/40">
+                      <p className="mt-1 text-xs text-white/40">
                         {x.incelemeZamani.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" })} itibarıyla
                       </p>
                     )}

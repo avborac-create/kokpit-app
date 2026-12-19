@@ -1,7 +1,8 @@
 import { Alan, Etiket, Girdi, MetinAlani, Secim } from "@/core/ui/form";
 import { TelefonGirdisi } from "@/core/ui/telefon-girdisi";
 import { GonderButonu } from "@/core/ui/gonder-butonu";
-import { CMK_DOSYA_DURUMLARI } from "@/modules/cmk-dosyalari/lib/sabitler";
+import { SecenekDuzenleyiciPenceresi } from "@/core/secenek/secenek-duzenleyici-penceresi";
+import type { CmkDurumSecenegi } from "@/modules/cmk-dosyalari/lib/sabitler";
 import type { cmkDosyasiGetir } from "@/modules/cmk-dosyalari/lib/queries";
 
 type CMKDosyasi = Awaited<ReturnType<typeof cmkDosyasiGetir>>;
@@ -25,12 +26,16 @@ export function CMKFormu({
   dosya,
   musteriler,
   birimOnerileri,
+  durumlar,
+  durumListesi,
   gonderButonuMetni = "Kaydet",
 }: {
   action: (formData: FormData) => void;
   dosya?: CMKDosyasi;
   musteriler: { id: string; adSoyadUnvan: string }[];
   birimOnerileri: string[];
+  durumlar: CmkDurumSecenegi[];
+  durumListesi?: { id: string; degerler: { id: string; kod: string; etiket: string; aktifMi: boolean; maktuTutar: number | null }[] } | null;
   gonderButonuMetni?: string;
 }) {
   return (
@@ -116,12 +121,15 @@ export function CMKFormu({
         <Girdi id="dosyaNo" name="dosyaNo" required placeholder="ör. 2026/404" defaultValue={dosya?.dosyaNo ?? ""} />
       </Alan>
       <Alan>
-        <Etiket htmlFor="dosyaDurumu">Dosya Durumu</Etiket>
+        <div className="flex items-center justify-between gap-2">
+          <Etiket htmlFor="dosyaDurumu">Dosya Durumu</Etiket>
+          {durumListesi && <SecenekDuzenleyiciPenceresi listeId={durumListesi.id} baslik="Dosya Durumu" degerler={durumListesi.degerler} />}
+        </div>
         <Secim id="dosyaDurumu" name="dosyaDurumu" required defaultValue={dosya?.dosyaDurumu ?? ""}>
           <option value="" disabled>
             Seçiniz…
           </option>
-          {CMK_DOSYA_DURUMLARI.map((s) => (
+          {durumlar.map((s) => (
             <option key={s.deger} value={s.deger}>
               {s.etiket}
             </option>

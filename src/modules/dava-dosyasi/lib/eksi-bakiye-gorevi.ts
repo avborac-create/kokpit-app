@@ -37,6 +37,8 @@ export async function eksiBakiyeGorevleriniGuncelle(): Promise<{ acilan: number;
     // Muvekkilden istenecek tutar: karsi taraf / adliye hesaplari disindaki eksi bakiyeler (dosya basligindaki kirmizi etiketlerle ayni kural).
     const eksik = ozet.hesaplar
       .filter((h) => !h.tutulanHesapMi && h.grup !== "BORCLU")
+      // Avans hesabi eksi bakiye vermez (rozetle ayni kural).
+      .filter((h) => h.paraHesabiMi || !/avans/i.test(h.ad))
       .map((h) => Math.round((h.paraHesabiMi ? h.bakiye : -h.bakiye) * 100) / 100)
       .filter((t) => t < 0)
       .reduce((t, x) => t + Math.abs(x), 0);

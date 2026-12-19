@@ -101,7 +101,7 @@ function MudahaleSatiri({ mudahale, davaDosyasiId }: { mudahale: Mudahale; davaD
         <p className="flex flex-wrap gap-x-2 text-xs text-white/40">
           {mudahale.oncelik && (
             <span
-              className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ${ONCELIK_RENK[mudahale.oncelik.kod] ?? "bg-white/[0.06] text-white/50"}`}
+              className={`rounded-full px-1.5 py-0.5 text-xs font-medium ${ONCELIK_RENK[mudahale.oncelik.kod] ?? "bg-white/[0.06] text-white/50"}`}
             >
               {mudahale.oncelik.etiket}
             </span>

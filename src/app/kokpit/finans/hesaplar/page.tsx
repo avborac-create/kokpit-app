@@ -37,7 +37,7 @@ export default async function HesaplarSayfasi({ searchParams }: { searchParams: 
               href={`/kokpit/finans/hesaplar?h=${o.hesap.id}`}
               className={`glass rounded-2xl p-4 ${aktifSecim ? "ring-2 ring-[var(--accent)]" : ""} ${o.hesap.aktifMi ? "" : "opacity-50"}`}
             >
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-white/50">
+              <p className="text-xs font-semibold uppercase tracking-wider text-white/50">
                 {HESAP_TURLERI[o.hesap.tur] ?? o.hesap.tur}
                 {o.hesap.varsayilanMi ? " · varsayılan" : ""}
                 {o.hesap.aktifMi ? "" : " · pasif"}

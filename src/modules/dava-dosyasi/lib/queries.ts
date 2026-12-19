@@ -37,6 +37,8 @@ function aramaKosulu(arama?: string): Prisma.DavaDosyasiWhereInput {
           ...metin((v) => ({ konu: { ...icerir, contains: v } })),
           ...metin((v) => ({ davaKonusu: { ...icerir, contains: v } })),
           ...metin((v) => ({ dosyaNo: { ...icerir, contains: v } })),
+          ...metin((v) => ({ ekNumaralar: { some: { kaldirmaTarihi: null, dosyaNo: { ...icerir, contains: v } } } })),
+          ...metin((v) => ({ ekNumaralar: { some: { kaldirmaTarihi: null, birimAdi: { ...icerir, contains: v } } } })),
           ...metin((v) => ({ buroNo: { ...icerir, contains: v } })),
           ...metin((v) => ({ birimAdi: { ...icerir, contains: v } })),
           ...metin((v) => ({ durum: { etiket: { ...icerir, contains: v } } })),
@@ -115,7 +117,8 @@ export async function davaDosyasiGetir(id: string) {
         orderBy: { altSiraNo: "asc" },
       },
       muvekkiller: { include: { musteri: { include: { tip: true } } } },
-      cmkEki: true,
+      ekNumaralar: { where: { kaldirmaTarihi: null }, orderBy: { sira: "asc" } },
+      cmkEki: { include: { cmkDurum: { select: { kod: true, etiket: true } } } },
       paraTrafigiKayitlari: {
         include: {
           paraTrafigi: {

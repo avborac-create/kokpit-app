@@ -6,6 +6,7 @@ import {
   musterileriCMKIcinListele,
   cmkBirimleriListele,
 } from "@/modules/cmk-dosyalari/lib/queries";
+import { cmkDurumSecenekleri, cmkDurumListesiniDuzenlemeIcin } from "@/modules/cmk-dosyalari/lib/durumlar";
 import { CMKFormu } from "@/modules/cmk-dosyalari/components/cmk-formu";
 
 export default async function CMKDosyasiDuzenlemeSayfasi({
@@ -14,12 +15,14 @@ export default async function CMKDosyasiDuzenlemeSayfasi({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const [dosya, musteriler, birimOnerileri] = await Promise.all([
+  const [dosya, musteriler, birimOnerileri, durumListesi] = await Promise.all([
     cmkDosyasiGetir(id),
     musterileriCMKIcinListele(),
     cmkBirimleriListele(),
+    cmkDurumListesiniDuzenlemeIcin(),
   ]);
   if (!dosya) notFound();
+  const durumlar = await cmkDurumSecenekleri([dosya.dosyaDurumu]);
 
   return (
     <div className="pt-3">
@@ -34,6 +37,8 @@ export default async function CMKDosyasiDuzenlemeSayfasi({
         dosya={dosya}
         musteriler={musteriler}
         birimOnerileri={birimOnerileri}
+        durumlar={durumlar}
+        durumListesi={durumListesi}
         gonderButonuMetni="Güncelle"
       />
     </div>

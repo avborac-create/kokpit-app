@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
-export type DosyaSekmesi = "genel" | "evrak" | "gorevler" | "tebligat" | "ekonomi";
+export type DosyaSekmesi = "genel" | "evrak" | "gorevler" | "tebligat" | "notlar" | "ekonomi";
 
 // Sayfanin ustunde sekme cubugu (BMW stili: keskin bloklar, aktif sekme dolgulu ve altinda kirmizi serit);
 // sekmeler searchParams (?sekme=) ile calisir. Dort kisa baslik tek satira sigar, yana kayma olmaz.
@@ -19,6 +19,7 @@ export function DavaDosyasiSekmeleri({ dosyaId, aktif, kimlik, taraflar, ek, eyl
     { anahtar: "evrak", etiket: "Evraklar" },
     { anahtar: "gorevler", etiket: "Görevler" },
     { anahtar: "tebligat", etiket: "Tebligatlar" },
+    { anahtar: "notlar", etiket: "Notlar" },
     { anahtar: "ekonomi", etiket: "Dosya Ekonomisi" },
   ];
 
@@ -83,7 +84,7 @@ export function DavaDosyasiSekmeleri({ dosyaId, aktif, kimlik, taraflar, ek, eyl
             }`}
           >
             <span className="block truncate text-sm font-semibold text-white/80">{kimlik}</span>
-            {taraflar && <span className="block truncate text-[11px] font-normal text-white/55">{taraflar}</span>}
+            {taraflar && <span className="block truncate text-xs font-normal text-white/55">{taraflar}</span>}
           </span>
         )}
         {eylemler && <div className="hidden shrink-0 items-center gap-2 md:flex">{eylemler}</div>}

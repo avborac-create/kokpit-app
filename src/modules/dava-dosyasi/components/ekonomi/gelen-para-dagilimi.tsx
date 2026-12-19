@@ -45,7 +45,7 @@ export async function GelenParaDagilimi({
     <Link key={ad} href={href} className="flex items-baseline justify-between gap-3 py-1 text-white/85 hover:text-white">
       <span>{ad}</span>
       <span className="whitespace-nowrap tabular-nums">
-        <span className="mr-3 text-[11px] text-white/40">{yuzde(tutar)}</span>
+        <span className="mr-3 text-xs text-white/40">{yuzde(tutar)}</span>
         <span className={renk}>{tl.format(tutar)}</span>
       </span>
     </Link>
@@ -54,7 +54,7 @@ export async function GelenParaDagilimi({
 
   return (
     <section aria-label="Gelen paraların dağılımı" className="mb-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
-      <p className="text-[11px] font-semibold uppercase tracking-wider text-white/50">Gelen paraların dağılımı</p>
+      <p className="text-xs font-semibold uppercase tracking-wider text-white/50">Gelen paraların dağılımı</p>
       <p className="mt-0.5 text-xl font-semibold tabular-nums text-[#32d74b]">{tl.format(gelen)}</p>
       <p className="text-sm text-white/75">
         {bekleyen > 0.001 ? `${tl.format(bekleyen)} henüz bir hesaba mahsup edilmedi` : "Tamamı hesaplara ayrıldı"}
@@ -70,7 +70,7 @@ export async function GelenParaDagilimi({
           <span className="tabular-nums">{tl.format(gelen)}</span>
         </p>
       </div>
-      <p className="mt-2 text-[11px] text-white/40">Yanlış hesaba ayrıldıysa satıra tıklayıp ilgili mahsup kaydını düzeltin.</p>
+      <p className="mt-2 text-xs text-white/40">Yanlış hesaba ayrıldıysa satıra tıklayıp ilgili mahsup kaydını düzeltin.</p>
     </section>
   );
 }

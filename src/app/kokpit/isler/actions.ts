@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/core/db/prisma";
 import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
 import { pushGonder } from "@/core/bildirim/push";
-import { DURUMLAR, SINIFLAR, TURLER, ZAMAN_BASKILARI } from "./durum";
+import { DURUMLAR, ONCELIKLER, SINIFLAR, TURLER, ZAMAN_BASKILARI } from "./durum";
 import { PERIYOTLAR } from "./hafta";
 import { isDurumuGunlukle, isSilmeyiGunlukle } from "@/core/gunluk/islem-gunlugu";
 
@@ -363,6 +363,14 @@ export async function sinifDegistir(isId: string, sinif: string) {
   await girisli();
   const s = SINIFLAR.find((x) => x.anahtar === sinif)?.anahtar ?? null;
   await prisma.is.update({ where: { id: isId }, data: { sinif: s, guncellemeTarihi: new Date() } });
+  revalidatePath(`/kokpit/isler/${isId}`);
+  revalidatePath("/kokpit/isler");
+}
+
+export async function oncelikDegistir(isId: string, oncelik: string) {
+  await girisli();
+  const o = ONCELIKLER.find((x) => x.anahtar === oncelik)?.anahtar ?? null;
+  await prisma.is.update({ where: { id: isId }, data: { oncelik: o, guncellemeTarihi: new Date() } });
   revalidatePath(`/kokpit/isler/${isId}`);
   revalidatePath("/kokpit/isler");
 }

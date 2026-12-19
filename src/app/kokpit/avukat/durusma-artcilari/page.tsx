@@ -87,8 +87,8 @@ export default async function DurusmaArtcilariSayfasi({ searchParams }: { search
           return (
             <div key={d.id} className="glass rounded-2xl p-4">
               <div className="flex flex-wrap items-center gap-2">
-                <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${gecti ? "bg-white/[0.08] text-white/60" : "bg-[#e5373d]/20 text-[#ff7a70]"}`}>{gecti ? "Geçti" : "Yaklaşıyor"}</span>
-                {artci && <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[11px] font-medium text-emerald-300">Sonuç işlendi</span>}
+                <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${gecti ? "bg-white/[0.08] text-white/60" : "bg-[#e5373d]/20 text-[#ff7a70]"}`}>{gecti ? "Geçti" : "Yaklaşıyor"}</span>
+                {artci && <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-xs font-medium text-emerald-300">Sonuç işlendi</span>}
                 <span className="text-sm font-medium text-white">{tarihSaat.format(durusma)}</span>
                 <Link href={`/kokpit/dava-dosyalari/${d.id}`} className="text-sm text-[#6db8ff] hover:underline">{kayitNoGoster(d.kayitNo)} · {d.dosyaNo ?? "Esas no yok"}</Link>
               </div>

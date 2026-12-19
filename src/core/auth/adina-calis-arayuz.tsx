@@ -32,7 +32,7 @@ export function AdinaCalisSecici({ kullanicilar }: { kullanicilar: { id: string;
       {acik && (
         // Telefonda butonun soluna taşmasın diye ekrana göre sabit konumlanır (kenarlardan 12px).
         <div className="absolute right-0 top-full z-50 mt-1 max-h-72 w-60 overflow-y-auto rounded-xl border border-white/15 bg-[#14243c] p-1 shadow-xl max-sm:fixed max-sm:inset-x-3 max-sm:top-20 max-sm:mt-0 max-sm:max-h-[70vh] max-sm:w-auto">
-          <p className="px-2 py-1 text-[11px] text-white/50">Seçtiğiniz kişi gibi görürsünüz; yaptığınız işlemler onun adına kaydedilir.</p>
+          <p className="px-2 py-1 text-xs text-white/50">Seçtiğiniz kişi gibi görürsünüz; yaptığınız işlemler onun adına kaydedilir.</p>
           {kullanicilar.map((u) => (
             <button key={u.id} type="button" disabled={bekliyor} onClick={() => sec(u.id)} className="block w-full rounded-md px-2 py-1.5 text-left text-sm text-white/85 hover:bg-white/10 disabled:opacity-50">
               {u.ad}

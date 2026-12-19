@@ -107,7 +107,7 @@ export function KenarCubugu({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <nav className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-3">
+      <nav className="sol-panel-nav flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-3">
         {/* Kullanici kurali: menu her zaman az sayida ana baslik altinda toplanir; yeni modul uygun basliga girer. */}
         <Grup>
           <MenuBagi modul={anaSayfa} ikon={AnaSayfaIkonu} renk="#3b82f6" seciliMi={yol === "/kokpit"} telefondaSoluk />
@@ -227,7 +227,7 @@ function AnaBaslik({
 }) {
   return (
     <details key={String(aktif)} open={aktif} className="group/baslik">
-      <summary title={ad} className={`${SATIR} menu-satir h-11 cursor-pointer list-none px-3 text-[15px] text-white/85 hover:bg-white/[0.06] md:h-[38px] [&::-webkit-details-marker]:hidden`}>
+      <summary title={ad} className={`${SATIR} menu-satir h-11 cursor-pointer list-none px-3 text-base text-white/85 hover:bg-white/[0.06] md:h-[38px] [&::-webkit-details-marker]:hidden`}>
         <span aria-hidden="true" className="menu-ikon relative grid h-5 w-5 shrink-0 place-items-center" style={{ color: renk }}>
           <Ikon className="h-5 w-5" />
           {rozetSayisi > 0 && <span className="absolute -right-1 -top-1 hidden h-2.5 w-2.5 rounded-full bg-[#ff5f56] group-open/baslik:!hidden md:group-data-[dar=true]/menu:block" />}
@@ -247,7 +247,7 @@ function AnaBaslik({
 }
 
 function AltBaslik({ children }: { children: React.ReactNode }) {
-  return <p className="menu-altbaslik pl-9 pr-3 pt-1.5 text-[11px] font-semibold uppercase tracking-wide text-white/45 md:group-data-[dar=true]/menu:hidden">{children}</p>;
+  return <p className="menu-altbaslik pl-9 pr-3 pt-1.5 text-xs font-semibold uppercase tracking-wide text-white/45 md:group-data-[dar=true]/menu:hidden">{children}</p>;
 }
 
 // Windows 11 tarzi duz satir: kutu ve ayirici yok; secili satirda hafif dolgu ve solda vurgu cubugu.
@@ -300,14 +300,14 @@ function MenuBagi({
       {rozetSayisi > 0 && <span className="absolute -right-1 -top-1 hidden h-2.5 w-2.5 rounded-full bg-[#ff5f56] md:group-data-[dar=true]/menu:block" />}
     </span>
   );
-  const olcu = `menu-satir ${alt ? "h-10 pl-9 pr-3 text-[14px] md:h-[34px]" : "h-11 px-3 text-[15px] md:h-[38px]"}`;
+  const olcu = `menu-satir ${alt ? "h-10 pl-9 pr-3 text-sm md:h-[34px]" : "h-11 px-3 text-base md:h-[38px]"}`;
 
   if (!modul.aktif) {
     return (
       <span className={`${SATIR} ${olcu} text-white/30`} title="Bu bölüm henüz geliştirilmedi">
         <span className="opacity-40">{kutu}</span>
         <span className="flex-1 truncate md:group-data-[dar=true]/menu:hidden">{modul.ad}</span>
-        <span className="rounded-full bg-white/[0.06] px-1.5 py-0.5 text-[10px] font-medium md:group-data-[dar=true]/menu:hidden">Yakında</span>
+        <span className="rounded-full bg-white/[0.06] px-1.5 py-0.5 text-xs font-medium md:group-data-[dar=true]/menu:hidden">Yakında</span>
       </span>
     );
   }

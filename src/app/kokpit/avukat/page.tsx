@@ -37,7 +37,7 @@ export default async function AvukatSayfasi() {
       <div className="flex flex-col gap-6">
         {GRUPLAR.map((g) => (
           <section key={g.baslik}>
-            <h2 className="mb-2 px-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-white/45">{g.baslik}</h2>
+            <h2 className="mb-2 px-1 text-xs font-semibold uppercase tracking-[0.1em] text-white/45">{g.baslik}</h2>
             <div className="flex flex-col gap-3">
               {g.ogeler.map((o) => (
                 <Link key={o.yol} href={o.yol} className="glass block rounded-2xl border-l-4 p-5 transition-colors hover:bg-white/[0.06]" style={{ borderLeftColor: g.renk }}>

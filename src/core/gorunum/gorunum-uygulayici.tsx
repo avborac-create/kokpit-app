@@ -4,6 +4,7 @@ import { useLayoutEffect } from "react";
 import {
   GORUNUM_COOKIE_ADI,
   GORUNUM_COOKIE_OMRU_SN,
+  SOL_PANEL_ANAHTARI,
   etkinTema,
   gorunumuBirlestir,
   gorunumuCozumle,
@@ -15,6 +16,28 @@ export function cookieGorunumunuOku(): GorunumTercihi {
   return gorunumuCozumle(eslesme ? decodeURIComponent(eslesme[1]) : null);
 }
 
+export function solPaneliOku(): "kompakt" | "normal" {
+  try {
+    return localStorage.getItem(SOL_PANEL_ANAHTARI) === "normal" ? "normal" : "kompakt";
+  } catch {
+    return "kompakt";
+  }
+}
+
+export function solPaneliUygula(yogunluk: "kompakt" | "normal") {
+  if (yogunluk === "normal") document.documentElement.setAttribute("data-sol", "normal");
+  else document.documentElement.removeAttribute("data-sol");
+}
+
+export function solPaneliKaydet(yogunluk: "kompakt" | "normal") {
+  try {
+    localStorage.setItem(SOL_PANEL_ANAHTARI, yogunluk);
+  } catch {
+    // localStorage erisilemez - bu oturumda gecerli kalir
+  }
+  solPaneliUygula(yogunluk);
+}
+
 export function gorunumuUygula(tercih: GorunumTercihi) {
   const sistemAcikMi = window.matchMedia("(prefers-color-scheme: light)").matches;
   const kok = document.documentElement;
@@ -22,8 +45,16 @@ export function gorunumuUygula(tercih: GorunumTercihi) {
   // Cam efekti kaldirildi: yuzeyler her zaman duz (bkz. globals.css "kapali").
   kok.setAttribute("data-cam", "kapali");
   kok.setAttribute("data-palet", tercih.palet);
-  kok.setAttribute("data-punto", tercih.punto);
+  if (tercih.punto.startsWith("p")) {
+    // Esnek punto: ozel yuzde dogrudan kok yazi boyutuna baglanir.
+    kok.setAttribute("data-punto", "ozel");
+    kok.style.setProperty("--punto-yuzde", `${tercih.punto.slice(1)}%`);
+  } else {
+    kok.setAttribute("data-punto", tercih.punto);
+    kok.style.removeProperty("--punto-yuzde");
+  }
   kok.setAttribute("data-logo", tercih.logo);
+  solPaneliUygula(solPaneliOku());
   durumCubugunuBoya(kok);
 }
 

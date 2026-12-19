@@ -5,6 +5,7 @@ import { prisma } from "@/core/db/prisma";
 import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
 import { silebilirMi } from "@/core/auth/yetki";
 import { pushGonder } from "@/core/bildirim/push";
+import { oneriyiPanoyaDusur } from "./panoya-dusur";
 
 export async function oneriGonder(formData: FormData) {
   const kullanici = await mevcutKullanici();
@@ -20,7 +21,7 @@ export async function oneriGonder(formData: FormData) {
     throw new Error("Öneri metni zorunludur.");
   }
 
-  await prisma.oneri.create({
+  const kayit = await prisma.oneri.create({
     data: {
       kullaniciId: kullanici.kullaniciId,
       metin,
@@ -28,6 +29,14 @@ export async function oneriGonder(formData: FormData) {
       gorselVeri: gorselVeriHam || null,
     },
   });
+
+  // Panoya dusur: kart olusmazsa oneri yine de kayitlidir (Oneriler sayfasinda durur), gonderim hata vermez.
+  try {
+    await oneriyiPanoyaDusur({ id: kayit.id, metin, sayfaYolu: sayfaYolu || "/", gonderen: kullanici.adSoyad, gonderenId: kullanici.kullaniciId });
+  } catch (e) {
+    console.error("Öneri panoya düşürülemedi:", e);
+  }
+  revalidatePath("/kokpit/gelistirmeler");
 
   // Yoneticilere anlik bildirim (gonderenin kendisi yoneticiyse ona gitmez).
   const yoneticiler = await prisma.kullanici.findMany({ where: { aktifMi: true, rol: "YONETICI", id: { not: kullanici.kullaniciId } }, select: { id: true } });

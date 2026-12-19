@@ -35,7 +35,7 @@ export function KimlikNoKutusu({ musteriId, kimlikNo, iz, tuzel, gorevAcik }: { 
         <span className="text-xs font-semibold uppercase tracking-wider text-[#8fb4e8]">{ad}</span>
         {kimlikNo && !duzenle ? (
           <>
-            <span className="font-mono text-[15px] font-semibold text-white">{kimlikNo}</span>
+            <span className="font-mono text-base font-semibold text-white">{kimlikNo}</span>
             <button type="button" onClick={kopyala} className="text-xs font-semibold text-[#6db8ff] hover:underline">{kopyalandi ? "Kopyalandı ✓" : "Kopyala"}</button>
             <button type="button" onClick={() => { setDeger(kimlikNo); setDuzenle(true); }} className="ml-auto text-xs text-white/60 hover:text-white">Düzelt</button>
           </>
@@ -64,7 +64,7 @@ export function KimlikNoKutusu({ musteriId, kimlikNo, iz, tuzel, gorevAcik }: { 
         )}
       </div>
       {hata && <p className="mt-1 text-xs text-[#ff7a70]">{hata}</p>}
-      {kimlikNo && iz && <p className="mt-0.5 text-[11px] text-white/45">Giren: {iz}</p>}
+      {kimlikNo && iz && <p className="mt-0.5 text-xs text-white/45">Giren: {iz}</p>}
     </div>
   );
 }

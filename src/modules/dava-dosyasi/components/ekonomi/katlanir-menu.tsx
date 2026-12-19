@@ -119,15 +119,15 @@ export function MenuBolumu({ baslik, simge, varsayilanAcik, adet, children }: { 
   const [acik, setAcik] = useTercih(baslik, varsayilanAcik);
   const { renk, cizim } = SIMGELER[simge];
   return (
-    <div className="rounded-xl border border-white/15 border-l-[3px] bg-white/[0.06] p-1.5 shadow-md shadow-black/20" style={{ borderLeftColor: renk }}>
+    <div className="eko-bolum rounded-2xl border border-white/15 border-l-[3px] bg-white/[0.06] p-2 shadow-lg shadow-black/20" style={{ borderLeftColor: renk }}>
       <button
         type="button"
         onClick={() => setAcik(!acik)}
         aria-expanded={acik}
-        className="flex w-full items-center gap-2 rounded-lg px-1.5 py-0.5 text-left text-[14px] font-semibold text-white hover:bg-white/[0.06]"
+        className="eko-bolum-baslik flex w-full items-center gap-2.5 rounded-xl px-1.5 py-1 text-left text-base font-semibold text-white hover:bg-white/[0.06]"
       >
-        <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-lg text-[#ffffff] shadow-sm" style={{ background: `linear-gradient(160deg, ${renk}, ${renk}b3)` }}>
-          <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <span aria-hidden className="eko-bolum-simge grid size-8 shrink-0 place-items-center rounded-[10px] text-[#ffffff] shadow-sm" style={{ background: `linear-gradient(160deg, ${renk}, ${renk}b3)` }}>
+          <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
             <path d={cizim} />
           </svg>
         </span>
@@ -153,7 +153,7 @@ export function AltBaslik({ grup, baslik, adet, aktifIcerir, children }: { grup:
         type="button"
         onClick={() => setAcik(!acik)}
         aria-expanded={gorunur}
-        className="mt-1.5 flex w-full items-center gap-1.5 rounded-md px-1.5 py-0.5 text-left text-[11px] font-bold uppercase tracking-wider text-white/65 hover:bg-white/[0.06]"
+        className="eko-grup mt-1.5 flex w-full items-center gap-1.5 rounded-md px-1.5 py-0.5 text-left text-[11px] font-bold uppercase tracking-wider text-white/65 hover:bg-white/[0.06]"
       >
         <span aria-hidden className={`inline-block w-2.5 text-[13px] leading-none transition-transform duration-200 ${gorunur ? "rotate-90" : ""}`}>
           ›
@@ -168,20 +168,20 @@ export function AltBaslik({ grup, baslik, adet, aktifIcerir, children }: { grup:
 }
 
 const GENISLIK = "genislik";
-const GENISLIK_VARSAYILAN = 288;
 
 export function MenuDuzeni({ menu, children }: { menu: ReactNode; children: ReactNode }) {
   const [acik, setAcik] = useTercih("tamami", true);
   const siralandi = useKayit(SIRA) !== null;
   const kayitliGenislik = Number(useKayit(GENISLIK));
-  const genislik = kayitliGenislik >= 220 && kayitliGenislik <= 520 ? kayitliGenislik : GENISLIK_VARSAYILAN;
+  // Kullanici ayiraci surukleyene dek genislik Gorunum > Sol panel ayarindan gelir (--eko-menu-genislik).
+  const genislik = kayitliGenislik >= 220 && kayitliGenislik <= 520 ? kayitliGenislik : null;
   const ustDugme = "flex items-center gap-2 rounded-lg border border-white/15 px-3 py-1.5 text-sm font-medium text-white/80 hover:bg-white/[0.08] hover:text-white";
 
   // Ayirac: fareyle tutup surukleyince menu genisler/daralir; cift tik varsayilana doner. Yalniz gorunumu etkiler.
   function surukle(e: React.PointerEvent<HTMLDivElement>) {
     e.preventDefault();
     const baslangicX = e.clientX;
-    const baslangicGenislik = genislik;
+    const baslangicGenislik = (e.currentTarget.previousElementSibling as HTMLElement | null)?.offsetWidth ?? 288;
     const tasi = (ev: PointerEvent) => yaz(GENISLIK, String(Math.max(220, Math.min(520, Math.round(baslangicGenislik + ev.clientX - baslangicX)))));
     const birak = () => {
       window.removeEventListener("pointermove", tasi);
@@ -192,7 +192,7 @@ export function MenuDuzeni({ menu, children }: { menu: ReactNode; children: Reac
   }
 
   return (
-    <div className={acik ? "lg:grid lg:grid-cols-[var(--menu-genislik)_0.875rem_minmax(0,1fr)] lg:items-start" : ""} style={{ "--menu-genislik": `${genislik}px` } as React.CSSProperties}>
+    <div className={acik ? "lg:grid lg:grid-cols-[var(--menu-genislik)_0.875rem_minmax(0,1fr)] lg:items-start" : ""} style={{ "--menu-genislik": genislik ? `${genislik}px` : "var(--eko-menu-genislik, 18rem)" } as React.CSSProperties}>
       <div className="mb-3 lg:mb-0">
         <div className="mb-2 flex flex-wrap gap-2">
           <button type="button" onClick={() => setAcik(!acik)} aria-expanded={acik} className={ustDugme}>
@@ -206,7 +206,7 @@ export function MenuDuzeni({ menu, children }: { menu: ReactNode; children: Reac
           )}
         </div>
         {acik && (
-          <nav aria-label="Dosya ekonomisi menüsü" className="space-y-2">
+          <nav aria-label="Dosya ekonomisi menüsü" className="eko-menu space-y-2">
             {menu}
           </nav>
         )}

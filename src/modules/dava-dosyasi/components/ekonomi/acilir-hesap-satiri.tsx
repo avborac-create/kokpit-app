@@ -39,7 +39,7 @@ export function AcilirHesapSatiri({
             <Link
               href={href}
               onClick={(e) => e.stopPropagation()}
-              className="ml-2 whitespace-nowrap text-[11px] text-[var(--link)] hover:underline"
+              className="ml-2 whitespace-nowrap text-xs text-[var(--link)] hover:underline"
             >
               hesaba git →
             </Link>

@@ -46,7 +46,7 @@ export function TakvimGorunumu({
     const gecmis = !bitti && x.vade < bugun;
     const renk = bitti ? "#22c55e" : gecmis ? "#ff7a70" : (sinifBilgisi(x.sinif)?.renk ?? durumBilgisi(x.durum).renk);
     return (
-      <Link key={x.id} href={gorevHref(x.id)} scroll={false} title={x.baslik} className={`block truncate rounded px-1.5 py-0.5 text-[11px] font-medium leading-tight hover:brightness-125 ${seciliId === x.id ? "ring-1 ring-[var(--accent)]" : ""} ${bitti ? "line-through opacity-60" : ""}`} style={{ background: renk + "30", color: renk }}>
+      <Link key={x.id} href={gorevHref(x.id)} scroll={false} title={x.baslik} className={`block truncate rounded px-1.5 py-0.5 text-xs font-medium leading-tight hover:brightness-125 ${seciliId === x.id ? "ring-1 ring-[var(--accent)]" : ""} ${bitti ? "line-through opacity-60" : ""}`} style={{ background: renk + "30", color: renk }}>
         {kisa ? "" : "☑ "}
         {x.baslik}
       </Link>
@@ -55,7 +55,7 @@ export function TakvimGorunumu({
   const ogeChip = (o: Oge) => {
     const renk = takvimRengi(o.takvim);
     return (
-      <span key={o.id} title={o.baslik} className="block truncate rounded px-1.5 py-0.5 text-[11px] leading-tight" style={{ background: renk + "22", color: renk }}>
+      <span key={o.id} title={o.baslik} className="block truncate rounded px-1.5 py-0.5 text-xs leading-tight" style={{ background: renk + "22", color: renk }}>
         {o.saat ? `${o.saat} ` : ""}
         {o.baslik}
       </span>
@@ -102,9 +102,9 @@ export function TakvimGorunumu({
                 onKeyDown={(e) => e.key === "Enter" && setGun(g)}
                 className={`flex min-h-[88px] cursor-pointer flex-col gap-0.5 p-1 ${buAy ? "bg-[var(--background-2)]" : "bg-black/20"} ${gun === g ? "outline outline-2 -outline-offset-2 outline-[var(--accent)]" : ""}`}
               >
-                <span className={`mb-0.5 self-end rounded-full px-1.5 text-[11px] ${g === bugun ? "bg-[var(--accent)] font-bold text-white" : buAy ? "text-white/70" : "text-white/30"}`}>{Number(g.slice(8))}</span>
+                <span className={`mb-0.5 self-end rounded-full px-1.5 text-xs ${g === bugun ? "bg-[var(--accent)] font-bold text-white" : buAy ? "text-white/70" : "text-white/30"}`}>{Number(g.slice(8))}</span>
                 {gorunur.map((h) => (h.t === "g" ? gorevChip(h.x, true) : ogeChip(h.x)))}
-                {hepsi.length > 3 && <span className="px-1 text-[11px] text-white/45">+{hepsi.length - 3} daha</span>}
+                {hepsi.length > 3 && <span className="px-1 text-xs text-white/45">+{hepsi.length - 3} daha</span>}
               </div>
             );
           })}

@@ -159,7 +159,7 @@ export function KullaniciDuzenleButonu({
                 onChange={(e) => setDogum(e.target.value)}
                 className={girdiSinifi}
               />
-              <p className="mt-2 text-[11px] text-white/40">
+              <p className="mt-2 text-xs text-white/40">
                 Rol değişikliği, kişi bir sonraki girişinde etkinleşir.
               </p>
 

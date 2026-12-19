@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { sorusturmaMi } from "@/modules/dava-dosyasi/lib/dosya-kimligi";
+import { sorusturmaMi, dosyaNoEtiketi, talimatKaynagi } from "@/modules/dava-dosyasi/lib/dosya-kimligi";
 import { dosyaDurumSinifi } from "@/modules/dava-dosyasi/lib/durum-rengi";
 import { KunyeSeridi } from "@/core/ui/kunye-seridi";
 import { MobilSabitBaslik } from "@/core/ui/mobil-sabit-baslik";
 import { notFound } from "next/navigation";
 import { davaDosyasiGetir, anaDosyaAdaylariniGetir, vekilAdaylariniGetir, calisilanAvukatlariGetir } from "@/modules/dava-dosyasi/lib/queries";
 import { dosyaAlanlariniGuncelle } from "@/modules/dava-dosyasi/lib/actions";
+import { DurusmaHizliGiris } from "@/modules/dava-dosyasi/components/durusma-hizli-giris";
 import { DavaDosyasiSilmeButonu } from "@/modules/dava-dosyasi/components/dava-dosyasi-silme-butonu";
 import { EkonomiPaneli } from "@/modules/dava-dosyasi/components/ekonomi/ekonomi-paneli";
 import { kapsamOzeti } from "@/modules/dava-dosyasi/lib/cari-sistem";
@@ -25,6 +26,8 @@ import { YOL_ADLARI } from "@/modules/dava-dosyasi/lib/hesap-ozeti-yollari";
 import { AkisBandi } from "@/modules/akis/components/akis-bandi";
 import { AkisSecimi } from "@/modules/akis/components/akis-secimi";
 import { IHTAR, OZEL_ON_EKI, YARGILAMA, akisAdi, akisBelirle, type AkisIzi } from "@/modules/akis/lib/tanim";
+import { NotlarPaneli } from "@/modules/dosya-notlari/components/notlar-paneli";
+import { notBolumleriGetir } from "@/modules/dosya-notlari/lib/veri";
 import { EvrakPaneli, type EvrakKaydi } from "@/modules/cmk-dosyalari/components/evrak-paneli";
 import { CMKEkModulu } from "@/modules/cmk-dosyalari/components/cmk-ek-modulu";
 import { DosyaBaglayici } from "@/modules/dava-dosyasi/components/dosya-baglayici";
@@ -68,7 +71,7 @@ function SiraRozeti({ no }: { no: number }) {
   return (
     <span
       aria-label={`${no}. sıra`}
-      className="mr-1.5 inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-1 align-middle text-[11px] font-bold leading-none text-[#8fb4e8]"
+      className="mr-1.5 inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-1 align-middle text-xs font-bold leading-none text-[#8fb4e8]"
     >
       {no}
     </span>
@@ -127,7 +130,7 @@ export default async function DavaDosyasiDetaySayfasi({
 }) {
   const { id } = await params;
   const { sekme, alt } = await searchParams;
-  const aktifSekme = sekme === "ekonomi" || sekme === "evrak" || sekme === "gorevler" || sekme === "tebligat" ? sekme : "genel";
+  const aktifSekme = sekme === "ekonomi" || sekme === "evrak" || sekme === "gorevler" || sekme === "tebligat" || sekme === "notlar" ? sekme : "genel";
   const dosyaGorevleri: DosyaGorevi[] = [];
   let gorevKisileri: { id: string; adSoyad: string }[] = [];
   if (aktifSekme === "gorevler") {
@@ -200,6 +203,9 @@ export default async function DavaDosyasiDetaySayfasi({
         prisma.is.findMany({ where: { kaynak: { startsWith: `akis:${id}:` }, durum: { not: "TAMAMLANDI" } }, select: { kaynak: true } }),
       ]);
 
+  // Notlar sekmesi: baska avukatların "avukata özel" bölümleri hiç çekilmez.
+  const notBolumleri = aktifSekme === "notlar" && kullanici ? await notBolumleriGetir(id, kullanici.kullaniciId) : [];
+
   // Dosya Evrakları sekmesi: baska avukatların "avukata özel" evrakları hiç çekilmez.
   let evrakKayitlari: EvrakKaydi[] = [];
   if (aktifSekme === "evrak") {
@@ -245,7 +251,9 @@ export default async function DavaDosyasiDetaySayfasi({
   const bakiyeEtiketleri = dosyaEkonomisi.hesaplar
     .filter((h) => !h.tutulanHesapMi || h.iadeHesabiMi)
     .map((h) => {
-      const tutar = Math.round((h.paraHesabiMi || h.iadeHesabiMi ? h.bakiye : -h.bakiye) * 100) / 100;
+      let tutar = Math.round((h.paraHesabiMi || h.iadeHesabiMi ? h.bakiye : -h.bakiye) * 100) / 100;
+      // Avans hesabi eksiye dusmez (yalniz Avans'a virmanla giren para gorunur); eksi: Harcama / Akdi Vekalet.
+      if (h.grup === "MUVEKKIL" && !h.paraHesabiMi && !h.iadeHesabiMi && /avans/i.test(h.ad)) tutar = Math.max(0, tutar);
       return { hesapId: h.hesapId, ad: h.ad, tutar, artiMi: tutar > 0, karsiTarafMi: h.grup === "BORCLU", karsiParaMi: h.grup === "BORCLU" && h.paraHesabiMi, iadeMi: h.iadeHesabiMi };
     })
     .filter((e) => e.tutar !== 0);
@@ -292,7 +300,14 @@ export default async function DavaDosyasiDetaySayfasi({
       deger: dosya.muvekkilSifatiId ?? "",
       gosterim: dosya.muvekkilSifatiDegeri?.etiket ?? { ALACAKLI: "Alacaklı", BORCLU: "Borçlu", DIGER: "3. kişi" }[dosya.muvekkilSifati],
       // Dava dosyasinda "Borçlu" secilemez (mevcut deger bozulmasin diye secili ise listede kalir).
+      // Ceza davasinda yalnizca Magdur / Musteki / Sanik; diger dosyalarda bu uc sifat cikmaz.
       secenekler: muvekkilSifatlari
+        .filter((o) => {
+          const cezaSifati = ["magdur", "musteki", "sanik"].includes(o.kod);
+          const cezaMi = dosya.yargiKolu?.kod === "ceza";
+          if (o.id === dosya.muvekkilSifatiId) return true;
+          return cezaMi ? cezaSifati : !cezaSifati;
+        })
         .filter((o) => !(dosya.tur?.kod !== "icra_dosyasi" && o.kod === "borclu" && o.id !== dosya.muvekkilSifatiId))
         .map((o) => ({ value: o.id, label: o.etiket })),
     },
@@ -332,11 +347,21 @@ export default async function DavaDosyasiDetaySayfasi({
     },
     {
       anahtar: "dosyaNo",
-      varsayilanEtiket: "Dosya Numarası",
+      varsayilanEtiket: dosyaNoEtiketi(dosya.dosyaNo),
       tip: "metin",
       deger: dosya.dosyaNo ?? "",
       gosterim: dosya.dosyaNo ?? "—",
     },
+    ...(talimatKaynagi(dosya.dosyaNo, dosya.konu)
+      ? [
+          {
+            anahtar: "talimatKaynagi",
+            varsayilanEtiket: "Talimatı Veren Mahkeme / Asıl Esas",
+            tip: "salt" as const,
+            gosterim: talimatKaynagi(dosya.dosyaNo, dosya.konu),
+          },
+        ]
+      : []),
     {
       anahtar: "buroNo",
       varsayilanEtiket: "Objekt Büro No (BN)",
@@ -417,6 +442,23 @@ export default async function DavaDosyasiDetaySayfasi({
     },
   ];
   const agacAlanlari: KartAlani[] = [
+    ...(dosya.uyusmazlikGrubu
+      ? [
+          {
+            anahtar: "grupDosya",
+            varsayilanEtiket: "Grup dosya",
+            tip: "salt" as const,
+            gosterim: (
+              <Link
+                href={`/kokpit/dava-dosyalari/gruplar/${dosya.uyusmazlikGrubu.id}`}
+                className="hover:text-[#6db8ff] hover:underline"
+              >
+                {dosya.uyusmazlikGrubu.ad}
+              </Link>
+            ),
+          },
+        ]
+      : []),
     ...(dosya.anaDosya
       ? [
           {
@@ -459,7 +501,7 @@ export default async function DavaDosyasiDetaySayfasi({
                       </span>
                       {alt.birimAdi && <span className="text-sm font-semibold text-white">{alt.birimAdi}</span>}
                       <span className={alt.birimAdi ? "rounded-md bg-[var(--accent-soft)] px-1.5 py-0.5 text-sm font-semibold text-[#8fb4e8]" : "text-sm font-semibold text-white"}>{alt.dosyaNo ?? "—"}</span>
-                      <span className="ml-auto rounded-full bg-white/[0.08] px-2 py-0.5 text-[11px] font-medium text-white/70">{alt.durum.etiket}</span>
+                      <span className="ml-auto rounded-full bg-white/[0.08] px-2 py-0.5 text-xs font-medium text-white/70">{alt.durum.etiket}</span>
                     </span>
                     <span className="block text-xs text-white/45">
                       {[alt.tur?.kod === "dava_dosyasi" && sorusturmaMi(alt.birimAdi, alt.dosyaNo) ? "Soruşturma Dosyası" : alt.tur?.etiket, alt.konu].filter(Boolean).join(" · ")}
@@ -507,7 +549,7 @@ export default async function DavaDosyasiDetaySayfasi({
           <div className="min-w-[min(100%,22rem)] flex-1">
             <div className="md:flex md:flex-wrap md:items-center md:gap-x-3 md:gap-y-1">
             <div className="flex flex-wrap items-center gap-1.5 max-md:pr-28">
-              <span className="hidden rounded-full border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-2 py-0 text-[10px] font-semibold uppercase tracking-widest text-[#8fb4e8] md:inline">
+              <span className="hidden rounded-full border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-2 py-0 text-xs font-semibold uppercase tracking-widest text-[#8fb4e8] md:inline">
                 Dosya Kartı
               </span>
               <span
@@ -538,6 +580,12 @@ export default async function DavaDosyasiDetaySayfasi({
                       {dosya.dosyaNo}
                     </span>
                   )}
+                  {dosya.ekNumaralar.map((n) => (
+                    <span key={n.id} title={n.birimAdi ?? undefined} className="rounded-md border border-white/15 px-1.5 py-0 text-sm text-white/75">
+                      {n.dosyaNo}
+                      {n.birimAdi ? ` · ${n.birimAdi}` : ""}
+                    </span>
+                  ))}
                 </>
               ) : (
                 <span>{dosya.hukukiIliskiTuru?.etiket ?? (dosya.davaKonusu || dosya.konu)}</span>
@@ -549,7 +597,7 @@ export default async function DavaDosyasiDetaySayfasi({
               <div className={`tsatir tsatir-muv ${muvekkilDavali ? "order-2" : "order-1"}`}>
                 <span className="tikon" aria-hidden>👤</span>
                 <div className="min-w-0 flex-1">
-                  <span className="muv-etiket etiket-ust block text-[11px] font-semibold uppercase tracking-wider sm:text-xs">
+                  <span className="muv-etiket etiket-ust block text-xs font-semibold uppercase tracking-wider sm:text-xs">
                     Müvekkil{dosya.muvekkilSifatiDegeri && !(dosya.muvekkilSifati === "BORCLU" && dosya.tur?.kod !== "icra_dosyasi") ? ` · ${dosya.muvekkilSifatiDegeri.etiket}` : ""}
                   </span>
                   <span className="break-words text-sm font-medium text-white sm:text-base">
@@ -560,7 +608,7 @@ export default async function DavaDosyasiDetaySayfasi({
               <div className={`tsatir tsatir-karsi ${muvekkilDavali ? "order-1" : "order-2"}`}>
                 <span className="tikon tikon-karsi" aria-hidden>⚖</span>
                 <div className="min-w-0 flex-1">
-                  <span className="karsi-etiket etiket-ust block text-[11px] font-semibold uppercase tracking-wider sm:text-xs">Karşı Taraf</span>
+                  <span className="karsi-etiket etiket-ust block text-xs font-semibold uppercase tracking-wider sm:text-xs">Karşı Taraf</span>
                   <span className="break-words text-sm font-medium text-white sm:text-base">
                     <NumaraliAdlar adlar={dosya.karsiTaraflar.map((kt) => kt.karsiTaraf.ad)} />
                   </span>
@@ -570,7 +618,7 @@ export default async function DavaDosyasiDetaySayfasi({
                 <div className="tsatir tsatir-konu order-3">
                   <span className="tikon tikon-konu" aria-hidden>§</span>
                   <div className="min-w-0 flex-1">
-                    <span className="konu-etiket etiket-ust block text-[11px] font-semibold uppercase tracking-wider sm:text-xs">Konu</span>
+                    <span className="konu-etiket etiket-ust block text-xs font-semibold uppercase tracking-wider sm:text-xs">Konu</span>
                     <span className="break-words text-sm font-medium text-white sm:text-base">
                       {dosya.hukukiIliskiTuru?.etiket ?? (dosya.davaKonusu || dosya.konu)}
                     </span>
@@ -614,7 +662,7 @@ export default async function DavaDosyasiDetaySayfasi({
                     key={String(arti)}
                     className={`w-full rounded-xl border px-3 py-1.5 md:w-auto md:min-w-[15rem] ${arti ? "border-[#32d74b]/25 bg-[#32d74b]/10" : "border-[#ff7a70]/25 bg-[#ff7a70]/10"}`}
                   >
-                    <p className={`text-[11px] font-bold uppercase tracking-wider ${arti ? "text-[#32d74b]" : "text-[#ff7a70]"}`}>
+                    <p className={`text-xs font-bold uppercase tracking-wider ${arti ? "text-[#32d74b]" : "text-[#ff7a70]"}`}>
                       {arti ? "Artı bakiye veren hesaplar" : "Eksi bakiye veren hesaplar"}
                     </p>
                     <ul className="m-0 list-none space-y-0.5 p-0">
@@ -626,9 +674,9 @@ export default async function DavaDosyasiDetaySayfasi({
                         >
                           <span className="min-w-0 truncate">
                             {e.ad}
-                            {(e.karsiParaMi || e.karsiTarafMi) && <span className="ml-1 text-[11px] opacity-70">(karşı taraf)</span>}
-                            {e.iadeMi && <span className="ml-1 text-[11px] opacity-70">(müvekkile iade)</span>}
-                            {e.iadeMi && <span className="ml-1 text-[11px] opacity-70">(müvekkile iade)</span>}
+                            {(e.karsiParaMi || e.karsiTarafMi) && <span className="ml-1 text-xs opacity-70">(karşı taraf)</span>}
+                            {e.iadeMi && <span className="ml-1 text-xs opacity-70">(müvekkile iade)</span>}
+                            {e.iadeMi && <span className="ml-1 text-xs opacity-70">(müvekkile iade)</span>}
                           </span>
                           <b className="shrink-0 tabular-nums">{paraFormatlayici.format(Math.abs(e.tutar))}</b>
                         </li>
@@ -667,12 +715,14 @@ export default async function DavaDosyasiDetaySayfasi({
             )}
           </>
         }
-        kimlik={`${kokpitNoGoster(dosya)}${dosya.birimAdi ? ` · ${dosya.birimAdi}` : ""}${dosya.dosyaNo ? ` · ${dosya.dosyaNo}` : ""}`}
+        kimlik={`${kokpitNoGoster(dosya)}${dosya.birimAdi ? ` · ${dosya.birimAdi}` : ""}${dosya.dosyaNo ? ` · ${dosya.dosyaNo}` : ""}${dosya.ekNumaralar.map((n) => ` · ek: ${n.dosyaNo}`).join("")}`}
         taraflar={`Müvekkil ${dosya.muvekkiller.map((m) => m.musteri.adSoyadUnvan).join(", ") || dosya.cmkEki?.muvekkilAdi || "—"} · Karşı Taraf ${dosya.karsiTaraflar.map((kt) => kt.karsiTaraf.ad).join(", ") || "—"} · Konu ${dosya.hukukiIliskiTuru?.etiket ?? (dosya.davaKonusu || dosya.konu)}`}
       />
 
       {aktifSekme === "evrak" ? (
         <EvrakPaneli dosyaId={id} evraklar={evrakKayitlari} hedef={cmkMi ? "cmk" : "dava"} />
+      ) : aktifSekme === "notlar" ? (
+        <NotlarPaneli dosyaId={id} bolumler={notBolumleri} />
       ) : aktifSekme === "tebligat" ? (
         <TebligatPaneli dosyaId={id} tebligatlar={tebligatKayitlari} karsiTaraflar={dosya.karsiTaraflar.map((kt) => kt.karsiTaraf.ad)} />
       ) : aktifSekme === "gorevler" ? (
@@ -771,6 +821,9 @@ export default async function DavaDosyasiDetaySayfasi({
           {/* Tek Bakış düzeni: 3'lü özet kutuları yok (sorumlu avukat Vekil satırında, alt dosya sayısı Dosya Ağacı satırında, dava değeri İçerik'te). Tek sütun; Vekil ve Dosya Ağacı açılır satır. */}
           <div className="mt-3 flex max-w-4xl flex-col gap-3">
           <div className="contents">
+            <div className="order-1 min-w-0">
+              <DurusmaHizliGiris dosyaId={id} durusmaTarihi={dosya.durusmaTarihi?.toISOString() ?? null} />
+            </div>
             <div className="order-1 min-w-0" style={{ "--kart-renk": "#4da3ff" } as React.CSSProperties}>
             <DuzenlenebilirKart
               duz

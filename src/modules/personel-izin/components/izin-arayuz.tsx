@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { IZIN_TURLERI, DURUMLAR, gunMetni, isGunuSay, trTarih, turAdi, type Iz } from "../lib/hesap";
+import { BELGE_TURU, IZIN_TURLERI, DURUMLAR, gunMetni, isGunuSay, trTarih, turAdi, type Iz } from "../lib/hesap";
 import { durusmaUyarisi, hakDuzeltmesiEkle, hakDuzeltmesiIptal, iseGirisKaydet, unvanKaydet, izinBelgeYukle, izinDuzelt, izinGeriAl, izinIptal, izinKararVer, izinTalepEt } from "../lib/actions";
 
 const GIRDI = "rounded-md border border-white/20 bg-black/20 px-3 py-1.5 text-sm text-white outline-none focus:border-[var(--accent)]";
@@ -17,6 +17,8 @@ export function TalepFormu({ kisiler, benimId, yonetici, kalan }: { kisiler: Kis
   const router = useRouter();
   const [kim, setKim] = useState(benimId);
   const [tur, setTur] = useState("YILLIK");
+  const [belgeAmacli, setBelgeAmacli] = useState(false);
+  const etkinTur = belgeAmacli ? BELGE_TURU : tur;
   const [bas, setBas] = useState("");
   const [bit, setBit] = useState("");
   const [yarim, setYarim] = useState(false);
@@ -37,12 +39,12 @@ export function TalepFormu({ kisiler, benimId, yonetici, kalan }: { kisiler: Kis
   }, [kim, bas, bit]);
   const hesap = isGunuSay(bas, bit || bas, yarim);
   const gun = yonetici && Number(elleGun.replace(",", ".")) > 0 ? Number(elleGun.replace(",", ".")) : hesap;
-  const asiyor = tur === "YILLIK" && kim === benimId && gun > kalan;
-  const turBilgisi = IZIN_TURLERI.find((t) => t.k === tur);
+  const asiyor = etkinTur === "YILLIK" && kim === benimId && gun > kalan;
+  const turBilgisi = IZIN_TURLERI.find((t) => t.k === etkinTur);
 
   function gonder() {
     basla(async () => {
-      const s = await izinTalepEt({ kullaniciId: kim, tur, baslangic: bas, bitis: bit || bas, yarimGun: yarim, gerekce, vekilId: vekil, iletisim, gunSayisi: yonetici ? Number(elleGun.replace(",", ".")) || undefined : undefined });
+      const s = await izinTalepEt({ kullaniciId: kim, tur: etkinTur, baslangic: bas, bitis: bit || bas, yarimGun: yarim, gerekce, vekilId: vekil, iletisim, gunSayisi: yonetici ? Number(elleGun.replace(",", ".")) || undefined : undefined });
       if (s.hata) return setHata(s.hata);
       setHata("");
       setBas("");
@@ -57,13 +59,20 @@ export function TalepFormu({ kisiler, benimId, yonetici, kalan }: { kisiler: Kis
     <div className="glass mb-5 rounded-2xl p-4">
       <p className="mb-3 text-sm font-medium text-white">Yeni izin talebi</p>
       <div className="flex flex-wrap gap-1.5">
-        {IZIN_TURLERI.map((t) => (
-          <button key={t.k} type="button" onClick={() => setTur(t.k)} className={`rounded-full border px-3 py-1 text-xs ${tur === t.k ? "border-[var(--accent)] bg-[var(--accent)]/20 text-white" : "border-white/15 text-white/60 hover:bg-white/10"}`}>
+        {IZIN_TURLERI.filter((t) => t.k !== BELGE_TURU).map((t) => (
+          <button key={t.k} type="button" disabled={belgeAmacli} onClick={() => setTur(t.k)} className={`rounded-full border px-3 py-1 text-xs disabled:opacity-40 ${!belgeAmacli && tur === t.k ? "border-[var(--accent)] bg-[var(--accent)]/20 text-white" : "border-white/15 text-white/60 hover:bg-white/10"}`}>
             {t.ad}
           </button>
         ))}
       </div>
-      {turBilgisi && <p className="mt-1.5 text-[11px] text-white/45">{turBilgisi.ipucu}</p>}
+      <label className="mt-2 flex items-start gap-2 text-xs text-white/75">
+        <input type="checkbox" className="mt-0.5" checked={belgeAmacli} onChange={(e) => setBelgeAmacli(e.target.checked)} />
+        <span>
+          İzin hakkından bağımsız, yalnızca belge amaçlı (belirtilen tarihler arasında izinde olduğunu belgelemek için)
+          <span className="block text-xs text-white/45">İşaretlenirse kayıt yıllık izin hakkından ve bakiyeden düşmez; form çıktısında bu durum açıkça yazılır.</span>
+        </span>
+      </label>
+      {turBilgisi && <p className="mt-1.5 text-xs text-white/45">{turBilgisi.ipucu}</p>}
       <div className="mt-3 grid gap-2 sm:grid-cols-3">
         {yonetici && (
           <label className="text-xs text-white/55">
@@ -170,7 +179,7 @@ export function TalepKarti({ t, yonetici, benimId }: { t: TalepKaydi; yonetici: 
         <span className="text-white/85">{turAdi(t.tur)}</span>
         <span className="text-white/60">{trTarih(t.baslangic)}{t.baslangic !== t.bitis ? ` – ${trTarih(t.bitis)}` : ""}</span>
         <span className="text-white/45">· {gunMetni(t.gunSayisi)} gün</span>
-        <span className={`ml-auto rounded-full px-2 py-0.5 text-[11px] ${durum?.sinif}`}>{durum?.ad ?? t.durum}</span>
+        <span className={`ml-auto rounded-full px-2 py-0.5 text-xs ${durum?.sinif}`}>{durum?.ad ?? t.durum}</span>
       </div>
       {(t.vekil || t.gerekce) && (
         <p className="mt-1 text-xs text-white/50">{t.vekil ? `Yerine bakacak: ${t.vekil}. ` : ""}{t.gerekce}</p>
@@ -210,7 +219,7 @@ export function TalepKarti({ t, yonetici, benimId }: { t: TalepKaydi; yonetici: 
         {(t.durum === "BEKLIYOR" ? sahibi || yonetici : t.durum === "ONAYLANDI" && yonetici) && <button type="button" className={IKINCIL} onClick={() => setMod(mod === "duzelt" ? "" : "duzelt")}>Düzelt</button>}
         {etkin && (yonetici || (sahibi && t.durum === "BEKLIYOR")) && <button type="button" className={IKINCIL} onClick={() => setMod(mod === "iptal" ? "" : "iptal")}>İptal et</button>}
         {yonetici && (t.durum === "IPTAL" || t.durum === "REDDEDILDI") && <button type="button" disabled={bekliyor} className={IKINCIL} onClick={() => calistir(() => izinGeriAl(t.id))}>Geri al</button>}
-        <button type="button" className="text-[11px] text-white/40 hover:text-white/70" onClick={() => setMod(mod === "iz" ? "" : "iz")}>Kayıt geçmişi</button>
+        <button type="button" className="text-xs text-white/40 hover:text-white/70" onClick={() => setMod(mod === "iz" ? "" : "iz")}>Kayıt geçmişi</button>
       </div>
 
       {mod === "karar" && (
@@ -224,7 +233,7 @@ export function TalepKarti({ t, yonetici, benimId }: { t: TalepKaydi; yonetici: 
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <input value={not} onChange={(e) => setNot(e.target.value)} placeholder="İptal nedeni (isteğe bağlı)" className={`${GIRDI} min-w-[220px] flex-1`} />
           <button type="button" disabled={bekliyor} className={IKINCIL} onClick={() => calistir(() => izinIptal(t.id, not))}>İptali onayla</button>
-          <span className="text-[11px] text-white/40">Kayıt silinmez; yıllık izin bakiyesi geri gelir, yönetici geri alabilir.</span>
+          <span className="text-xs text-white/40">Kayıt silinmez; yıllık izin bakiyesi geri gelir, yönetici geri alabilir.</span>
         </div>
       )}
       {mod === "duzelt" && (
@@ -237,11 +246,11 @@ export function TalepKarti({ t, yonetici, benimId }: { t: TalepKaydi; yonetici: 
           {yonetici ? <input value={d.gun} onChange={(e) => setD({ ...d, gun: e.target.value })} title="Gün sayısı" className={GIRDI} /> : <span className="self-center text-xs text-white/50">{gunMetni(isGunuSay(d.bas, d.bit, d.yarim))} iş günü</span>}
           <input value={d.gerekce} onChange={(e) => setD({ ...d, gerekce: e.target.value })} placeholder="Gerekçe" className={`${GIRDI} sm:col-span-3`} />
           <button type="button" disabled={bekliyor} className={BIRINCIL} onClick={() => calistir(() => izinDuzelt(t.id, { tur: d.tur, baslangic: d.bas, bitis: d.bit, yarimGun: d.yarim, gerekce: d.gerekce, gunSayisi: yonetici ? Number(d.gun.replace(",", ".")) || 0 : 0 }))}>Kaydet</button>
-          {yonetici && <p className="text-[11px] text-white/40 sm:col-span-4">Tarih değişince gün sayısını yeniden yazın; boş/0 bırakırsanız otomatik hesaplanır. Onaylı kayıt onayda kalır, değişiklik geçmişe yazılır.</p>}
+          {yonetici && <p className="text-xs text-white/40 sm:col-span-4">Tarih değişince gün sayısını yeniden yazın; boş/0 bırakırsanız otomatik hesaplanır. Onaylı kayıt onayda kalır, değişiklik geçmişe yazılır.</p>}
         </div>
       )}
       {mod === "iz" && (
-        <ul className="mt-2 space-y-0.5 text-[11px] text-white/50">
+        <ul className="mt-2 space-y-0.5 text-xs text-white/50">
           {t.gecmis.map((g, i) => (
             <li key={i}>{new Date(g.t).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" })} — {g.kim}: {g.ozet}</li>
           ))}
@@ -304,14 +313,14 @@ export function BakiyeTablosu({ satirlar }: { satirlar: PersonelBakiyesi[] }) {
               <td>{gunMetni(p.kullanilan)}</td>
               <td>{gunMetni(p.bekleyen)}</td>
               <td className="font-semibold text-white">{gunMetni(p.kalan)}</td>
-              <td><button type="button" className="text-[11px] text-[var(--accent)]" onClick={() => setAcik(acik === p.id ? "" : p.id)}>Hak düzelt</button></td>
+              <td><button type="button" className="text-xs text-[var(--accent)]" onClick={() => setAcik(acik === p.id ? "" : p.id)}>Hak düzelt</button></td>
             </tr>
           ))}
         </tbody>
       </table>
       {acik && (
         <div className="mt-3 rounded-lg border border-white/10 p-3">
-          <ul className="mb-2 space-y-0.5 text-[11px] text-white/55">
+          <ul className="mb-2 space-y-0.5 text-xs text-white/55">
             {(satirlar.find((p) => p.id === acik)?.duzeltmeler ?? []).map((x) => (
               <li key={x.id}>
                 {x.gun > 0 ? "+" : ""}{gunMetni(x.gun)} gün — {x.aciklama}{" "}
@@ -326,7 +335,7 @@ export function BakiyeTablosu({ satirlar }: { satirlar: PersonelBakiyesi[] }) {
           </div>
         </div>
       )}
-      <p className="mt-2 text-[11px] text-white/40">Kazanılan hak, işe giriş tarihinden 4857 sayılı Kanun m.53&apos;e göre hesaplanır (1–5 yıl 14, 6–14 yıl 20, 15+ yıl 26 gün). İşe giriş tarihi boşsa hak elle düzeltmeyle girilir.</p>
+      <p className="mt-2 text-xs text-white/40">Kazanılan hak, işe giriş tarihinden 4857 sayılı Kanun m.53&apos;e göre hesaplanır (1–5 yıl 14, 6–14 yıl 20, 15+ yıl 26 gün). İşe giriş tarihi boşsa hak elle düzeltmeyle girilir.</p>
       {hata && <p className="mt-1 text-xs text-[#ff7a70]">{hata}</p>}
     </div>
   );

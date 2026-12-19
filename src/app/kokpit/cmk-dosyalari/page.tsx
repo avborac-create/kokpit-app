@@ -4,13 +4,14 @@ import {
   cmkBirimleriListele,
   cmkOzetSayilariniHesapla,
 } from "@/modules/cmk-dosyalari/lib/queries";
-import { DOSYA_DURUMU_ETIKETLERI, CMK_DOSYA_DURUMLARI } from "@/modules/cmk-dosyalari/lib/sabitler";
+import { cmkDurumSecenekleri, cmkDurumListesiniDuzenlemeIcin } from "@/modules/cmk-dosyalari/lib/durumlar";
+import { SecenekDuzenleyiciPenceresi } from "@/core/secenek/secenek-duzenleyici-penceresi";
 import { CMKOzetSeridi } from "@/modules/cmk-dosyalari/components/cmk-ozet-seridi";
 import { CMKDosyalarTablosu } from "./cmk-dosyalar-tablosu";
 import { Dugme } from "@/core/ui/button";
 import { CanliFiltreFormu } from "@/core/ui/canli-filtre-formu";
 import { Girdi, Secim } from "@/core/ui/form";
-import type { CMKDosyaDurumu } from "@prisma/client";
+import { muvekkilAdiniAyir } from "@/modules/cmk-dosyalari/lib/muvekkil-sifati";
 
 const tarihFormatlayici = new Intl.DateTimeFormat("tr-TR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Istanbul" });
 const tarihSaatFormatlayici = new Intl.DateTimeFormat("tr-TR", {
@@ -37,9 +38,10 @@ export default async function CMKDosyalariSayfasi({
   }>;
 }) {
   const params = await searchParams;
-  const dosyaDurumu = params.durum && params.durum in DOSYA_DURUMU_ETIKETLERI ? (params.durum as CMKDosyaDurumu) : undefined;
+  // Eski baglantilardaki buyuk harfli durum adi (ör. KARAR_VERILDI) kucuk harfli koda denk gelir.
+  const dosyaDurumu = params.durum ? params.durum.toLowerCase() : undefined;
 
-  const [dosyalar, birimler, ozet] = await Promise.all([
+  const [dosyalar, birimler, ozet, durumListesi] = await Promise.all([
     cmkDosyalariniListele({
       arama: params.arama,
       dosyaDurumu,
@@ -49,7 +51,9 @@ export default async function CMKDosyalariSayfasi({
     }),
     cmkBirimleriListele(),
     cmkOzetSayilariniHesapla(),
+    cmkDurumListesiniDuzenlemeIcin(),
   ]);
+  const durumlar = await cmkDurumSecenekleri(dosyalar.map((d) => d.dosyaDurumu));
 
   const simdi = new Date();
   const yediGunSonra = new Date(simdi);
@@ -67,6 +71,12 @@ export default async function CMKDosyalariSayfasi({
         </Link>
       </div>
 
+      {durumListesi && (
+        <div className="mb-2 text-right">
+          <SecenekDuzenleyiciPenceresi listeId={durumListesi.id} baslik="Dosya Durumu" degerler={durumListesi.degerler} />
+        </div>
+      )}
+
       <CMKOzetSeridi yaklasanDurusma={ozet.yaklasanDurusma} gecikmisKontrol={ozet.gecikmisKontrol} />
 
       {/* Telefonda iki sütunlu sıkı ızgara; tarih kutuları boşken ne oldukları anlaşılsın diye başlıklı. */}
@@ -79,9 +89,9 @@ export default async function CMKDosyalariSayfasi({
           defaultValue={params.arama}
           className="max-md:col-span-2 md:max-w-[15rem]"
         />
-        <Secim name="durum" aria-label="Dosya durumu" defaultValue={params.durum ?? ""} className="min-w-0 md:max-w-[11rem]">
+        <Secim name="durum" aria-label="Dosya durumu" defaultValue={dosyaDurumu ?? ""} className="min-w-0 md:max-w-[11rem]">
           <option value="">Tüm durumlar</option>
-          {CMK_DOSYA_DURUMLARI.map((s) => (
+          {durumlar.map((s) => (
             <option key={s.deger} value={s.deger}>
               {s.etiket}
             </option>
@@ -95,24 +105,28 @@ export default async function CMKDosyalariSayfasi({
             </option>
           ))}
         </Secim>
-        <label className="min-w-0 text-[11px] text-white/50 md:w-40">
+        <label className="min-w-0 text-xs text-white/50 md:w-40">
           Duruşma günü
           <Girdi type="date" name="durusmaTarihi" defaultValue={params.durusmaTarihi} />
         </label>
-        <label className="min-w-0 text-[11px] text-white/50 md:w-40">
+        <label className="min-w-0 text-xs text-white/50 md:w-40">
           Kontrol (en geç)
           <Girdi type="date" name="sonrakiKontrolTarihi" defaultValue={params.sonrakiKontrolTarihi} />
         </label>
       </CanliFiltreFormu>
 
       <CMKDosyalarTablosu
+        durumlar={durumlar}
+        simdiMs={simdi.getTime()}
         satirlar={dosyalar.map((d) => ({
           id: d.id,
-          adSoyad: d.adSoyad,
+          adSoyad: muvekkilAdiniAyir(d.adSoyad).ad,
+          sifat: muvekkilAdiniAyir(d.adSoyad).sifat,
           suc: d.suc,
           birim: d.birim,
           dosyaNo: d.dosyaNo,
           durusma: d.durusmaTarihi ? tarihSaatFormatlayici.format(d.durusmaTarihi) : null,
+          durusmaMs: d.durusmaTarihi ? d.durusmaTarihi.getTime() : null,
           durusmaIsareti: !d.durusmaTarihi
             ? null
             : d.durusmaTarihi < simdi
