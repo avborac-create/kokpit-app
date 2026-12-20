@@ -144,9 +144,11 @@ export function KenarCubugu({
           )}
 
           {dosyaOgesiVar && (
+            <div className="max-md:hidden">
             <AnaBaslik ad="Çanta" ikon={YildizIkonu} renk="#f5b942" aktif={hizliDosyalar.some((d) => yol.startsWith(`/kokpit/dava-dosyalari/${d.id}`))}>
               <CantaIcerigi dosyalar={hizliDosyalar} yol={yol} />
             </AnaBaslik>
+            </div>
           )}
 
           {ekipBasligiVar && (
