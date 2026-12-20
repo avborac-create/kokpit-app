@@ -72,11 +72,12 @@ export function KokpitKabuk({
     <div className={`flex min-h-0 flex-1 ${modulSeciliMi ? "" : "max-md:flex-col max-md:overflow-y-auto"}`}>
       <aside
         data-dar={dar ? "true" : "false"}
-        className={`sol-panel glass group/menu m-3 max-md:mb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] grow min-h-0 shrink-0 flex-col rounded-[20px] md:mr-0 md:flex md:rounded-[10px] md:grow-0 ${
+        className={`sol-panel glass group/menu m-3 max-md:mb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] grow min-h-0 shrink-0 flex-col rounded-[20px] max-md:!rounded-none max-md:!border-0 max-md:!bg-transparent max-md:!shadow-none max-md:![backdrop-filter:none] md:mr-0 md:flex md:rounded-[10px] md:grow-0 ${
           dar ? "md:w-[76px]" : "md:w-60"
         } ${modulSeciliMi ? "hidden" : "flex max-md:order-2 max-md:grow-0"}`}
       >
-        <div className="sol-panel-ust flex shrink-0 items-center gap-3 px-5 pb-3 pt-5 md:group-data-[dar=true]/menu:flex-col md:group-data-[dar=true]/menu:gap-2 md:group-data-[dar=true]/menu:px-2">
+        <h1 className="px-3 pb-2 pt-4 text-3xl font-bold tracking-tight text-white md:hidden">Daha fazla</h1>
+        <div className="sol-panel-ust flex shrink-0 items-center gap-3 px-5 pb-3 pt-5 max-md:hidden md:group-data-[dar=true]/menu:flex-col md:group-data-[dar=true]/menu:gap-2 md:group-data-[dar=true]/menu:px-2">
           <MarkaLogosu boyut={40} className="shrink-0 rounded-xl" />
           <div className="min-w-0 flex-1 md:group-data-[dar=true]/menu:hidden">
             <p className="text-base font-semibold tracking-tight text-white">KOKPİT</p>
@@ -97,20 +98,16 @@ export function KokpitKabuk({
       <div className={`min-h-0 min-w-0 flex-1 flex-col md:flex ${modulSeciliMi ? "flex" : "max-md:contents"}`}>
         <header className={`glass-strong z-[45] flex h-12 shrink-0 items-center justify-between max-md:!rounded-none max-md:!border-x-0 max-md:!border-t-0 px-3 md:m-3 md:h-auto md:rounded-[10px] md:px-6 md:py-3 ${modulSeciliMi ? "relative" : "relative max-md:sticky max-md:top-0 max-md:order-1 max-md:shrink-0"}`}>
           <div className="flex min-w-0 items-center gap-1.5 md:gap-3">
-            <GeriButonu />
-            <Link
-              href="/kokpit"
-              aria-label="Ana Sayfa"
-              title="Ana Sayfa"
-              className={`glass inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--link)] active:opacity-60 md:hidden ${modulSeciliMi ? "" : "max-md:!hidden"}`}
-            >
-              <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 10v9.5h4.5v-5.5h4v5.5h4.5V10" /></svg>
-            </Link>
+            <div className={modulSeciliMi ? "" : "max-md:hidden"}>
+              <GeriButonu />
+            </div>
             {ustBilgi}
           </div>
           <div className="flex items-center gap-1.5 md:gap-2">
             {geriAl}
-            <YenileButonu />
+            <span className="max-md:hidden">
+              <YenileButonu />
+            </span>
             <Link
               href="/kokpit/bildirimler"
               aria-label="Bildirimler"
@@ -121,7 +118,7 @@ export function KokpitKabuk({
             </Link>
             <OneriButonu />
             <GorunumMenusu />
-            <form action={cikisYap}>
+            <form action={cikisYap} className="max-md:hidden">
               <Dugme type="submit" varyant="ikincil" aria-label="Çıkış Yap" title="Çıkış Yap" className="!h-8 !w-8 !p-0  md:!h-auto md:!w-auto md:!px-4 md:!py-2">
                 <svg viewBox="0 0 24 24" className="h-[18px] w-[18px] md:hidden" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11" /></svg>
                 <span className="hidden md:inline">Çıkış Yap</span>
