@@ -454,7 +454,7 @@ export function IsListesi({ odakIdleri = [], isler, kisiler, benimId, secili, bu
             </button>
           );
         })}
-        <button type="button" onClick={() => setTasnifDuzenle((v) => !v)} className="ml-1 rounded-full border border-white/15 px-3 py-1 text-xs text-white/60 hover:bg-white/10" aria-expanded={tasnifDuzenle}>
+        <button type="button" onClick={() => setTasnifDuzenle((v) => !v)} className="ml-1 rounded-full border border-white/15 px-3 py-1 text-xs text-white/60 hover:bg-white/10 max-md:hidden" aria-expanded={tasnifDuzenle}>
           {tasnifDuzenle ? "Düzenlemeyi bitir" : "✎ Düzenle"}
         </button>
       </div>
@@ -527,8 +527,8 @@ export function IsListesi({ odakIdleri = [], isler, kisiler, benimId, secili, bu
 
       <div className="flex min-w-0 flex-1 flex-col gap-4">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-lg font-semibold text-white">{bensem ? "Benim görevlerim" : seciliAd}</h2>
-          <div className="ml-auto flex gap-1 rounded-full border border-white/15 p-1" role="tablist" aria-label="Görünüm">
+          <h2 className="text-lg font-semibold text-white max-md:hidden">{bensem ? "Benim görevlerim" : seciliAd}</h2>
+          <div className="flex gap-1 rounded-full border border-white/15 p-1 md:ml-auto" role="tablist" aria-label="Görünüm">
             {GORUNUMLER.map((g) => (
               <button key={g.k} type="button" role="tab" aria-selected={gorunum === g.k} onClick={() => gorunumYaz(g.k)} className={`rounded-full px-3.5 py-1 text-sm ${gorunum === g.k ? "bg-[var(--accent)] font-semibold text-white" : "text-white/65 hover:bg-white/10"}`}>
                 {g.ad}
@@ -565,7 +565,7 @@ export function IsListesi({ odakIdleri = [], isler, kisiler, benimId, secili, bu
 
       {tasnifSatiri}
       {gorunum === "pano" && (
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Gruplama">
+        <div className="flex flex-wrap items-center gap-1.5 max-md:hidden" role="group" aria-label="Gruplama">
           <span className="mr-1 text-xs font-semibold uppercase tracking-wide text-white/40">Kanban sütunları</span>
           {GRUPLAMALAR.map((g) => (
             <button key={g.k} type="button" onClick={() => setGruplama(g.k)} className={`rounded-full border px-3 py-1 text-sm font-medium ${gruplama === g.k ? "border-[var(--accent)] bg-[var(--accent)]/20 text-white" : "border-white/15 text-white/65 hover:bg-white/10"}`}>
@@ -594,7 +594,7 @@ export function IsListesi({ odakIdleri = [], isler, kisiler, benimId, secili, bu
       )}
 
       {gorunum === "liste" && (
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Gruplandır">
+        <div className="flex flex-wrap items-center gap-1.5 max-md:hidden" role="group" aria-label="Gruplandır">
           <span className="mr-1 text-xs font-semibold uppercase tracking-wide text-white/40">Gruplandır</span>
           {([["yok", "Yok"], ["durum", "Duruma göre"], ["oncelik", "Önceliğe göre"], ["sinif", "Sınıfa göre"], ["tur", "Türe göre"], ["sorumlu", "Sorumluya göre"], ["vade", "Tarihe göre"]] as const).map(([k, ad]) => (
             <button key={k} type="button" onClick={() => { setListeGrup(k); setKatlanan([]); }} className={`rounded-full border px-3 py-1 text-sm font-medium ${listeGrup === k ? "border-[var(--accent)] bg-[var(--accent)]/20 text-white" : "border-white/15 text-white/65 hover:bg-white/10"}`}>
