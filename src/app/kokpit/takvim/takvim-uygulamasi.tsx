@@ -373,7 +373,7 @@ export function TakvimUygulamasi({
         }}
         title={[o.oge.baslik, o.oge.yer, sorumlu && `Sorumlu: ${sorumlu}`].filter(Boolean).join(" · ")}
         className={`flex cursor-grab items-start gap-1.5 rounded-md border-l-[4px] px-2 font-medium text-white hover:brightness-125 active:cursor-grabbing ${
-          kompakt ? "py-1 text-sm leading-tight" : "py-1.5 text-sm"
+          kompakt ? "min-w-0 px-1 py-0.5 text-xs leading-tight sm:px-2 sm:py-1 sm:text-sm" : "py-1.5 text-sm"
         } ${ustunde === o.key ? "ring-1 ring-[var(--accent)]" : ""} ${o.oge.tamam ? "opacity-65" : ""}`}
         style={{ borderLeftColor: renk, background: `color-mix(in srgb, ${renk} 26%, transparent)` }}
       >
@@ -383,18 +383,18 @@ export function TakvimUygulamasi({
             checked={o.oge.tamam}
             onClick={(e) => e.stopPropagation()}
             onChange={(e) => tamamla(o.oge, e.target.checked)}
-            className="mt-0.5 h-3.5 w-3.5 shrink-0 cursor-pointer accent-[var(--accent)]"
+            className={`mt-0.5 h-3.5 w-3.5 shrink-0 cursor-pointer accent-[var(--accent)] ${kompakt ? "hidden sm:block" : ""}`}
             aria-label="Tamamlandı"
           />
         )}
-        <span className={`min-w-0 flex-1 whitespace-normal break-words ${o.oge.tamam ? "line-through" : ""}`}>
+        <span className={`min-w-0 flex-1 ${kompakt ? "truncate sm:whitespace-normal sm:break-words" : "whitespace-normal break-words"} ${o.oge.tamam ? "line-through" : ""}`}>
           {o.oge.saat && !kompakt && <span className="mr-1.5 font-semibold text-white/85">{o.oge.saat}</span>}
-          {o.oge.saat && kompakt && <span className="mr-1 font-semibold text-white/85">{o.oge.saat}</span>}
+          {o.oge.saat && kompakt && <span className="mr-1 hidden font-semibold sm:inline text-white/85">{o.oge.saat}</span>}
           {o.oge.baslik}
         </span>
         {!kompakt && sorumlu && <span className="shrink-0 pt-0.5 text-xs text-white/70">{sorumlu}</span>}
-        {o.oge.tekrar && <span className="shrink-0 text-xs text-white/40" title="Tekrarlanan">↻</span>}
-        {!o.ilkGun && <span className="shrink-0 text-xs text-white/40">↦</span>}
+        {o.oge.tekrar && <span className={`shrink-0 text-xs text-white/40 ${kompakt ? "hidden sm:inline" : ""}`} title="Tekrarlanan">↻</span>}
+        {!o.ilkGun && <span className={`shrink-0 text-xs text-white/40 ${kompakt ? "hidden sm:inline" : ""}`}>↦</span>}
       </div>
     );
   }
@@ -444,7 +444,7 @@ export function TakvimUygulamasi({
               setImlec(g);
               setGorunum("HAFTA");
             }}
-            className={`cursor-pointer min-h-28 bg-[var(--yuzey,#1c2432)] p-1.5 ${buAy ? "" : "bg-black/20"} ${gunVurgu(g)}`}
+            className={`cursor-pointer min-h-20 min-w-0 overflow-hidden sm:min-h-28 bg-[var(--yuzey,#1c2432)] p-1.5 ${buAy ? "" : "bg-black/20"} ${gunVurgu(g)}`}
           >
             <div className="mb-0.5 flex items-center justify-between">
               <span className={`flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-sm ${g === bugun ? "bg-[var(--accent)] font-semibold text-white" : buAy ? "font-medium text-white" : "text-white/45"}`}>
