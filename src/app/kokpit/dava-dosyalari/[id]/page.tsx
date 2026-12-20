@@ -16,7 +16,7 @@ import { DavaDosyasiSekmeleri } from "@/modules/dava-dosyasi/components/dava-dos
 import { BakiyeUyariOzeti } from "@/modules/dava-dosyasi/components/bakiye-uyari-ozeti";
 import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
 import { YildizDugmesi } from "@/core/hizli-dosya/yildiz-dugmesi";
-import { dosyaYildizliMi } from "@/core/hizli-dosya/queries";
+import { dosyaCantaListeleri } from "@/core/hizli-dosya/queries";
 import { silebilirMi } from "@/core/auth/yetki";
 import { ekonomiDuzenleyebilirMi } from "@/core/auth/finans-yetki";
 import { davaDegeriToplamlari, toplamlariYaz, degerEtiketleri, ekstralariAyikla } from "@/modules/dava-dosyasi/lib/dava-degeri";
@@ -175,7 +175,7 @@ export default async function DavaDosyasiDetaySayfasi({
     adliBirimleriListele(),
   ]);
   if (!dosya) notFound();
-  const yildizli = kullanici ? await dosyaYildizliMi(kullanici.kullaniciId, dosya.id) : false;
+  const cantaListeleri = kullanici ? await dosyaCantaListeleri(kullanici.kullaniciId, dosya.id) : [];
   const cmkNufusKisileri = dosya.tur?.kod === "cmk_dosyasi" && aktifSekme === "genel"
     ? await prisma.cMKNufusKisisi.findMany({ where: { davaDosyasiId: id }, orderBy: [{ sira: "asc" }, { createdAt: "asc" }] })
     : [];
@@ -573,7 +573,7 @@ export default async function DavaDosyasiDetaySayfasi({
               <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${dosyaDurumSinifi(dosya.durum.kod)}`}>
                 {dosya.durum.etiket}
               </span>
-              {kullanici && <YildizDugmesi dosyaId={dosya.id} yildizli={yildizli} />}
+              {kullanici && <YildizDugmesi dosyaId={dosya.id} listeler={cantaListeleri} />}
             </div>
 
             <h1 className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-lg font-semibold tracking-tight text-white sm:text-xl md:mt-0">

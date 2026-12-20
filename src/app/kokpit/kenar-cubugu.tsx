@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { BuroRolu, KullaniciRolu } from "@prisma/client";
-import { hizliDosyaDegistir } from "@/core/hizli-dosya/actions";
+import { cantaDegistir } from "@/core/hizli-dosya/actions";
 import { MODUL_KAYIT_DEFTERI, type ModulTanimi } from "@/core/modul-kayit-defteri";
 import {
   AnaSayfaIkonu,
@@ -71,7 +71,7 @@ export function KenarCubugu({
   // Bana yazilmis okunmamis direkt mesaj sayisi.
   mesajSayisi?: number;
   // Kisiye ozel yildizli dosyalar (Hizli Dosya).
-  hizliDosyalar?: { id: string; no: string; ad: string }[];
+  hizliDosyalar?: { id: string; no: string; ad: string; liste: "HIZLI" | "SIK" }[];
 }) {
   const yol = usePathname();
   const gizliSeti = new Set(menuDuzeni.filter((oge) => oge.gizliMi).map((oge) => oge.anahtar));
@@ -143,13 +143,8 @@ export function KenarCubugu({
           )}
 
           {dosyaOgesiVar && (
-            <AnaBaslik ad="Hızlı Dosya" ikon={YildizIkonu} renk="#f5b942" aktif={hizliDosyalar.some((d) => yol.startsWith(`/kokpit/dava-dosyalari/${d.id}`))}>
-              {hizliDosyalar.length === 0 && (
-                <p className="pl-9 pr-3 py-1.5 text-xs text-white/45 md:group-data-[dar=true]/menu:hidden">Dosya kartındaki ☆ simgesiyle ekleyin.</p>
-              )}
-              {hizliDosyalar.map((d) => (
-                <HizliDosyaSatiri key={d.id} dosya={d} seciliMi={yol === `/kokpit/dava-dosyalari/${d.id}` || yol.startsWith(`/kokpit/dava-dosyalari/${d.id}/`)} />
-              ))}
+            <AnaBaslik ad="Çanta" ikon={YildizIkonu} renk="#f5b942" aktif={hizliDosyalar.some((d) => yol.startsWith(`/kokpit/dava-dosyalari/${d.id}`))}>
+              <CantaIcerigi dosyalar={hizliDosyalar} yol={yol} />
             </AnaBaslik>
           )}
 
@@ -222,8 +217,37 @@ function YildizIkonu({ className }: { className?: string }) {
   );
 }
 
-// Hizli Dosya satiri: dosyayi acar; yanindaki yildiz listeden cikarir (dosya silinmez, tekrar yildizlanabilir).
-function HizliDosyaSatiri({ dosya, seciliMi }: { dosya: { id: string; no: string; ad: string }; seciliMi: boolean }) {
+function Sekme({ k, ad, sayi, sekme, sec }: { k: "HIZLI" | "SIK"; ad: string; sayi: number; sekme: "HIZLI" | "SIK"; sec: (k: "HIZLI" | "SIK") => void }) {
+  return (
+    <button type="button" onClick={() => sec(k)} aria-pressed={sekme === k} className={`flex-1 rounded-md px-1 py-1 text-xs ${sekme === k ? "bg-white/15 text-white" : "text-white/55 hover:text-white/80"}`}>
+      {ad} ({sayi})
+    </button>
+  );
+}
+
+// Canta: iki sekme - Hizli Dosyalar (gecici) ve Sik Kullanilan Dosyalar (kalici).
+function CantaIcerigi({ dosyalar, yol }: { dosyalar: { id: string; no: string; ad: string; liste: "HIZLI" | "SIK" }[]; yol: string }) {
+  const [sekme, sekmeAyarla] = useState<"HIZLI" | "SIK">("HIZLI");
+  const liste = dosyalar.filter((d) => d.liste === sekme);
+  const sayi = (l: "HIZLI" | "SIK") => dosyalar.filter((d) => d.liste === l).length;
+  return (
+    <>
+      <div className="mx-2 my-1 flex gap-1 rounded-lg bg-black/20 p-0.5 md:group-data-[dar=true]/menu:hidden">
+        <Sekme k="HIZLI" ad="Hızlı Dosyalar" sayi={sayi("HIZLI")} sekme={sekme} sec={sekmeAyarla} />
+        <Sekme k="SIK" ad="Sık Kullanılan" sayi={sayi("SIK")} sekme={sekme} sec={sekmeAyarla} />
+      </div>
+      {liste.length === 0 && (
+        <p className="py-1.5 pl-9 pr-3 text-xs text-white/45 md:group-data-[dar=true]/menu:hidden">Dosya kartındaki ☆ simgesiyle ekleyin.</p>
+      )}
+      {liste.map((d) => (
+        <HizliDosyaSatiri key={`${d.liste}-${d.id}`} dosya={d} seciliMi={yol === `/kokpit/dava-dosyalari/${d.id}` || yol.startsWith(`/kokpit/dava-dosyalari/${d.id}/`)} />
+      ))}
+    </>
+  );
+}
+
+// Canta satiri: dosyayi acar; yanindaki yildiz listeden cikarir (dosya silinmez, tekrar yildizlanabilir).
+function HizliDosyaSatiri({ dosya, seciliMi }: { dosya: { id: string; no: string; ad: string; liste: "HIZLI" | "SIK" }; seciliMi: boolean }) {
   return (
     <div className="group/hizli relative">
       <Link
@@ -237,9 +261,9 @@ function HizliDosyaSatiri({ dosya, seciliMi }: { dosya: { id: string; no: string
       </Link>
       <button
         type="button"
-        title="Hızlı Dosya listemden çıkar"
-        aria-label={`${dosya.no} dosyasını Hızlı Dosya listemden çıkar`}
-        onClick={() => void hizliDosyaDegistir(dosya.id, false)}
+        title="Çantamdan çıkar"
+        aria-label={`${dosya.no} dosyasını Çantamdan çıkar`}
+        onClick={() => void cantaDegistir(dosya.id, dosya.liste, false)}
         className="absolute right-2 top-1/2 -translate-y-1/2 text-base leading-none text-[#f5b942] hover:text-white md:group-data-[dar=true]/menu:hidden"
       >
         ★
