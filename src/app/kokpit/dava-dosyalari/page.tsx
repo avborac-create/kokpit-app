@@ -17,6 +17,7 @@ import { SutunDuzeniPaneli } from "@/core/tablo-duzeni/sutun-duzeni-paneli";
 import type { TabloSutunSatiri } from "@/core/tablo-duzeni/tablo-sutun-listesi";
 import { musteriGetir } from "@/modules/musteri/lib/queries";
 import { DosyalarTablosu } from "./dosyalar-tablosu";
+import { DosyalarTelefonListesi } from "./dosyalar-telefon-listesi";
 import { FiltreKaydedici } from "./filtre-kaydedici";
 import { DosyaFiltre } from "./dosya-filtre";
 import { DOSYA_FILTRE_COOKIE } from "./filtre-sabitleri";
@@ -88,13 +89,15 @@ export default async function DavaDosyalariSayfasi({
     <div className="pt-3">
       <FiltreKaydedici />
       <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-semibold tracking-tight text-white">Dosyalar</h1>
+        <h1 className="text-3xl font-bold tracking-tight text-white md:text-2xl md:font-semibold">Dosyalar</h1>
         <div className="flex items-center gap-2">
           {silmeYetkisiVar && (
-            <SutunDuzeniPaneli tabloAnahtari="dava-dosyalari" ogeler={sutunPaneliOgeleri} />
+            <span className="max-md:hidden">
+              <SutunDuzeniPaneli tabloAnahtari="dava-dosyalari" ogeler={sutunPaneliOgeleri} />
+            </span>
           )}
           <Link href={`/kokpit/dava-dosyalari/yeni${params.musteri ? `?musteriId=${params.musteri}` : ""}`}>
-            <Dugme className="whitespace-nowrap">+ Yeni Dosya</Dugme>
+            <Dugme className="whitespace-nowrap max-md:!h-11 max-md:!rounded-full max-md:!px-5">+ Yeni Dosya</Dugme>
           </Link>
         </div>
       </div>
@@ -128,6 +131,8 @@ export default async function DavaDosyalariSayfasi({
         durumlar={durumlar.map((d) => ({ id: d.id, kod: d.kod, etiket: d.etiket }))}
       />
 
+      <DosyalarTelefonListesi dosyalar={dosyalar} />
+      <div className="max-md:hidden">
       <DosyalarTablosu
         dosyalar={dosyalar}
         gorunurSutunlar={gorunurSutunlar}
@@ -138,6 +143,7 @@ export default async function DavaDosyalariSayfasi({
         durumlar={durumlar.map((d) => ({ id: d.id, etiket: d.etiket }))}
         avukatlar={avukatlar.map((a) => ({ id: a.id, adSoyad: a.adSoyad }))}
       />
+      </div>
     </div>
   );
 }

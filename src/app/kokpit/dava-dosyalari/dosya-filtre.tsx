@@ -57,7 +57,7 @@ export function DosyaFiltre({ arama, durum, musteri, cmk, durumlar }: Props) {
         value={metin}
         onChange={(e) => setMetin(e.target.value)}
         autoComplete="off"
-        className={`max-w-md ${aramaAktif ? "!border-[var(--accent)] ring-2 ring-[var(--accent)]/40" : ""}`}
+        className={`max-w-md max-md:!h-12 max-md:max-w-none max-md:!rounded-full max-md:flex-1 ${aramaAktif ? "!border-[var(--accent)] ring-2 ring-[var(--accent)]/40" : ""}`}
       />
       <Secim
         name="durum"
