@@ -18,9 +18,9 @@ export function cookieGorunumunuOku(): GorunumTercihi {
 
 export function solPaneliOku(): "kompakt" | "normal" {
   try {
-    return localStorage.getItem(SOL_PANEL_ANAHTARI) === "normal" ? "normal" : "kompakt";
+    return localStorage.getItem(SOL_PANEL_ANAHTARI) === "kompakt" ? "kompakt" : "normal";
   } catch {
-    return "kompakt";
+    return "normal";
   }
 }
 

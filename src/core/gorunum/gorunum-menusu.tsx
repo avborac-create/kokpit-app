@@ -32,7 +32,7 @@ import { cookieGorunumunuOku, gorunumCookiesiniYaz, gorunumuUygula, solPaneliKay
 export function GorunumMenusu() {
   const [acik, setAcik] = useState(false);
   const [tercih, setTercih] = useState<GorunumTercihi>(VARSAYILAN_GORUNUM);
-  const [solPanel, setSolPanel] = useState<SolPanelYogunlugu>("kompakt");
+  const [solPanel, setSolPanel] = useState<SolPanelYogunlugu>("normal");
   const [, baslat] = useTransition();
   const kapsayici = useRef<HTMLDivElement>(null);
 
