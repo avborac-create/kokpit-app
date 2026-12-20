@@ -3,6 +3,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { cikisYap } from "@/core/auth/actions";
 import type { BuroRolu, KullaniciRolu } from "@prisma/client";
 import { MODUL_KAYIT_DEFTERI, type ModulTanimi } from "@/core/modul-kayit-defteri";
 import {
@@ -110,17 +111,17 @@ export function KenarCubugu({
       <nav className="sol-panel-nav flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-3">
         {/* Kullanici kurali: menu her zaman az sayida ana baslik altinda toplanir; yeni modul uygun basliga girer. */}
         <Grup>
-          <MenuBagi modul={anaSayfa} ikon={AnaSayfaIkonu} renk="#3b82f6" seciliMi={yol === "/kokpit"} telefondaSoluk />
+          <MenuBagi modul={anaSayfa} ikon={AnaSayfaIkonu} renk="#3b82f6" seciliMi={yol === "/kokpit"} telefondaSoluk telefondaGizli />
           {gorunurMu("hizli-veri-girisi") && (
             <MenuBagi modul={modulHaritasi.get("hizli-veri-girisi")!} ikon={HizliGirisIkonu} renk="#10b981" seciliMi={yolda("/kokpit/hizli-veri-girisi")} />
           )}
 
           {/* Kullanici istegi: Gorevler takvimin alt ogesi degil, kendi basina ana ogedir. */}
           {gorunurMu("buro-takvimi") && (
-            <MenuBagi modul={modulHaritasi.get("buro-takvimi")!} ikon={TakvimIkonu} renk="#f97316" seciliMi={yolda("/kokpit/takvim")} />
+            <MenuBagi modul={modulHaritasi.get("buro-takvimi")!} ikon={TakvimIkonu} renk="#f97316" seciliMi={yolda("/kokpit/takvim")} telefondaGizli />
           )}
           {gorunurMu("isler") && (
-            <MenuBagi modul={modulHaritasi.get("isler")!} ikon={GorevlerIkonu} renk="#14b8c4" seciliMi={yolda("/kokpit/isler")} rozetSayisi={isSayisi} notrRozet />
+            <MenuBagi modul={modulHaritasi.get("isler")!} ikon={GorevlerIkonu} renk="#14b8c4" seciliMi={yolda("/kokpit/isler")} rozetSayisi={isSayisi} notrRozet telefondaGizli />
           )}
 
           {gorunurMu("musteriler") && (
@@ -188,13 +189,22 @@ export function KenarCubugu({
         )}
       </nav>
 
-      {ayarlar && (
-        <div className="p-3 pt-0">
+      <div className={`p-3 pt-0 ${ayarlar ? "" : "md:hidden"}`}>
+        {ayarlar && (
           <Grup>
             <MenuBagi modul={ayarlar} ikon={AyarlarIkonu} renk="#7a8597" seciliMi={yol.startsWith("/kokpit/ayarlar")} sonMu={sonMu(ayarlar.yol)} />
           </Grup>
-        </div>
-      )}
+        )}
+        {/* Telefonda ust cubuktaki cikis dugmesi gizli; cikis burada. */}
+        <form action={cikisYap} className="md:hidden">
+          <button type="submit" className={`${SATIR} menu-satir mt-0.5 h-11 w-full px-3 text-left text-base text-white/85 active:bg-white/[0.06]`}>
+            <span aria-hidden="true" className="grid h-5 w-5 shrink-0 place-items-center text-white/50">
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11" /></svg>
+            </span>
+            <span className="flex-1">Çıkış Yap</span>
+          </button>
+        </form>
+      </div>
     </div>
   );
 }
@@ -275,6 +285,7 @@ function MenuBagi({
   seciliMi,
   sonMu = false,
   telefondaSoluk = false,
+  telefondaGizli = false,
   rozetSayisi = 0,
   notrRozet = false,
   alt = false,
@@ -287,6 +298,8 @@ function MenuBagi({
   sonMu?: boolean;
   // Telefonda ana sayfa satiri isaretsiz kalir (son modul isaretlidir).
   telefondaSoluk?: boolean;
+  // Telefonda alt sekme cubugunda zaten var: "Daha fazla" listesinde tekrarlanmaz.
+  telefondaGizli?: boolean;
   rozetSayisi?: number;
   // Sayi rozeti dikkat bildirmiyorsa (or. acik gorev sayisi): Sade gorunumde kirmizi degil, gri duz rakam.
   notrRozet?: boolean;
@@ -300,7 +313,8 @@ function MenuBagi({
       {rozetSayisi > 0 && <span className="absolute -right-1 -top-1 hidden h-2.5 w-2.5 rounded-full bg-[#ff5f56] md:group-data-[dar=true]/menu:block" />}
     </span>
   );
-  const olcu = `menu-satir ${alt ? "h-10 pl-9 pr-3 text-sm md:h-[34px]" : "h-11 px-3 text-base md:h-[38px]"}`;
+  const gizle = telefondaGizli ? "max-md:hidden " : "";
+  const olcu = `${gizle}menu-satir ${alt ? "h-10 pl-9 pr-3 text-sm md:h-[34px]" : "h-11 px-3 text-base md:h-[38px]"}`;
 
   if (!modul.aktif) {
     return (
