@@ -6,6 +6,7 @@ import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
 import { silebilirMi } from "@/core/auth/yetki";
 import { pushGonder } from "@/core/bildirim/push";
 import { oneriyiPanoyaDusur } from "./panoya-dusur";
+import { oneriyiGelistirmeyeIlet } from "./gelistirme-koprusu";
 
 export async function oneriGonder(formData: FormData) {
   const kullanici = await mevcutKullanici();
@@ -37,6 +38,21 @@ export async function oneriGonder(formData: FormData) {
     console.error("Öneri panoya düşürülemedi:", e);
   }
   revalidatePath("/kokpit/gelistirmeler");
+
+  // Geliştirme akışına ilet (GitHub kaydı + Claude oturumu). Hata olursa öneri yine kayıtlıdır.
+  try {
+    await oneriyiGelistirmeyeIlet({
+      id: kayit.id,
+      metin,
+      sayfaYolu: sayfaYolu || "/",
+      gonderen: kullanici.adSoyad,
+      gonderenEposta: kullanici.eposta,
+      gonderenRol: kullanici.rol,
+      gorselVarMi: Boolean(gorselVeriHam),
+    });
+  } catch (e) {
+    console.error("Öneri geliştirme akışına iletilemedi:", e);
+  }
 
   // Yoneticilere anlik bildirim (gonderenin kendisi yoneticiyse ona gitmez).
   const yoneticiler = await prisma.kullanici.findMany({ where: { aktifMi: true, rol: "YONETICI", id: { not: kullanici.kullaniciId } }, select: { id: true } });
