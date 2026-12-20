@@ -54,11 +54,14 @@ export function KokpitKabuk({
   kenarCubugu,
   ustBilgi,
   geriAl,
+  altSekmeler,
 }: {
   children: React.ReactNode;
   kenarCubugu: React.ReactNode;
   ustBilgi: React.ReactNode;
   geriAl?: React.ReactNode;
+  // Yalniz telefonda gorunen alt sekme cubugu.
+  altSekmeler?: React.ReactNode;
 }) {
   const pathname = usePathname();
   const anaAlanRef = useRef<HTMLElement>(null);
@@ -69,7 +72,7 @@ export function KokpitKabuk({
     <div className={`flex min-h-0 flex-1 ${modulSeciliMi ? "" : "max-md:flex-col max-md:overflow-y-auto"}`}>
       <aside
         data-dar={dar ? "true" : "false"}
-        className={`sol-panel glass group/menu m-3 max-md:mb-[max(env(safe-area-inset-bottom,0px),1.5rem)] grow min-h-0 shrink-0 flex-col rounded-[20px] md:mr-0 md:flex md:rounded-[10px] md:grow-0 ${
+        className={`sol-panel glass group/menu m-3 max-md:mb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] grow min-h-0 shrink-0 flex-col rounded-[20px] md:mr-0 md:flex md:rounded-[10px] md:grow-0 ${
           dar ? "md:w-[76px]" : "md:w-60"
         } ${modulSeciliMi ? "hidden" : "flex max-md:order-2 max-md:grow-0"}`}
       >
@@ -126,10 +129,11 @@ export function KokpitKabuk({
             </form>
           </div>
         </header>
-        <main ref={anaAlanRef} className={`min-w-0 ${modulSeciliMi ? "" : "max-md:order-3 max-md:shrink-0 max-md:overflow-visible"} flex-1 overflow-y-auto overscroll-y-contain px-3 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] md:px-6 md:pb-6`}>
+        <main ref={anaAlanRef} className={`min-w-0 ${modulSeciliMi ? "" : "max-md:order-3 max-md:shrink-0 max-md:overflow-visible"} flex-1 overflow-y-auto overscroll-y-contain px-3 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] md:px-6 md:pb-6`}>
           {children}
         </main>
         <OneriButonu yuzen />
+        {altSekmeler}
         <AsagiCekYenile hedef={anaAlanRef} />
         <SutunBoyutlandirici />
       </div>
