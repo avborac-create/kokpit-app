@@ -14,3 +14,4 @@
 
 
 kokpit-app içinde tasarım veya UX değişikliklerinde önce `tasarim-onay-paneli` skill'ini uygula.
+- **Yayın izni (21 Ara 2026):** Kullanıcının istediği geliştirmelerde PR/birleştirme/yayın için onay ya da yedek beklenmez; ayrıntı ve istisnalar `yayin-izni` skill'inde (`.claude/skills/yayin-izni/SKILL.md`).
