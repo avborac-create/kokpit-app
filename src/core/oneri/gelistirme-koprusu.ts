@@ -1,7 +1,12 @@
-// Öneri Yolla ile gelen öneriyi GitHub'da kayıt (issue) olarak açar. Bulut oturumları veritabanını
-// okuyamadığı için öneriler böylece depodan okunur; Claude saatlik kontrolle bu kayıtları işler.
-// Etiket: oneri-yetkili (onay beklemeden geliştirilir) / oneri-onay-bekliyor (kullanıcı değerlendirir).
-// GITHUB_ISSUE_TOKEN yoksa sessizce atlanır; hata öneri kaydını ve gönderimi bozmaz.
+// Öneri Yolla ile gelen öneriyi, geliştirme işini yürüten Claude'a otomatik ileten köprü.
+//
+// İki kanal vardır; ikisi de isteğe bağlıdır (ortam değişkeni yoksa sessizce atlanır) ve
+// hiçbiri öneri kaydını ya da gönderimi bozmaz:
+//  1) Claude Code "rutin" API tetikleyicisi (ROUTINE_FIRE_URL + ROUTINE_FIRE_TOKEN): öneri anında
+//     yeni bir Claude oturumu başlatır. Metne gönderenin yetki durumu yazılır; rutinin talimatı buna göre
+//     "yetkili ise geliştirmeye başla, değilse yalnızca değerlendirme kartı aç" şeklindedir.
+//  2) GitHub issue (GITHUB_ISSUE_TOKEN): kalıcı kayıt. Bulut oturumları veritabanını okuyamadığı için
+//     öneriler böylece depodan okunabilir. Etiket: oneri-yetkili / oneri-onay-bekliyor.
 //
 // "Yetkili gönderen": rolü YONETICI olan hesap ya da OZEL_HESAP_EPOSTALARI (virgülle ayrılmış e-posta
 // listesi) içinde yer alan hesap (büro sahibinin kendi hesapları).
@@ -49,6 +54,7 @@ export async function oneriyiGelistirmeyeIlet(o: OneriBilgisi): Promise<void> {
     `Öneri No: ${o.id}`,
   ].join("\n");
 
+  let issueBaglantisi = "";
   const githubToken = process.env.GITHUB_ISSUE_TOKEN;
   if (githubToken) {
     try {
@@ -66,11 +72,41 @@ export async function oneriyiGelistirmeyeIlet(o: OneriBilgisi): Promise<void> {
           labels: ["oneri", etiket],
         }),
       });
-      if (!yanit.ok) {
+      if (yanit.ok) {
+        const j = (await yanit.json()) as { html_url?: string };
+        issueBaglantisi = j.html_url ?? "";
+      } else {
         console.error("Öneri GitHub kaydı açılamadı:", yanit.status);
       }
     } catch (e) {
       console.error("Öneri GitHub kaydı hatası:", e);
+    }
+  }
+
+  const rutinUrl = process.env.ROUTINE_FIRE_URL;
+  const rutinToken = process.env.ROUTINE_FIRE_TOKEN;
+  if (rutinUrl && rutinToken) {
+    try {
+      const yanit = await zamanAsimliIstek(rutinUrl, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${rutinToken}`,
+          "anthropic-version": "2026-10-21",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          text: [
+            `YENİ ÖNERİ (${yetkili ? "YETKİLİ GÖNDEREN: onay beklemeden geliştirmeye başla" : "ONAY BEKLİYOR: geliştirmeye başlama, yalnızca değerlendirme kartı aç"})`,
+            govde,
+            issueBaglantisi ? `GitHub kaydı: ${issueBaglantisi}` : "",
+          ]
+            .filter(Boolean)
+            .join("\n"),
+        }),
+      });
+      if (!yanit.ok) console.error("Öneri rutini tetiklenemedi:", yanit.status);
+    } catch (e) {
+      console.error("Öneri rutini hatası:", e);
     }
   }
 }
