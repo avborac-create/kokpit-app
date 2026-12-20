@@ -19,6 +19,7 @@ export async function AltSekmelerVerisi() {
     return true;
   };
   const sekmeler: AltSekme[] = [];
+  if (gorunur("dava-dosyalari") || gorunur("cmk-dosyalari")) sekmeler.push({ anahtar: "canta", ad: "Çantam", yol: "/kokpit/canta" });
   if (gorunur("dava-dosyalari")) sekmeler.push({ anahtar: "dosyalar", ad: "Dosyalar", yol: "/kokpit/dava-dosyalari" });
   else if (gorunur("cmk-dosyalari")) sekmeler.push({ anahtar: "dosyalar", ad: "Dosyalar", yol: "/kokpit/cmk-dosyalari" });
   if (gorunur("isler")) sekmeler.push({ anahtar: "gorevler", ad: "Görevler", yol: "/kokpit/isler" });

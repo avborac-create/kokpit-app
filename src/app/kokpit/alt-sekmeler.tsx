@@ -17,7 +17,15 @@ function DahaFazlaIkonu({ className }: { className?: string }) {
   );
 }
 
-const IKON = { dosyalar: DosyalarIkonu, gorevler: GorevlerIkonu, takvim: TakvimIkonu } as const;
+function CantaIkonu({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 20 20" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M7.5 3A1.5 1.5 0 0 0 6 4.5V6H5a2 2 0 0 0-2 2v2h5.5v-.5a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 .5.5v.5H17V8a2 2 0 0 0-2-2h-1V4.5A1.5 1.5 0 0 0 12.5 3zM13 6H7V4.5a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 .5.5zm4 5H11.5v.5a.5.5 0 0 1-.5.5H9a.5.5 0 0 1-.5-.5V11H3v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2z" />
+    </svg>
+  );
+}
+
+const IKON = { canta: CantaIkonu, dosyalar: DosyalarIkonu, gorevler: GorevlerIkonu, takvim: TakvimIkonu } as const;
 
 function hangiSekme(yol: string, sekmeler: AltSekme[]): string {
   if (yol === "/kokpit") return "daha";
@@ -48,8 +56,8 @@ export function AltSekmeler({ sekmeler }: { sekmeler: AltSekme[] }) {
   return (
     <nav aria-label="Ana sekmeler" className="glass-strong fixed inset-x-0 bottom-0 z-40 flex gap-1 px-2 pb-[max(env(safe-area-inset-bottom,0px),0.5rem)] pt-2 md:hidden">
       {sekmeler.map((s) => {
-        const Ikon = s.anahtar === "canta" ? null : IKON[s.anahtar];
-        return oge(s.anahtar, s.ad, s.yol, Ikon ? <Ikon className="h-6 w-6" /> : null);
+        const Ikon = IKON[s.anahtar];
+        return oge(s.anahtar, s.ad, s.yol, <Ikon className="h-6 w-6" />);
       })}
       {oge("daha", "Daha fazla", "/kokpit", <DahaFazlaIkonu className="h-6 w-6" />)}
     </nav>
