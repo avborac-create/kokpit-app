@@ -8,6 +8,7 @@ import { cmkOzetSayilariniHesapla } from "@/modules/cmk-dosyalari/lib/queries";
 import { kullaniciModulIzinleri } from "@/core/auth/modul-izni";
 import { silebilirMi } from "@/core/auth/yetki";
 import { islenmemisOneriSayisi } from "@/core/oneri/queries";
+import { hizliDosyalariGetir } from "@/core/hizli-dosya/queries";
 import { KenarCubugu } from "./kenar-cubugu";
 import { UstBilgiRozeti } from "./ust-bilgi-rozeti";
 
@@ -29,6 +30,7 @@ export async function KenarCubuguVerisi() {
   const oneriSayisi = kullanici && silebilirMi(kullanici.rol) ? await islenmemisOneriSayisi() : 0;
   const ekIzinler = kullanici && !silebilirMi(kullanici.rol) ? await kullaniciModulIzinleri(kullanici.kullaniciId) : [];
   const isSayisi = kullanici ? await beklenenIsSayisi(kullanici.kullaniciId) : 0;
+  const hizliDosyalar = kullanici ? await hizliDosyalariGetir(kullanici.kullaniciId) : [];
   const mesajSayisi = kullanici ? await okunmamisMesajSayisi(kullanici.kullaniciId) : 0;
 
   return (
@@ -41,6 +43,7 @@ export async function KenarCubuguVerisi() {
       isSayisi={isSayisi}
       oneriSayisi={oneriSayisi}
       mesajSayisi={mesajSayisi}
+      hizliDosyalar={hizliDosyalar}
     />
   );
 }

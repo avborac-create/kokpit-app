@@ -4,6 +4,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { BuroRolu, KullaniciRolu } from "@prisma/client";
+import { hizliDosyaDegistir } from "@/core/hizli-dosya/actions";
 import { MODUL_KAYIT_DEFTERI, type ModulTanimi } from "@/core/modul-kayit-defteri";
 import {
   AnaSayfaIkonu,
@@ -53,6 +54,7 @@ export function KenarCubugu({
   isSayisi = 0,
   oneriSayisi = 0,
   mesajSayisi = 0,
+  hizliDosyalar = [],
 }: {
   kullaniciRol?: KullaniciRolu;
   buroRolu?: BuroRolu;
@@ -68,6 +70,8 @@ export function KenarCubugu({
   oneriSayisi?: number;
   // Bana yazilmis okunmamis direkt mesaj sayisi.
   mesajSayisi?: number;
+  // Kisiye ozel yildizli dosyalar (Hizli Dosya).
+  hizliDosyalar?: { id: string; no: string; ad: string }[];
 }) {
   const yol = usePathname();
   const gizliSeti = new Set(menuDuzeni.filter((oge) => oge.gizliMi).map((oge) => oge.anahtar));
@@ -138,6 +142,17 @@ export function KenarCubugu({
             </AnaBaslik>
           )}
 
+          {dosyaOgesiVar && (
+            <AnaBaslik ad="Hızlı Dosya" ikon={YildizIkonu} renk="#f5b942" aktif={hizliDosyalar.some((d) => yol.startsWith(`/kokpit/dava-dosyalari/${d.id}`))}>
+              {hizliDosyalar.length === 0 && (
+                <p className="pl-9 pr-3 py-1.5 text-xs text-white/45 md:group-data-[dar=true]/menu:hidden">Dosya kartındaki ☆ simgesiyle ekleyin.</p>
+              )}
+              {hizliDosyalar.map((d) => (
+                <HizliDosyaSatiri key={d.id} dosya={d} seciliMi={yol === `/kokpit/dava-dosyalari/${d.id}` || yol.startsWith(`/kokpit/dava-dosyalari/${d.id}/`)} />
+              ))}
+            </AnaBaslik>
+          )}
+
           {ekipBasligiVar && (
             <AnaBaslik ad="Ekip / Personel" ikon={PersonelIzinIkonu} renk="#d4a373" aktif={yolda("/kokpit/personel-izin", "/kokpit/avukat", "/kokpit/haciz-artcilari", "/kokpit/mesajlar")} rozetSayisi={gorunurMu("mesajlar") ? mesajSayisi : 0}>
               {gorunurMu("mesajlar") && (
@@ -195,6 +210,40 @@ export function KenarCubugu({
           </Grup>
         </div>
       )}
+    </div>
+  );
+}
+
+function YildizIkonu({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8L12 2.5z" />
+    </svg>
+  );
+}
+
+// Hizli Dosya satiri: dosyayi acar; yanindaki yildiz listeden cikarir (dosya silinmez, tekrar yildizlanabilir).
+function HizliDosyaSatiri({ dosya, seciliMi }: { dosya: { id: string; no: string; ad: string }; seciliMi: boolean }) {
+  return (
+    <div className="group/hizli relative">
+      <Link
+        href={`/kokpit/dava-dosyalari/${dosya.id}`}
+        aria-current={seciliMi ? "page" : undefined}
+        title={`${dosya.no} · ${dosya.ad}`}
+        className={`${SATIR} menu-satir h-10 pl-9 pr-9 text-sm md:h-[34px] ${seciliMi ? SECILI : "text-white/85 hover:bg-white/[0.06]"}`}
+      >
+        <span className="shrink-0 font-mono text-xs text-white/50 md:group-data-[dar=true]/menu:hidden">{dosya.no}</span>
+        <span className="flex-1 truncate md:group-data-[dar=true]/menu:hidden">{dosya.ad}</span>
+      </Link>
+      <button
+        type="button"
+        title="Hızlı Dosya listemden çıkar"
+        aria-label={`${dosya.no} dosyasını Hızlı Dosya listemden çıkar`}
+        onClick={() => void hizliDosyaDegistir(dosya.id, false)}
+        className="absolute right-2 top-1/2 -translate-y-1/2 text-base leading-none text-[#f5b942] hover:text-white md:group-data-[dar=true]/menu:hidden"
+      >
+        ★
+      </button>
     </div>
   );
 }

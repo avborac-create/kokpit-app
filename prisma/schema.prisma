@@ -97,6 +97,7 @@ model Kullanici {
   // Uygulama logosu: k2 / k1 / k5 / s4. Bos = k2.
   gorunumLogo  String?
 
+  hizliDosyalari                 HizliDosya[]
   sorumluOlduguMusteriler        Musteri[]          @relation("MusteriSorumluAvukat")
   sorumluOlduguDosyalar          DavaDosyasi[]      @relation("DavaDosyasiSorumluAvukat")
   gonderdigiOneriler             Oneri[]
@@ -519,6 +520,21 @@ model UyusmazlikGrubuKarsiTarafi {
 // Bir dava dosyasina birden fazla musteri baglanabilir (ortak davacilar,
 // veraset vb.); bu yuzden Musteri <-> DavaDosyasi iliskisi DosyaMuvekkili
 // ara tablosu uzerinden coka-cok kurulur (bkz. semanin en ustundeki not).
+// Kisiye ozel "Hizli Dosya" listesi: kullanicinin yildizladigi dosyalar (sol menude gorunur).
+// Yildiz kaldirilinca yalniz bu kayit silinir; dosyaya dokunulmaz. Dosya silinirse kayit da duser.
+model HizliDosya {
+  id              String      @id @default(cuid())
+  kullaniciId     String
+  kullanici       Kullanici   @relation(fields: [kullaniciId], references: [id], onDelete: Cascade)
+  dosyaId         String
+  dosya           DavaDosyasi @relation(fields: [dosyaId], references: [id], onDelete: Cascade)
+  olusturmaTarihi DateTime    @default(now())
+
+  @@unique([kullaniciId, dosyaId])
+  @@index([kullaniciId, olusturmaTarihi])
+  @@map("hizli_dosyalar")
+}
+
 model DavaDosyasi {
   id                   String           @id @default(cuid())
   // Kokpit'in kendi ic kayit numarasi - "Dosya No" (mahkeme/icra
@@ -655,6 +671,7 @@ model DavaDosyasi {
   sonKontrolSonucu     String?
 
   muvekkiller            DosyaMuvekkili[]
+  hizliDosyaKayitlari    HizliDosya[]
   karsiTaraflar          DosyaKarsiTarafi[]
   paraTrafigiKayitlari   ParaTrafigiDosyasi[]
   masraflar              DosyaMasrafi[]
