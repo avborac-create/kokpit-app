@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cikisYap } from "@/core/auth/actions";
@@ -113,6 +113,15 @@ export function KenarCubugu({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <nav className="sol-panel-nav flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-3">
+        {/* Kullanici istegi (21 Ara): Canta temel panellerden ayri, en ustte, ayracla. Telefonda alt sekmede (Cantam) oldugu icin gizli. */}
+        {dosyaOgesiVar && (
+          <div className="flex flex-col gap-3 max-md:hidden">
+            <AnaBaslik ad="Çanta" ikon={YildizIkonu} renk="#f5b942" aktif={hizliDosyalar.some((d) => yol.startsWith(`/kokpit/dava-dosyalari/${d.id}`))} varsayilanAcik>
+              <CantaIcerigi dosyalar={hizliDosyalar} yol={yol} />
+            </AnaBaslik>
+            <div role="separator" className="mx-3 h-px bg-white/15" />
+          </div>
+        )}
         {/* Kullanici kurali: menu her zaman az sayida ana baslik altinda toplanir; yeni modul uygun basliga girer. */}
         <Grup>
           <MenuBagi modul={anaSayfa} ikon={AnaSayfaIkonu} renk="#3b82f6" seciliMi={yol === "/kokpit"} telefondaSoluk telefondaGizli />
@@ -141,14 +150,6 @@ export function KenarCubugu({
                 <MenuBagi alt modul={modulHaritasi.get("cmk-dosyalari")!} ikon={CezaDosyalariIkonu} renk="#e5373d" seciliMi={yolda("/kokpit/cmk-dosyalari")} rozetSayisi={cmkDikkatSayisi} />
               )}
             </AnaBaslik>
-          )}
-
-          {dosyaOgesiVar && (
-            <div className="max-md:hidden">
-            <AnaBaslik ad="Çanta" ikon={YildizIkonu} renk="#f5b942" aktif={hizliDosyalar.some((d) => yol.startsWith(`/kokpit/dava-dosyalari/${d.id}`))}>
-              <CantaIcerigi dosyalar={hizliDosyalar} yol={yol} />
-            </AnaBaslik>
-            </div>
           )}
 
           {ekipBasligiVar && (
@@ -229,31 +230,35 @@ function YildizIkonu({ className }: { className?: string }) {
   );
 }
 
-function Sekme({ k, ad, sayi, sekme, sec }: { k: "HIZLI" | "SIK"; ad: string; sayi: number; sekme: "HIZLI" | "SIK"; sec: (k: "HIZLI" | "SIK") => void }) {
-  return (
-    <button type="button" onClick={() => sec(k)} aria-pressed={sekme === k} className={`flex-1 rounded-md px-1 py-1 text-xs ${sekme === k ? "bg-white/15 text-white" : "text-white/55 hover:text-white/80"}`}>
-      {ad} ({sayi})
-    </button>
-  );
-}
-
-// Canta: iki sekme - Hizli Dosyalar (gecici) ve Sik Kullanilan Dosyalar (kalici).
+// Canta: iki belirgin baslik - HIZLI DOSYA (gecici) ve SIK KULLANILAN (kalici); sekme yok.
 function CantaIcerigi({ dosyalar, yol }: { dosyalar: { id: string; no: string; ad: string; liste: "HIZLI" | "SIK" }[]; yol: string }) {
-  const [sekme, sekmeAyarla] = useState<"HIZLI" | "SIK">("HIZLI");
-  const liste = dosyalar.filter((d) => d.liste === sekme);
-  const sayi = (l: "HIZLI" | "SIK") => dosyalar.filter((d) => d.liste === l).length;
+  const bolumler: { k: "HIZLI" | "SIK"; ad: string; bos: string }[] = [
+    { k: "HIZLI", ad: "Hızlı Dosya", bos: "Yarınki duruşma gibi geçici dosyalar" },
+    { k: "SIK", ad: "Sık Kullanılan", bos: "Sürekli işiniz düşen kalıcı dosyalar" },
+  ];
+  const hicYok = dosyalar.length === 0;
   return (
     <>
-      <div className="mx-2 my-1 flex gap-1 rounded-lg bg-black/20 p-0.5 md:group-data-[dar=true]/menu:hidden">
-        <Sekme k="HIZLI" ad="Hızlı Dosyalar" sayi={sayi("HIZLI")} sekme={sekme} sec={sekmeAyarla} />
-        <Sekme k="SIK" ad="Sık Kullanılan" sayi={sayi("SIK")} sekme={sekme} sec={sekmeAyarla} />
-      </div>
-      {liste.length === 0 && (
-        <p className="py-1.5 pl-9 pr-3 text-xs text-white/45 md:group-data-[dar=true]/menu:hidden">Dosya kartındaki ☆ simgesiyle ekleyin.</p>
+      {hicYok && (
+        <p className="mx-2 my-1 rounded-lg border border-dashed border-white/20 px-3 py-2 text-xs leading-snug text-white/60 md:group-data-[dar=true]/menu:hidden">
+          <span className="text-[#f5b942]">☆</span> Dosya kartındaki yıldız simgesiyle dosyayı Çantaya ekleyin.
+        </p>
       )}
-      {liste.map((d) => (
-        <HizliDosyaSatiri key={`${d.liste}-${d.id}`} dosya={d} seciliMi={yol === `/kokpit/dava-dosyalari/${d.id}` || yol.startsWith(`/kokpit/dava-dosyalari/${d.id}/`)} />
-      ))}
+      {bolumler.map(({ k, ad, bos }) => {
+        const liste = dosyalar.filter((d) => d.liste === k);
+        return (
+          <div key={k} className="md:group-data-[dar=true]/menu:hidden">
+            <p className="flex items-center gap-2 pl-9 pr-3 pt-2 text-xs font-bold uppercase tracking-wide text-[#f5b942]">
+              <span className="flex-1">{ad}</span>
+              <span className="rounded-full bg-white/10 px-1.5 text-[11px] font-semibold text-white/70">{liste.length}</span>
+            </p>
+            {liste.length === 0 && !hicYok && <p className="py-1 pl-9 pr-3 text-xs text-white/40">{bos}</p>}
+            {liste.map((d) => (
+              <HizliDosyaSatiri key={`${d.liste}-${d.id}`} dosya={d} seciliMi={yol === `/kokpit/dava-dosyalari/${d.id}` || yol.startsWith(`/kokpit/dava-dosyalari/${d.id}/`)} />
+            ))}
+          </div>
+        );
+      })}
     </>
   );
 }
@@ -301,6 +306,7 @@ function AnaBaslik({
   renk,
   aktif,
   rozetSayisi = 0,
+  varsayilanAcik = false,
   children,
 }: {
   ad: string;
@@ -308,10 +314,11 @@ function AnaBaslik({
   renk: string;
   aktif: boolean;
   rozetSayisi?: number;
+  varsayilanAcik?: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <details key={String(aktif)} open={aktif} className="group/baslik">
+    <details key={String(aktif)} open={aktif || varsayilanAcik} className="group/baslik">
       <summary title={ad} className={`${SATIR} menu-satir h-11 cursor-pointer list-none px-3 text-base text-white/85 hover:bg-white/[0.06] md:h-[38px] [&::-webkit-details-marker]:hidden`}>
         <span aria-hidden="true" className="menu-ikon relative grid h-5 w-5 shrink-0 place-items-center" style={{ color: renk }}>
           <Ikon className="h-5 w-5" />
