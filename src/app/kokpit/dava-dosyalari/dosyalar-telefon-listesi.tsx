@@ -22,6 +22,7 @@ const ALANLAR: TelefonAlan[] = [
   { anahtar: "tur", etiket: "Tür", varsayilan: true },
   { anahtar: "kokpitNo", etiket: "Kokpit No", varsayilan: false },
   { anahtar: "dosyaNo", etiket: "Dosya No", varsayilan: true },
+  { anahtar: "karsiTaraf", etiket: "Karşı Taraf", varsayilan: false },
   { anahtar: "birim", etiket: "Birim", varsayilan: true },
   { anahtar: "durum", etiket: "Durum", varsayilan: true },
 ];
@@ -29,6 +30,7 @@ const ALANLAR: TelefonAlan[] = [
 export function DosyalarTelefonListesi({ dosyalar }: { dosyalar: Dosya[] }) {
   const satirlar: TelefonSatir[] = dosyalar.map((d) => {
     const kokpitNo = kokpitNoGoster(d);
+    const karsi = d.karsiTaraflar.map((k) => k.karsiTaraf.ad).filter(Boolean).join(", ");
     return {
       id: d.id,
       href: `/kokpit/dava-dosyalari/${d.id}`,
@@ -37,6 +39,7 @@ export function DosyalarTelefonListesi({ dosyalar }: { dosyalar: Dosya[] }) {
         tur: { metin: `Tür: ${turMetni(d)}` },
         kokpitNo: kokpitNo ? { metin: `Kokpit No: ${kokpitNo}` } : null,
         dosyaNo: dosyaNoAyristir(d.dosyaNo) ? { metin: `Dosya No: ${d.dosyaNo}` } : null,
+        karsiTaraf: karsi ? { metin: `Karşı Taraf: ${karsi}` } : null,
         birim: d.birimAdi ? { metin: `Birim: ${birimAdiniKisalt(d.birimAdi)}` } : null,
         durum: { metin: `Durum: ${d.durum.etiket}` },
       },
