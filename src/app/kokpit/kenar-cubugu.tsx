@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cikisYap } from "@/core/auth/actions";
@@ -229,31 +229,33 @@ function YildizIkonu({ className }: { className?: string }) {
   );
 }
 
-function Sekme({ k, ad, sayi, sekme, sec }: { k: "HIZLI" | "SIK"; ad: string; sayi: number; sekme: "HIZLI" | "SIK"; sec: (k: "HIZLI" | "SIK") => void }) {
-  return (
-    <button type="button" onClick={() => sec(k)} aria-pressed={sekme === k} className={`flex-1 rounded-md px-1 py-1 text-xs ${sekme === k ? "bg-white/15 text-white" : "text-white/55 hover:text-white/80"}`}>
-      {ad} ({sayi})
-    </button>
-  );
-}
-
-// Canta: iki sekme - Hizli Dosyalar (gecici) ve Sik Kullanilan Dosyalar (kalici).
+// Canta: alt alta iki katlanir bolum - Hizli Dosyalar (gecici) ve Sik Kullanilan Dosyalar (kalici).
 function CantaIcerigi({ dosyalar, yol }: { dosyalar: { id: string; no: string; ad: string; liste: "HIZLI" | "SIK" }[]; yol: string }) {
-  const [sekme, sekmeAyarla] = useState<"HIZLI" | "SIK">("HIZLI");
-  const liste = dosyalar.filter((d) => d.liste === sekme);
-  const sayi = (l: "HIZLI" | "SIK") => dosyalar.filter((d) => d.liste === l).length;
+  const bolumler = [
+    { k: "HIZLI" as const, ad: "Hızlı Dosyalar" },
+    { k: "SIK" as const, ad: "Sık Kullanılan" },
+  ];
   return (
     <>
-      <div className="mx-2 my-1 flex gap-1 rounded-lg bg-black/20 p-0.5 md:group-data-[dar=true]/menu:hidden">
-        <Sekme k="HIZLI" ad="Hızlı Dosyalar" sayi={sayi("HIZLI")} sekme={sekme} sec={sekmeAyarla} />
-        <Sekme k="SIK" ad="Sık Kullanılan" sayi={sayi("SIK")} sekme={sekme} sec={sekmeAyarla} />
-      </div>
-      {liste.length === 0 && (
-        <p className="py-1.5 pl-9 pr-3 text-xs text-white/45 md:group-data-[dar=true]/menu:hidden">Dosya kartındaki ☆ simgesiyle ekleyin.</p>
-      )}
-      {liste.map((d) => (
-        <HizliDosyaSatiri key={`${d.liste}-${d.id}`} dosya={d} seciliMi={yol === `/kokpit/dava-dosyalari/${d.id}` || yol.startsWith(`/kokpit/dava-dosyalari/${d.id}/`)} />
-      ))}
+      {bolumler.map(({ k, ad }) => {
+        const liste = dosyalar.filter((d) => d.liste === k);
+        const aktif = liste.some((d) => yol === `/kokpit/dava-dosyalari/${d.id}` || yol.startsWith(`/kokpit/dava-dosyalari/${d.id}/`));
+        return (
+          <details key={`${k}-${aktif}`} open={aktif || liste.length > 0} className="group/canta md:group-data-[dar=true]/menu:hidden">
+            <summary className="flex h-8 cursor-pointer list-none items-center gap-2 rounded-md pl-9 pr-3 text-xs font-semibold uppercase tracking-wide text-white/55 hover:bg-white/[0.06] [&::-webkit-details-marker]:hidden">
+              <span className="flex-1 truncate">{ad} ({liste.length})</span>
+              <OkKirilimIkonu className="h-3 w-3 shrink-0 text-white/30 transition-transform group-open/canta:rotate-90" />
+            </summary>
+            {liste.length === 0 ? (
+              <p className="py-1.5 pl-9 pr-3 text-xs text-white/45">Dosya kartındaki ☆ simgesiyle ekleyin.</p>
+            ) : (
+              liste.map((d) => (
+                <HizliDosyaSatiri key={`${d.liste}-${d.id}`} dosya={d} seciliMi={yol === `/kokpit/dava-dosyalari/${d.id}` || yol.startsWith(`/kokpit/dava-dosyalari/${d.id}/`)} />
+              ))
+            )}
+          </details>
+        );
+      })}
     </>
   );
 }
@@ -323,8 +325,8 @@ function AnaBaslik({
         )}
         <OkKirilimIkonu className="h-3.5 w-3.5 shrink-0 text-white/30 transition-transform group-open/baslik:rotate-90 md:group-data-[dar=true]/menu:hidden" />
       </summary>
-      {/* Alt menuler girintili: ust satirin simgesinden asagi inen ince kilavuz cizgi. Dar menude girinti yok. */}
-      <div className="relative mt-0.5 flex flex-col gap-0.5 before:absolute before:bottom-2 before:left-[22px] before:top-0.5 before:w-px before:bg-white/20 md:group-data-[dar=true]/menu:before:hidden">
+      {/* Alt menuler girintili; soldaki kilavuz cizgi secili satirin vurgu cubuguyla cakistigi icin kaldirildi. */}
+      <div className="relative mt-0.5 flex flex-col gap-0.5">
         {children}
       </div>
     </details>
