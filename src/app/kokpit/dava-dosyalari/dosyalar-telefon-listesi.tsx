@@ -1,5 +1,6 @@
 import type { davaDosyalariniListele } from "@/modules/dava-dosyasi/lib/queries";
 import { kokpitNoGoster } from "@/modules/dava-dosyasi/lib/kokpit-no";
+import { KUNYE_SIRA_ANAHTARI } from "@/core/ui/kunye-sira-anahtari";
 import { birimAdiniKisalt } from "@/modules/dava-dosyasi/lib/birim-kisaltma";
 import { TelefonDosyaListesi, type TelefonAlan, type TelefonSatir } from "@/core/ui/telefon-dosya-listesi";
 import { dosyaNoAyristir, sorusturmaMi } from "@/modules/dava-dosyasi/lib/dosya-kimligi";
@@ -45,5 +46,5 @@ export function DosyalarTelefonListesi({ dosyalar }: { dosyalar: Dosya[] }) {
       },
     };
   });
-  return <TelefonDosyaListesi depoAnahtari="telefon-alanlar-yargi" alanlar={ALANLAR} satirlar={satirlar} bos="Bu aramaya uyan dosya yok." />;
+  return <TelefonDosyaListesi depoAnahtari="telefon-alanlar-yargi" siraAnahtari={KUNYE_SIRA_ANAHTARI} alanlar={ALANLAR} satirlar={satirlar} bos="Bu aramaya uyan dosya yok." />;
 }
