@@ -24,6 +24,7 @@ import {
   GelistirmelerIkonu,
   AyarlarIkonu,
   OkKirilimIkonu,
+  ReceteIkonu,
 } from "./kenar-cubugu-ikonlari";
 
 // Son acilan modul: ana sayfaya (telefonda menu listesine) donuldugunde menude
@@ -187,6 +188,15 @@ export function KenarCubugu({
             <MenuBagi modul={modulHaritasi.get("finans")!} ikon={FinansIkonu} renk="#7fae2e" seciliMi={yolda("/kokpit/finans")} />
           )}
         </Grup>
+
+        {gorunurMu("receteler") && (
+          <div className="flex flex-col gap-1.5">
+            <BolumBasligi>Araçlar</BolumBasligi>
+            <Grup>
+              <MenuBagi modul={modulHaritasi.get("receteler")!} ikon={ReceteIkonu} renk="#e0a93d" seciliMi={yolda("/kokpit/receteler")} />
+            </Grup>
+          </div>
+        )}
 
         {gorunurMu("oneriler") && (
           <div className="flex flex-col gap-1.5">

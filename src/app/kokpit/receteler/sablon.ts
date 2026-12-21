@@ -1,0 +1,28 @@
+// Buronun ilk ortak sablonu: TT Recetesi (takip talebi hazirlama kontrolu).
+// [kademe, metin]: kademe 1 = bir onceki ana maddenin alt maddesi.
+export const TT_RECETESI: [0 | 1, string][] = [
+  [0, "YETKİLİ İCRA (İstanbul, Ankara vb.)"],
+  [0, "UYARI: FATURA VE BENZERİ TAKİP İSE İSTANBUL’DA AÇIP YETKİ İTİRAZI HALİNDE İSTANBUL’A GÖNDEREBİLİRSİN"],
+  [0, "GÖREVLİ İCRA (MTS, banka, gayrimenkul satış)"],
+  [0, "ALACAKLI MÜVEKKİL ÜNVANI"],
+  [0, "MÜVEKKİL CİROSU VAR MI? CİRO YOKLUĞU = FACİA"],
+  [0, "BORÇLULAR"],
+  [1, "ÇEKTE CİROSU YER ALAN TÜM ŞAHISLAR BORÇLU OLARAK DOSYAYA EKLENDİ Mİ"],
+  [1, "AVAL VERENLER EKLENDİ Mİ"],
+  [1, "MÜVEKKİLİN AHBAPLARI SİLİNDİ Mİ"],
+  [0, "ASIL ALACAK MİKTARLARI"],
+  [0, "FAİZ BAŞLANGIÇ TARİHİ (TAKİP TALEBİNDEN GÖRÜLEMEZ, TAKİBİN KONUSU MENÜSÜNE GİT!)"],
+  [0, "FAİZ TİPİ (AVANS, YASAL, DÖVİZ)"],
+  [0, "FAİZ TİPİ HER BİR ASIL ALACAK KALEMİ BAKIMINDAN KONTROL EDİLDİ Mİ? YANİ HER BİR ALACAK KALEMİNE UYGULANMASI ÖNGÖRÜLEN FAİZ TİPİ DÜZGÜN SEÇİLMİŞ Mİ?"],
+  [0, "FAİZİN ORANI (YANİ YÜZDESİ %40-50-30 GİBİ) DOĞRU MU? MAKUL MU?"],
+  [0, "PEKİ FAİZİN ORANI HER BİR ASIL ALACAK KALEMİ BAKIMINDAN (YANİ YÜZDESİ %40-50-30 GİBİ) DOĞRU MU? MAKUL MU?"],
+  [0, "TALEBE İLAVE? (TTOK, mah. kararı, kkdto vb.)"],
+  [0, "ÖRNEK NUMARASI DOĞRU MU"],
+  [1, "ÖRNEK 10"],
+  [1, "ÖRNEK 7"],
+  [1, "ÖRNEK 4-5"],
+  [1, "KİRA TAKİBİ"],
+  [0, "TAKİP DAYANAĞININ BİLGİLERİ DOĞRU MU? (ÇEKİN, SENEDİN YADA MAHKEME KARARININ BİLGİLERİ)"],
+  [0, "UYAP’INI KULLANACAĞIMIZ AVUKAT DOĞRU MU"],
+  [0, "TAKİP DAYANAĞI BELGELERİN KONTROLÜ (DAHİL EDİLECEKLER VE EDİLMEYECEKLERİN AYIKLANMASI)"],
+];

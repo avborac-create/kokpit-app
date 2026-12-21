@@ -722,6 +722,7 @@ model DavaDosyasi {
   @@index([dosyaEvresi])
   @@index([anaDosyaId])
   @@map("dava_dosyalari")
+  receteler            Recete[]
 }
 
 // Dosyada UYAP'ta vekil olarak kayitli avukatlar (dosya kartindaki onay kutusu paneli).
@@ -2697,4 +2698,42 @@ model DosyaNotSurumu {
 
   @@index([notId, createdAt])
   @@map("dosya_not_surumleri")
+}
+
+// Recete: isaretlenebilir kontrol listesi (Araclar > Receteler). sablonMu=true ise buronun ortak kalibi;
+// dosyaId doluysa dosyaya bagli, bossa serbest recete. Silinmez, arsive alinir (geri getirilebilir).
+model Recete {
+  id               String          @id @default(cuid())
+  ad               String
+  sablonMu         Boolean         @default(false)
+  dosyaId          String?
+  dosya            DavaDosyasi?    @relation(fields: [dosyaId], references: [id], onDelete: SetNull)
+  kaynakSablonId   String?
+  arsivde          Boolean         @default(false)
+  olusturanId      String?
+  olusturmaTarihi  DateTime        @default(now())
+  guncellemeTarihi DateTime        @default(now())
+  maddeler         ReceteMaddesi[]
+
+  @@index([dosyaId])
+  @@index([sablonMu, arsivde])
+  @@map("receteler")
+}
+
+model ReceteMaddesi {
+  id            String    @id @default(cuid())
+  receteId      String
+  recete        Recete    @relation(fields: [receteId], references: [id], onDelete: Cascade)
+  // Alt madde ise ust maddenin id'si (tek kademe).
+  ustId         String?
+  metin         String
+  sira          Int       @default(0)
+  tamam         Boolean   @default(false)
+  uygulanmaz    Boolean   @default(false)
+  not           String?
+  isaretleyenAd String?
+  isaretTarihi  DateTime?
+
+  @@index([receteId, sira])
+  @@map("recete_maddeleri")
 }
