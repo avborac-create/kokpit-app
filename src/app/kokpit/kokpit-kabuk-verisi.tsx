@@ -9,6 +9,7 @@ import { kullaniciModulIzinleri } from "@/core/auth/modul-izni";
 import { silebilirMi } from "@/core/auth/yetki";
 import { islenmemisOneriSayisi } from "@/core/oneri/queries";
 import { hizliDosyalariGetir } from "@/core/hizli-dosya/queries";
+import { kullaniciMenuSirasi } from "@/core/menu/siralama";
 import { KenarCubugu } from "./kenar-cubugu";
 import { UstBilgiRozeti } from "./ust-bilgi-rozeti";
 
@@ -44,6 +45,7 @@ export async function KenarCubuguVerisi() {
       oneriSayisi={oneriSayisi}
       mesajSayisi={mesajSayisi}
       hizliDosyalar={hizliDosyalar}
+      menuSirasi={await kullaniciMenuSirasi(kullanici?.kullaniciId)}
     />
   );
 }

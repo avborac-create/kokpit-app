@@ -84,6 +84,8 @@ model Kullanici {
   unvan            String?
   // Ana sayfa panel duzeni (JSON: sira / gizli / genis); bos = varsayilan.
   anaSayfaDuzeni   String?
+  // Sol menunun kisiye ozel ust duzey sirasi (JSON: anahtar dizisi); bos = varsayilan.
+  menuSirasi       String?
   olusturmaTarihi  DateTime      @default(now())
   guncellemeTarihi DateTime      @updatedAt
 
