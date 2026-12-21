@@ -5,6 +5,7 @@ import { dosyaDurusmasiniOtele } from "../takvim-actions";
 import { durumDegistir, isBilgisiniGuncelle, sorumluDegistir, vadeGuncelle } from "../isler/actions";
 import { ogeDurumuYaz, ogeKaydet, ogeKaydir, ogeSil, ogeTamamla, sirayiKaydet } from "./actions";
 import { OgePenceresi } from "./oge-penceresi";
+import { MiniAy } from "./mini-ay";
 import {
   AY_ADLARI,
   DURUMLAR,
@@ -166,6 +167,14 @@ export function TakvimUygulamasi({
     for (const [g, l] of harita) harita.set(g, gunSirala(l, siralama));
     return harita;
   }, [filtreliOgeler, bas, son, siralama]);
+
+  // Küçük ay takvimi için: görünen ayın günlerinden hangilerinde kayıt var (nokta)
+  const miniDoluGunler = useMemo(() => {
+    const b = haftaBasi(ayBasi(imlec));
+    const dolu = new Set<string>();
+    for (const o of ornekleriUret(filtreliOgeler, b, gunEkle(b, 41))) dolu.add(o.gun);
+    return dolu;
+  }, [filtreliOgeler, imlec]);
 
   // ---- Degisiklikler: ekranda aninda, sunucuya arka planda ----
   function iyimser(uygula: (l: Oge[]) => Oge[], is: () => Promise<unknown>) {
@@ -697,6 +706,18 @@ export function TakvimUygulamasi({
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[14rem_minmax(0,1fr)]">
         <aside className="glass flex flex-col gap-4 self-start rounded-3xl p-4 text-sm max-md:order-last">
+          <MiniAy
+            imlec={imlec}
+            bugun={bugun}
+            doluGunler={miniDoluGunler}
+            secili={imlec}
+            onSec={(g) => {
+              setImlec(g);
+              if (gorunum === "AY" && !telefon) return;
+              if (gorunum === "TABLO" || gorunum === "PANO") setGorunum("HAFTA");
+            }}
+            onAyDegis={setImlec}
+          />
           <div>
             <h2 className="mb-2 text-xs font-semibold uppercase tracking-widest text-white/70">Takvimler</h2>
             <div className="flex flex-col gap-1.5">
