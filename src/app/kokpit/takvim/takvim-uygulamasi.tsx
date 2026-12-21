@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { dosyaDurusmasiniOtele } from "../takvim-actions";
 import { durumDegistir, isBilgisiniGuncelle, sorumluDegistir, vadeGuncelle } from "../isler/actions";
 import { ogeDurumuYaz, ogeKaydet, ogeKaydir, ogeSil, ogeTamamla, sirayiKaydet } from "./actions";
@@ -33,10 +33,20 @@ import {
 } from "./tipler";
 
 type Gorunum = "AY" | "HAFTA" | "AJANDA" | "TABLO" | "PANO";
+const TELEFON_SORGUSU = "(max-width: 767px)";
+function telefonAbone(dinleyici: () => void) {
+  const m = window.matchMedia(TELEFON_SORGUSU);
+  m.addEventListener("change", dinleyici);
+  return () => m.removeEventListener("change", dinleyici);
+}
+function telefonOku() {
+  return window.matchMedia(TELEFON_SORGUSU).matches;
+}
+
 const GORUNUMLER: { kod: Gorunum; ad: string }[] = [
   { kod: "AY", ad: "Ay" },
   { kod: "HAFTA", ad: "Hafta" },
-  { kod: "AJANDA", ad: "Ajanda" },
+  { kod: "AJANDA", ad: "Liste" },
   { kod: "TABLO", ad: "Tablo" },
   { kod: "PANO", ad: "Pano" },
 ];
@@ -60,7 +70,10 @@ export function TakvimUygulamasi({
   benimId: string | null;
 }) {
   const [ogeler, setOgeler] = useState<Oge[]>(ilkOgeler);
-  const [gorunum, setGorunum] = useState<Gorunum>("AY");
+  const [gorunumSecimi, setGorunum] = useState<Gorunum>("AY");
+  // Telefonda 7 sutunlu ay/tablo/pano sigmaz: hafta (gun gun alt alta) ile acilir; bu uc gorunum telefonda gizlidir.
+  const telefon = useSyncExternalStore(telefonAbone, telefonOku, () => false);
+  const gorunum: Gorunum = telefon && (gorunumSecimi === "AY" || gorunumSecimi === "TABLO" || gorunumSecimi === "PANO") ? "HAFTA" : gorunumSecimi;
   const [imlec, setImlec] = useState(bugun);
   const [siralama, setSiralama] = useState<SiralamaModu>("elle");
   const [filtre, setFiltre] = useState<Filtre>({ gizliTakvimler: [], sorumlu: "", etiket: "", arama: "", tamamGizle: false });
@@ -427,7 +440,7 @@ export function TakvimUygulamasi({
 
   // ---- Gorunumler ----
   const ayGorunumu = (
-    <div className="grid grid-cols-7 gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10">
+    <div className="grid grid-cols-7 gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 max-md:hidden">
       {GUN_ADLARI.map((g) => (
         <div key={g} className="bg-[var(--yuzey,#1c2432)] py-2 text-center text-sm font-medium text-white/75">
           {g}
@@ -638,8 +651,8 @@ export function TakvimUygulamasi({
 
   return (
     <div className="mt-3 flex flex-col gap-4">
-      <div className="glass flex flex-wrap items-center gap-x-4 gap-y-2 rounded-3xl px-5 py-3">
-        <h1 className="text-xl font-semibold tracking-tight text-white">Büro takvimi</h1>
+      <div className="glass flex flex-wrap items-center gap-x-4 gap-y-2 rounded-3xl px-5 py-3 max-md:!rounded-none max-md:!border-0 max-md:!bg-transparent max-md:!px-0 max-md:!shadow-none max-md:![backdrop-filter:none]">
+        <h1 className="text-3xl font-bold tracking-tight text-white max-md:w-full md:text-xl md:font-semibold">Büro Takvimi</h1>
         <div className="flex items-center gap-1">
           {gorunum !== "TABLO" && gorunum !== "PANO" && (
             <>
@@ -659,22 +672,22 @@ export function TakvimUygulamasi({
                 role="tab"
                 aria-selected={gorunum === g.kod}
                 onClick={() => setGorunum(g.kod)}
-                className={`rounded-full px-3 py-1 text-sm ${gorunum === g.kod ? "bg-[var(--accent)] font-medium text-white" : "text-white/65 hover:text-white"}`}
+                className={`rounded-full px-3 py-1 text-sm ${g.kod === "AY" || g.kod === "TABLO" || g.kod === "PANO" ? "max-md:hidden" : ""} ${gorunum === g.kod ? "bg-[var(--accent)] font-medium text-white" : "text-white/65 hover:text-white"}`}
               >
                 {g.ad}
               </button>
             ))}
           </div>
           {(gorunum === "AY" || gorunum === "HAFTA" || gorunum === "AJANDA") && (
-            <select value={siralama} onChange={(e) => setSiralama(e.target.value as SiralamaModu)} className={kutu} aria-label="Gün içi sıralama">
+            <select value={siralama} onChange={(e) => setSiralama(e.target.value as SiralamaModu)} className={`${kutu} max-md:hidden`} aria-label="Gün içi sıralama">
               <option value="elle">Elle sıra</option>
               <option value="saat">Saate göre</option>
             </select>
           )}
-          <button type="button" onClick={icsIndir} className={dugme} title="Telefon / Google / Outlook takvimine aktarılabilir dosya">
+          <button type="button" onClick={icsIndir} className={`${dugme} max-md:hidden`} title="Telefon / Google / Outlook takvimine aktarılabilir dosya">
             Dışa aktar (.ics)
           </button>
-          <button type="button" onClick={() => setPencere({ oge: null, tarih: imlec })} className="rounded-full bg-[var(--accent)] px-4 py-1 text-sm font-medium text-white">
+          <button type="button" onClick={() => setPencere({ oge: null, tarih: imlec })} className="rounded-full bg-[var(--accent)] px-4 py-1 text-sm font-medium text-white max-md:min-h-11 max-md:px-5">
             + Yeni
           </button>
         </div>
@@ -683,7 +696,7 @@ export function TakvimUygulamasi({
       {hata && <p className="rounded-xl bg-red-500/15 px-4 py-2 text-sm text-red-200">{hata}</p>}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[14rem_minmax(0,1fr)]">
-        <aside className="glass flex flex-col gap-4 self-start rounded-3xl p-4 text-sm">
+        <aside className="glass flex flex-col gap-4 self-start rounded-3xl p-4 text-sm max-md:order-last">
           <div>
             <h2 className="mb-2 text-xs font-semibold uppercase tracking-widest text-white/70">Takvimler</h2>
             <div className="flex flex-col gap-1.5">

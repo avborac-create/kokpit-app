@@ -316,7 +316,9 @@ export async function EkonomiPaneli({
               ‹ Müvekkil Ekonomisi (tüm dosyalar)
             </Link>
             <h2 className="text-base font-semibold tracking-tight text-white md:text-lg">
-              Dosya Ekonomisi{buDosya ? ` — ${buDosya.etiket}` : ""}
+              Dosya Ekonomisi
+              {/* Numarası olmayan dosyada etiket "—" ile başlar; başlıkta boş çizgi görünmesin. */}
+              {buDosya && buDosya.etiket.replace(/^—(\s·\s)?/, "").trim() ? ` · ${buDosya.etiket.replace(/^—(\s·\s)?/, "").trim()}` : ""}
             </h2>
           </>
         )}
@@ -325,7 +327,7 @@ export async function EkonomiPaneli({
       <MenuDuzeni
         menu={
           <>
-            <div className="eko-bolum flex flex-col gap-0.5 rounded-xl border border-white/15 border-l-[3px] border-l-[#94a3b8] bg-white/[0.06] p-1.5 shadow-md shadow-black/20">{menuBaglantisi(dosyaOzetiSatiri)}</div>
+            <div className="eko-bolum flex min-h-[3.5rem] flex-col justify-center gap-0.5 rounded-xl border border-white/15 border-l-[3px] border-l-[#94a3b8] bg-white/[0.06] p-1.5 shadow-md shadow-black/20">{menuBaglantisi(dosyaOzetiSatiri)}</div>
             {hesapBolumleri.map((b) => {
               const bolumSatirlari = [...(b.ozetSatiri ? [b.ozetSatiri] : []), ...b.gruplar.flatMap((g) => g.satirlar)];
               return (
@@ -494,15 +496,17 @@ async function OzetSekmesi({
 
   return (
     <div>
-      {kapsam.dosyaId && <HizliIslemler kapsam={kapsam} dosyaId={kapsam.dosyaId} ozet={ozet} hesapNesneleri={hesapNesneleri} />}
       <div className="max-w-xl">
         <DosyaOzetiNet
+          baslik={kapsam.dosyaId ? "Dosya özeti" : "Müvekkil özeti"}
           anahtar={kapsam.dosyaId ?? kapsam.musteriId}
           hesaplar={ozetHesaplari.filter((h) => !h.paraHesabiMi).map((h) => ({ hesapId: h.hesapId, no: h.no, ad: h.ad, tur: h.tur, varlikTuru: h.varlikTuru, borc: h.borc, alacak: h.alacak }))}
         />
         <GenelHesapOzeti ozet={ozet} hrefYaz={hrefYaz} amaclar={amaclar} />
         <GelenParaDagilimi kapsam={kapsam} ozet={ozet} hrefYaz={hrefYaz} />
       </div>
+      {/* İşlem düğmeleri (para girişi, borçlandır...) özetin altında: ilk bakışta dosyanın özeti görünür. */}
+      {kapsam.dosyaId && <HizliIslemler kapsam={kapsam} dosyaId={kapsam.dosyaId} ozet={ozet} hesapNesneleri={hesapNesneleri} />}
       {!kapsam.dosyaId && (
         <>
       {kirilim.length > 0 && (
@@ -935,8 +939,8 @@ async function HesapSekmesi({
         </div>
       )}
       {sablonMu && (
-        <div className="mb-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-          <div className="grid grid-cols-3 gap-2 text-center">
+        <div className="mb-4 flex min-h-[3.5rem] items-center rounded-xl border border-white/15 bg-white/[0.06] px-3 py-1.5 shadow-md shadow-black/20">
+          <div className="grid w-full grid-cols-3 gap-2 text-center">
             <div>
               <p className="text-xs uppercase tracking-wider text-white/45">{avans ? "Avansta duran" : "Borçlandırılan"}</p>
               <p className={`text-base font-semibold tabular-nums ${avans ? "text-[#32d74b]" : "text-[#ff7a70]"}`}>{para.format(avans ? avans.avansta : borclandirilan)}</p>

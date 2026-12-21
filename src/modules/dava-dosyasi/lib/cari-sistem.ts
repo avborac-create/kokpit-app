@@ -46,6 +46,8 @@ export type DefterSatiri = {
   // Para borcludan (karsi taraftan) gelmisse
   borcludan?: boolean;
   duzenleHref?: string;
+  // Tarih kesin degil: giris tarihi yazildi, teyit edilecek
+  tarihTeyit?: boolean;
   // Karsi taraf alacagi satirinda "tahsil edildi / edilmedi" degistirme dugmesi
   tahsilDegistir?: { id: string; tahsilEdildiMi: boolean };
   // Defterde sayfa acmadan (yerinde) duzenleme icin; virmanda yalniz tarih + tutar
@@ -67,6 +69,7 @@ export type SatirDuzenleme = {
   aciklama: string;
   yontemId?: string;
   borcludan?: boolean;
+  tarihTeyit?: boolean;
 };
 type SilmeKaynagi = SatirSilme;
 
@@ -432,6 +435,7 @@ export async function hesapDefteri(kapsam: Kapsam, hesap: { id: string; paraHesa
       detayNotu: virmanMi ? virmanAciklamasi(guncelAciklama(h), h.yon, hesapTurleri, hesapTurleri.get(Number(hesap.no))?.borclandirici ?? false).not : undefined,
       odemeYontemi: h.odemeYontemi?.etiket,
       borcludan: h.borcludanMi,
+      tarihTeyit: h.tarihTeyitGerekli,
       avansOlayi: avansHedefleri ? avansOlayTuru(h, avansHedefleri) : undefined,
       borc: h.yon === "BORC" ? sayi(h.tutar) : 0,
       alacak: h.yon === "ALACAK" ? sayi(h.tutar) : 0,
@@ -447,6 +451,7 @@ export async function hesapDefteri(kapsam: Kapsam, hesap: { id: string; paraHesa
         aciklama: virmanMi ? (h.aciklama ?? "").split(" — ").slice(1).join(" — ") : (h.aciklama ?? ""),
         yontemId: h.odemeYontemiId ?? undefined,
         borcludan: h.borcludanMi,
+        tarihTeyit: h.tarihTeyitGerekli,
       },
     });
   }

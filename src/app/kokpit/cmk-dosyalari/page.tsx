@@ -63,7 +63,7 @@ export default async function CMKDosyalariSayfasi({
   return (
     <div className="pt-3">
       <div className="mb-3 flex items-center justify-between gap-3 md:mb-6">
-        <h1 className="text-xl font-semibold tracking-tight text-white md:text-2xl">CMK Dosyaları</h1>
+        <h1 className="text-3xl font-bold tracking-tight text-white md:text-2xl md:font-semibold">CMK Dosyaları</h1>
         <Link href="/kokpit/cmk-dosyalari/yeni" className="shrink-0">
           <Dugme>
             + Yeni<span className="hidden md:inline">&nbsp;CMK Dosyası</span>
@@ -87,7 +87,7 @@ export default async function CMKDosyalariSayfasi({
           placeholder="Müvekkil, dosya no, birim, suç ara…"
           aria-label="Ara"
           defaultValue={params.arama}
-          className="max-md:col-span-2 md:max-w-[15rem]"
+          className="max-md:col-span-2 max-md:!h-12 max-md:max-w-none max-md:!rounded-full md:max-w-[15rem]"
         />
         <Secim name="durum" aria-label="Dosya durumu" defaultValue={dosyaDurumu ?? ""} className="min-w-0 md:max-w-[11rem]">
           <option value="">Tüm durumlar</option>

@@ -11,15 +11,19 @@ import { DavaDosyasiSilmeButonu } from "@/modules/dava-dosyasi/components/dava-d
 import { EkonomiPaneli } from "@/modules/dava-dosyasi/components/ekonomi/ekonomi-paneli";
 import { kapsamOzeti } from "@/modules/dava-dosyasi/lib/cari-sistem";
 import { secenekleriGetir } from "@/core/secenek/secenek-service";
+import { DosyaBilgileriKabugu } from "@/modules/dava-dosyasi/components/dosya-bilgileri-kabugu";
 import { DavaDosyasiSekmeleri } from "@/modules/dava-dosyasi/components/dava-dosyasi-sekmeleri";
 import { BakiyeUyariOzeti } from "@/modules/dava-dosyasi/components/bakiye-uyari-ozeti";
 import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
+import { YildizDugmesi } from "@/core/hizli-dosya/yildiz-dugmesi";
+import { dosyaCantaListeleri } from "@/core/hizli-dosya/queries";
 import { silebilirMi } from "@/core/auth/yetki";
 import { ekonomiDuzenleyebilirMi } from "@/core/auth/finans-yetki";
 import { davaDegeriToplamlari, toplamlariYaz, degerEtiketleri, ekstralariAyikla } from "@/modules/dava-dosyasi/lib/dava-degeri";
 import { TalepKalemleriPaneli } from "@/modules/dava-dosyasi/components/talep-kalemleri-paneli";
 import { VekilPaneli } from "@/modules/dava-dosyasi/components/vekil-paneli";
 import { prisma } from "@/core/db/prisma";
+import { DosyaReceteleri } from "@/app/kokpit/receteler/dosya-receteleri";
 import { DosyaGorevleri, type DosyaGorevi } from "@/app/kokpit/isler/dosya-gorevleri";
 import { durumBilgisi } from "@/app/kokpit/isler/durum";
 import { YOL_ADLARI } from "@/modules/dava-dosyasi/lib/hesap-ozeti-yollari";
@@ -130,7 +134,7 @@ export default async function DavaDosyasiDetaySayfasi({
 }) {
   const { id } = await params;
   const { sekme, alt } = await searchParams;
-  const aktifSekme = sekme === "ekonomi" || sekme === "evrak" || sekme === "gorevler" || sekme === "tebligat" || sekme === "notlar" ? sekme : "genel";
+  const aktifSekme = sekme === "ekonomi" || sekme === "evrak" || sekme === "gorevler" || sekme === "tebligat" || sekme === "notlar" || sekme === "receteler" ? sekme : "genel";
   const dosyaGorevleri: DosyaGorevi[] = [];
   let gorevKisileri: { id: string; adSoyad: string }[] = [];
   if (aktifSekme === "gorevler") {
@@ -172,6 +176,7 @@ export default async function DavaDosyasiDetaySayfasi({
     adliBirimleriListele(),
   ]);
   if (!dosya) notFound();
+  const cantaListeleri = kullanici ? await dosyaCantaListeleri(kullanici.kullaniciId, dosya.id) : [];
   const cmkNufusKisileri = dosya.tur?.kod === "cmk_dosyasi" && aktifSekme === "genel"
     ? await prisma.cMKNufusKisisi.findMany({ where: { davaDosyasiId: id }, orderBy: [{ sira: "asc" }, { createdAt: "asc" }] })
     : [];
@@ -569,6 +574,7 @@ export default async function DavaDosyasiDetaySayfasi({
               <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${dosyaDurumSinifi(dosya.durum.kod)}`}>
                 {dosya.durum.etiket}
               </span>
+              {kullanici && <YildizDugmesi dosyaId={dosya.id} listeler={cantaListeleri} />}
             </div>
 
             <h1 className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-lg font-semibold tracking-tight text-white sm:text-xl md:mt-0">
@@ -719,8 +725,45 @@ export default async function DavaDosyasiDetaySayfasi({
         taraflar={`Müvekkil ${dosya.muvekkiller.map((m) => m.musteri.adSoyadUnvan).join(", ") || dosya.cmkEki?.muvekkilAdi || "—"} · Karşı Taraf ${dosya.karsiTaraflar.map((kt) => kt.karsiTaraf.ad).join(", ") || "—"} · Konu ${dosya.hukukiIliskiTuru?.etiket ?? (dosya.davaKonusu || dosya.konu)}`}
       />
 
+      <DosyaBilgileriKabugu
+        varsayilanAcik={aktifSekme !== "ekonomi"}
+        panel={
+          <dl className="divide-y divide-white/10 text-sm [&>div]:py-3 [&>div:first-child]:pt-0 [&>div:last-child]:pb-0">
+            {[
+              ["Kokpit No", kokpitNoGoster(dosya)],
+              ["Büro No", dosya.buroNo ? buroNoGoster(dosya.buroNo) : null],
+              ["Durum", dosya.durum.etiket],
+              ["Birim", dosya.birimAdi],
+              ["Dosya No", [dosya.dosyaNo, ...dosya.ekNumaralar.map((n) => `${n.dosyaNo} (ek)`)].filter(Boolean).join(" · ") || null],
+              ["Müvekkil", dosya.muvekkiller.map((m) => m.musteri.adSoyadUnvan).join(", ") || dosya.cmkEki?.muvekkilAdi || null],
+              ["Karşı Taraf", dosya.karsiTaraflar.map((kt) => kt.karsiTaraf.ad).join(", ") || null],
+              ["Konu", dosya.hukukiIliskiTuru?.etiket ?? (dosya.davaKonusu || dosya.konu) ?? null],
+            ].map(([ad, deger]) => (
+              <div key={ad as string}>
+                <dt className="mb-1 text-[11px] font-medium uppercase tracking-wider text-white/45">{ad}</dt>
+                <dd className="break-words text-[0.95rem] font-medium leading-snug text-white">{deger || "—"}</dd>
+              </div>
+            ))}
+            {bakiyeEtiketleri.length > 0 && (
+              <div>
+                <dt className="mb-1 text-[11px] font-medium uppercase tracking-wider text-white/45">Bakiye</dt>
+                <dd className="space-y-1">
+                  {bakiyeEtiketleri.map((e) => (
+                    <p key={e.hesapId} className={`flex justify-between gap-3 ${e.artiMi ? "text-[#32d74b]" : "text-[#ff7a70]"}`}>
+                      <span className="min-w-0 truncate">{e.ad}</span>
+                      <b className="tabular-nums">{paraFormatlayici.format(Math.abs(e.tutar))}</b>
+                    </p>
+                  ))}
+                </dd>
+              </div>
+            )}
+          </dl>
+        }
+      >
       {aktifSekme === "evrak" ? (
         <EvrakPaneli dosyaId={id} evraklar={evrakKayitlari} hedef={cmkMi ? "cmk" : "dava"} />
+      ) : aktifSekme === "receteler" ? (
+        <DosyaReceteleri dosyaId={id} yoneticiMi={!!kullanici && silebilirMi(kullanici.rol)} />
       ) : aktifSekme === "notlar" ? (
         <NotlarPaneli dosyaId={id} bolumler={notBolumleri} />
       ) : aktifSekme === "tebligat" ? (
@@ -953,6 +996,7 @@ export default async function DavaDosyasiDetaySayfasi({
           <p className="text-sm text-white/55">Ekonomi için dosyaya bir müvekkil bağlanmalıdır.</p>
         )
       )}
+      </DosyaBilgileriKabugu>
     </div>
   );
 

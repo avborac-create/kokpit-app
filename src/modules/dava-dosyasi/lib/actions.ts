@@ -272,6 +272,15 @@ export async function davaDosyasiOlustur(
     };
   }
 
+  if (!metinYaAlNull(formData, "davaKonusu")) {
+    return {
+      hata: "Dava konusu kısaca yazılmalıdır (ör. Tasarrufun iptali, Kira tespit, Menfi tespit, İstirdat).",
+      gonderilenAlanlar,
+      gonderilenMusteriIdleri: musteriIdleri,
+      gonderilenTalepMaddeleri,
+    };
+  }
+
   const kimlikHatasi =
     dosyaKimligiHatasi(metinYaAlNull(formData, "birimAdi"), metinYaAlNull(formData, "dosyaNo")) ??
     ekNumaraHatasi(ekNumaralariniOku(metinYaAlNull(formData, EK_NUMARA_ANAHTARI))) ??
@@ -379,6 +388,15 @@ export async function davaDosyasiGuncelle(
   if (musteriIdleri.length === 0) {
     return {
       hata: "En az bir müvekkil seçilmelidir.",
+      gonderilenAlanlar,
+      gonderilenMusteriIdleri: musteriIdleri,
+      gonderilenTalepMaddeleri,
+    };
+  }
+
+  if (!metinYaAlNull(formData, "davaKonusu")) {
+    return {
+      hata: "Dava konusu kısaca yazılmalıdır (ör. Tasarrufun iptali, Kira tespit, Menfi tespit, İstirdat).",
       gonderilenAlanlar,
       gonderilenMusteriIdleri: musteriIdleri,
       gonderilenTalepMaddeleri,

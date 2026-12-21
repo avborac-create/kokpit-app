@@ -97,6 +97,7 @@ model Kullanici {
   // Uygulama logosu: k2 / k1 / k5 / s4. Bos = k2.
   gorunumLogo  String?
 
+  hizliDosyalari                 HizliDosya[]
   sorumluOlduguMusteriler        Musteri[]          @relation("MusteriSorumluAvukat")
   sorumluOlduguDosyalar          DavaDosyasi[]      @relation("DavaDosyasiSorumluAvukat")
   gonderdigiOneriler             Oneri[]
@@ -519,6 +520,27 @@ model UyusmazlikGrubuKarsiTarafi {
 // Bir dava dosyasina birden fazla musteri baglanabilir (ortak davacilar,
 // veraset vb.); bu yuzden Musteri <-> DavaDosyasi iliskisi DosyaMuvekkili
 // ara tablosu uzerinden coka-cok kurulur (bkz. semanin en ustundeki not).
+// Kisiye ozel "Canta": iki liste - HIZLI (gecici, orn. yarinki durusma) ve SIK (kalici). Sol menude gorunur.
+// Listeden cikarinca yalniz bu kayit silinir; dosyaya dokunulmaz. Dosya silinirse kayit da duser.
+enum CantaListesi {
+  HIZLI
+  SIK
+}
+
+model HizliDosya {
+  id              String      @id @default(cuid())
+  kullaniciId     String
+  kullanici       Kullanici   @relation(fields: [kullaniciId], references: [id], onDelete: Cascade)
+  dosyaId         String
+  dosya           DavaDosyasi @relation(fields: [dosyaId], references: [id], onDelete: Cascade)
+  liste           CantaListesi @default(HIZLI)
+  olusturmaTarihi DateTime    @default(now())
+
+  @@unique([kullaniciId, dosyaId, liste])
+  @@index([kullaniciId, olusturmaTarihi])
+  @@map("hizli_dosyalar")
+}
+
 model DavaDosyasi {
   id                   String           @id @default(cuid())
   // Kokpit'in kendi ic kayit numarasi - "Dosya No" (mahkeme/icra
@@ -655,6 +677,7 @@ model DavaDosyasi {
   sonKontrolSonucu     String?
 
   muvekkiller            DosyaMuvekkili[]
+  hizliDosyaKayitlari    HizliDosya[]
   karsiTaraflar          DosyaKarsiTarafi[]
   paraTrafigiKayitlari   ParaTrafigiDosyasi[]
   masraflar              DosyaMasrafi[]
@@ -699,6 +722,7 @@ model DavaDosyasi {
   @@index([dosyaEvresi])
   @@index([anaDosyaId])
   @@map("dava_dosyalari")
+  receteler            Recete[]
 }
 
 // Dosyada UYAP'ta vekil olarak kayitli avukatlar (dosya kartindaki onay kutusu paneli).
@@ -1632,6 +1656,8 @@ model CariHareketi {
 
   yon      CariYon
   tarih    DateTime
+  // Tarih kesin bilinmiyorsa (bila tarihli kayit) giris tarihi yazilir ve bu isaret konur; tarih duzeltilince kaldirilir.
+  tarihTeyitGerekli Boolean @default(false)
   tutar    Decimal  @db.Decimal(14, 2)
   aciklama String?
 
@@ -2672,4 +2698,42 @@ model DosyaNotSurumu {
 
   @@index([notId, createdAt])
   @@map("dosya_not_surumleri")
+}
+
+// Recete: isaretlenebilir kontrol listesi (Araclar > Receteler). sablonMu=true ise buronun ortak kalibi;
+// dosyaId doluysa dosyaya bagli, bossa serbest recete. Silinmez, arsive alinir (geri getirilebilir).
+model Recete {
+  id               String          @id @default(cuid())
+  ad               String
+  sablonMu         Boolean         @default(false)
+  dosyaId          String?
+  dosya            DavaDosyasi?    @relation(fields: [dosyaId], references: [id], onDelete: SetNull)
+  kaynakSablonId   String?
+  arsivde          Boolean         @default(false)
+  olusturanId      String?
+  olusturmaTarihi  DateTime        @default(now())
+  guncellemeTarihi DateTime        @default(now())
+  maddeler         ReceteMaddesi[]
+
+  @@index([dosyaId])
+  @@index([sablonMu, arsivde])
+  @@map("receteler")
+}
+
+model ReceteMaddesi {
+  id            String    @id @default(cuid())
+  receteId      String
+  recete        Recete    @relation(fields: [receteId], references: [id], onDelete: Cascade)
+  // Alt madde ise ust maddenin id'si (tek kademe).
+  ustId         String?
+  metin         String
+  sira          Int       @default(0)
+  tamam         Boolean   @default(false)
+  uygulanmaz    Boolean   @default(false)
+  not           String?
+  isaretleyenAd String?
+  isaretTarihi  DateTime?
+
+  @@index([receteId, sira])
+  @@map("recete_maddeleri")
 }

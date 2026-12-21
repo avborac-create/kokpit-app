@@ -27,8 +27,9 @@ export default async function KokpitAnaSayfa({ searchParams }: { searchParams: P
   const ad = kullanici?.adSoyad?.trim().split(/\s+/)[0] ?? "";
   const duzen = await kayitliDuzen(kullanici?.kullaniciId);
 
+  // Telefonda ana ekran yalniz menu listesidir ("Ana Sayfa" sekmesi); karsilama ve paneller masaustunde.
   return (
-    <div className="mt-3 flex flex-col gap-4">
+    <div className="mt-3 flex flex-col gap-4 max-md:hidden">
       <section className="glass rounded-3xl p-7">
         <p className="text-sm text-white/50">{tarih}</p>
         <h1 className="mt-1 text-3xl font-semibold tracking-tight text-white">

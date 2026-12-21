@@ -3,7 +3,9 @@
 import { useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { cikisYap } from "@/core/auth/actions";
 import type { BuroRolu, KullaniciRolu } from "@prisma/client";
+import { cantaDegistir } from "@/core/hizli-dosya/actions";
 import { MODUL_KAYIT_DEFTERI, type ModulTanimi } from "@/core/modul-kayit-defteri";
 import {
   AnaSayfaIkonu,
@@ -22,6 +24,7 @@ import {
   GelistirmelerIkonu,
   AyarlarIkonu,
   OkKirilimIkonu,
+  ReceteIkonu,
 } from "./kenar-cubugu-ikonlari";
 
 // Son acilan modul: ana sayfaya (telefonda menu listesine) donuldugunde menude
@@ -53,6 +56,7 @@ export function KenarCubugu({
   isSayisi = 0,
   oneriSayisi = 0,
   mesajSayisi = 0,
+  hizliDosyalar = [],
 }: {
   kullaniciRol?: KullaniciRolu;
   buroRolu?: BuroRolu;
@@ -68,6 +72,8 @@ export function KenarCubugu({
   oneriSayisi?: number;
   // Bana yazilmis okunmamis direkt mesaj sayisi.
   mesajSayisi?: number;
+  // Kisiye ozel yildizli dosyalar (Hizli Dosya).
+  hizliDosyalar?: { id: string; no: string; ad: string; liste: "HIZLI" | "SIK" }[];
 }) {
   const yol = usePathname();
   const gizliSeti = new Set(menuDuzeni.filter((oge) => oge.gizliMi).map((oge) => oge.anahtar));
@@ -108,19 +114,28 @@ export function KenarCubugu({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <nav className="sol-panel-nav flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-3">
+        {/* Kullanici istegi (21 Ara): Canta temel panellerden ayri, en ustte, ayracla. Telefonda alt sekmede (Cantam) oldugu icin gizli. */}
+        {dosyaOgesiVar && (
+          <div className="flex flex-col gap-3 max-md:hidden">
+            <AnaBaslik ad="Çanta" ikon={YildizIkonu} renk="#f5b942" aktif={hizliDosyalar.some((d) => yol.startsWith(`/kokpit/dava-dosyalari/${d.id}`))} varsayilanAcik>
+              <CantaIcerigi dosyalar={hizliDosyalar} yol={yol} />
+            </AnaBaslik>
+            <div role="separator" className="mx-3 h-px bg-white/15" />
+          </div>
+        )}
         {/* Kullanici kurali: menu her zaman az sayida ana baslik altinda toplanir; yeni modul uygun basliga girer. */}
         <Grup>
-          <MenuBagi modul={anaSayfa} ikon={AnaSayfaIkonu} renk="#3b82f6" seciliMi={yol === "/kokpit"} telefondaSoluk />
+          <MenuBagi modul={anaSayfa} ikon={AnaSayfaIkonu} renk="#3b82f6" seciliMi={yol === "/kokpit"} telefondaSoluk telefondaGizli />
           {gorunurMu("hizli-veri-girisi") && (
             <MenuBagi modul={modulHaritasi.get("hizli-veri-girisi")!} ikon={HizliGirisIkonu} renk="#10b981" seciliMi={yolda("/kokpit/hizli-veri-girisi")} />
           )}
 
           {/* Kullanici istegi: Gorevler takvimin alt ogesi degil, kendi basina ana ogedir. */}
           {gorunurMu("buro-takvimi") && (
-            <MenuBagi modul={modulHaritasi.get("buro-takvimi")!} ikon={TakvimIkonu} renk="#f97316" seciliMi={yolda("/kokpit/takvim")} />
+            <MenuBagi modul={modulHaritasi.get("buro-takvimi")!} ikon={TakvimIkonu} renk="#f97316" seciliMi={yolda("/kokpit/takvim")} telefondaGizli />
           )}
           {gorunurMu("isler") && (
-            <MenuBagi modul={modulHaritasi.get("isler")!} ikon={GorevlerIkonu} renk="#14b8c4" seciliMi={yolda("/kokpit/isler")} rozetSayisi={isSayisi} notrRozet />
+            <MenuBagi modul={modulHaritasi.get("isler")!} ikon={GorevlerIkonu} renk="#14b8c4" seciliMi={yolda("/kokpit/isler")} rozetSayisi={isSayisi} notrRozet telefondaGizli />
           )}
 
           {gorunurMu("musteriler") && (
@@ -175,6 +190,15 @@ export function KenarCubugu({
           )}
         </Grup>
 
+        {gorunurMu("receteler") && (
+          <div className="flex flex-col gap-1.5">
+            <BolumBasligi>Araçlar</BolumBasligi>
+            <Grup>
+              <MenuBagi modul={modulHaritasi.get("receteler")!} ikon={ReceteIkonu} renk="#e0a93d" seciliMi={yolda("/kokpit/receteler")} />
+            </Grup>
+          </div>
+        )}
+
         {gorunurMu("oneriler") && (
           <div className="flex flex-col gap-1.5">
             <BolumBasligi>Yönetim</BolumBasligi>
@@ -188,13 +212,89 @@ export function KenarCubugu({
         )}
       </nav>
 
-      {ayarlar && (
-        <div className="p-3 pt-0">
+      <div className={`sol-panel-nav p-3 pt-0 ${ayarlar ? "" : "md:hidden"}`}>
+        {ayarlar && (
           <Grup>
             <MenuBagi modul={ayarlar} ikon={AyarlarIkonu} renk="#7a8597" seciliMi={yol.startsWith("/kokpit/ayarlar")} sonMu={sonMu(ayarlar.yol)} />
           </Grup>
-        </div>
+        )}
+        {/* Telefonda ust cubuktaki cikis dugmesi gizli; cikis burada. */}
+        <form action={cikisYap} className="md:hidden">
+          <button type="submit" className={`${SATIR} menu-satir mt-0.5 h-11 w-full px-3 text-left text-base text-white/85 active:bg-white/[0.06]`}>
+            <span aria-hidden="true" className="grid h-5 w-5 shrink-0 place-items-center text-white/50">
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11" /></svg>
+            </span>
+            <span className="flex-1">Çıkış Yap</span>
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+function YildizIkonu({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8L12 2.5z" />
+    </svg>
+  );
+}
+
+// Canta: iki belirgin baslik - HIZLI DOSYA (gecici) ve SIK KULLANILAN (kalici); sekme yok.
+function CantaIcerigi({ dosyalar, yol }: { dosyalar: { id: string; no: string; ad: string; liste: "HIZLI" | "SIK" }[]; yol: string }) {
+  const bolumler: { k: "HIZLI" | "SIK"; ad: string; bos: string }[] = [
+    { k: "HIZLI", ad: "Hızlı Dosya", bos: "Yarınki duruşma gibi geçici dosyalar" },
+    { k: "SIK", ad: "Sık Kullanılan", bos: "Sürekli işiniz düşen kalıcı dosyalar" },
+  ];
+  const hicYok = dosyalar.length === 0;
+  return (
+    <>
+      {hicYok && (
+        <p className="mx-2 my-1 rounded-lg border border-dashed border-white/20 px-3 py-2 text-xs leading-snug text-white/60 md:group-data-[dar=true]/menu:hidden">
+          <span className="text-[#f5b942]">☆</span> Dosya kartındaki yıldız simgesiyle dosyayı Çantaya ekleyin.
+        </p>
       )}
+      {bolumler.map(({ k, ad, bos }) => {
+        const liste = dosyalar.filter((d) => d.liste === k);
+        return (
+          <div key={k} className="md:group-data-[dar=true]/menu:hidden">
+            <p className="flex items-center gap-2 pl-9 pr-3 pt-2 text-xs font-bold uppercase tracking-wide text-[#f5b942]">
+              <span className="flex-1">{ad}</span>
+              <span className="rounded-full bg-white/10 px-1.5 text-[11px] font-semibold text-white/70">{liste.length}</span>
+            </p>
+            {liste.length === 0 && !hicYok && <p className="py-1 pl-9 pr-3 text-xs text-white/40">{bos}</p>}
+            {liste.map((d) => (
+              <HizliDosyaSatiri key={`${d.liste}-${d.id}`} dosya={d} seciliMi={yol === `/kokpit/dava-dosyalari/${d.id}` || yol.startsWith(`/kokpit/dava-dosyalari/${d.id}/`)} />
+            ))}
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+// Canta satiri: dosyayi acar; yanindaki yildiz listeden cikarir (dosya silinmez, tekrar yildizlanabilir).
+function HizliDosyaSatiri({ dosya, seciliMi }: { dosya: { id: string; no: string; ad: string; liste: "HIZLI" | "SIK" }; seciliMi: boolean }) {
+  return (
+    <div className="group/hizli relative">
+      <Link
+        href={`/kokpit/dava-dosyalari/${dosya.id}`}
+        aria-current={seciliMi ? "page" : undefined}
+        title={`${dosya.no} · ${dosya.ad}`}
+        className={`${SATIR} menu-satir h-10 pl-9 pr-9 text-sm md:h-[34px] ${seciliMi ? SECILI : "text-white/85 hover:bg-white/[0.06]"}`}
+      >
+        <span className="shrink-0 font-mono text-xs text-white/50 md:group-data-[dar=true]/menu:hidden">{dosya.no}</span>
+        <span className="flex-1 truncate md:group-data-[dar=true]/menu:hidden">{dosya.ad}</span>
+      </Link>
+      <button
+        type="button"
+        title="Çantamdan çıkar"
+        aria-label={`${dosya.no} dosyasını Çantamdan çıkar`}
+        onClick={() => void cantaDegistir(dosya.id, dosya.liste, false)}
+        className="absolute right-2 top-1/2 -translate-y-1/2 text-base leading-none text-[#f5b942] hover:text-white md:group-data-[dar=true]/menu:hidden"
+      >
+        ★
+      </button>
     </div>
   );
 }
@@ -216,6 +316,7 @@ function AnaBaslik({
   renk,
   aktif,
   rozetSayisi = 0,
+  varsayilanAcik = false,
   children,
 }: {
   ad: string;
@@ -223,10 +324,11 @@ function AnaBaslik({
   renk: string;
   aktif: boolean;
   rozetSayisi?: number;
+  varsayilanAcik?: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <details key={String(aktif)} open={aktif} className="group/baslik">
+    <details key={String(aktif)} open={aktif || varsayilanAcik} className="group/baslik">
       <summary title={ad} className={`${SATIR} menu-satir h-11 cursor-pointer list-none px-3 text-base text-white/85 hover:bg-white/[0.06] md:h-[38px] [&::-webkit-details-marker]:hidden`}>
         <span aria-hidden="true" className="menu-ikon relative grid h-5 w-5 shrink-0 place-items-center" style={{ color: renk }}>
           <Ikon className="h-5 w-5" />
@@ -275,6 +377,7 @@ function MenuBagi({
   seciliMi,
   sonMu = false,
   telefondaSoluk = false,
+  telefondaGizli = false,
   rozetSayisi = 0,
   notrRozet = false,
   alt = false,
@@ -287,6 +390,8 @@ function MenuBagi({
   sonMu?: boolean;
   // Telefonda ana sayfa satiri isaretsiz kalir (son modul isaretlidir).
   telefondaSoluk?: boolean;
+  // Telefonda alt sekme cubugunda zaten var: Ana Sayfa listesinde tekrarlanmaz.
+  telefondaGizli?: boolean;
   rozetSayisi?: number;
   // Sayi rozeti dikkat bildirmiyorsa (or. acik gorev sayisi): Sade gorunumde kirmizi degil, gri duz rakam.
   notrRozet?: boolean;
@@ -300,7 +405,8 @@ function MenuBagi({
       {rozetSayisi > 0 && <span className="absolute -right-1 -top-1 hidden h-2.5 w-2.5 rounded-full bg-[#ff5f56] md:group-data-[dar=true]/menu:block" />}
     </span>
   );
-  const olcu = `menu-satir ${alt ? "h-10 pl-9 pr-3 text-sm md:h-[34px]" : "h-11 px-3 text-base md:h-[38px]"}`;
+  const gizle = telefondaGizli ? "max-md:hidden " : "";
+  const olcu = `${gizle}menu-satir ${alt ? "h-10 pl-9 pr-3 text-sm md:h-[34px]" : "h-11 px-3 text-base md:h-[38px]"}`;
 
   if (!modul.aktif) {
     return (

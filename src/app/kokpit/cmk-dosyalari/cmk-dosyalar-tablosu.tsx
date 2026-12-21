@@ -119,7 +119,31 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumlar 
         </>
       )}
     </div>
-    <div className="glass overflow-x-auto rounded-2xl">
+    <div className="glass overflow-hidden rounded-2xl md:hidden">
+      {satirlar.map((d) => (
+        <Link
+          key={d.id}
+          href={`/kokpit/dava-dosyalari/${d.id}`}
+          className={`flex min-h-16 items-center gap-3 border-t border-white/[0.06] px-4 py-2.5 first:border-t-0 active:bg-white/10 ${d.vurgulu ? "bg-[var(--accent-soft)]" : ""}`}
+        >
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-base font-medium text-white">{d.adSoyad}</div>
+            <div className="truncate text-sm text-white/55">{[d.suc, d.birim, d.dosyaNo].filter(Boolean).join(" · ")}</div>
+            {(d.durusma || d.kontrolGecikti) && (
+              <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-white/55">
+                {d.durusma && <span>Duruşma: {d.durusma}</span>}
+                {d.durusmaIsareti === "yaklasiyor" && <span className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 font-medium text-[#6db8ff]">Yaklaşıyor</span>}
+                {d.durusmaIsareti === "gecmis" && <span className="rounded-full bg-white/[0.06] px-2 py-0.5 font-medium text-white/40">Geçmiş</span>}
+                {d.kontrolGecikti && <span className="rounded-full bg-[var(--danger-soft)] px-2 py-0.5 font-medium text-[#ff7a70]">Kontrol gecikti</span>}
+              </div>
+            )}
+          </div>
+          <span className="max-w-[40%] shrink-0 truncate text-sm text-white/60">{d.durum}</span>
+        </Link>
+      ))}
+      {satirlar.length === 0 && <div className="px-4 py-8 text-center text-white/40">Kayıt bulunamadı.</div>}
+    </div>
+    <div className="glass overflow-x-auto rounded-2xl max-md:hidden">
       <table
         className="table-fixed text-left text-sm [@media(pointer:coarse)]:[--ac-sutun:52px]"
         style={{ width: `calc(${toplam}px + var(--ac-sutun, 0px))` }}
