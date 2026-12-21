@@ -402,6 +402,15 @@ html[data-palet] .tikon { border-radius: 6px; box-shadow: none; }
 html, body { overscroll-behavior: none; }
 @media (pointer: coarse) { body { position: fixed; inset: 0; width: 100%; } }
 
+/* Telefon/tablet: ekran kendiliginden yakinlasmasin. iOS, yazi boyutu 16px'ten kucuk bir kutuya dokunulunca (ya da
+   kutu kendiliginden odaklaninca) sayfayi yakinlastirir; "Kucuk" punto ve text-sm/text-xs kutular bu sinirin altinda
+   kaliyor. Bilerek buyuk yazilan kutular (text-lg ve ustu) kapsam disi. Cift dokunma yakinlastirmasi da kapali;
+   iki parmakla yakinlastirma calismaya devam eder. */
+@media (pointer: coarse) {
+  html { touch-action: manipulation; }
+  input:not(.text-lg, .text-xl, .text-2xl), select, textarea { font-size: max(16px, 1rem); }
+}
+
 /* Sutun genisligi tutamaclari (bkz. sutun-boyutlandirici.tsx): her tablonun baslik hucresinin sag kenarinda. */
 th.sutun-th { position: relative; }
 .sutun-tutamac { position: absolute; top: 0; right: 0; bottom: 0; width: 14px; cursor: col-resize; touch-action: none; user-select: none; z-index: 2; }
