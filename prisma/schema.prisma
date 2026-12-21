@@ -488,6 +488,14 @@ model UyusmazlikGrubu {
 
   olusturmaTarihi DateTime @default(now())
 
+  // Dosya Kumesi LIDERI: kumenin gundemdeki (guncel tutulan) dosyasi. Bos olabilir
+  // (eski kumeler); uye dosyalar `dosyalar` listesidir. Lider kume uyesi olmali.
+  liderDosyaId         String?
+  liderDosya           DavaDosyasi?     @relation("KumeLideri", fields: [liderDosyaId], references: [id], onDelete: SetNull)
+  // Kume bazinda mi (KUME) munferit mi (MUNFERIT) dosya ekonomisi. Yalniz bundan sonraki giris davranisini
+  // belirler; gecmis kayitlari DEGISTIRMEZ.
+  ekonomiModu          KumeEkonomiModu  @default(MUNFERIT)
+  liderGecmisi         KumeLiderGecmisi[]
   dosyalar             DavaDosyasi[]
   paraTrafigiKayitlari MusteriParaTrafigi[]
   // Kumenin "genel/bilinen" karsi taraflari - her yargisal dosyanin KENDI
@@ -499,7 +507,28 @@ model UyusmazlikGrubu {
 
   @@index([musteriId])
   @@index([durumId])
+  @@index([liderDosyaId])
   @@map("uyusmazlik_gruplari")
+}
+
+enum KumeEkonomiModu {
+  MUNFERIT
+  KUME
+}
+
+// Lider degisikliginin izi (kim, ne zaman, eski -> yeni). Geri almak da yeni bir satir olarak yazilir.
+model KumeLiderGecmisi {
+  id                String          @id @default(cuid())
+  uyusmazlikGrubuId String
+  uyusmazlikGrubu   UyusmazlikGrubu @relation(fields: [uyusmazlikGrubuId], references: [id], onDelete: Cascade)
+  eskiLiderId       String?
+  yeniLiderId       String?
+  kullaniciAdi      String
+  not               String?
+  tarih             DateTime        @default(now())
+
+  @@index([uyusmazlikGrubuId])
+  @@map("kume_lider_gecmisi")
 }
 
 // UyusmazlikGrubu <-> KarsiTaraf coka-cok - DosyaKarsiTarafi ile ayni sekil.
@@ -612,6 +641,7 @@ model DavaDosyasi {
   durusmaTarihi        DateTime?
   uyusmazlikGrubuId    String?
   uyusmazlikGrubu      UyusmazlikGrubu? @relation(fields: [uyusmazlikGrubuId], references: [id])
+  liderOlduguKumeler   UyusmazlikGrubu[] @relation("KumeLideri")
   // Talimat dosyasi gibi baska bir dosyaya siki sikiya bagli (o dosyanin
   // bir uzantisi olan) dosyalar icin: hangi ESAS dosyaya bagli oldugu.
   // UyusmazlikGrubu'ndan farki: grup gevsek bir gruplamadir (ayni alacagin

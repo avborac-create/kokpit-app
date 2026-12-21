@@ -12,6 +12,7 @@ import { EkonomiPaneli } from "@/modules/dava-dosyasi/components/ekonomi/ekonomi
 import { kapsamOzeti } from "@/modules/dava-dosyasi/lib/cari-sistem";
 import { secenekleriGetir } from "@/core/secenek/secenek-service";
 import { DosyaBilgileriKabugu } from "@/modules/dava-dosyasi/components/dosya-bilgileri-kabugu";
+import { KumeKarti } from "@/modules/dava-dosyasi/components/kume-karti";
 import { DavaDosyasiSekmeleri } from "@/modules/dava-dosyasi/components/dava-dosyasi-sekmeleri";
 import { BakiyeUyariOzeti } from "@/modules/dava-dosyasi/components/bakiye-uyari-ozeti";
 import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
@@ -728,6 +729,24 @@ export default async function DavaDosyasiDetaySayfasi({
       <DosyaBilgileriKabugu
         varsayilanAcik={aktifSekme !== "ekonomi"}
         panel={
+          <>
+          {dosya.uyusmazlikGrubu && (
+            <KumeKarti
+              grupId={dosya.uyusmazlikGrubu.id}
+              grupAdi={dosya.uyusmazlikGrubu.ad}
+              liderId={dosya.uyusmazlikGrubu.liderDosyaId}
+              ekonomiModu={dosya.uyusmazlikGrubu.ekonomiModu}
+              buDosyaId={id}
+              uyeler={dosya.uyusmazlikGrubu.dosyalar.map((u) => ({ id: u.id, no: kokpitNoGoster(u), ad: u.konu || u.dosyaNo || "—" }))}
+              gecmis={dosya.uyusmazlikGrubu.liderGecmisi.map((g) => {
+                const ad = (x: string | null) => {
+                  const u = dosya.uyusmazlikGrubu!.dosyalar.find((d) => d.id === x);
+                  return u ? kokpitNoGoster(u) : "seçim yok";
+                };
+                return { metin: `${g.tarih.toLocaleString("tr-TR")} · ${g.kullaniciAdi} · ${ad(g.eskiLiderId)} → ${ad(g.yeniLiderId)}` };
+              })}
+            />
+          )}
           <dl className="divide-y divide-white/10 text-sm [&>div]:py-3 [&>div:first-child]:pt-0 [&>div:last-child]:pb-0">
             {[
               ["Kokpit No", kokpitNoGoster(dosya)],
@@ -758,6 +777,7 @@ export default async function DavaDosyasiDetaySayfasi({
               </div>
             )}
           </dl>
+          </>
         }
       >
       {aktifSekme === "evrak" ? (
