@@ -49,7 +49,7 @@ export function AltSekmeler({ sekmeler }: { sekmeler: AltSekme[] }) {
     </Link>
   );
   return (
-    <nav aria-label="Ana sekmeler" className="glass-strong fixed inset-x-0 bottom-0 z-40 flex gap-1 !rounded-none !border-x-0 !border-b-0 px-2 pb-[max(env(safe-area-inset-bottom,0px),0.75rem)] pt-1.5 md:hidden">
+    <nav aria-label="Ana sekmeler" className="fixed inset-x-0 bottom-0 z-40 flex gap-1 border-t border-white/10 bg-[var(--yuzey)] px-4 pb-[max(env(safe-area-inset-bottom,0px),1.25rem)] pt-1.5 md:hidden">
       {oge("ana", "Ana Sayfa", "/kokpit", <AnaSayfaIkonu className="h-6 w-6" />)}
       {sekmeler.map((s) => {
         const Ikon = IKON[s.anahtar];
