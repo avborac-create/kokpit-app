@@ -39,7 +39,7 @@ export function AltSekmeler({ sekmeler }: { sekmeler: AltSekme[] }) {
       key={anahtar}
       href={href}
       aria-current={aktif === anahtar ? "page" : undefined}
-      className={`flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-0.5 text-[11px] leading-tight outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${aktif === anahtar ? "bg-white/[0.12] font-semibold text-white" : "text-white/60 active:bg-white/[0.06]"}`}
+      className={`flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 text-[10px] leading-tight outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${aktif === anahtar ? "bg-white/[0.12] font-semibold text-white" : "text-white/60 active:bg-white/[0.06]"}`}
     >
       <span className="relative">
         {ikon}
@@ -49,7 +49,7 @@ export function AltSekmeler({ sekmeler }: { sekmeler: AltSekme[] }) {
     </Link>
   );
   return (
-    <nav aria-label="Ana sekmeler" className="glass-strong fixed inset-x-0 bottom-0 z-40 flex gap-1 !rounded-none !border-x-0 !border-b-0 px-3 pb-[max(env(safe-area-inset-bottom,0px),0.5rem)] pt-2 md:hidden">
+    <nav aria-label="Ana sekmeler" className="glass-strong fixed inset-x-0 bottom-0 z-40 flex gap-1 !rounded-none !border-x-0 !border-b-0 px-2 pb-[max(env(safe-area-inset-bottom,0px),0.75rem)] pt-1.5 md:hidden">
       {oge("ana", "Ana Sayfa", "/kokpit", <AnaSayfaIkonu className="h-6 w-6" />)}
       {sekmeler.map((s) => {
         const Ikon = IKON[s.anahtar];
