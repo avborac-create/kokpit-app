@@ -7,6 +7,7 @@ import { ogeDurumuYaz, ogeKaydet, ogeKaydir, ogeSil, ogeTamamla, sirayiKaydet } 
 import { OgePenceresi } from "./oge-penceresi";
 import { MiniAy } from "./mini-ay";
 import { hizliAyristir } from "./hizli-ekle";
+import { KomutMenusu, type Komut } from "./komut-menusu";
 import {
   AY_ADLARI,
   DURUMLAR,
@@ -270,6 +271,25 @@ export function TakvimUygulamasi({
         setHata(e instanceof Error ? e.message : "Kaydedilemedi.");
       });
   }
+
+  // Komut menüsü: işlemler ve kayıt arama (yalnız gezinti)
+  const komutlar: Komut[] = [
+    { id: "k-bugun", ad: "Bugüne git", ipucu: "T", calistir: () => setImlec(bugun) },
+    { id: "k-yeni", ad: "Yeni kayıt ekle", ipucu: "N", calistir: () => setPencere({ oge: null, tarih: imlec }) },
+    { id: "k-hafta", ad: "Hafta görünümü", calistir: () => setGorunum("HAFTA") },
+    { id: "k-liste", ad: "Liste görünümü", calistir: () => setGorunum("AJANDA") },
+    ...(telefon ? [] : [
+      { id: "k-ay", ad: "Ay görünümü", calistir: () => setGorunum("AY") },
+      { id: "k-tablo", ad: "Tablo görünümü", calistir: () => setGorunum("TABLO") },
+      { id: "k-pano", ad: "Pano görünümü", calistir: () => setGorunum("PANO") },
+    ]),
+    { id: "k-onceki", ad: "Önceki dönem", ipucu: "←", calistir: () => ilerle(-1) },
+    { id: "k-sonraki", ad: "Sonraki dönem", ipucu: "→", calistir: () => ilerle(1) },
+    ...(telefon ? [] : [{ id: "k-ics", ad: "Takvimi .ics olarak indir", calistir: icsIndir }]),
+  ];
+  const kayitKomutlari: Komut[] = ogeler
+    .filter((o) => !o.turetilmis || o.turetilmis === "is")
+    .map((o) => ({ id: `o-${o.id}`, ad: o.baslik, ipucu: kisaTarih(o.tarih), calistir: () => { setImlec(o.tarih); setPencere({ oge: o, tarih: o.tarih }); } }));
 
   function sil(id: string) {
     setPencere(null);
@@ -723,6 +743,7 @@ export function TakvimUygulamasi({
             aria-label="Hızlı ekle"
             className={`${kutu} min-w-0 flex-1 max-md:!h-12 max-md:!text-base`}
           />
+          <KomutMenusu komutlar={komutlar} kayitlar={kayitKomutlari} />
           <button type="submit" className="shrink-0 rounded-lg bg-[var(--accent)] px-4 text-sm font-medium text-white max-md:h-12">
             Ekle
           </button>
