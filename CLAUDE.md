@@ -15,3 +15,4 @@
 
 kokpit-app içinde tasarım veya UX değişikliklerinde önce `tasarim-onay-paneli` skill'ini uygula.
 - **Yayın izni (21 Ara 2026):** Kullanıcının istediği geliştirmelerde PR/birleştirme/yayın için onay ya da yedek beklenmez; thread'lerden istenen geliştirmeler kritik karar yoksa otomatik PR'lanır, birleştirilir ve Vercel dağıtımı doğrulanarak yayınlanır; ayrıntı ve kritik karar istisnaları `yayin-izni` skill'inde (`.claude/skills/yayin-izni/SKILL.md`).
+- **Önizleme usulü (21 Ara 2026):** Canlı önizleme ve aday katalogları `pratik-kullanim-onizleme` skill'ine göre hazırlanır: örnek dosya üzerinden, ofise gelip listeyi açma gibi gerçek kullanım akışıyla, koyu modda (`.claude/skills/pratik-kullanim-onizleme/SKILL.md`).
