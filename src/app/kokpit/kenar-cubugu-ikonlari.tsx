@@ -31,6 +31,14 @@ export function GorevlerIkonu(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+export function ReceteIkonu(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Dolu {...props}>
+      <path d="M6 2a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zm1.85 4.35a.5.5 0 0 0-.7-.7L5.9 6.9l-.4-.4a.5.5 0 0 0-.7.7l.75.75c.2.2.5.2.7 0zM9.5 6h4a.5.5 0 0 1 0 1h-4a.5.5 0 0 1 0-1m-1.65 4.35a.5.5 0 0 0-.7-.7L5.9 10.9l-.4-.4a.5.5 0 0 0-.7.7l.75.75c.2.2.5.2.7 0zM9.5 10h4a.5.5 0 0 1 0 1h-4a.5.5 0 0 1 0-1m0 4h4a.5.5 0 0 1 0 1h-4a.5.5 0 0 1 0-1" />
+    </Dolu>
+  );
+}
+
 export function HizliGirisIkonu(props: SVGProps<SVGSVGElement>) {
   return (
     <Dolu {...props}>
