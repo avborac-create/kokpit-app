@@ -7,7 +7,7 @@ import { AnaSayfaIkonu, DosyalarIkonu, GorevlerIkonu, TakvimIkonu } from "./kena
 // Telefonda altta sabit sekme cubugu (Claude uygulamasindaki gibi): her sekme ayri bir is,
 // ilk sekme Ana Sayfa (= menu listesi; ikincil her sey burada). Yalniz arayuz; kayitli veriye dokunmaz.
 // Yetkisiz kullanicinin goremedigi sekme sunucuda elenir (bkz. alt-sekmeler-verisi.tsx).
-export type AltSekme = { anahtar: "canta" | "dosyalar" | "gorevler" | "takvim"; ad: string; yol: string };
+export type AltSekme = { anahtar: "canta" | "dosyalar" | "gorevler" | "takvim"; ad: string; yol: string; nokta?: boolean };
 
 function CantaIkonu({ className }: { className?: string }) {
   return (
@@ -34,14 +34,17 @@ function hangiSekme(yol: string, sekmeler: AltSekme[]): string {
 export function AltSekmeler({ sekmeler }: { sekmeler: AltSekme[] }) {
   const yol = usePathname();
   const aktif = hangiSekme(yol, sekmeler);
-  const oge = (anahtar: string, ad: string, href: string, ikon: React.ReactNode) => (
+  const oge = (anahtar: string, ad: string, href: string, ikon: React.ReactNode, nokta = false) => (
     <Link
       key={anahtar}
       href={href}
       aria-current={aktif === anahtar ? "page" : undefined}
       className={`flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-0.5 text-[11px] leading-tight outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${aktif === anahtar ? "bg-white/[0.12] font-semibold text-white" : "text-white/60 active:bg-white/[0.06]"}`}
     >
-      {ikon}
+      <span className="relative">
+        {ikon}
+        {nokta && <span aria-label="Bekleyen görev var" className="absolute -right-1 -top-0.5 h-2.5 w-2.5 rounded-full bg-[#4a86e8]" />}
+      </span>
       <span className="whitespace-nowrap text-center">{ad}</span>
     </Link>
   );
@@ -50,7 +53,7 @@ export function AltSekmeler({ sekmeler }: { sekmeler: AltSekme[] }) {
       {oge("ana", "Ana Sayfa", "/kokpit", <AnaSayfaIkonu className="h-6 w-6" />)}
       {sekmeler.map((s) => {
         const Ikon = IKON[s.anahtar];
-        return oge(s.anahtar, s.ad, s.yol, <Ikon className="h-6 w-6" />);
+        return oge(s.anahtar, s.ad, s.yol, <Ikon className="h-6 w-6" />, s.nokta);
       })}
     </nav>
   );
