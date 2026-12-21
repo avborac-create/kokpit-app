@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { davaDosyalariniListele } from "@/modules/dava-dosyasi/lib/queries";
 import { Dugme } from "@/core/ui/button";
+import { birimAdiniKisalt } from "@/modules/dava-dosyasi/lib/birim-kisaltma";
 import { DavaDosyasiSilmeButonu } from "./dava-dosyasi-silme-butonu";
 
 type Dosya = Awaited<ReturnType<typeof davaDosyalariniListele>>[number];
@@ -115,8 +116,8 @@ function sutunSirasiAbone(dinleyici: () => void) {
 // Uzun metinlerin satir yuksekligini sismesine izin vermek yerine tek
 // satirda kalip "..." ile kesilmesi icin - tam metin `title` ile imlec
 // uzerine gelince gorulebilir.
-function KisaMetin({ children, genislik = "10rem" }: { children: React.ReactNode; genislik?: string }) {
-  const metin = typeof children === "string" ? children : undefined;
+function KisaMetin({ children, genislik = "10rem", ipucu }: { children: React.ReactNode; genislik?: string; ipucu?: string }) {
+  const metin = ipucu ?? (typeof children === "string" ? children : undefined);
   return (
     <div className="truncate" style={{ maxWidth: genislik }} title={metin}>
       {children}
@@ -173,7 +174,11 @@ function sutunHucresiOlustur(anahtar: SutunAnahtari, dosya: Dosya): React.ReactN
       );
     }
     case "birim":
-      return <KisaMetin genislik="10rem">{dosya.birimAdi ?? "—"}</KisaMetin>;
+      return (
+        <KisaMetin genislik="10rem" ipucu={dosya.birimAdi ?? undefined}>
+          {dosya.birimAdi ? birimAdiniKisalt(dosya.birimAdi) : "—"}
+        </KisaMetin>
+      );
     case "davaKonusu":
       return <KisaMetin genislik="14rem">{dosya.davaKonusu || "—"}</KisaMetin>;
     case "konu":
