@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import type { CmkDurumSecenegi } from "@/modules/cmk-dosyalari/lib/sabitler";
+import { TelefonDosyaListesi, type TelefonAlan, type TelefonSatir } from "@/core/ui/telefon-dosya-listesi";
+import { birimAdiniKisalt } from "@/modules/dava-dosyasi/lib/birim-kisaltma";
 import { CMKDurumSecici } from "@/modules/cmk-dosyalari/components/cmk-durum-secici";
 
 export type CMKSatiri = {
@@ -25,6 +27,15 @@ export type CMKSatiri = {
   cmkVar: boolean;
   vurgulu: boolean;
 };
+
+const TELEFON_ALANLARI: TelefonAlan[] = [
+  { anahtar: "suc", etiket: "Suç", varsayilan: true },
+  { anahtar: "birim", etiket: "Birim", varsayilan: true },
+  { anahtar: "dosyaNo", etiket: "Dosya no", varsayilan: true },
+  { anahtar: "durusma", etiket: "Duruşma", varsayilan: true },
+  { anahtar: "durum", etiket: "Durum", varsayilan: false },
+  { anahtar: "kontrol", etiket: "Sonraki kontrol", varsayilan: false },
+];
 
 // Yargi Dosyalari tablosuyla ayni desen (bkz. dava-dosyalari/dosyalar-tablosu.tsx):
 // ayni baslik/hucre olculeri, tek satirlik kesilen hucreler, satira cift tiklayinca
@@ -91,6 +102,27 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumlar 
     siraDegistir(sira === "yakin" ? "uzak" : "yakin");
   }
   const satirlar = useMemo(() => durusmayaGoreSirala(gelenSatirlar, sira, simdiMs), [gelenSatirlar, sira, simdiMs]);
+  const telefonSatirlari: TelefonSatir[] = satirlar.map((d) => ({
+    id: d.id,
+    href: `/kokpit/dava-dosyalari/${d.id}`,
+    baslik: d.adSoyad,
+    vurgulu: d.vurgulu,
+    degerler: {
+      suc: d.suc ? { metin: d.suc } : null,
+      birim: d.birim ? { metin: birimAdiniKisalt(d.birim) } : null,
+      dosyaNo: d.dosyaNo ? { metin: `Dosya no: ${d.dosyaNo}` } : null,
+      durusma: d.durusma
+        ? {
+            metin: `Duruşma: ${d.durusma}`,
+            rozetler: d.durusmaIsareti === "yaklasiyor" ? [{ metin: "Yaklaşıyor", ton: "mavi" }] : d.durusmaIsareti === "gecmis" ? [{ metin: "Geçmiş", ton: "gri" }] : [],
+          }
+        : null,
+      durum: { metin: `Durum: ${d.durum}` },
+      kontrol: d.sonrakiKontrol
+        ? { metin: `Kontrol: ${d.sonrakiKontrol}`, rozetler: d.kontrolGecikti ? [{ metin: "Gecikti", ton: "kirmizi" }] : [] }
+        : null,
+    },
+  }));
   const toplam = SUTUNLAR.reduce((t, s) => t + s.genislik, 0);
 
   function ac(e: React.MouseEvent, id: string) {
@@ -119,30 +151,7 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumlar 
         </>
       )}
     </div>
-    <div className="glass overflow-hidden rounded-2xl md:hidden">
-      {satirlar.map((d) => (
-        <Link
-          key={d.id}
-          href={`/kokpit/dava-dosyalari/${d.id}`}
-          className={`flex min-h-16 items-center gap-3 border-t border-white/[0.06] px-4 py-2.5 first:border-t-0 active:bg-white/10 ${d.vurgulu ? "bg-[var(--accent-soft)]" : ""}`}
-        >
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-base font-medium text-white">{d.adSoyad}</div>
-            <div className="truncate text-sm text-white/55">{[d.suc, d.birim, d.dosyaNo].filter(Boolean).join(" · ")}</div>
-            {(d.durusma || d.kontrolGecikti) && (
-              <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-white/55">
-                {d.durusma && <span>Duruşma: {d.durusma}</span>}
-                {d.durusmaIsareti === "yaklasiyor" && <span className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 font-medium text-[#6db8ff]">Yaklaşıyor</span>}
-                {d.durusmaIsareti === "gecmis" && <span className="rounded-full bg-white/[0.06] px-2 py-0.5 font-medium text-white/40">Geçmiş</span>}
-                {d.kontrolGecikti && <span className="rounded-full bg-[var(--danger-soft)] px-2 py-0.5 font-medium text-[#ff7a70]">Kontrol gecikti</span>}
-              </div>
-            )}
-          </div>
-          <span className="max-w-[40%] shrink-0 truncate text-sm text-white/60">{d.durum}</span>
-        </Link>
-      ))}
-      {satirlar.length === 0 && <div className="px-4 py-8 text-center text-white/40">Kayıt bulunamadı.</div>}
-    </div>
+    <TelefonDosyaListesi depoAnahtari="telefon-alanlar-cmk" alanlar={TELEFON_ALANLARI} satirlar={telefonSatirlari} bos="Kayıt bulunamadı." />
     <div className="glass overflow-x-auto rounded-2xl max-md:hidden">
       <table
         className="table-fixed text-left text-sm [@media(pointer:coarse)]:[--ac-sutun:52px]"
