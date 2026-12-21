@@ -590,3 +590,8 @@ html:not([data-sol="normal"]) .eko-satir[aria-current="page"] { font-weight: 600
 html:not([data-sol="normal"]) .eko-no { width: 2.125rem; padding: 0; font-size: 0.6875rem; border-radius: 0.25rem; }
 html:not([data-sol="normal"]) .eko-bakiye { padding: 0 0.25rem; font-size: 0.6875rem; border-radius: 0.25rem; }
 html:not([data-sol="normal"]) .eko-grup { padding: 0.5rem 0.375rem 0.125rem; font-size: 0.6875rem; font-weight: 600; letter-spacing: 0; }
+
+/* Dosya kartı: sağ "Dosya bilgileri" paneli açıkken üst şeritte taraf satırları tekrar edilmez (yalnız geniş ekran). */
+@media (min-width: 1280px) {
+  html[data-dosya-panel="acik"] .kunye-detay { display: none; }
+}

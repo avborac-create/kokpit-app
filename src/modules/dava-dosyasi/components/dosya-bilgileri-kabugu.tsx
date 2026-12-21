@@ -19,6 +19,14 @@ export function DosyaBilgileriKabugu({ panel, varsayilanAcik, children }: { pane
     } catch {}
   }, [varsayilanAcik]);
 
+  // Geniş ekranda panel açıkken üstteki başlık şeridi taraf satırlarını göstermez (aynı bilgi panelde); CSS bu işareti kullanır.
+  useEffect(() => {
+    document.documentElement.dataset.dosyaPanel = acik ? "acik" : "kapali";
+    return () => {
+      delete document.documentElement.dataset.dosyaPanel;
+    };
+  }, [acik]);
+
   const degistir = (v: boolean) => {
     setAcik(v);
     try {
