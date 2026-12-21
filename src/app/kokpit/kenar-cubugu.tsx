@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { Fragment, useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cikisYap } from "@/core/auth/actions";
@@ -56,6 +56,7 @@ export function KenarCubugu({
   oneriSayisi = 0,
   mesajSayisi = 0,
   hizliDosyalar = [],
+  menuSirasi = [],
 }: {
   kullaniciRol?: KullaniciRolu;
   buroRolu?: BuroRolu;
@@ -73,6 +74,8 @@ export function KenarCubugu({
   mesajSayisi?: number;
   // Kisiye ozel yildizli dosyalar (Hizli Dosya).
   hizliDosyalar?: { id: string; no: string; ad: string; liste: "HIZLI" | "SIK" }[];
+  // Kullaniciya ozel ust duzey menu sirasi (bkz. /kokpit/menu-sirasi); bos = varsayilan.
+  menuSirasi?: string[];
 }) {
   const yol = usePathname();
   const gizliSeti = new Set(menuDuzeni.filter((oge) => oge.gizliMi).map((oge) => oge.anahtar));
@@ -110,29 +113,54 @@ export function KenarCubugu({
   const ekipBasligiVar = gorunurMu("personel-izin") || gorunurMu("avukat") || gorunurMu("mesajlar");
   const yolda = (...onekler: string[]) => onekler.some((onek) => yol.startsWith(onek));
 
-  return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <nav className="sol-panel-nav flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-3">
-        {/* Kullanici kurali: menu her zaman az sayida ana baslik altinda toplanir; yeni modul uygun basliga girer. */}
-        <Grup>
-          <MenuBagi modul={anaSayfa} ikon={AnaSayfaIkonu} renk="#3b82f6" seciliMi={yol === "/kokpit"} telefondaSoluk telefondaGizli />
-          {gorunurMu("hizli-veri-girisi") && (
+  // Kullaniciya ozel menu sirasi: Ana Sayfa hep ilk; diger ust duzey bloklar kayitli siraya gore dizilir.
+  // Kayitta olmayan (yeni) bloklar varsayilan sirasiyla sona eklenir.
+  const bloklar: { anahtar: string; icerik: React.ReactNode }[] = [
+    {
+      anahtar: "hizli-veri-girisi",
+      icerik: (
+        <>
+{gorunurMu("hizli-veri-girisi") && (
             <MenuBagi modul={modulHaritasi.get("hizli-veri-girisi")!} ikon={HizliGirisIkonu} renk="#10b981" seciliMi={yolda("/kokpit/hizli-veri-girisi")} />
           )}
-
-          {/* Kullanici istegi: Gorevler takvimin alt ogesi degil, kendi basina ana ogedir. */}
-          {gorunurMu("buro-takvimi") && (
+        </>
+      ),
+    },
+    {
+      anahtar: "buro-takvimi",
+      icerik: (
+        <>
+{gorunurMu("buro-takvimi") && (
             <MenuBagi modul={modulHaritasi.get("buro-takvimi")!} ikon={TakvimIkonu} renk="#f97316" seciliMi={yolda("/kokpit/takvim")} telefondaGizli />
           )}
-          {gorunurMu("isler") && (
+        </>
+      ),
+    },
+    {
+      anahtar: "isler",
+      icerik: (
+        <>
+{gorunurMu("isler") && (
             <MenuBagi modul={modulHaritasi.get("isler")!} ikon={GorevlerIkonu} renk="#14b8c4" seciliMi={yolda("/kokpit/isler")} rozetSayisi={isSayisi} notrRozet telefondaGizli />
           )}
-
-          {gorunurMu("musteriler") && (
+        </>
+      ),
+    },
+    {
+      anahtar: "musteriler",
+      icerik: (
+        <>
+{gorunurMu("musteriler") && (
             <MenuBagi modul={modulHaritasi.get("musteriler")!} ikon={MuvekkillerIkonu} renk="#8b6cf0" seciliMi={yolda("/kokpit/musteriler")} />
           )}
-
-          {dosyaOgesiVar && (
+        </>
+      ),
+    },
+    {
+      anahtar: "dosyalar",
+      icerik: (
+        <>
+{dosyaOgesiVar && (
             <AnaBaslik ad="Dosyalar" ikon={DosyalarIkonu} renk="#e8a33d" aktif={yolda("/kokpit/dava-dosyalari", "/kokpit/cmk-dosyalari")} rozetSayisi={gorunurMu("cmk-dosyalari") ? cmkDikkatSayisi : 0}>
               {gorunurMu("dava-dosyalari") && (
                 <MenuBagi alt modul={modulHaritasi.get("dava-dosyalari")!} ikon={YargiDosyalariIkonu} renk="#e8a33d" seciliMi={yolda("/kokpit/dava-dosyalari")} />
@@ -150,8 +178,14 @@ export function KenarCubugu({
             </AnaBaslik>
             </div>
           )}
-
-          {ekipBasligiVar && (
+        </>
+      ),
+    },
+    {
+      anahtar: "ekip",
+      icerik: (
+        <>
+{ekipBasligiVar && (
             <AnaBaslik ad="Ekip / Personel" ikon={PersonelIzinIkonu} renk="#d4a373" aktif={yolda("/kokpit/personel-izin", "/kokpit/avukat", "/kokpit/haciz-artcilari", "/kokpit/mesajlar")} rozetSayisi={gorunurMu("mesajlar") ? mesajSayisi : 0}>
               {gorunurMu("mesajlar") && (
                 <>
@@ -182,10 +216,35 @@ export function KenarCubugu({
               )}
             </AnaBaslik>
           )}
-
-          {gorunurMu("finans") && (
+        </>
+      ),
+    },
+    {
+      anahtar: "finans",
+      icerik: (
+        <>
+{gorunurMu("finans") && (
             <MenuBagi modul={modulHaritasi.get("finans")!} ikon={FinansIkonu} renk="#7fae2e" seciliMi={yolda("/kokpit/finans")} />
           )}
+        </>
+      ),
+    },
+  ];
+  const siraliBloklar = [...bloklar].sort((x, y) => {
+    const ix = menuSirasi.indexOf(x.anahtar);
+    const iy = menuSirasi.indexOf(y.anahtar);
+    return (ix < 0 ? 1000 : ix) - (iy < 0 ? 1000 : iy);
+  });
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <nav className="sol-panel-nav flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-3">
+        {/* Kullanici kurali: menu her zaman az sayida ana baslik altinda toplanir; yeni modul uygun basliga girer. */}
+        <Grup>
+          <MenuBagi modul={anaSayfa} ikon={AnaSayfaIkonu} renk="#3b82f6" seciliMi={yol === "/kokpit"} telefondaSoluk telefondaGizli />
+          {siraliBloklar.map((b) => (
+            <Fragment key={b.anahtar}>{b.icerik}</Fragment>
+          ))}
         </Grup>
 
         {gorunurMu("oneriler") && (
@@ -207,6 +266,9 @@ export function KenarCubugu({
             <MenuBagi modul={ayarlar} ikon={AyarlarIkonu} renk="#7a8597" seciliMi={yol.startsWith("/kokpit/ayarlar")} sonMu={sonMu(ayarlar.yol)} />
           </Grup>
         )}
+        <Link href="/kokpit/menu-sirasi" className="menu-satir mt-1 block px-3 py-1.5 text-xs text-white/45 hover:text-white/80 md:group-data-[dar=true]/menu:hidden">
+          Menü sırasını düzenle
+        </Link>
         {/* Telefonda ust cubuktaki cikis dugmesi gizli; cikis burada. */}
         <form action={cikisYap} className="md:hidden">
           <button type="submit" className={`${SATIR} menu-satir mt-0.5 h-11 w-full px-3 text-left text-base text-white/85 active:bg-white/[0.06]`}>
