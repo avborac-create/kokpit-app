@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { dosyaDurusmasiniOtele } from "../takvim-actions";
 import { durumDegistir, isBilgisiniGuncelle, sorumluDegistir, vadeGuncelle } from "../isler/actions";
 import { ogeDurumuYaz, ogeKaydet, ogeKaydir, ogeSil, ogeTamamla, sirayiKaydet } from "./actions";
@@ -33,6 +33,16 @@ import {
 } from "./tipler";
 
 type Gorunum = "AY" | "HAFTA" | "AJANDA" | "TABLO" | "PANO";
+const TELEFON_SORGUSU = "(max-width: 767px)";
+function telefonAbone(dinleyici: () => void) {
+  const m = window.matchMedia(TELEFON_SORGUSU);
+  m.addEventListener("change", dinleyici);
+  return () => m.removeEventListener("change", dinleyici);
+}
+function telefonOku() {
+  return window.matchMedia(TELEFON_SORGUSU).matches;
+}
+
 const GORUNUMLER: { kod: Gorunum; ad: string }[] = [
   { kod: "AY", ad: "Ay" },
   { kod: "HAFTA", ad: "Hafta" },
@@ -60,7 +70,10 @@ export function TakvimUygulamasi({
   benimId: string | null;
 }) {
   const [ogeler, setOgeler] = useState<Oge[]>(ilkOgeler);
-  const [gorunum, setGorunum] = useState<Gorunum>("AY");
+  const [gorunumSecimi, setGorunum] = useState<Gorunum>("AY");
+  // Telefonda 7 sutunlu ay/tablo/pano sigmaz: hafta (gun gun alt alta) ile acilir; bu uc gorunum telefonda gizlidir.
+  const telefon = useSyncExternalStore(telefonAbone, telefonOku, () => false);
+  const gorunum: Gorunum = telefon && (gorunumSecimi === "AY" || gorunumSecimi === "TABLO" || gorunumSecimi === "PANO") ? "HAFTA" : gorunumSecimi;
   const [imlec, setImlec] = useState(bugun);
   const [siralama, setSiralama] = useState<SiralamaModu>("elle");
   const [filtre, setFiltre] = useState<Filtre>({ gizliTakvimler: [], sorumlu: "", etiket: "", arama: "", tamamGizle: false });
@@ -427,7 +440,7 @@ export function TakvimUygulamasi({
 
   // ---- Gorunumler ----
   const ayGorunumu = (
-    <div className="grid grid-cols-7 gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10">
+    <div className="grid grid-cols-7 gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 max-md:hidden">
       {GUN_ADLARI.map((g) => (
         <div key={g} className="bg-[var(--yuzey,#1c2432)] py-2 text-center text-sm font-medium text-white/75">
           {g}
@@ -659,7 +672,7 @@ export function TakvimUygulamasi({
                 role="tab"
                 aria-selected={gorunum === g.kod}
                 onClick={() => setGorunum(g.kod)}
-                className={`rounded-full px-3 py-1 text-sm ${gorunum === g.kod ? "bg-[var(--accent)] font-medium text-white" : "text-white/65 hover:text-white"}`}
+                className={`rounded-full px-3 py-1 text-sm ${g.kod === "AY" || g.kod === "TABLO" || g.kod === "PANO" ? "max-md:hidden" : ""} ${gorunum === g.kod ? "bg-[var(--accent)] font-medium text-white" : "text-white/65 hover:text-white"}`}
               >
                 {g.ad}
               </button>
