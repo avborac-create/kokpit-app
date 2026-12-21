@@ -6,6 +6,7 @@ import { durumDegistir, isBilgisiniGuncelle, sorumluDegistir, vadeGuncelle } fro
 import { ogeDurumuYaz, ogeKaydet, ogeKaydir, ogeSil, ogeTamamla, sirayiKaydet } from "./actions";
 import { OgePenceresi } from "./oge-penceresi";
 import { MiniAy } from "./mini-ay";
+import { hizliAyristir } from "./hizli-ekle";
 import {
   AY_ADLARI,
   DURUMLAR,
@@ -217,6 +218,53 @@ export function TakvimUygulamasi({
     setOgeler((l) => (eski ? l.map((o) => (o.id === gecici ? yeni : o)) : [...l, yeni]));
     ogeKaydet(g)
       .then((s) => !eski && setOgeler((l) => l.map((o) => (o.id === gecici ? { ...o, id: s.id, sira: s.sira } : o))))
+      .catch((e) => {
+        setOgeler(onceki);
+        setHata(e instanceof Error ? e.message : "Kaydedilemedi.");
+      });
+  }
+
+  // Hızlı ekleme: tek satır yaz, Enter ile ekle. Yanlışsa "Geri al" ile silinir; kayıt sonradan düzenlenebilir.
+  const [hizliMetin, setHizliMetin] = useState("");
+  const [sonEklenen, setSonEklenen] = useState<{ id: string; baslik: string } | null>(null);
+  const hizliOnizleme = hizliMetin.trim() ? hizliAyristir(hizliMetin, bugun) : null;
+  function hizliEkle() {
+    const s = hizliAyristir(hizliMetin, bugun);
+    if (!s) {
+      setHata("Başlık yazın, örneğin: Yarın 10:00 müvekkil görüşmesi");
+      return;
+    }
+    const girdi: OgeGirdisi = {
+      id: null,
+      baslik: s.baslik,
+      tur: s.tur,
+      takvim: s.takvim,
+      tarih: s.tarih,
+      saat: s.saat,
+      bitisTarihi: null,
+      bitisSaati: null,
+      yer: null,
+      meet: null,
+      sorumluId: benimId,
+      etiketler: [],
+      durum: "BEKLIYOR",
+      tamam: false,
+      icerik: "",
+      tekrar: null,
+      tekrarBitis: null,
+      dosya: null,
+    };
+    setHata("");
+    setHizliMetin("");
+    const gecici = `t-${Date.now()}`;
+    const yeni: Oge = { ...girdi, id: gecici, sira: Math.max(0, ...ogeler.map((o) => o.sira)) + 1, dosyaEtiketi: null, turetilmis: null };
+    const onceki = ogeler;
+    setOgeler((l) => [...l, yeni]);
+    ogeKaydet(girdi)
+      .then((k) => {
+        setOgeler((l) => l.map((o) => (o.id === gecici ? { ...o, id: k.id, sira: k.sira } : o)));
+        setSonEklenen({ id: k.id, baslik: s.baslik });
+      })
       .catch((e) => {
         setOgeler(onceki);
         setHata(e instanceof Error ? e.message : "Kaydedilemedi.");
@@ -660,6 +708,47 @@ export function TakvimUygulamasi({
 
   return (
     <div className="mt-3 flex flex-col gap-4">
+      <div className="glass rounded-2xl p-3">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            hizliEkle();
+          }}
+          className="flex gap-2"
+        >
+          <input
+            value={hizliMetin}
+            onChange={(e) => setHizliMetin(e.target.value)}
+            placeholder="Hızlı ekle: Yarın 10:00 müvekkil görüşmesi"
+            aria-label="Hızlı ekle"
+            className={`${kutu} min-w-0 flex-1 max-md:!h-12 max-md:!text-base`}
+          />
+          <button type="submit" className="shrink-0 rounded-lg bg-[var(--accent)] px-4 text-sm font-medium text-white max-md:h-12">
+            Ekle
+          </button>
+        </form>
+        {hizliOnizleme && (
+          <p className="mt-1.5 text-xs text-white/65">
+            → {hizliOnizleme.baslik} · {kisaTarih(hizliOnizleme.tarih)}
+            {hizliOnizleme.saat ? ` · ${hizliOnizleme.saat}` : ""} · {hizliOnizleme.tur === "TOPLANTI" ? "Toplantı" : "Görev"}
+          </p>
+        )}
+        {sonEklenen && !hizliMetin && (
+          <p className="mt-1.5 text-xs text-white/70">
+            Eklendi: {sonEklenen.baslik}{" "}
+            <button
+              type="button"
+              className="text-[var(--link)] underline"
+              onClick={() => {
+                sil(sonEklenen.id);
+                setSonEklenen(null);
+              }}
+            >
+              Geri al
+            </button>
+          </p>
+        )}
+      </div>
       <div className="glass flex flex-wrap items-center gap-x-4 gap-y-2 rounded-3xl px-5 py-3 max-md:!rounded-none max-md:!border-0 max-md:!bg-transparent max-md:!px-0 max-md:!shadow-none max-md:![backdrop-filter:none]">
         <h1 className="text-3xl font-bold tracking-tight text-white max-md:w-full md:text-xl md:font-semibold">Büro Takvimi</h1>
         <div className="flex items-center gap-1">
