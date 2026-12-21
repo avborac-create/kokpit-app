@@ -2,6 +2,7 @@ import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
 import { menuDuzeniniGetir } from "@/core/menu/queries";
 import { kullaniciModulIzinleri } from "@/core/auth/modul-izni";
 import { silebilirMi } from "@/core/auth/yetki";
+import { beklenenIsSayisi } from "./isler/sorgu";
 import { MODUL_KAYIT_DEFTERI } from "@/core/modul-kayit-defteri";
 import { AltSekmeler, type AltSekme } from "./alt-sekmeler";
 
@@ -18,11 +19,13 @@ export async function AltSekmelerVerisi() {
     if (m.buroRolGorebilir && !(kullanici?.buroRolu && m.buroRolGorebilir.includes(kullanici.buroRolu))) return false;
     return true;
   };
+  // Sizi bekleyen gorev varsa Gorevler sekmesinde mavi nokta (Claude uygulamasindaki gibi).
+  const bekleyenGorev = kullanici ? await beklenenIsSayisi(kullanici.kullaniciId) : 0;
   const sekmeler: AltSekme[] = [];
   if (gorunur("dava-dosyalari") || gorunur("cmk-dosyalari")) sekmeler.push({ anahtar: "canta", ad: "Çantam", yol: "/kokpit/canta" });
   if (gorunur("dava-dosyalari")) sekmeler.push({ anahtar: "dosyalar", ad: "Dosyalar", yol: "/kokpit/dava-dosyalari" });
   else if (gorunur("cmk-dosyalari")) sekmeler.push({ anahtar: "dosyalar", ad: "Dosyalar", yol: "/kokpit/cmk-dosyalari" });
-  if (gorunur("isler")) sekmeler.push({ anahtar: "gorevler", ad: "Görevler", yol: "/kokpit/isler" });
+  if (gorunur("isler")) sekmeler.push({ anahtar: "gorevler", ad: "Görevler", yol: "/kokpit/isler", nokta: bekleyenGorev > 0 });
   if (gorunur("buro-takvimi")) sekmeler.push({ anahtar: "takvim", ad: "Büro Takvimi", yol: "/kokpit/takvim" });
   return <AltSekmeler sekmeler={sekmeler} />;
 }
