@@ -108,7 +108,15 @@ export async function davaDosyasiGetir(id: string) {
       sorumluAvukat: true,
       uyapVekilleri: { select: { kullaniciId: true, calisilanAvukatId: true } },
       karsiTaraflar: { include: { karsiTaraf: true } },
-      uyusmazlikGrubu: true,
+      uyusmazlikGrubu: {
+        include: {
+          dosyalar: {
+            select: { id: true, kayitNo: true, altSiraNo: true, konu: true, dosyaNo: true, anaDosya: { select: { kayitNo: true } } },
+            orderBy: { olusturmaTarihi: "asc" },
+          },
+          liderGecmisi: { orderBy: { tarih: "desc" }, take: 5 },
+        },
+      },
       bagliOlduguDosya: true,
       baglananDosyalar: true,
       anaDosya: { select: { id: true, kayitNo: true, konu: true, buroNo: true, dosyaNo: true } },
