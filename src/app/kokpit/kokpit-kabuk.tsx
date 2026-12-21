@@ -76,7 +76,7 @@ export function KokpitKabuk({
           dar ? "md:w-[76px]" : "md:w-60"
         } ${modulSeciliMi ? "hidden" : "flex max-md:order-2 max-md:grow-0"}`}
       >
-        <h1 className="px-3 pb-2 pt-4 text-3xl font-bold tracking-tight text-white md:hidden">Daha fazla</h1>
+        <h1 className="px-3 pb-2 pt-4 text-3xl font-bold tracking-tight text-white md:hidden">Ana Sayfa</h1>
         <div className="sol-panel-ust flex shrink-0 items-center gap-3 px-5 pb-3 pt-5 max-md:hidden md:group-data-[dar=true]/menu:flex-col md:group-data-[dar=true]/menu:gap-2 md:group-data-[dar=true]/menu:px-2">
           <MarkaLogosu boyut={40} className="shrink-0 rounded-xl" />
           <div className="min-w-0 flex-1 md:group-data-[dar=true]/menu:hidden">
