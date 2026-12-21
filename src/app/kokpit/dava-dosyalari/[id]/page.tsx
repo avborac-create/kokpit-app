@@ -2,6 +2,7 @@ import Link from "next/link";
 import { sorusturmaMi, dosyaNoEtiketi, talimatKaynagi } from "@/modules/dava-dosyasi/lib/dosya-kimligi";
 import { dosyaDurumSinifi } from "@/modules/dava-dosyasi/lib/durum-rengi";
 import { KunyeSeridi } from "@/core/ui/kunye-seridi";
+import { KunyeListesi } from "@/modules/dava-dosyasi/components/kunye-listesi";
 import { MobilSabitBaslik } from "@/core/ui/mobil-sabit-baslik";
 import { notFound } from "next/navigation";
 import { davaDosyasiGetir, anaDosyaAdaylariniGetir, vekilAdaylariniGetir, calisilanAvukatlariGetir } from "@/modules/dava-dosyasi/lib/queries";
@@ -747,22 +748,19 @@ export default async function DavaDosyasiDetaySayfasi({
               })}
             />
           )}
-          <dl className="divide-y divide-white/10 text-sm [&>div]:py-3 [&>div:first-child]:pt-0 [&>div:last-child]:pb-0">
-            {[
-              ["Kokpit No", kokpitNoGoster(dosya)],
-              ["Büro No", dosya.buroNo ? buroNoGoster(dosya.buroNo) : null],
-              ["Durum", dosya.durum.etiket],
-              ["Birim", dosya.birimAdi],
-              ["Dosya No", [dosya.dosyaNo, ...dosya.ekNumaralar.map((n) => `${n.dosyaNo} (ek)`)].filter(Boolean).join(" · ") || null],
-              ["Müvekkil", dosya.muvekkiller.map((m) => m.musteri.adSoyadUnvan).join(", ") || dosya.cmkEki?.muvekkilAdi || null],
-              ["Karşı Taraf", dosya.karsiTaraflar.map((kt) => kt.karsiTaraf.ad).join(", ") || null],
-              ["Konu", dosya.hukukiIliskiTuru?.etiket ?? (dosya.davaKonusu || dosya.konu) ?? null],
-            ].map(([ad, deger]) => (
-              <div key={ad as string}>
-                <dt className="mb-1 text-[11px] font-medium uppercase tracking-wider text-white/45">{ad}</dt>
-                <dd className="break-words text-[0.95rem] font-medium leading-snug text-white">{deger || "—"}</dd>
-              </div>
-            ))}
+          <KunyeListesi
+            bilgiler={[
+              { anahtar: "kokpitNo", ad: "Kokpit No", deger: kokpitNoGoster(dosya) },
+              { anahtar: "buroNo", ad: "Büro No", deger: dosya.buroNo ? buroNoGoster(dosya.buroNo) : null },
+              { anahtar: "durum", ad: "Durum", deger: dosya.durum.etiket },
+              { anahtar: "birim", ad: "Birim", deger: dosya.birimAdi },
+              { anahtar: "dosyaNo", ad: "Dosya No", deger: [dosya.dosyaNo, ...dosya.ekNumaralar.map((n) => `${n.dosyaNo} (ek)`)].filter(Boolean).join(" · ") || null },
+              { anahtar: "muvekkil", ad: "Müvekkil", deger: dosya.muvekkiller.map((m) => m.musteri.adSoyadUnvan).join(", ") || dosya.cmkEki?.muvekkilAdi || null },
+              { anahtar: "karsiTaraf", ad: "Karşı Taraf", deger: dosya.karsiTaraflar.map((kt) => kt.karsiTaraf.ad).join(", ") || null },
+              { anahtar: "konu", ad: "Konu", deger: dosya.hukukiIliskiTuru?.etiket ?? (dosya.davaKonusu || dosya.konu) ?? null },
+            ]}
+          />
+          <dl className="border-t border-white/10 pt-3 text-sm empty:hidden">
             {bakiyeEtiketleri.length > 0 && (
               <div>
                 <dt className="mb-1 text-[11px] font-medium uppercase tracking-wider text-white/45">Bakiye</dt>

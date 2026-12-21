@@ -151,7 +151,7 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumlar 
         </>
       )}
     </div>
-    <TelefonDosyaListesi depoAnahtari="telefon-alanlar-cmk" alanlar={TELEFON_ALANLARI} satirlar={telefonSatirlari} bos="Kayıt bulunamadı." />
+    <TelefonDosyaListesi depoAnahtari="telefon-alanlar-cmk" siraAnahtari="kunye-sirasi-cmk" alanlar={TELEFON_ALANLARI} satirlar={telefonSatirlari} bos="Kayıt bulunamadı." />
     <div className="glass overflow-x-auto rounded-2xl max-md:hidden">
       <table
         className="table-fixed text-left text-sm [@media(pointer:coarse)]:[--ac-sutun:52px]"
