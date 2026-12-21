@@ -2,6 +2,7 @@ import Link from "next/link";
 import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
 import { hizliDosyalariGetir } from "@/core/hizli-dosya/queries";
 import { CantaCikarDugmesi } from "./cikar-dugmesi";
+import { KatlanabilirGrup } from "./katlanabilir-grup";
 
 // Cantam: kisiye ozel; Hizli Dosyalar (gecici) ve Sik Kullanilan Dosyalar (kalici).
 // Telefonda ilk sekmedir (bkz. alt-sekmeler-verisi.tsx); masaustunde sol menudeki Canta ile ayni liste.
@@ -18,8 +19,7 @@ export default async function CantamSayfasi() {
       {gruplar.map((g) => {
         const liste = dosyalar.filter((d) => d.liste === g.liste);
         return (
-          <section key={g.liste} className="mb-6" aria-label={g.baslik}>
-            <h2 className="mb-1 text-sm text-white/55">{g.baslik}</h2>
+          <KatlanabilirGrup key={g.liste} anahtar={g.liste} baslik={g.baslik} adet={liste.length}>
             {liste.length === 0 ? (
               <p className="py-3 text-sm text-white/45">{g.bos}</p>
             ) : (
@@ -35,7 +35,7 @@ export default async function CantamSayfasi() {
                 ))}
               </ul>
             )}
-          </section>
+          </KatlanabilirGrup>
         );
       })}
     </div>
