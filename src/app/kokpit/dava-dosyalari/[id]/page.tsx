@@ -727,7 +727,7 @@ export default async function DavaDosyasiDetaySayfasi({
       <DosyaBilgileriKabugu
         varsayilanAcik={aktifSekme !== "ekonomi"}
         panel={
-          <dl className="space-y-2.5 text-sm">
+          <dl className="divide-y divide-white/10 text-sm [&>div]:py-3 [&>div:first-child]:pt-0 [&>div:last-child]:pb-0">
             {[
               ["Kokpit No", kokpitNoGoster(dosya)],
               ["Büro No", dosya.buroNo ? buroNoGoster(dosya.buroNo) : null],
@@ -739,14 +739,14 @@ export default async function DavaDosyasiDetaySayfasi({
               ["Konu", dosya.hukukiIliskiTuru?.etiket ?? (dosya.davaKonusu || dosya.konu) ?? null],
             ].map(([ad, deger]) => (
               <div key={ad as string}>
-                <dt className="text-xs font-semibold uppercase tracking-wider text-white/45">{ad}</dt>
-                <dd className="break-words text-white/90">{deger || "—"}</dd>
+                <dt className="mb-1 text-[11px] font-medium uppercase tracking-wider text-white/45">{ad}</dt>
+                <dd className="break-words text-[0.95rem] font-medium leading-snug text-white">{deger || "—"}</dd>
               </div>
             ))}
             {bakiyeEtiketleri.length > 0 && (
               <div>
-                <dt className="text-xs font-semibold uppercase tracking-wider text-white/45">Bakiye</dt>
-                <dd className="space-y-0.5">
+                <dt className="mb-1 text-[11px] font-medium uppercase tracking-wider text-white/45">Bakiye</dt>
+                <dd className="space-y-1">
                   {bakiyeEtiketleri.map((e) => (
                     <p key={e.hesapId} className={`flex justify-between gap-3 ${e.artiMi ? "text-[#32d74b]" : "text-[#ff7a70]"}`}>
                       <span className="min-w-0 truncate">{e.ad}</span>
