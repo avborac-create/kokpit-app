@@ -5,8 +5,30 @@ import { prisma } from "@/core/db/prisma";
 import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
 import { silebilirMi } from "@/core/auth/yetki";
 import { pushGonder } from "@/core/bildirim/push";
-import { oneriyiPanoyaDusur } from "./panoya-dusur";
+import { oneriyiPanoyaDusur, oneriBasligi } from "./panoya-dusur";
 import { oneriyiGelistirmeyeIlet } from "./gelistirme-koprusu";
+
+async function githubKaydiAc(o: { id: string; metin: string; sayfaYolu: string; gonderen: string }) {
+  const token = process.env.GITHUB_ONERI_TOKEN;
+  const depo = process.env.GITHUB_ONERI_DEPO || "avborac-create/kokpit-app";
+  if (!token) return;
+  try {
+    const baslik = oneriBasligi(o.metin) || "Öneri";
+    const yanit = await fetch(`https://api.github.com/repos/${depo}/issues`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: `Öneri: ${baslik}`,
+        body: `${o.metin.slice(0, 6000)}\n\nGönderen: ${o.gonderen}\nSayfa: ${o.sayfaYolu}\nÖneri No: ${o.id}\n(Ekran görüntüsü Kokpit > Öneriler sayfasında.)`,
+        labels: ["oneri-yolla"],
+      }),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!yanit.ok) console.error("Öneri GitHub kaydı açılamadı:", yanit.status);
+  } catch (e) {
+    console.error("Öneri GitHub kaydı açılamadı:", e);
+  }
+}
 
 export async function oneriGonder(formData: FormData) {
   const kullanici = await mevcutKullanici();
@@ -38,6 +60,10 @@ export async function oneriGonder(formData: FormData) {
     console.error("Öneri panoya düşürülemedi:", e);
   }
   revalidatePath("/kokpit/gelistirmeler");
+
+  // Claude'un (geliştirme oturumlarının) öneriyi doğrudan görebilmesi için GitHub'da kayıt açılır.
+  // Anahtar tanımlı değilse ya da GitHub yanıt vermezse öneri yine de kayıtlıdır.
+  await githubKaydiAc({ id: kayit.id, metin, sayfaYolu: sayfaYolu || "/", gonderen: kullanici.adSoyad });
 
   // Geliştirme akışına ilet (GitHub kaydı + Claude oturumu). Hata olursa öneri yine kayıtlıdır.
   try {
