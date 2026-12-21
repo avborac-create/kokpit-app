@@ -18,7 +18,9 @@ export function cookieGorunumunuOku(): GorunumTercihi {
 
 export function solPaneliOku(): "kompakt" | "normal" {
   try {
-    return localStorage.getItem(SOL_PANEL_ANAHTARI) === "kompakt" ? "kompakt" : "normal";
+    // Kompakt secenegi arayuzden kaldirildi (21 Ara 2026); eski kayitli deger silinmez ama uygulanmaz.
+    void localStorage.getItem(SOL_PANEL_ANAHTARI);
+    return "normal";
   } catch {
     return "normal";
   }
