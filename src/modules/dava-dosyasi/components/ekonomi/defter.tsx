@@ -6,6 +6,7 @@ import { IslemMenusu } from "@/modules/dava-dosyasi/components/ekonomi/islem-men
 import { TopluSecim } from "@/modules/dava-dosyasi/components/ekonomi/toplu-secim";
 import { YerindeDuzenle } from "@/modules/dava-dosyasi/components/ekonomi/yerinde-duzenle";
 import type { DefterSatiri } from "@/modules/dava-dosyasi/lib/cari-sistem";
+import { TarihTeyitSimgesi } from "./tarih-teyit";
 import { hareketSil, virmanSil } from "@/modules/dava-dosyasi/lib/cari-sistem-actions";
 import { dosyaMasrafiSil, avansAktarimiSil, adliBirimHareketiSil, karsiTarafAlacagiSil } from "@/modules/dava-dosyasi/lib/actions";
 import { TahsilDegistirButonu } from "@/modules/dava-dosyasi/components/tahsil-degistir-butonu";
@@ -365,7 +366,7 @@ export function Defter({
                   </td>
                 )}
                 <td className={`dar py-1.5 text-right text-xs tabular-nums text-white/45 ${kompakt ? "w-5 px-1" : "w-10 px-2"}`}>{s.sira}</td>
-                <td className="hidden whitespace-nowrap px-4 py-1.5 text-white/60 md:table-cell">{tarihBicimi.format(s.tarih)}</td>
+                <td className="hidden whitespace-nowrap px-4 py-1.5 text-white/60 md:table-cell">{tarihBicimi.format(s.tarih)}{s.tarihTeyit && <TarihTeyitSimgesi />}</td>
                 {dosyaSutunu && (
                   <td className="px-4 py-1.5">
                     {s.dosyaEtiketi ? (
@@ -382,7 +383,7 @@ export function Defter({
                   {etiketler(s)}
                   <div className="mt-1 space-y-1.5 md:hidden">
                     <span className="block text-xs text-white/45">
-                      {tarihBicimi.format(s.tarih)} · Bakiye: <span className={renk(s.bakiye)}>{para.format(s.bakiye)}</span>
+                      {tarihBicimi.format(s.tarih)}{s.tarihTeyit && <TarihTeyitSimgesi />} · Bakiye: <span className={renk(s.bakiye)}>{para.format(s.bakiye)}</span>
                     </span>
                     {islemler(s)}
                   </div>

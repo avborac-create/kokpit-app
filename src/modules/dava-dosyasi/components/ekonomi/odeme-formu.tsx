@@ -5,6 +5,7 @@ import { Alan, Etiket, Girdi, Secim } from "@/core/ui/form";
 import { DosyaSecici } from "@/core/ui/dosya-secici";
 import { GonderButonu } from "@/core/ui/gonder-butonu";
 import { HataliForm, type FormEylemi } from "@/modules/dava-dosyasi/components/ekonomi/hatali-form";
+import { TarihTeyitKutusu } from "./tarih-teyit";
 import { ParaGirdisi } from "@/core/ui/para-girdisi";
 import { SecenekDuzenleyiciPenceresi } from "@/core/secenek/secenek-duzenleyici-penceresi";
 import type { DosyaSecenegi } from "@/modules/dava-dosyasi/components/ekonomi/formlar";
@@ -85,6 +86,7 @@ export function OdemeFormu({
         <Etiket htmlFor="od-tarih">Tarih</Etiket>
         <Girdi id="od-tarih" name="tarih" type="date" required defaultValue={bugun} />
       </Alan>
+      <TarihTeyitKutusu />
       <Alan>
         <div className="flex items-center justify-between gap-2">
           <Etiket htmlFor="od-sekil">Ödeme Şekli</Etiket>

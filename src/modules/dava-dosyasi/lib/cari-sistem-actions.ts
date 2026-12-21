@@ -63,6 +63,9 @@ function tarihAl(formData: FormData): Date {
 
 const metin = (formData: FormData, alan: string) => String(formData.get(alan) ?? "").trim();
 
+// "Tarih teyidi gerekli" isareti: tarihi kesin bilinmeyen kayitlarda formdaki kutu isaretlenir.
+const teyitAl = (formData: FormData) => formData.get("tarihTeyit") === "1";
+
 // Para Trafigi hesabi grubu: formdaki gizli "paraGrup" alani BORCLU ise 201 (karsi taraf), degilse musteri para trafigi.
 function paraGrubuAl(formData: FormData): "MUVEKKIL" | "BORCLU" {
   return String(formData.get("paraGrup") ?? "") === "BORCLU" ? "BORCLU" : "MUVEKKIL";
@@ -123,6 +126,7 @@ async function odemeEkle_(musteriId: string, formData: FormData) {
       tutar: Math.round(t * 100) / 100,
       aciklama,
       odemeYontemiId: yontemler[i] || null,
+      tarihTeyitGerekli: teyitAl(formData),
       borcludanMi: paraGrup === "MUVEKKIL" && metin(formData, "paraKaynagi") === "borclu",
     })),
   });
@@ -134,6 +138,7 @@ async function odemeEkle_(musteriId: string, formData: FormData) {
       vf.set("kaynak", "dosya");
       vf.set("paraGrup", paraGrup);
       vf.set("tarih", String(formData.get("tarih") ?? ""));
+      if (teyitAl(formData)) vf.set("tarihTeyit", "1");
       vf.set("tutar", String(v.tutar));
       if (v.borc) vf.set("borcTutari", v.borc);
       if (aciklama !== "GELEN ÖDEME") vf.set("aciklama", aciklama);
@@ -173,6 +178,7 @@ async function borcEkle_(musteriId: string, formData: FormData) {
       hesapId,
       yon: "BORC",
       tarih: tarihAl(formData),
+      tarihTeyitGerekli: teyitAl(formData),
       tutar,
       aciklama: hesap.iadeHesabiMi ? (aciklama ? `MÜVEKKİLE İADE EDİLDİ — ${aciklama}` : "MÜVEKKİLE İADE EDİLDİ") : aciklama || null,
     },
@@ -208,7 +214,7 @@ async function borcAzalt_(musteriId: string, formData: FormData) {
   const not = metin(formData, "aciklama");
   if (kaynak === "indirim") {
     await prisma.cariHareketi.create({
-      data: { musteriId, dosyaId, hesapId: hesap.id, yon: "ALACAK", tarih, tutar, aciklama: not ? `İNDİRİM — ${not}` : "İNDİRİM" },
+      data: { musteriId, dosyaId, hesapId: hesap.id, yon: "ALACAK", tarih, tarihTeyitGerekli: teyitAl(formData), tutar, aciklama: not ? `İNDİRİM — ${not}` : "İNDİRİM" },
     });
     yenile();
     return;
@@ -217,6 +223,7 @@ async function borcAzalt_(musteriId: string, formData: FormData) {
   fd.set("dosyaId", dosyaId);
   fd.set("tarih", String(formData.get("tarih") ?? ""));
   fd.set("tutar", String(tutar));
+  if (teyitAl(formData)) fd.set("tarihTeyit", "1");
   fd.set("yontemId", "");
   fd.set("aciklama", kaynak === "karsi" ? (not ? `KARŞI TARAF TAHSİLATI — ${not}` : "KARŞI TARAF TAHSİLATI") : not ? `MÜVEKKİL ÖDEMESİ — ${not}` : "MÜVEKKİL ÖDEMESİ");
   fd.set("paraGrup", kaynak === "karsi" ? "BORCLU" : "MUVEKKIL");
@@ -251,6 +258,7 @@ async function virmanYap_(musteriId: string, kapsamDosyaId: string, formData: Fo
   await dosyaMuvekkilinMi(musteriId, dosyaId);
   const tutar = tutarAl(formData);
   const tarih = tarihAl(formData);
+  const teyit = teyitAl(formData);
   // Kullanicinin notu varsa otomatik virman metninin sonuna eklenir.
   const not = metin(formData, "aciklama");
   const acik = (oto: string) => (not ? `${oto} — ${not}` : oto);
@@ -274,7 +282,7 @@ async function virmanYap_(musteriId: string, kapsamDosyaId: string, formData: Fo
     const borcYaz = async () => {
       if (borcTutari > 0) {
         await tx.cariHareketi.create({
-          data: { musteriId, dosyaId, hesapId: hedef.id, yon: "BORC", tarih, tutar: borcTutari, aciklama: borcAciklamaVar ? (borcAciklama ? `BORÇLANDIRMA — ${borcAciklama}` : "BORÇLANDIRMA") : acik("BORÇLANDIRMA") },
+          data: { musteriId, dosyaId, hesapId: hedef.id, yon: "BORC", tarih, tarihTeyitGerekli: teyit, tutar: borcTutari, aciklama: borcAciklamaVar ? (borcAciklama ? `BORÇLANDIRMA — ${borcAciklama}` : "BORÇLANDIRMA") : acik("BORÇLANDIRMA") },
         });
       }
     };
@@ -295,13 +303,13 @@ async function virmanYap_(musteriId: string, kapsamDosyaId: string, formData: Fo
       const virmanId = randomUUID();
       await tx.cariHareketi.create({
         data: {
-          musteriId, dosyaId, hesapId: kaynakHesap.id, yon: "BORC", tarih, tutar, virmanId,
+          musteriId, dosyaId, hesapId: kaynakHesap.id, yon: "BORC", tarih, tarihTeyitGerekli: teyit, tutar, virmanId,
           aciklama: acik(`${hedef.no}-${hedef.ad.toLocaleUpperCase("tr-TR")} VİRMAN`),
         },
       });
       await tx.cariHareketi.create({
         data: {
-          musteriId, dosyaId, hesapId: hedef.id, yon: "ALACAK", tarih, tutar, virmanId,
+          musteriId, dosyaId, hesapId: hedef.id, yon: "ALACAK", tarih, tarihTeyitGerekli: teyit, tutar, virmanId,
           aciklama: acik(`${kaynakHesap.no}-${kaynakHesap.ad.toLocaleUpperCase("tr-TR")} VİRMAN`),
         },
       });
@@ -327,14 +335,14 @@ async function virmanYap_(musteriId: string, kapsamDosyaId: string, formData: Fo
     const virmanId = randomUUID();
     await tx.cariHareketi.create({
       data: {
-        musteriId, dosyaId, hesapId: para.id, yon: "BORC", tarih, tutar, virmanId, kaynakHareketId,
+        musteriId, dosyaId, hesapId: para.id, yon: "BORC", tarih, tarihTeyitGerekli: teyit, tutar, virmanId, kaynakHareketId,
         havuzKaynakli: havuzdan,
         aciklama: acik(`${hedef.no}-${hedef.ad.toLocaleUpperCase("tr-TR")} VİRMAN`),
       },
     });
     await tx.cariHareketi.create({
       data: {
-        musteriId, dosyaId, hesapId: hedef.id, yon: "ALACAK", tarih, tutar, virmanId, kaynakHareketId,
+        musteriId, dosyaId, hesapId: hedef.id, yon: "ALACAK", tarih, tarihTeyitGerekli: teyit, tutar, virmanId, kaynakHareketId,
         aciklama: acik(`${para.no}-${para.ad.toLocaleUpperCase("tr-TR")} VİRMAN`),
       },
     });
@@ -395,13 +403,14 @@ async function hareketGuncelle_(id: string, formData: FormData) {
   const tarih = tarihAl(formData);
   const aciklama = metin(formData, "aciklama") || null;
   const yontemId = formData.has("yontemId") ? metin(formData, "yontemId") || null : undefined;
+  const teyitVar = formData.has("tarihTeyitForm");
   const donus = await prisma.$transaction(async (tx) => {
     const h = await tx.cariHareketi.findUnique({ where: { id }, include: { hesap: true } });
     if (!h) throw new Error("Kayıt bulunamadı.");
     if (h.virmanId) throw new Error("Mahsup kayıtları düzenlenemez; silip yeniden yapın.");
     await tx.cariHareketi.update({
       where: { id },
-      data: { tarih, tutar, aciklama, ...(yontemId !== undefined ? { odemeYontemiId: yontemId } : {}) },
+      data: { tarih, tutar, aciklama, ...(yontemId !== undefined ? { odemeYontemiId: yontemId } : {}), ...(teyitVar ? { tarihTeyitGerekli: teyitAl(formData) } : {}) },
     });
     await eksiyeDusmeKontrolu(tx, h.musteriId, h.dosyaId);
     return { musteriId: h.musteriId, dosyaId: h.dosyaId, hesapNo: h.hesap.no };
@@ -426,7 +435,7 @@ async function satirGuncelle_(tip: "hareket" | "virman", id: string, formData: F
       await prisma.$transaction(async (tx) => {
         let satirlar = await tx.cariHareketi.findMany({ where: { virmanId: id } });
         if (satirlar.length === 0) throw new Error("Mahsup bulunamadı.");
-        await tx.cariHareketi.updateMany({ where: { virmanId: id }, data: { tarih, tutar } });
+        await tx.cariHareketi.updateMany({ where: { virmanId: id }, data: { tarih, tutar, ...(formData.has("tarihTeyitForm") ? { tarihTeyitGerekli: teyitAl(formData) } : {}) } });
         // Hedef hesap yerinde degistirilebilir: ALACAK satiri yeni hesaba tasinir, BORC satirinin metni yeni hesabi gosterir.
         const yeniHedefId = metin(formData, "hedefHesapId");
         const alacakSatiri = satirlar.find((s) => s.yon === "ALACAK");
@@ -468,6 +477,7 @@ async function satirGuncelle_(tip: "hareket" | "virman", id: string, formData: F
           where: { id },
           data: {
             tarih, tutar, aciklama,
+            ...(formData.has("tarihTeyitForm") ? { tarihTeyitGerekli: teyitAl(formData) } : {}),
             ...(yontemId !== undefined ? { odemeYontemiId: yontemId } : {}),
             ...(formData.has("borcludanForm") ? { borcludanMi: formData.get("borcludan") === "1" } : {}),
           },

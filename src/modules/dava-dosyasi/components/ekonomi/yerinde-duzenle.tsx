@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { Alan, Etiket, Girdi, Secim } from "@/core/ui/form";
+import { TarihTeyitKutusu } from "./tarih-teyit";
 import { ParaGirdisi } from "@/core/ui/para-girdisi";
 import { Dugme } from "@/core/ui/button";
 import { satirGuncelle, virmanDuzenleBilgisi } from "@/modules/dava-dosyasi/lib/cari-sistem-actions";
@@ -230,6 +231,7 @@ export function YerindeDuzenle({
                     <Etiket htmlFor="yd-tarih">Tarih</Etiket>
                     <Girdi id="yd-tarih" name="tarih" type="date" required defaultValue={duzenle.tarih} />
                   </Alan>
+                  <TarihTeyitKutusu duzenleme varsayilan={duzenle.tarihTeyit} />
                   <Alan>
                     <Etiket htmlFor="yd-tutar">Tutar</Etiket>
                     <ParaGirdisi id="yd-tutar" name="tutar" required defaultValue={duzenle.tutar} />
