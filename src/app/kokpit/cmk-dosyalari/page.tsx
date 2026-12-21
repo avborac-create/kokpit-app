@@ -12,6 +12,7 @@ import { Dugme } from "@/core/ui/button";
 import { CanliFiltreFormu } from "@/core/ui/canli-filtre-formu";
 import { Girdi, Secim } from "@/core/ui/form";
 import { muvekkilAdiniAyir } from "@/modules/cmk-dosyalari/lib/muvekkil-sifati";
+import { CMK_KAPALI_DURUM_KODU } from "@/modules/cmk-dosyalari/lib/sabitler";
 
 const tarihFormatlayici = new Intl.DateTimeFormat("tr-TR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Istanbul" });
 const tarihSaatFormatlayici = new Intl.DateTimeFormat("tr-TR", {
@@ -135,6 +136,7 @@ export default async function CMKDosyalariSayfasi({
                 ? "yaklasiyor"
                 : null,
           durum: d.dosyaDurumu,
+          kapali: d.dosyaDurumu === CMK_KAPALI_DURUM_KODU,
           hukum: d.hukum ?? null,
           cezaMiktari: d.cezaMiktari ?? null,
           sonrakiKontrol: d.sonrakiKontrolTarihi ? tarihFormatlayici.format(d.sonrakiKontrolTarihi) : null,

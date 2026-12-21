@@ -19,6 +19,7 @@ export type CMKSatiri = {
   durusmaMs: number | null;
   durusmaIsareti: "yaklasiyor" | "gecmis" | null;
   durum: string;
+  kapali: boolean;
   hukum: string | null;
   cezaMiktari: string | null;
   sonrakiKontrol: string | null;
@@ -70,6 +71,8 @@ function Isaret({ var_ }: { var_: boolean }) {
 }
 
 // Duruşma sıralaması: yalnızca görünümü değiştirir, kayıtlı veriye dokunmaz.
+// Varsayılan "yakin"dır; kullanıcının oturum içindeki seçimi (kaldırma dahil) korunur.
+// Kapanan dosyalar her sıralamada listenin sonunda kalır.
 // "yakin": bugünden sonraki duruşmalar en yakından uzağa, sonra geçmişler en yeniden eskiye,
 // en altta tarihsizler. "uzak": tersi (tarihsizler yine en altta). "yok": sunucudan gelen sıra.
 type DurusmaSirasi = "yok" | "yakin" | "uzak";
@@ -77,22 +80,25 @@ const SIRA_ANAHTARI = "cmk-durusma-sirasi";
 
 function durusmayaGoreSirala(satirlar: CMKSatiri[], sira: DurusmaSirasi, simdi: number): CMKSatiri[] {
   if (sira === "yok") return satirlar;
-  const tarihli = satirlar.filter((d) => d.durusmaMs !== null);
-  const tarihsiz = satirlar.filter((d) => d.durusmaMs === null);
-  const gelecek = tarihli.filter((d) => d.durusmaMs! >= simdi).sort((a, b) => a.durusmaMs! - b.durusmaMs!);
-  const gecmis = tarihli.filter((d) => d.durusmaMs! < simdi).sort((a, b) => b.durusmaMs! - a.durusmaMs!);
-  const yakin = [...gelecek, ...gecmis];
-  return [...(sira === "yakin" ? yakin : yakin.reverse()), ...tarihsiz];
+  const grupSirala = (grup: CMKSatiri[]) => {
+    const tarihli = grup.filter((d) => d.durusmaMs !== null);
+    const tarihsiz = grup.filter((d) => d.durusmaMs === null);
+    const gelecek = tarihli.filter((d) => d.durusmaMs! >= simdi).sort((a, b) => a.durusmaMs! - b.durusmaMs!);
+    const gecmis = tarihli.filter((d) => d.durusmaMs! < simdi).sort((a, b) => b.durusmaMs! - a.durusmaMs!);
+    const yakin = [...gelecek, ...gecmis];
+    return [...(sira === "yakin" ? yakin : yakin.reverse()), ...tarihsiz];
+  };
+  return [...grupSirala(satirlar.filter((d) => !d.kapali)), ...grupSirala(satirlar.filter((d) => d.kapali))];
 }
 
 export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumlar }: { satirlar: CMKSatiri[]; simdiMs: number; durumlar: CmkDurumSecenegi[] }) {
   const router = useRouter();
   const [aktifId, setAktifId] = useState<string | null>(null);
-  const [sira, setSira] = useState<DurusmaSirasi>("yok");
+  const [sira, setSira] = useState<DurusmaSirasi>("yakin");
   useEffect(() => {
     const kayitli = window.sessionStorage.getItem(SIRA_ANAHTARI);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- oturumda saklanan seçim yalnızca istemcide okunabilir
-    if (kayitli === "yakin" || kayitli === "uzak") setSira(kayitli);
+    if (kayitli === "yakin" || kayitli === "uzak" || kayitli === "yok") setSira(kayitli);
   }, []);
   function siraDegistir(yeni: DurusmaSirasi) {
     setSira(yeni);
