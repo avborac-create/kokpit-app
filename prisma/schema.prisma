@@ -206,6 +206,7 @@ model SecenekDegeri {
 model Musteri {
   id               String        @id @default(cuid())
   hesapOzetleri    HesapOzetiKaydi[]
+  odemeTalepleri   OdemeTalebi[]
   adSoyadUnvan     String
   // T.C. kimlik no (gercek kisi) ya da vergi no (tuzel kisi); iz: son giren ve tarih.
   kimlikNo         String?
@@ -2766,4 +2767,66 @@ model ReceteMaddesi {
 
   @@index([receteId, sira])
   @@map("recete_maddeleri")
+}
+
+// Muvekkil Odeme Talebi: dosya acilmadan once (dosyadan bagimsiz) muvekkilden para istemek.
+// Excel'deki "Muvekkil Masraf Talep Formu"nun karsiligi. Cari kayitlara YAZMAZ; yalniz takip kaydidir.
+// Durum: TASLAK -> GONDERILDI -> GELDI; IPTAL silmek yerine isaretlenir (geri acilabilir).
+model OdemeTalebi {
+  id              String   @id @default(cuid())
+  no              Int      @unique @default(autoincrement())
+  musteriId       String
+  musteri         Musteri  @relation(fields: [musteriId], references: [id], onDelete: Restrict)
+  talepTarihi     DateTime @db.Date
+  karsiTaraf      String?
+  konu            String?
+  // Odeme yapilacak hesap: secildigi andaki metin (hesap sonradan degisse de belge ayni kalir).
+  hesapMetni      String?
+  durum           String   @default("TASLAK")
+  gonderimTarihi  DateTime? @db.Date
+  gonderimYolu    String?
+  // "Su kadar gun icinde gelmezse hatirlat": Is kaydi kaynak = "odemetalebi:<id>"
+  hatirlatmaGun   Int?
+  geldiTarihi     DateTime? @db.Date
+  geldiBanka      String?
+  iptalNedeni     String?
+  olusturanId     String?
+  olusturmaTarihi DateTime @default(now())
+  guncellemeTarihi DateTime @default(now()) @updatedAt
+
+  kalemler OdemeTalebiKalemi[]
+  izler    OdemeTalebiIzi[]
+
+  @@index([musteriId])
+  @@index([durum])
+  @@map("odeme_talepleri")
+}
+
+model OdemeTalebiKalemi {
+  id         String      @id @default(cuid())
+  talepId    String
+  talep      OdemeTalebi @relation(fields: [talepId], references: [id], onDelete: Cascade)
+  sira       Int         @default(0)
+  dosyaTuru  String
+  masrafCesidi String
+  dosyaNo    String?
+  // Iade edilecek kalem (ör. ihtiyati haciz teminati)
+  iadeVar    Boolean     @default(false)
+  tutar      Decimal     @db.Decimal(14, 2)
+
+  @@index([talepId])
+  @@map("odeme_talebi_kalemleri")
+}
+
+// Kim, ne zaman, ne yapti (olusturma, duzeltme, gonderme, geldi, iptal, geri acma).
+model OdemeTalebiIzi {
+  id       String      @id @default(cuid())
+  talepId  String
+  talep    OdemeTalebi @relation(fields: [talepId], references: [id], onDelete: Cascade)
+  tarih    DateTime    @default(now())
+  kim      String
+  ozet     String
+
+  @@index([talepId])
+  @@map("odeme_talebi_izleri")
 }
