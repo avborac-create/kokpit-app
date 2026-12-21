@@ -17,6 +17,8 @@ import { Dugme } from "@/core/ui/button";
 import { DuzenlenebilirKart, type KartAlani } from "@/core/ui/duzenlenebilir-kart";
 import { etiketleriGetir } from "@/core/arayuz-etiketi/queries";
 import { telefonErisimDurumu, telefonuMaskele } from "@/modules/musteri/lib/telefon-erisimi";
+import { musteriTalepleri } from "@/modules/odeme-talebi/lib/queries";
+import { DURUM_ADLARI, talepNo, tlYaz } from "@/modules/odeme-talebi/lib/ortak";
 import { TelefonErisimDugmesi } from "@/modules/musteri/components/telefon-erisim-dugmesi";
 
 export default async function MusteriDetaySayfasi({
@@ -25,13 +27,14 @@ export default async function MusteriDetaySayfasi({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const [musteri, kullanici, dosyalar, avukatlar, etiketler, erisim] = await Promise.all([
+  const [musteri, kullanici, dosyalar, avukatlar, etiketler, erisim, odemeTalepleri] = await Promise.all([
     musteriGetir(id),
     mevcutKullanici(),
     musterininDosyalari(id),
     avukatlariListele(),
     etiketleriGetir(),
     telefonErisimDurumu(id),
+    musteriTalepleri(id),
   ]);
   if (!musteri) notFound();
 
@@ -213,6 +216,30 @@ export default async function MusteriDetaySayfasi({
               </tbody>
             </table>
           </div>
+        )}
+      </div>
+
+      <div className="glass mb-4 rounded-2xl px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-semibold text-white">Ödeme Talepleri</h2>
+            <p className="text-xs text-white/45">Dosya açılmadan önce, dosyadan bağımsız para isteme ({odemeTalepleri.length} talep).</p>
+          </div>
+          <Link href={`/kokpit/odeme-talebi/yeni?musteriId=${id}`}>
+            <Dugme>＋ Ödeme Talebi Oluştur</Dugme>
+          </Link>
+        </div>
+        {odemeTalepleri.length > 0 && (
+          <ul className="mt-3 divide-y divide-white/10 text-sm">
+            {odemeTalepleri.map((t) => (
+              <li key={t.id}>
+                <Link href={`/kokpit/odeme-talebi/${t.id}`} className="flex flex-wrap items-center justify-between gap-2 py-1.5 hover:text-white">
+                  <span className="text-white/80">{talepNo(t.no, t.tarih)} · {t.konu || "—"}</span>
+                  <span className="text-white/55">{DURUM_ADLARI[t.durum]} · {tlYaz(t.toplam)} ₺</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         )}
       </div>
 
