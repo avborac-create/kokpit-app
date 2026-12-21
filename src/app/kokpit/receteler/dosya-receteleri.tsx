@@ -1,5 +1,6 @@
 import { receteleriGetir } from "./veri";
-import { RecetePaneli, receteIlerleme } from "./recete-paneli";
+import { RecetePaneli } from "./recete-paneli";
+import { receteIlerleme } from "./ilerleme";
 import { YeniRecete } from "./yeni-recete";
 import { sablonlariHazirla } from "./actions";
 

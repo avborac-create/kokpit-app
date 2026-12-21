@@ -1,5 +1,5 @@
 import { prisma } from "@/core/db/prisma";
-import type { ReceteVerisi } from "./recete-paneli";
+import type { ReceteVerisi } from "./ilerleme";
 
 const trTarih = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" });
 
