@@ -15,16 +15,13 @@ import {
   yaklasikPunto,
   yuzdedenPunto,
   type SabitPunto,
-  SOL_PANEL_ETIKETLERI,
-  SOL_PANEL_YOGUNLUKLARI,
-  type SolPanelYogunlugu,
   TEMA_ETIKETLERI,
   TEMA_MODLARI,
   VARSAYILAN_GORUNUM,
   type GorunumTercihi,
   type PuntoKademesi,
 } from "./sabitler";
-import { cookieGorunumunuOku, gorunumCookiesiniYaz, gorunumuUygula, solPaneliKaydet, solPaneliOku } from "./gorunum-uygulayici";
+import { cookieGorunumunuOku, gorunumCookiesiniYaz, gorunumuUygula } from "./gorunum-uygulayici";
 
 // Üst çubuktaki "Görünüm" düğmesi: mod (açık/koyu/sistem), renk paleti ve cam
 // kademesi. Seçim ANINDA ekrana yansır, cookie'ye yazılır (ilk boyama için) ve
@@ -32,7 +29,6 @@ import { cookieGorunumunuOku, gorunumCookiesiniYaz, gorunumuUygula, solPaneliKay
 export function GorunumMenusu() {
   const [acik, setAcik] = useState(false);
   const [tercih, setTercih] = useState<GorunumTercihi>(VARSAYILAN_GORUNUM);
-  const [solPanel, setSolPanel] = useState<SolPanelYogunlugu>("normal");
   const [, baslat] = useTransition();
   const kapsayici = useRef<HTMLDivElement>(null);
 
@@ -40,7 +36,6 @@ export function GorunumMenusu() {
     // Cookie yalnızca tarayıcıda okunabilir; ilk render sunucuyla aynı kalsın diye mount'ta alınır.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setTercih(cookieGorunumunuOku());
-    setSolPanel(solPaneliOku());
   }, []);
 
   useEffect(() => {
@@ -131,17 +126,6 @@ export function GorunumMenusu() {
 
           <Baslik className="mt-4">Yazı boyutu</Baslik>
           <PuntoSecici punto={tercih.punto} sec={(punto) => degistir({ punto })} />
-
-          <Baslik className="mt-4">Sol panel</Baslik>
-          <Segment
-            degerler={SOL_PANEL_YOGUNLUKLARI}
-            etiketler={SOL_PANEL_ETIKETLERI}
-            secili={solPanel}
-            sec={(yogunluk) => {
-              setSolPanel(yogunluk);
-              solPaneliKaydet(yogunluk);
-            }}
-          />
         </div>
       )}
     </div>
