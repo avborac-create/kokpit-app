@@ -201,7 +201,7 @@ export function KenarCubugu({
         )}
       </nav>
 
-      <div className={`p-3 pt-0 ${ayarlar ? "" : "md:hidden"}`}>
+      <div className={`sol-panel-nav p-3 pt-0 ${ayarlar ? "" : "md:hidden"}`}>
         {ayarlar && (
           <Grup>
             <MenuBagi modul={ayarlar} ikon={AyarlarIkonu} renk="#7a8597" seciliMi={yol.startsWith("/kokpit/ayarlar")} sonMu={sonMu(ayarlar.yol)} />
@@ -373,7 +373,7 @@ function MenuBagi({
   sonMu?: boolean;
   // Telefonda ana sayfa satiri isaretsiz kalir (son modul isaretlidir).
   telefondaSoluk?: boolean;
-  // Telefonda alt sekme cubugunda zaten var: "Daha fazla" listesinde tekrarlanmaz.
+  // Telefonda alt sekme cubugunda zaten var: Ana Sayfa listesinde tekrarlanmaz.
   telefondaGizli?: boolean;
   rozetSayisi?: number;
   // Sayi rozeti dikkat bildirmiyorsa (or. acik gorev sayisi): Sade gorunumde kirmizi degil, gri duz rakam.
