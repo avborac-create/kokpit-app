@@ -15,8 +15,6 @@ import {
   yaklasikPunto,
   yuzdedenPunto,
   type SabitPunto,
-  TEMA_ETIKETLERI,
-  TEMA_MODLARI,
   VARSAYILAN_GORUNUM,
   type GorunumTercihi,
   type PuntoKademesi,
@@ -91,15 +89,7 @@ export function GorunumMenusu() {
           aria-label="Görünüm ayarları"
           className="popover absolute right-0 top-full z-50 mt-2 w-[min(19rem,calc(100vw-2rem))] rounded-2xl p-4 text-sm"
         >
-          <Baslik>Mod</Baslik>
-          <Segment
-            degerler={TEMA_MODLARI}
-            etiketler={TEMA_ETIKETLERI}
-            secili={tercih.tema}
-            sec={(tema) => degistir({ tema })}
-          />
-
-          <Baslik className="mt-4">Logo</Baslik>
+          <Baslik>Logo</Baslik>
           <div className="grid grid-cols-4 gap-2" role="group">
             {LOGOLAR.map((logo) => {
               const seciliMi = tercih.logo === logo;
