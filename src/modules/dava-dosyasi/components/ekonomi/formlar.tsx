@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { NeIcin } from "./ne-icin";
+import { TarihTeyitKutusu } from "./tarih-teyit";
 import { Alan, Etiket, Girdi, Secim } from "@/core/ui/form";
 import { GonderButonu } from "@/core/ui/gonder-butonu";
 import { HataliForm, type FormEylemi } from "@/modules/dava-dosyasi/components/ekonomi/hatali-form";
@@ -66,6 +67,7 @@ export function BorcFormu({
         <Etiket htmlFor="bf-tarih">Tarih</Etiket>
         <Girdi id="bf-tarih" name="tarih" type="date" required defaultValue={bugun()} />
       </Alan>
+      <TarihTeyitKutusu />
       <Alan>
         <Etiket htmlFor="bf-tutar">{tutarEtiketi}</Etiket>
         <ParaGirdisi id="bf-tutar" name="tutar" required />

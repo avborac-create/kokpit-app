@@ -1655,6 +1655,8 @@ model CariHareketi {
 
   yon      CariYon
   tarih    DateTime
+  // Tarih kesin bilinmiyorsa (bila tarihli kayit) giris tarihi yazilir ve bu isaret konur; tarih duzeltilince kaldirilir.
+  tarihTeyitGerekli Boolean @default(false)
   tutar    Decimal  @db.Decimal(14, 2)
   aciklama String?
 
