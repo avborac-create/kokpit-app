@@ -21,7 +21,7 @@ function turMetni(d: Dosya): string {
 const ALANLAR: TelefonAlan[] = [
   { anahtar: "tur", etiket: "Tür", varsayilan: true },
   { anahtar: "kokpitNo", etiket: "Kokpit No", varsayilan: false },
-  { anahtar: "dosyaNo", etiket: "Dosya no", varsayilan: true },
+  { anahtar: "dosyaNo", etiket: "Dosya No", varsayilan: true },
   { anahtar: "birim", etiket: "Birim", varsayilan: true },
   { anahtar: "durum", etiket: "Durum", varsayilan: true },
 ];
@@ -34,10 +34,10 @@ export function DosyalarTelefonListesi({ dosyalar }: { dosyalar: Dosya[] }) {
       href: `/kokpit/dava-dosyalari/${d.id}`,
       baslik: d.muvekkiller.map((m) => m.musteri.adSoyadUnvan).join(", ") || "Müvekkil yok",
       degerler: {
-        tur: { metin: turMetni(d) },
+        tur: { metin: `Tür: ${turMetni(d)}` },
         kokpitNo: kokpitNo ? { metin: `Kokpit No: ${kokpitNo}` } : null,
-        dosyaNo: dosyaNoAyristir(d.dosyaNo) ? { metin: `Dosya no: ${d.dosyaNo}` } : null,
-        birim: d.birimAdi ? { metin: birimAdiniKisalt(d.birimAdi) } : null,
+        dosyaNo: dosyaNoAyristir(d.dosyaNo) ? { metin: `Dosya No: ${d.dosyaNo}` } : null,
+        birim: d.birimAdi ? { metin: `Birim: ${birimAdiniKisalt(d.birimAdi)}` } : null,
         durum: { metin: `Durum: ${d.durum.etiket}` },
       },
     };
