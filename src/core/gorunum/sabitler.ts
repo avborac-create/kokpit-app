@@ -6,7 +6,9 @@
 // "preventing-flash-before-hydration" rehberi). Kalici kayit Kullanici
 // tablosundadir; cookie yalnizca hizli/yanip sonmeyen ilk boyama icindir.
 
-export const TEMA_MODLARI = ["acik", "koyu", "sistem"] as const;
+// Tek tema: koyu (21 Ara 2026 kullanici karari; acik mod ve "sistem" secenegi kaldirildi).
+// Kayitli eski "acik"/"sistem" tercihleri cozumlemede otomatik "koyu"ya duser; DB alanina dokunulmaz.
+export const TEMA_MODLARI = ["koyu"] as const;
 export const CAM_KADEMELERI = ["kapali", "hafif", "orta", "yogun"] as const;
 // Tek palet: Windows 11 (Fluent). Eski paletler 2026-12-15 kullanici karariyla kaldirildi;
 // kayitli eski tercihler cozumlemede otomatik "fluent"e doner.
@@ -47,9 +49,7 @@ export const GORUNUM_COOKIE_ADI = "kokpit_gorunum";
 export const GORUNUM_COOKIE_OMRU_SN = 60 * 60 * 24 * 365;
 
 export const TEMA_ETIKETLERI: Record<TemaModu, string> = {
-  acik: "Açık",
   koyu: "Koyu",
-  sistem: "Sistem",
 };
 
 export const PUNTO_ETIKETLERI: Record<PuntoKademesi, string> = {
@@ -113,11 +113,11 @@ export function gorunumuCozumle(ham: string | null | undefined): GorunumTercihi 
 
 export const gorunumuBirlestir = (t: GorunumTercihi) => `${t.tema}.${t.cam}.${t.palet}.${t.punto}.${t.logo}`;
 
-// "sistem" secildiyse isletim sisteminin acik/koyu ayarina bakilir.
-export function etkinTema(tema: TemaModu, sistemAcikMi: boolean): "acik" | "koyu" {
-  return tema === "sistem" ? (sistemAcikMi ? "acik" : "koyu") : tema;
+// Tema her zaman koyudur.
+export function etkinTema(): "koyu" {
+  return "koyu";
 }
 
 // <head> icinde ilk boyamadan once calisan satir ici betik. Hata olursa
 // (cookie/matchMedia yok) sunucunun yazdigi varsayilan nitelikler kalir.
-export const GORUNUM_BASLATMA_BETIGI = `(function(){try{var m=document.cookie.match(/(?:^|; )${GORUNUM_COOKIE_ADI}=([^;]*)/);var p=m?decodeURIComponent(m[1]).split("."):[];var T=["acik","koyu","sistem"],C=["kapali","hafif","orta","yogun"],K=["fluent"],P=["kucuk","normal","buyuk","cokbuyuk"],Z=/^p([89]\\d|1[0-3]\\d|140)$/,G=["k2","k1","k5","s4"];var t=T.indexOf(p[0])>-1?p[0]:"koyu",c=C.indexOf(p[1])>-1?p[1]:"orta",k=K.indexOf(p[2])>-1?p[2]:"fluent",u=(P.indexOf(p[3])>-1||Z.test(p[3]||""))?p[3]:"normal",g=G.indexOf(p[4])>-1?p[4]:"k2";if(t==="sistem")t=matchMedia("(prefers-color-scheme: light)").matches?"acik":"koyu";var d=document.documentElement;d.setAttribute("data-tema",t);d.setAttribute("data-cam","kapali");d.setAttribute("data-palet",k);if(u.charAt(0)==="p"){d.setAttribute("data-punto","ozel");d.style.setProperty("--punto-yuzde",u.slice(1)+"%")}else{d.setAttribute("data-punto",u);d.style.removeProperty("--punto-yuzde")}d.setAttribute("data-logo",g);d.setAttribute("data-sol","normal");var R={fluent:"#1f1f21"};var H=t==="acik"?"#ffffff":R[k];var M=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<M.length;i++){M[i].removeAttribute("media");M[i].setAttribute("content",H)}}catch(e){}})()`;
+export const GORUNUM_BASLATMA_BETIGI = `(function(){try{var m=document.cookie.match(/(?:^|; )${GORUNUM_COOKIE_ADI}=([^;]*)/);var p=m?decodeURIComponent(m[1]).split("."):[];var C=["kapali","hafif","orta","yogun"],K=["fluent"],P=["kucuk","normal","buyuk","cokbuyuk"],Z=/^p([89]\\d|1[0-3]\\d|140)$/,G=["k2","k1","k5","s4"];var t="koyu",c=C.indexOf(p[1])>-1?p[1]:"orta",k=K.indexOf(p[2])>-1?p[2]:"fluent",u=(P.indexOf(p[3])>-1||Z.test(p[3]||""))?p[3]:"normal",g=G.indexOf(p[4])>-1?p[4]:"k2";var d=document.documentElement;d.setAttribute("data-tema",t);d.setAttribute("data-cam","kapali");d.setAttribute("data-palet",k);if(u.charAt(0)==="p"){d.setAttribute("data-punto","ozel");d.style.setProperty("--punto-yuzde",u.slice(1)+"%")}else{d.setAttribute("data-punto",u);d.style.removeProperty("--punto-yuzde")}d.setAttribute("data-logo",g);d.setAttribute("data-sol","normal");var R={fluent:"#1f1f21"};var H=R[k];var M=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<M.length;i++){M[i].removeAttribute("media");M[i].setAttribute("content",H)}}catch(e){}})()`;
