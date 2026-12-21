@@ -3,7 +3,18 @@ import { kokpitNoGoster } from "@/modules/dava-dosyasi/lib/kokpit-no";
 
 export type HizliDosyaOgesi = { id: string; no: string; ad: string; liste: "HIZLI" | "SIK" };
 
+// Canta yardimci bir ozelliktir: tablo/sorgu hatasi tum kabugu (menu, alt sekmeler, sayfalar) cokertmemeli.
+// Hata olursa bos liste doner ve sunucu gunlugune yazilir.
 export async function hizliDosyalariGetir(kullaniciId: string): Promise<HizliDosyaOgesi[]> {
+  try {
+    return await hizliDosyalariGetirAsil(kullaniciId);
+  } catch (e) {
+    console.error("[hizli-dosya] liste okunamadi:", e);
+    return [];
+  }
+}
+
+async function hizliDosyalariGetirAsil(kullaniciId: string): Promise<HizliDosyaOgesi[]> {
   const kayitlar = await prisma.hizliDosya.findMany({
     where: { kullaniciId },
     orderBy: { olusturmaTarihi: "asc" },
@@ -33,6 +44,11 @@ export async function hizliDosyalariGetir(kullaniciId: string): Promise<HizliDos
 }
 
 export async function dosyaCantaListeleri(kullaniciId: string, dosyaId: string): Promise<("HIZLI" | "SIK")[]> {
-  const kayitlar = await prisma.hizliDosya.findMany({ where: { kullaniciId, dosyaId }, select: { liste: true } });
-  return kayitlar.map((k) => k.liste);
+  try {
+    const kayitlar = await prisma.hizliDosya.findMany({ where: { kullaniciId, dosyaId }, select: { liste: true } });
+    return kayitlar.map((k) => k.liste);
+  } catch (e) {
+    console.error("[hizli-dosya] dosya listeleri okunamadi:", e);
+    return [];
+  }
 }
