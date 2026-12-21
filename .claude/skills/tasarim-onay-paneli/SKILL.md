@@ -18,7 +18,7 @@ Kullanıcıya, canlı ve etkileşimli olarak yorum yapabileceği bir aday katalo
 Yanıtta mutlaka şu dört seçeneği sun: **Evet / Hayır / Kararsızım / Beklet**.
 
 ## 5. Davranış sınırı
-- **Evet:** Aday tasarımları/varyantları kısa bir katalog veya seçilebilir panel olarak sun; paneli `pratik-kullanim-onizleme` skill'ine göre (örnek dosya, gerçek kullanım akışı, koyu mod) hazırla. Onay gelmeden kalıcı kod yazma.
+- **Evet:** Aday tasarımları/varyantları kısa bir katalog veya seçilebilir panel olarak sun; paneli `pratik-onizleme-usulu` skill'ine göre (örnek dosya, gerçek kullanım akışı, koyu mod) hazırla. Onay gelmeden kalıcı kod yazma.
 - **Hayır:** Onay paneli açmadan doğrudan en sade, işlevsel uygulamaya geç.
 - **Kararsızım:** Kısa bir artı-eksi karşılaştırması ver ve seçimi netleştir.
 - **Beklet:** İşi askıya al, mevcut durumu bozma ve karar anına kadar bekle.

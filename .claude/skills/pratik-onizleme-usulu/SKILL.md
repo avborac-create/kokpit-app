@@ -1,9 +1,9 @@
 ---
-name: pratik-kullanim-onizleme
+name: pratik-onizleme-usulu
 description: kokpit-app için canlı önizleme, aday kataloğu veya onay paneli hazırlarken kullanılır. Önizlemeyi şema olarak değil, örnek dosya üzerinden, büroya gelen avukatın gerçek kullanım akışıyla (liste açıldı, ne görünüyor, eksik varsa ne zaman ve nasıl yapılır) ve koyu modda kurar.
 ---
 
-# Pratik kullanım önizlemesi (yalnızca kokpit-app)
+# Pratik önizleme usulü (yalnızca kokpit-app)
 
 Kullanıcı (21 Ara 2026) şunu istedi: önizleme, uygulamayı **pratikte kullanırken göreceği biçimde**, örnek dosya üzerinden gösterilsin. Her seferinde aynı talimatı yazmak zorunda kalmasın.
 
@@ -18,7 +18,17 @@ Her aday için şu soruları yanıtla ve önizlemede görünür kıl:
 4. **Yanlış girilirse?** Düzeltme, geri alma, kim/ne zaman izi (CLAUDE.md "Hata payı" kuralı).
 5. **Telefonda ve masaüstünde** aynı nizam korunuyor mu?
 
+### Her adayda cevaplanacak sorular
+- **Nerede görürüm?** (liste, dosya kartı, görev, bildirim)
+- **Ne zaman yaparım / ne zaman hatırlatılır?**
+- **Nasıl yaparım?** (kaç tıkla, hangi adımlarla)
+- **Seçilmemişse / eksikse ne olur?** (boş durum, uyarı, görev oluşması, tamamlanınca kendiliğinden kapanma)
+
 ## 2. Önizlemenin biçimi
+- **İş günü senaryosu:** Önizleme bir iş gününü baştan sona anlatır: ofise gelme → Dosyalar listesini açma → dosyaya girme → eksik/hatalı durumu görme → düzeltme.
+- **Konum adayları aynı sahnede denenir:** Bir özellik için birden çok yerleşim adayı varsa her biri aynı örnek ekranda, yan yana ya da sekmeyle denenir; soyut çizim yetmez.
+- **Hata payı ekranları:** Yanlış giriş, geri alma, düzeltme ve değişiklik izi ekranları da önizlemede gösterilir.
+- **Numaralı seçim soruları:** Karar gereken yerde kullanıcıya 1, 2, 3, 4 gibi numaralı kısa seçenekler sun; kullanıcı yalnızca numarayı yazabilsin. Öneriyi belirt.
 - **Örnek dosya üzerinden:** Kullanıcının o anda çalıştığı dosya/küme kullanılır (bkz. CLAUDE.md "Çalışılan dosya"); başka müvekkillerin adı anılmaz. Gerçek veri yoksa belirgin biçimde uydurma örnek kullan ve öyle işaretle.
 - **Gerçek akış, tıklanabilir:** Statik şema değil; liste → dosya kartı → eylem adımları tıklanabilir senaryo olarak kurulur. En az bir "eksik durum" (ör. lider seçilmemiş) ve bir "tamam durum" yan yana gösterilir.
 - **Koyu mod esastır:** Önizleme önce koyu modda hazırlanır; açık mod ikincildir.
