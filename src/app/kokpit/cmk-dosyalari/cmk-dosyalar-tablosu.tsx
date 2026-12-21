@@ -31,10 +31,10 @@ export type CMKSatiri = {
 const TELEFON_ALANLARI: TelefonAlan[] = [
   { anahtar: "suc", etiket: "Suç", varsayilan: true },
   { anahtar: "birim", etiket: "Birim", varsayilan: true },
-  { anahtar: "dosyaNo", etiket: "Dosya no", varsayilan: true },
+  { anahtar: "dosyaNo", etiket: "Dosya No", varsayilan: true },
   { anahtar: "durusma", etiket: "Duruşma", varsayilan: true },
   { anahtar: "durum", etiket: "Durum", varsayilan: false },
-  { anahtar: "kontrol", etiket: "Sonraki kontrol", varsayilan: false },
+  { anahtar: "kontrol", etiket: "Sonraki Kontrol", varsayilan: false },
 ];
 
 // Yargi Dosyalari tablosuyla ayni desen (bkz. dava-dosyalari/dosyalar-tablosu.tsx):
@@ -108,9 +108,9 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumlar 
     baslik: d.adSoyad,
     vurgulu: d.vurgulu,
     degerler: {
-      suc: d.suc ? { metin: d.suc } : null,
-      birim: d.birim ? { metin: birimAdiniKisalt(d.birim) } : null,
-      dosyaNo: d.dosyaNo ? { metin: `Dosya no: ${d.dosyaNo}` } : null,
+      suc: d.suc ? { metin: `Suç: ${d.suc}` } : null,
+      birim: d.birim ? { metin: `Birim: ${birimAdiniKisalt(d.birim)}` } : null,
+      dosyaNo: d.dosyaNo ? { metin: `Dosya No: ${d.dosyaNo}` } : null,
       durusma: d.durusma
         ? {
             metin: `Duruşma: ${d.durusma}`,
@@ -119,7 +119,7 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumlar 
         : null,
       durum: { metin: `Durum: ${d.durum}` },
       kontrol: d.sonrakiKontrol
-        ? { metin: `Kontrol: ${d.sonrakiKontrol}`, rozetler: d.kontrolGecikti ? [{ metin: "Gecikti", ton: "kirmizi" }] : [] }
+        ? { metin: `Sonraki Kontrol: ${d.sonrakiKontrol}`, rozetler: d.kontrolGecikti ? [{ metin: "Gecikti", ton: "kirmizi" }] : [] }
         : null,
     },
   }));
