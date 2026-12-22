@@ -18,7 +18,24 @@ function useIslem() {
       yonlendirici.refresh();
     });
   }
-  return { bekliyor, mesaj, kapatMesaj: () => setMesaj(null), calistir };
+  // "Son islemler" menusu: secilen islem dahil, ondan yeni tum islemleri sirayla geri alir (en yeni once); cakismada durur.
+  function buKadarGeriAl(adet: number) {
+    basla(async () => {
+      let tamam = 0;
+      for (let i = 0; i < adet; i++) {
+        const s = await sonIslemiGeriAl();
+        if (s.hata) {
+          setMesaj({ metin: `${tamam} işlem geri alındı, durduruldu: ${s.hata}`, hata: true });
+          yonlendirici.refresh();
+          return;
+        }
+        tamam++;
+      }
+      setMesaj({ metin: `${tamam} işlem geri alındı.`, hata: false });
+      yonlendirici.refresh();
+    });
+  }
+  return { bekliyor, mesaj, kapatMesaj: () => setMesaj(null), calistir, buKadarGeriAl };
 }
 
 const dugme =
@@ -26,15 +43,40 @@ const dugme =
 
 // Ust cubukta (genis ekran): son islemi geri al / yeniden uygula.
 export function GeriAlDugmeleri({ durum }: { durum: GunlukDurumu }) {
-  const { bekliyor, calistir } = useIslem();
+  const { bekliyor, calistir, buKadarGeriAl } = useIslem();
+  const [acik, setAcik] = useState(false);
+  const gecmis = durum.gecmis ?? [];
   return (
-    <div className="hidden items-center gap-1.5 md:flex">
+    <div className="relative hidden items-center gap-1.5 md:flex">
       <button type="button" disabled={bekliyor || !durum.geri} onClick={() => calistir("geri")} title={durum.geri ? `Geri al: ${durum.geri.ozet}` : "Geri alınacak işlem yok"} aria-label="Son işlemi geri al" className={dugme}>
         <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 0 12h-3" /></svg>
       </button>
       <button type="button" disabled={bekliyor || !durum.ileri} onClick={() => calistir("ileri")} title={durum.ileri ? `Yeniden uygula: ${durum.ileri.ozet}` : "Yeniden uygulanacak işlem yok"} aria-label="Son geri alınan işlemi yeniden uygula" className={dugme}>
         <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5" /><path d="M20 9H10a6 6 0 0 0 0 12h3" /></svg>
       </button>
+      <button type="button" disabled={bekliyor || gecmis.length === 0} onClick={() => setAcik((a) => !a)} title="Son işlemler" aria-label="Son işlemler listesi" aria-expanded={acik} className={dugme}>
+        <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5M12 7v5l3 2" /></svg>
+      </button>
+      {acik && (
+        <div className="absolute left-0 top-full z-[70] mt-2 w-80 rounded-2xl border border-white/15 bg-[var(--background-2)] p-2 text-sm text-white shadow-2xl">
+          <p className="px-2 pb-1 text-xs text-white/50">Son işlemler (en yeni üstte). Birini seçmek, o işleme kadar olanların hepsini geri alır.</p>
+          <ul className="max-h-80 overflow-y-auto">
+            {gecmis.map((g, i) => (
+              <li key={g.id}>
+                <button
+                  type="button"
+                  disabled={bekliyor}
+                  onClick={() => { setAcik(false); buKadarGeriAl(i + 1); }}
+                  className="flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-white/10 disabled:opacity-50"
+                >
+                  <span className="min-w-0 flex-1">{g.ozet}</span>
+                  <span className="shrink-0 text-xs text-white/40">{i === 0 ? "↶" : `↶ ×${i + 1}`}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }
