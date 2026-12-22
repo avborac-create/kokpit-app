@@ -144,6 +144,7 @@ export async function davaDosyalariniListele(filtre: DavaDosyasiFiltre = {}) {
       hukukiIliskiTuru: true,
       sorumluAvukat: true,
       anaDosya: { select: { id: true, kayitNo: true } },
+      uyusmazlikGrubu: { select: { id: true, ad: true, liderDosyaId: true, ekonomiModu: true, musteri: { select: { adSoyadUnvan: true } } } },
       // İlk kaydedilen taraf başta (listede yalnız o gösterilir).
       karsiTaraflar: { include: { karsiTaraf: true }, orderBy: { olusturmaTarihi: "asc" } },
       muvekkilSifatiDegeri: { select: { etiket: true } },
