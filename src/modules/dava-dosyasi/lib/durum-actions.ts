@@ -1,5 +1,6 @@
 "use server";
 
+import { zorunluGorevleriniEsitle, zorunluIlerlemeHatasi } from "@/modules/dava-dosyasi/lib/genel-zorunlu";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/core/db/prisma";
 import { dosyaDurumuGunluge } from "@/core/gunluk/islem-gunlugu";
@@ -48,6 +49,11 @@ export async function dosyaAsamaDegistir(id: string, asamaId: string): Promise<{
   if (asamaId && !yeni) return { hata: "Geçerli bir aşama seçin." };
   if (yeni?.kod.startsWith("yeni_esas")) return { hata: "Yeni Esas, dosya kartındaki durum çizgisinden başlatılır." };
   if ((mevcut.durumKoduId ?? "") === (yeni?.id ?? "")) return {};
+  if (yeni) {
+    const engel = await zorunluIlerlemeHatasi(id);
+    if (engel) return { hata: engel };
+    await zorunluGorevleriniEsitle(id, true);
+  }
   await prisma.davaDosyasi.update({ where: { id }, data: { durumKoduId: yeni?.id ?? null, surum: { increment: 1 } } });
   const kapanis = mevcut.kapanisTarihi?.toISOString() ?? null;
   await dosyaDurumuGunluge(

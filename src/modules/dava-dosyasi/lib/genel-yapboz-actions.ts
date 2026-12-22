@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/core/db/prisma";
+import { zorunluGorevleriniEsitle } from "@/modules/dava-dosyasi/lib/genel-zorunlu";
 import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
 
 // Dosya kartı "Genel" ekranı: yapboz (yerinde düzenlenen) özel paneller ve alanlar.
@@ -140,6 +141,7 @@ export async function genelAlanDegeriYaz(alanId: string, dosyaId: string, deger:
       update: { deger: temiz, guncelleyen: k.adSoyad },
     });
   await iz("deger-yaz", `${alanId}:${dosyaId}`, mevcut?.deger ?? null, temiz || null, k.adSoyad);
+  await zorunluGorevleriniEsitle(dosyaId, false);
   yenile();
   return { ok: true, onceki: mevcut?.deger ?? null };
 }
