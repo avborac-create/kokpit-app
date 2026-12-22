@@ -6,9 +6,10 @@ import { DavaDosyasiFormu } from "@/modules/dava-dosyasi/components/dava-dosyasi
 export default async function YeniDavaDosyasiSayfasi({
   searchParams,
 }: {
-  searchParams: Promise<{ musteriId?: string; bagliDosyaId?: string }>;
+  searchParams: Promise<{ musteriId?: string; bagliDosyaId?: string; kumeId?: string }>;
 }) {
-  const { musteriId, bagliDosyaId } = await searchParams;
+  const { musteriId, bagliDosyaId, kumeId } = await searchParams;
+  const kume = kumeId ? await prisma.uyusmazlikGrubu.findUnique({ where: { id: kumeId }, select: { id: true, ad: true } }) : null;
 
   // Bağlı dosya: bağlanılacak dosyanın müvekkil ve karşı tarafı önceden gelir.
   const ana = bagliDosyaId
@@ -35,6 +36,7 @@ export default async function YeniDavaDosyasiSayfasi({
           etiket: `${kokpitNoGoster({ kayitNo: ana.kayitNo })}${ana.konu ? ` · ${ana.konu}` : ""}`,
           musteriIdleri: ana.muvekkiller.map((m) => m.musteriId),
           karsiTaraflar: ana.karsiTaraflar.map((k) => ({ id: k.karsiTarafId, ad: k.karsiTaraf.ad, tc: k.karsiTaraf.tanimlayiciKod, detsis: k.karsiTaraf.detsisNo })),
+          ...(kume ? { kume } : {}),
         }
     : undefined;
 

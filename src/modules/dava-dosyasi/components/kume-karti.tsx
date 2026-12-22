@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { kumeLideriniBelirle } from "@/modules/dava-dosyasi/lib/kume-actions";
+import { kumeLideriniBelirle, kumeyeDosyaEkle } from "@/modules/dava-dosyasi/lib/kume-actions";
+import type { KumeAdayi } from "@/modules/dava-dosyasi/lib/queries";
 
 export type KumeUyesi = { id: string; no: string; ad: string };
 
@@ -16,6 +17,7 @@ export function KumeKarti({
   uyeler,
   buDosyaId,
   gecmis,
+  adaylar,
 }: {
   grupId: string;
   grupAdi: string;
@@ -24,11 +26,15 @@ export function KumeKarti({
   uyeler: KumeUyesi[];
   buDosyaId: string;
   gecmis: { metin: string }[];
+  adaylar: KumeAdayi[];
 }) {
   const [bekliyor, basla] = useTransition();
   const [secimAcik, setSecimAcik] = useState(false);
   const [hata, setHata] = useState<string | null>(null);
   const [geriAl, setGeriAl] = useState<{ eskiId: string | null } | null>(null);
+  const [ekleAcik, setEkleAcik] = useState(false);
+  const [arama, setArama] = useState("");
+  const [eklenen, setEklenen] = useState<{ dosyaId: string; eskiGrupId: string | null } | null>(null);
 
   const sirali = liderId ? [...uyeler.filter((u) => u.id === liderId), ...uyeler.filter((u) => u.id !== liderId)] : uyeler;
 
@@ -41,6 +47,30 @@ export function KumeKarti({
       setGeriAl(geriAlma ? null : { eskiId: s.eskiLiderId });
     });
   }
+
+  function ekle(dosyaId: string) {
+    setHata(null);
+    basla(async () => {
+      const s = await kumeyeDosyaEkle(grupId, dosyaId);
+      if (!s.ok) return setHata(s.hata);
+      setEkleAcik(false);
+      setArama("");
+      setEklenen({ dosyaId, eskiGrupId: s.eskiGrupId });
+    });
+  }
+
+  function eklemeyiGeriAl() {
+    if (!eklenen?.eskiGrupId) return;
+    const { dosyaId, eskiGrupId } = eklenen;
+    basla(async () => {
+      const s = await kumeyeDosyaEkle(eskiGrupId, dosyaId);
+      if (!s.ok) return setHata(s.hata);
+      setEklenen(null);
+    });
+  }
+
+  const q = arama.trim().toLocaleLowerCase("tr-TR");
+  const filtreli = q ? adaylar.filter((a) => `${a.etiket} ${a.mevcutKume ?? ""}`.toLocaleLowerCase("tr-TR").includes(q)) : adaylar;
 
   return (
     <section aria-label="Dosya Kümesi" className="mb-3 rounded-xl border border-amber-400/40 bg-amber-400/[0.07] p-3 text-sm">
@@ -96,6 +126,52 @@ export function KumeKarti({
         })}
       </ul>
 
+      <div className="mt-2 flex flex-wrap gap-1.5">
+        <Link
+          href={`/kokpit/dava-dosyalari/yeni?bagliDosyaId=${buDosyaId}&kumeId=${grupId}`}
+          className="rounded-full bg-[#2563eb] px-3 py-1 text-xs font-medium text-white hover:bg-[#1d4ed8]"
+        >
+          + Kümeye yeni dosya aç
+        </Link>
+        <button type="button" onClick={() => setEkleAcik((v) => !v)} className="rounded-md border border-white/15 px-2 py-1 text-xs text-white/85 hover:bg-white/10">
+          Mevcut dosyayı kümeye ekle
+        </button>
+      </div>
+      {ekleAcik && (
+        <div className="mt-2 rounded-lg border border-white/10 bg-black/20 p-2">
+          <input
+            value={arama}
+            onChange={(e) => setArama(e.target.value)}
+            placeholder="Dosya ara: Kokpit no, esas no, konu…"
+            aria-label="Kümeye eklenecek dosyayı ara"
+            className="mb-1 w-full rounded-md border border-white/15 bg-transparent px-2 py-1 text-xs text-white placeholder:text-white/40"
+          />
+          {adaylar.length === 0 ? (
+            <p className="text-xs text-white/50">Bu müvekkilin kümeye eklenebilecek başka dosyası yok.</p>
+          ) : (
+            <ul className="max-h-48 divide-y divide-white/10 overflow-y-auto text-xs">
+              {filtreli.map((a) => (
+                <li key={a.id}>
+                  <button type="button" disabled={bekliyor} onClick={() => ekle(a.id)} className="block w-full px-1 py-1.5 text-left hover:bg-white/10">
+                    {a.etiket}
+                    {a.mevcutKume && <span className="ml-1 text-white/45">(şu an: {a.mevcutKume} kümesinde, taşınır)</span>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+      {eklenen && (
+        <p className="mt-2 text-xs text-emerald-300">
+          Dosya kümeye eklendi.{" "}
+          {eklenen.eskiGrupId && (
+            <button type="button" disabled={bekliyor} onClick={eklemeyiGeriAl} className="underline">
+              ↶ Geri al
+            </button>
+          )}
+        </p>
+      )}
       {geriAl && (
         <button type="button" disabled={bekliyor} onClick={() => yap(geriAl.eskiId, true)} className="mt-2 rounded-md border border-white/15 px-2 py-0.5 text-xs text-white/80 hover:bg-white/10">
           ↶ Geri al
