@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useSyncExternalStore, useTransition } from "react";
-import { durumDegistir, eksiBakiyeErtele, eksiBakiyeIstendi, isEkle, operasyonYapildi, oncelikDegistir, sinifDegistir, smmKestim } from "./actions";
-import { DURUMLAR, ONCELIKLER, SINIFLAR, TURLER, durumBilgisi, oncelikBilgisi, oncelikSirasi, sinifBilgisi, turBilgisi, zamanBaskisiBilgisi } from "./durum";
+import { durumDegistir, eksiBakiyeErtele, eksiBakiyeIstendi, isEkle, operasyonYapildi, oncelikDegistir, sinifDegistir, smmKestim, surecAsamasiDegistir } from "./actions";
+import { DURUMLAR, ONCELIKLER, SINIFLAR, SUREC_ASAMALARI, TURLER, durumBilgisi, oncelikBilgisi, surecAsamasiBilgisi, oncelikSirasi, sinifBilgisi, turBilgisi, zamanBaskisiBilgisi } from "./durum";
 import { periyotBilgisi } from "./hafta";
 import { OdakDugmesi } from "./odak-dugmesi";
 import { IslemMenusu } from "@/modules/dava-dosyasi/components/ekonomi/islem-menusu";
@@ -19,6 +19,7 @@ type Is = {
   tur: string;
   sinif: string;
   oncelik: string;
+  surecAsamasi: string;
   hedef: number;
   periyot: string;
   zamanBaskisi: string;
@@ -361,6 +362,11 @@ export function IsListesi({ odakIdleri = [], isler, kisiler, benimId, secili, bu
             </span>
           )}
           <span className="min-w-0 truncate text-sm font-medium text-white">{i.baslik}</span>
+          {surecAsamasiBilgisi(i.surecAsamasi) && (
+            <span className="hidden shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold sm:inline" style={{ background: (surecAsamasiBilgisi(i.surecAsamasi)?.renk ?? "") + "26", color: surecAsamasiBilgisi(i.surecAsamasi)?.renk }}>
+              {surecAsamasiBilgisi(i.surecAsamasi)?.ad}
+            </span>
+          )}
           <span className="hidden shrink-0 text-xs text-white/55 sm:inline">
             {etiketAdi(`tur:${i.tur}`, turBilgisi(i.tur).kisa)}
             {sn ? ` · ${etiketAdi(`sinif:${sn.anahtar}`, sn.ad)}` : ""}
@@ -384,6 +390,13 @@ export function IsListesi({ odakIdleri = [], isler, kisiler, benimId, secili, bu
         )}
         <IslemMenusu>
           {i.durum !== "TAMAMLANDI" && <OdakDugmesi isId={i.id} odakta={odakta} />}
+          {[...SUREC_ASAMALARI.map((x) => ({ k: x.anahtar as string, ad: `Aşama: ${x.ad}` })), { k: "", ad: "Aşamayı kaldır" }]
+            .filter((x) => x.k !== (i.surecAsamasi || ""))
+            .map((x) => (
+              <button key={"s" + (x.k || "yok")} type="button" disabled={bekliyor} onClick={() => basla(async () => { await surecAsamasiDegistir(i.id, x.k); yonlendirici.refresh(); })}>
+                {x.ad}
+              </button>
+            ))}
           {[...ONCELIKLER.map((x) => ({ k: x.anahtar as string, ad: `Öncelik ${x.ad} yap` })), { k: "", ad: "Önceliği kaldır" }]
             .filter((x) => x.k !== (i.oncelik || ""))
             .map((x) => (

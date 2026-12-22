@@ -1983,6 +1983,8 @@ model Is {
   sinif            String?
   // Oncelik (A / B / C): bos = belirlenmemis. Siniftan bagimsiz; Notion'daki "!!!" alaninin karsiligi.
   oncelik          String?
+  // Surec asamasi (Notion Durum Kodu karsiligi): GELEN_KUTUSU | KUYRUKTA | GUNDEMDE | DURDURULDU | KAPATILDI. Bos = belirtilmedi.
+  surecAsamasi     String?
   haftalikHedef    Int?
   // Periyodik gorevde donem: HAFTA / AY / YIL (haftalikHedef = donemdeki hedef kez).
   periyot          String       @default("HAFTA")

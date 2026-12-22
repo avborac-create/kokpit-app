@@ -167,6 +167,7 @@ export default async function IslerSayfasi({ searchParams }: { searchParams: Pro
           tur: i.tur,
           sinif: i.sinif ?? "",
           oncelik: i.oncelik ?? "",
+          surecAsamasi: i.surecAsamasi ?? "",
           hedef: i.haftalikHedef ?? 0,
           periyot: i.periyot,
           zamanBaskisi: i.zamanBaskisi ?? "",
