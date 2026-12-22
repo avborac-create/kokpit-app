@@ -83,6 +83,11 @@ function Isaret({ var_ }: { var_: boolean }) {
 // en altta tarihsizler. "uzak": tersi (tarihsizler yine en altta). "yok": sunucudan gelen sıra.
 type DurusmaSirasi = "yok" | "yakin" | "uzak";
 const SIRA_ANAHTARI = "cmk-durusma-sirasi";
+// Görünüm: A = sade liste (varsayılan), C = satır kenarında Açık/Kapalı rengi + üstte süzgeç çipleri.
+// Seçim bu cihazda hatırlanır; kayıtlı veriye dokunmaz.
+type Gorunum = "A" | "C";
+const GORUNUM_ANAHTARI = "cmk-liste-gorunumu";
+type Suzgec = "hepsi" | "acik" | "kapali";
 
 function durusmayaGoreSirala(satirlar: CMKSatiri[], sira: DurusmaSirasi, simdi: number): CMKSatiri[] {
   if (sira === "yok") return satirlar;
@@ -101,6 +106,17 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumKodl
   const router = useRouter();
   const [aktifId, setAktifId] = useState<string | null>(null);
   const [sira, setSira] = useState<DurusmaSirasi>("yakin");
+  const [gorunum, setGorunum] = useState<Gorunum>("A");
+  const [suzgec, setSuzgec] = useState<Suzgec>("hepsi");
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- cihazda saklanan seçim yalnızca istemcide okunabilir
+    if (window.localStorage.getItem(GORUNUM_ANAHTARI) === "C") setGorunum("C");
+  }, []);
+  function gorunumDegistir(g: Gorunum) {
+    setGorunum(g);
+    if (g === "A") setSuzgec("hepsi");
+    window.localStorage.setItem(GORUNUM_ANAHTARI, g);
+  }
   useEffect(() => {
     const kayitli = window.sessionStorage.getItem(SIRA_ANAHTARI);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- oturumda saklanan seçim yalnızca istemcide okunabilir
@@ -113,7 +129,12 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumKodl
   function durusmaBasligaTiklandi() {
     siraDegistir(sira === "yakin" ? "uzak" : "yakin");
   }
-  const satirlar = useMemo(() => durusmayaGoreSirala(gelenSatirlar, sira, simdiMs), [gelenSatirlar, sira, simdiMs]);
+  const acikSayi = gelenSatirlar.filter((d) => !d.kapali).length;
+  const kapaliSayi = gelenSatirlar.length - acikSayi;
+  const satirlar = useMemo(
+    () => durusmayaGoreSirala(gelenSatirlar, sira, simdiMs).filter((d) => gorunum === "A" || suzgec === "hepsi" || (suzgec === "kapali") === d.kapali),
+    [gelenSatirlar, sira, simdiMs, gorunum, suzgec],
+  );
   const telefonSatirlari: TelefonSatir[] = satirlar.map((d) => ({
     id: d.id,
     href: `/kokpit/dava-dosyalari/${d.id}`,
@@ -155,6 +176,36 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumKodl
       >
         Duruşmaya göre sırala
       </button>
+      <span className="ml-auto flex items-center gap-1 text-white/50" role="group" aria-label="Liste görünümü">
+        Görünüm:
+        {(["A", "C"] as const).map((g) => (
+          <button
+            key={g}
+            type="button"
+            onClick={() => gorunumDegistir(g)}
+            aria-pressed={gorunum === g}
+            title={g === "A" ? "Sade liste" : "Kenar rengi ve süzgeç çipleri"}
+            className={`rounded-full px-3 py-1.5 font-medium ${gorunum === g ? "bg-[var(--accent-soft)] text-[#6db8ff]" : "bg-white/[0.06] text-white/70 hover:bg-white/10"}`}
+          >
+            {g}
+          </button>
+        ))}
+      </span>
+      {gorunum === "C" && (
+        <span className="flex w-full flex-wrap gap-2">
+          {([["hepsi", `Hepsi ${gelenSatirlar.length}`], ["acik", `Açık ${acikSayi}`], ["kapali", `Kapalı ${kapaliSayi}`]] as const).map(([k, e]) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => setSuzgec(k)}
+              aria-pressed={suzgec === k}
+              className={`rounded-full px-3 py-1.5 font-medium ${suzgec === k ? "bg-[var(--accent-soft)] text-[#6db8ff]" : "bg-white/[0.06] text-white/70 hover:bg-white/10"}`}
+            >
+              {e}
+            </button>
+          ))}
+        </span>
+      )}
       {sira !== "yok" && (
         <>
           <span className="text-white/50">{sira === "yakin" ? "Yakından uzağa" : "Uzaktan yakına"}</span>
@@ -208,7 +259,7 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumKodl
               onDoubleClick={(e) => {
                 if (!window.matchMedia("(pointer: coarse)").matches) ac(e, d.id);
               }}
-              className={`group/satir border-t border-white/[0.06] hover:bg-white/[0.04] [@media(pointer:fine)]:cursor-pointer ${d.vurgulu ? "bg-[var(--accent-soft)]" : ""} ${aktifId === d.id ? "bg-[color-mix(in_srgb,var(--accent)_16%,transparent)] shadow-[inset_3px_0_0_var(--accent)]" : ""}`}
+              className={`group/satir border-t border-white/[0.06] hover:bg-white/[0.04] [@media(pointer:fine)]:cursor-pointer ${d.vurgulu ? "bg-[var(--accent-soft)]" : ""} ${aktifId === d.id ? "bg-[color-mix(in_srgb,var(--accent)_16%,transparent)] shadow-[inset_3px_0_0_var(--accent)]" : gorunum === "C" ? (d.kapali ? "opacity-60 shadow-[inset_4px_0_0_#ff6b60]" : "shadow-[inset_4px_0_0_#3ecf8e]") : ""}`}
             >
               <td className="py-1.5 pl-3 pr-2.5">
                 <div className="flex items-center gap-1">
