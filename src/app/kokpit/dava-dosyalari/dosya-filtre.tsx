@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { Girdi, Secim } from "@/core/ui/form";
 
 type Props = {
@@ -10,6 +11,8 @@ type Props = {
   musteri?: string;
   grup?: boolean;
   cmk: boolean;
+  cati: string;
+  catilar: { id: string; ad: string }[];
   durumlar: { id: string; kod: string; etiket: string }[];
 };
 
@@ -19,12 +22,13 @@ type Props = {
  * "Temizle" dugmesi gorunur (genel kural: arama kutulari canli filtreler ve
  * aktif filtre gozden kacmaz).
  */
-export function DosyaFiltre({ arama, durum, musteri, grup, cmk, durumlar }: Props) {
+export function DosyaFiltre({ arama, durum, musteri, grup, cmk, cati, catilar, durumlar }: Props) {
   const router = useRouter();
   const [bekliyor, baslat] = useTransition();
   const [metin, setMetin] = useState(arama);
   const [durumSecimi, setDurumSecimi] = useState(durum);
   const [cmkSecimi, setCmkSecimi] = useState(cmk);
+  const [catiSecimi, setCatiSecimi] = useState(cati);
   const ilk = useRef(true);
 
   useEffect(() => {
@@ -32,7 +36,7 @@ export function DosyaFiltre({ arama, durum, musteri, grup, cmk, durumlar }: Prop
       ilk.current = false;
       return;
     }
-    if (metin.trim() === arama.trim() && durumSecimi === durum && cmkSecimi === cmk) return;
+    if (metin.trim() === arama.trim() && durumSecimi === durum && cmkSecimi === cmk && catiSecimi === cati) return;
     const zamanlayici = setTimeout(() => {
       // Bos deger de gonderilir: anahtarin varligi "kullanici filtreyi kaldirdi" demektir (bkz. page.tsx).
       const q = new URLSearchParams();
@@ -41,14 +45,15 @@ export function DosyaFiltre({ arama, durum, musteri, grup, cmk, durumlar }: Prop
       q.set("arama", metin.trim());
       q.set("durum", durumSecimi);
       if (cmkSecimi) q.set("cmk", "1");
+      if (catiSecimi) q.set("cati", catiSecimi);
       baslat(() => router.replace(`/kokpit/dava-dosyalari?${q.toString()}`, { scroll: false }));
     }, 250);
     return () => clearTimeout(zamanlayici);
-  }, [metin, durumSecimi, cmkSecimi, arama, durum, cmk, musteri, grup, router]);
+  }, [metin, durumSecimi, cmkSecimi, arama, durum, cmk, catiSecimi, cati, musteri, grup, router]);
 
   const aramaAktif = metin.trim() !== "";
   const durumAktif = durumSecimi !== "";
-  const aktif = aramaAktif || durumAktif || Boolean(musteri) || cmkSecimi;
+  const aktif = aramaAktif || durumAktif || Boolean(musteri) || cmkSecimi || catiSecimi !== "";
 
   return (
     <form className="mb-6 flex flex-wrap items-center gap-3" onSubmit={(e) => e.preventDefault()}>
@@ -74,6 +79,21 @@ export function DosyaFiltre({ arama, durum, musteri, grup, cmk, durumlar }: Prop
           </option>
         ))}
       </Secim>
+      <Secim
+        name="cati"
+        value={catiSecimi}
+        onChange={(e) => setCatiSecimi(e.target.value)}
+        aria-label="Çatı Kavram"
+        className={`max-w-[14rem] ${catiSecimi ? "!border-[var(--accent)] ring-2 ring-[var(--accent)]/40" : ""}`}
+      >
+        <option value="">Çatı Kavram: tümü</option>
+        {catilar.map((c) => (
+          <option key={c.id} value={c.id}>
+            Çatı Kavram: {c.ad}
+          </option>
+        ))}
+      </Secim>
+      <Link href="/kokpit/cati-kavram" className="text-sm text-[#6db8ff] hover:underline">Çatı Kavramları düzenle</Link>
       <label className="flex cursor-pointer items-center gap-2 text-sm text-white/70" title="CMK dosyaları ayrı listede tutulur; arama yazınca ve müvekkil süzgecinde zaten gelir.">
         <input type="checkbox" checked={cmkSecimi} onChange={(e) => setCmkSecimi(e.target.checked)} className="h-4 w-4 accent-[var(--accent)]" />
         CMK dahil
@@ -87,6 +107,7 @@ export function DosyaFiltre({ arama, durum, musteri, grup, cmk, durumlar }: Prop
               setMetin("");
               setDurumSecimi("");
               setCmkSecimi(false);
+              setCatiSecimi("");
               baslat(() => router.replace("/kokpit/dava-dosyalari?temizle=1", { scroll: false }));
             }}
             className="rounded-full bg-white/15 px-2 py-0.5 hover:bg-white/30"

@@ -1,5 +1,6 @@
 import { kokpitNoGoster } from "@/modules/dava-dosyasi/lib/kokpit-no";
 import { varyantlarla } from "@/core/arama";
+import { catiKimlikleri } from "@/modules/cati-kavram/queries";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/core/db/prisma";
 
@@ -9,6 +10,8 @@ export type DavaDosyasiFiltre = {
   musteriId?: string;
   // true ise musteriId'nin kendisi + ona bagli kayitlar (sirketleri) + dosyada "ilgili kisi" olarak gecen dosyalar.
   kisiGrubu?: boolean;
+  // Cati Kavram: uyelerin (ve onlara bagli sirketlerin) muvekkil ya da ilgili kisi oldugu dosyalar.
+  catiId?: string;
   // CMK dosyalari (tur=cmk_dosyasi) varsayilan olarak ana listeden ayridir; true ise dahil edilir.
   cmkDahil?: boolean;
 };
@@ -67,6 +70,12 @@ function aramaKosulu(arama?: string): Prisma.DavaDosyasiWhereInput {
             muvekkiller: { some: { musteri: { irtibatKisileri: { some: { adSoyad: { ...icerir, contains: v } } } } } },
           })),
           ...metin((v) => ({
+            muvekkiller: { some: { musteri: { catiUyelikleri: { some: { kaldirmaTarihi: null, cati: { kaldirmaTarihi: null, ad: { ...icerir, contains: v } } } } } } },
+          })),
+          ...metin((v) => ({
+            ilgiliKisiler: { some: { kaldirmaTarihi: null, musteri: { catiUyelikleri: { some: { kaldirmaTarihi: null, cati: { kaldirmaTarihi: null, ad: { ...icerir, contains: v } } } } } } },
+          })),
+          ...metin((v) => ({
             karsiTaraflar: { some: { karsiTaraf: { ad: { ...icerir, contains: v } } } },
           })),
           ...metin((v) => ({
@@ -93,9 +102,24 @@ export async function kisiGrubuKimlikleri(musteriId: string): Promise<string[]> 
 
 export async function davaDosyalariniListele(filtre: DavaDosyasiFiltre = {}) {
   const grupKimlikleri = filtre.musteriId && filtre.kisiGrubu ? await kisiGrubuKimlikleri(filtre.musteriId) : null;
+  const catiUyeleri = filtre.catiId ? await catiKimlikleri(filtre.catiId) : null;
   return prisma.davaDosyasi.findMany({
     where: {
       ...aramaKosulu(filtre.arama),
+      // AND icinde: asagidaki kisi/musteri OR kosuluyla carpismasin.
+      ...(catiUyeleri
+        ? {
+            AND: [
+              ...((aramaKosulu(filtre.arama).AND as Prisma.DavaDosyasiWhereInput[]) ?? []),
+              {
+                OR: [
+                  { muvekkiller: { some: { musteriId: { in: catiUyeleri } } } },
+                  { ilgiliKisiler: { some: { musteriId: { in: catiUyeleri }, kaldirmaTarihi: null } } },
+                ],
+              },
+            ],
+          }
+        : {}),
       ...(filtre.durumKod ? { durum: { kod: filtre.durumKod } } : {}),
       ...(grupKimlikleri
         ? {

@@ -246,6 +246,7 @@ model Musteri {
   bagliSifat    String?
 
   ilgiliOlduguDosyalar DosyaIlgiliKisi[]
+  catiUyelikleri       CatiKavramUyesi[]
 
   @@index([durumId])
   @@index([sorumluAvukatId])
@@ -983,6 +984,39 @@ model DosyaIlgiliKisi {
   @@index([dosyaId])
   @@index([musteriId])
   @@map("dosya_ilgili_kisileri")
+}
+
+// "Cati Kavram": kisi ve sirketleri tek ad altinda toplar (ör. bir soyadi); ad bir kisi olmak zorunda degil.
+model CatiKavram {
+  id               String    @id @default(cuid())
+  ad               String
+  olusturanId      String?
+  guncelleyenId    String?
+  guncellemeTarihi DateTime?
+  kaldirmaTarihi   DateTime?
+  kaldiranId       String?
+  olusturmaTarihi  DateTime  @default(now())
+
+  uyeler CatiKavramUyesi[]
+
+  @@map("cati_kavramlar")
+}
+
+model CatiKavramUyesi {
+  id        String     @id @default(cuid())
+  catiId    String
+  cati      CatiKavram @relation(fields: [catiId], references: [id], onDelete: Cascade)
+  musteriId String
+  musteri   Musteri    @relation(fields: [musteriId], references: [id], onDelete: Cascade)
+
+  ekleyenId       String?
+  kaldirmaTarihi  DateTime?
+  kaldiranId      String?
+  olusturmaTarihi DateTime  @default(now())
+
+  @@unique([catiId, musteriId])
+  @@index([musteriId])
+  @@map("cati_kavram_uyeleri")
 }
 
 // ============================================================
