@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { IlgiliKisilerKarti } from "@/modules/kisi-sirket/ilgili-kisiler-karti";
 import { sorusturmaMi, dosyaNoEtiketi, talimatKaynagi } from "@/modules/dava-dosyasi/lib/dosya-kimligi";
 import { KunyeSeridi } from "@/core/ui/kunye-seridi";
 import { KunyeListesi } from "@/modules/dava-dosyasi/components/kunye-listesi";
@@ -753,6 +754,8 @@ export default async function DavaDosyasiDetaySayfasi({
         kimlik={`${kokpitNoGoster(dosya)}${dosya.birimAdi ? ` · ${dosya.birimAdi}` : ""}${dosya.dosyaNo ? ` · ${dosya.dosyaNo}` : ""}${dosya.ekNumaralar.map((n) => ` · ek: ${n.dosyaNo}`).join("")}`}
         taraflar={`Müvekkil ${dosya.muvekkiller.map((m) => m.musteri.adSoyadUnvan).join(", ") || dosya.cmkEki?.muvekkilAdi || "—"} · Karşı Taraf ${dosya.karsiTaraflar.map((kt) => kt.karsiTaraf.ad).join(", ") || "—"} · Konu ${dosya.hukukiIliskiTuru?.etiket ?? (dosya.davaKonusu || dosya.konu)}`}
       />
+
+      <IlgiliKisilerKarti dosyaId={id} />
 
       <DosyaBilgileriKabugu
         varsayilanAcik={aktifSekme !== "ekonomi"}

@@ -25,7 +25,7 @@ import { DOSYA_FILTRE_COOKIE } from "./filtre-sabitleri";
 export default async function DavaDosyalariSayfasi({
   searchParams,
 }: {
-  searchParams: Promise<{ arama?: string; durum?: string; musteri?: string; temizle?: string; cmk?: string }>;
+  searchParams: Promise<{ arama?: string; durum?: string; musteri?: string; temizle?: string; cmk?: string; grup?: string }>;
 }) {
   const params = await searchParams;
 
@@ -33,7 +33,7 @@ export default async function DavaDosyalariSayfasi({
   // filtre-kaydedici.tsx). URL'de hic filtre/temizle yoksa kayitli olana gider.
   // Bos gonderilen form (?arama=&durum=) de "kullanici filtreyi kaldirdi"
   // anlamina gelir - deger bos olsa bile anahtarin varligi sayilir.
-  const urldeFiltreVar = [params.arama, params.durum, params.musteri, params.temizle, params.cmk].some((d) => d !== undefined);
+  const urldeFiltreVar = [params.arama, params.durum, params.musteri, params.temizle, params.cmk, params.grup].some((d) => d !== undefined);
   if (!urldeFiltreVar) {
     const kayitli = (await cookies()).get(DOSYA_FILTRE_COOKIE)?.value;
     if (kayitli) redirect(`/kokpit/dava-dosyalari?${decodeURIComponent(kayitli)}`);
@@ -42,7 +42,7 @@ export default async function DavaDosyalariSayfasi({
   const cmkDahil = params.cmk === "1" || Boolean(params.arama?.trim()) || Boolean(params.musteri);
   const [avukatlar, dosyalar, durumlar, kullanici, sutunDuzeni, filtreMusteri, etiketDegisiklikleri] = await Promise.all([
     vekilAdaylariniGetir(),
-    davaDosyalariniListele({ arama: params.arama, durumKod: params.durum, musteriId: params.musteri, cmkDahil: cmkDahil }),
+    davaDosyalariniListele({ arama: params.arama, durumKod: params.durum, musteriId: params.musteri, kisiGrubu: params.grup === "1", cmkDahil: cmkDahil }),
     secenekleriGetir("dava_dosyasi_durumu"),
     mevcutKullanici(),
     tabloSutunDuzeniniGetir("dava-dosyalari"),
@@ -117,6 +117,15 @@ export default async function DavaDosyalariSayfasi({
           >
             Müvekkil Ekonomisi
           </Link>
+          {params.musteri && (
+            <Link
+              href={`/kokpit/dava-dosyalari?musteri=${params.musteri}${params.grup === "1" ? "" : "&grup=1"}`}
+              className={`rounded-full border px-3 py-1 text-xs font-semibold ${params.grup === "1" ? "border-[var(--accent)] bg-[var(--accent)]/30 text-white" : "border-white/20 text-white/70 hover:text-white"}`}
+              title="Kişiye bağlı şirketlerin ve dosyada ilgili kişi olarak geçtiği dosyaların hepsini göster"
+            >
+              👤 {filtreMusteri.adSoyadUnvan} ve şirketleri {params.grup === "1" ? "✓" : ""}
+            </Link>
+          )}
           <Link href="/kokpit/dava-dosyalari?temizle=1" className="ml-auto text-white/50 hover:text-white">
             Filtreyi kaldır ✕
           </Link>
@@ -127,6 +136,7 @@ export default async function DavaDosyalariSayfasi({
         arama={params.arama ?? ""}
         durum={params.durum ?? ""}
         musteri={params.musteri}
+        grup={params.grup === "1"}
         cmk={params.cmk === "1"}
         durumlar={durumlar.map((d) => ({ id: d.id, kod: d.kod, etiket: d.etiket }))}
       />

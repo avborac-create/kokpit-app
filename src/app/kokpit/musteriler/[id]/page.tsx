@@ -8,6 +8,7 @@ import { notFound } from "next/navigation";
 import { musteriGetir, avukatlariListele } from "@/modules/musteri/lib/queries";
 import { irtibatKisisiEkle, musteriAlanlariniGuncelle } from "@/modules/musteri/lib/actions";
 import { MusteriSilmeButonu } from "@/modules/musteri/components/musteri-silme-butonu";
+import { BagliKisiKarti } from "@/modules/kisi-sirket/bagli-kisi-karti";
 import { IrtibatKisisiFormu } from "@/modules/musteri/components/irtibat-kisisi-formu";
 import { IrtibatKisileriListesi } from "@/modules/musteri/components/irtibat-kisileri-listesi";
 import { musterininDosyalari } from "@/modules/dava-dosyasi/lib/queries";
@@ -139,6 +140,8 @@ export default async function MusteriDetaySayfasi({
               </div>
             </div>
           )}
+
+          <BagliKisiKarti musteriId={id} />
 
           <div className="glass rounded-2xl px-4 py-3">
             <h2 className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-white/85">İrtibat Kişileri</h2>
