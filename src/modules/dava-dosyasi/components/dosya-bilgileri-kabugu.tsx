@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 const ANAHTAR = "dosyaBilgileriAcik";
 
-// Dosya kartının sağındaki daraltılabilir "Dosya bilgileri" paneli (masaüstü) ve telefonda alttan açılan çekmece.
+// Dosya kartının sağındaki daraltılabilir "Dosya vitrini" paneli (masaüstü) ve telefonda alttan açılan çekmece.
 // Panel yalnızca görünümdür: dosya verisine dokunmaz. Tercih bu cihazda saklanır; Dosya Ekonomisi sekmesi
 // kendi sol menüsünü taşıdığı için orada panel varsayılan olarak kapalı başlar.
 export function DosyaBilgileriKabugu({ panel, varsayilanAcik, children }: { panel: ReactNode; varsayilanAcik: boolean; children: ReactNode }) {
@@ -40,10 +40,10 @@ export function DosyaBilgileriKabugu({ panel, varsayilanAcik, children }: { pane
 
       {/* Masaüstü: sağ panel */}
       {acik ? (
-        <aside aria-label="Dosya bilgileri" className="glass sticky top-14 hidden rounded-2xl p-3 xl:block">
+        <aside aria-label="Dosya vitrini" className="glass sticky top-14 hidden rounded-2xl p-3 xl:block">
           <div className="mb-2 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-white">Dosya bilgileri</h2>
-            <button type="button" onClick={() => degistir(false)} aria-label="Dosya bilgileri panelini daralt" className="rounded-md px-2 py-0.5 text-xs text-white/60 hover:bg-white/10 hover:text-white">
+            <h2 className="text-sm font-semibold text-white">Dosya vitrini</h2>
+            <button type="button" onClick={() => degistir(false)} aria-label="Dosya vitrini panelini daralt" className="rounded-md px-2 py-0.5 text-xs text-white/60 hover:bg-white/10 hover:text-white">
               Daralt ›
             </button>
           </div>
@@ -55,7 +55,7 @@ export function DosyaBilgileriKabugu({ panel, varsayilanAcik, children }: { pane
           onClick={() => degistir(true)}
           className="fixed right-0 top-1/3 z-30 hidden rounded-l-lg border border-r-0 border-white/15 bg-[#2d3541] px-1.5 py-3 text-xs text-white/80 hover:text-white xl:block [writing-mode:vertical-rl]"
         >
-          ‹ Dosya bilgileri
+          ‹ Dosya vitrini
         </button>
       )}
 
@@ -63,16 +63,16 @@ export function DosyaBilgileriKabugu({ panel, varsayilanAcik, children }: { pane
       <button
         type="button"
         onClick={() => setCekmece(true)}
-        aria-label="Dosya bilgilerini aç"
+        aria-label="Dosya vitrinini aç"
         className="fixed bottom-4 right-4 z-30 flex h-11 items-center gap-1.5 rounded-full border border-white/20 bg-[#2d3541] px-4 text-sm font-medium text-white shadow-lg xl:hidden"
       >
-        <span aria-hidden>ℹ</span> Dosya bilgileri
+        <span aria-hidden>ℹ</span> Dosya vitrini
       </button>
       {cekmece && (
         <div className="fixed inset-0 z-50 flex items-end bg-black/60 xl:hidden" onClick={() => setCekmece(false)}>
-          <div role="dialog" aria-label="Dosya bilgileri" onClick={(e) => e.stopPropagation()} className="glass-strong max-h-[75vh] w-full overflow-y-auto rounded-t-2xl p-4">
+          <div role="dialog" aria-label="Dosya vitrini" onClick={(e) => e.stopPropagation()} className="glass-strong max-h-[75vh] w-full overflow-y-auto rounded-t-2xl p-4">
             <div className="mb-2 flex items-center justify-between">
-              <h2 className="text-base font-semibold text-white">Dosya bilgileri</h2>
+              <h2 className="text-base font-semibold text-white">Dosya vitrini</h2>
               <button type="button" onClick={() => setCekmece(false)} className="rounded-md px-2 py-1 text-sm text-white/70 hover:bg-white/10">
                 Kapat ✕
               </button>
