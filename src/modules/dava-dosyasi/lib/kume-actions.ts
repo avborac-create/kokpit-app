@@ -95,28 +95,41 @@ export async function kumeGocunuUygula(): Promise<{ ok: true; tasinan: number; l
   let tasinan = 0;
   let liderAtanan = 0;
   for (const a of plan.agaclar) {
+    let kumeId = a.kumeId;
+    if (a.yeniKume) {
+      // Ana dosya müvekkil torbasında: torbaya dokunmadan yeni bir olay kümesi kurulur.
+      const yeni = await prisma.uyusmazlikGrubu.create({ data: { musteriId: a.musteriId, ad: a.kumeAdi, liderDosyaId: a.anaId } });
+      kumeId = yeni.id;
+      await prisma.$transaction([
+        prisma.davaDosyasi.update({ where: { id: a.anaId }, data: { uyusmazlikGrubuId: kumeId } }),
+        prisma.kumeLiderGecmisi.create({
+          data: { uyusmazlikGrubuId: kumeId, eskiLiderId: null, yeniLiderId: a.anaId, kullaniciAdi: kullanici.adSoyad, not: `Ana/alt geçişi: yeni küme kuruldu, ana dosya ${a.anaNo} lider (eski küme: müvekkil torbası)` },
+        }),
+      ]);
+      liderAtanan++;
+    }
     const islemler = [];
     for (const alt of a.altlar.filter((x) => x.tasinacak)) {
-      islemler.push(prisma.davaDosyasi.update({ where: { id: alt.id }, data: { uyusmazlikGrubuId: a.kumeId } }));
+      islemler.push(prisma.davaDosyasi.update({ where: { id: alt.id }, data: { uyusmazlikGrubuId: kumeId } }));
       islemler.push(
         prisma.kumeLiderGecmisi.create({
-          data: { uyusmazlikGrubuId: a.kumeId, eskiLiderId: a.liderMevcut, yeniLiderId: a.liderMevcut, kullaniciAdi: kullanici.adSoyad, not: `Ana/alt geçişi: ${alt.no} üye oldu (eski küme: ${alt.mevcutKume ?? "yok"})` },
+          data: { uyusmazlikGrubuId: kumeId, eskiLiderId: a.yeniKume ? a.anaId : a.liderMevcut, yeniLiderId: a.yeniKume ? a.anaId : a.liderMevcut, kullaniciAdi: kullanici.adSoyad, not: `Ana/alt geçişi: ${alt.no} üye oldu (eski küme: ${alt.mevcutKume ?? "yok"})` },
         }),
       );
     }
-    if (a.liderAtanacak) {
-      islemler.push(prisma.uyusmazlikGrubu.update({ where: { id: a.kumeId }, data: { liderDosyaId: a.anaId } }));
+    if (a.liderAtanacak && !a.yeniKume) {
+      islemler.push(prisma.uyusmazlikGrubu.update({ where: { id: kumeId }, data: { liderDosyaId: a.anaId } }));
       islemler.push(
         prisma.kumeLiderGecmisi.create({
-          data: { uyusmazlikGrubuId: a.kumeId, eskiLiderId: null, yeniLiderId: a.anaId, kullaniciAdi: kullanici.adSoyad, not: `Ana/alt geçişi: ana dosya ${a.anaNo} lider yapıldı` },
+          data: { uyusmazlikGrubuId: kumeId, eskiLiderId: null, yeniLiderId: a.anaId, kullaniciAdi: kullanici.adSoyad, not: `Ana/alt geçişi: ana dosya ${a.anaNo} lider yapıldı` },
         }),
       );
+      liderAtanan++;
     }
     if (islemler.length) {
       await prisma.$transaction(islemler);
-      tasinan += a.altlar.filter((x) => x.tasinacak).length;
-      if (a.liderAtanacak) liderAtanan++;
     }
+    tasinan += a.altlar.filter((x) => x.tasinacak).length;
   }
   for (const k of plan.tekliKumeler) {
     await prisma.$transaction([
@@ -129,4 +142,70 @@ export async function kumeGocunuUygula(): Promise<{ ok: true; tasinan: number; l
   }
   revalidatePath("/kokpit", "layout");
   return { ok: true, tasinan, liderAtanan };
+}
+
+// Olay kümesi kurar: YENİ bir UyusmazlikGrubu açar, seçilen dosyaları oraya alır (müvekkil torbasından ya da başka kümeden çıkarır).
+// Dosya, cari kayıt ve ana/alt bağı değişmez; yalnız küme üyeliği yazılır. Her dosyanın eski kümesi döndürülür (geri alma için).
+export async function yeniKumeKur(input: {
+  dosyaIdleri: string[];
+  ad: string;
+  liderId: string | null;
+  ekonomiModu?: "KUME" | "MUNFERIT";
+}): Promise<{ ok: true; kumeId: string; eskiler: Record<string, string | null> } | { ok: false; hata: string }> {
+  const kullanici = await mevcutKullanici();
+  if (!kullanici) return { ok: false, hata: "Oturum bulunamadı." };
+  const ad = input.ad.trim();
+  const idler = [...new Set(input.dosyaIdleri)];
+  if (!ad) return { ok: false, hata: "Küme adı yazın." };
+  if (idler.length < 2) return { ok: false, hata: "Küme için en az iki dosya seçin." };
+  if (input.liderId && !idler.includes(input.liderId)) return { ok: false, hata: "Lider kümedeki dosyalardan biri olmalı." };
+
+  const dosyalar = await prisma.davaDosyasi.findMany({
+    where: { id: { in: idler } },
+    select: { id: true, kayitNo: true, altSiraNo: true, uyusmazlikGrubuId: true, anaDosya: { select: { kayitNo: true } }, muvekkiller: { select: { musteriId: true } } },
+  });
+  if (dosyalar.length !== idler.length) return { ok: false, hata: "Bazı dosyalar bulunamadı." };
+  const ortak = dosyalar.map((d) => d.muvekkiller.map((m) => m.musteriId)).reduce((a, b) => a.filter((x) => b.includes(x)));
+  if (ortak.length === 0) return { ok: false, hata: "Seçilen dosyaların ortak müvekkili yok; küme aynı müvekkilin dosyalarından kurulur." };
+
+  const eskiler: Record<string, string | null> = Object.fromEntries(dosyalar.map((d) => [d.id, d.uyusmazlikGrubuId]));
+  const yeni = await prisma.uyusmazlikGrubu.create({
+    data: { musteriId: ortak[0], ad, liderDosyaId: input.liderId, ekonomiModu: input.ekonomiModu ?? "MUNFERIT" },
+  });
+  const etiket = (d: (typeof dosyalar)[number]) => kokpitNoGoster(d);
+  await prisma.$transaction([
+    prisma.davaDosyasi.updateMany({ where: { id: { in: idler } }, data: { uyusmazlikGrubuId: yeni.id } }),
+    // Eski kümenin lideri taşınanlardan biriyse eski kümenin lideri boşalır.
+    prisma.uyusmazlikGrubu.updateMany({ where: { liderDosyaId: { in: idler }, id: { not: yeni.id } }, data: { liderDosyaId: null } }),
+    prisma.kumeLiderGecmisi.create({
+      data: { uyusmazlikGrubuId: yeni.id, eskiLiderId: null, yeniLiderId: input.liderId, kullaniciAdi: kullanici.adSoyad, not: `Küme kuruldu: ${dosyalar.map(etiket).join(", ")}${input.liderId ? "" : " (lider seçilmedi)"}` },
+    }),
+  ]);
+  revalidatePath("/kokpit", "layout");
+  return { ok: true, kumeId: yeni.id, eskiler };
+}
+
+// Az önce kurulan kümeyi geri alır: dosyalar eski kümelerine döner; yeni küme boşsa ve başka kaydı yoksa silinir.
+export async function yeniKumeyiGeriAl(kumeId: string, eskiler: Record<string, string | null>): Promise<{ ok: boolean; hata?: string }> {
+  const kullanici = await mevcutKullanici();
+  if (!kullanici) return { ok: false, hata: "Oturum bulunamadı." };
+  const kume = await prisma.uyusmazlikGrubu.findUnique({
+    where: { id: kumeId },
+    select: { id: true, dosyalar: { select: { id: true } }, _count: { select: { paraTrafigiKayitlari: true, dagitimlar: true } } },
+  });
+  if (!kume) return { ok: true };
+  const buradaki = kume.dosyalar.map((d) => d.id);
+  const geri = Object.entries(eskiler).filter(([id, eski]) => buradaki.includes(id) && eski);
+  await prisma.$transaction([
+    ...geri.map(([id, eski]) => prisma.davaDosyasi.update({ where: { id }, data: { uyusmazlikGrubuId: eski } })),
+    prisma.kumeLiderGecmisi.create({
+      data: { uyusmazlikGrubuId: kumeId, eskiLiderId: null, yeniLiderId: null, kullaniciAdi: kullanici.adSoyad, not: "Küme kurma geri alındı" },
+    }),
+  ]);
+  const kalan = await prisma.davaDosyasi.count({ where: { uyusmazlikGrubuId: kumeId } });
+  if (kalan === 0 && kume._count.paraTrafigiKayitlari === 0 && kume._count.dagitimlar === 0) {
+    await prisma.uyusmazlikGrubu.delete({ where: { id: kumeId } });
+  }
+  revalidatePath("/kokpit", "layout");
+  return { ok: true };
 }

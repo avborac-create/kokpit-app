@@ -29,7 +29,7 @@ export default async function KumeGocuSayfasi() {
           <ul className="mb-6 space-y-2">
             {plan.agaclar.map((a) => (
               <li key={a.anaId} className="rounded-xl border border-white/10 bg-white/[0.04] p-3 text-sm">
-                <p className="font-semibold">Küme: {a.kumeAdi}</p>
+                <p className="font-semibold">{a.yeniKume ? "Yeni küme kurulacak" : "Küme"}: {a.kumeAdi}{a.yeniKume && <span className="ml-2 text-xs font-normal text-white/50">(müvekkil torbasına dokunulmaz; dosyalar yeni kümeye alınır)</span>}</p>
                 <p className="text-white/80">
                   <span className="rounded-full bg-amber-400/20 px-2 py-0.5 text-xs font-semibold text-amber-300">★ Lider</span>{" "}
                   {a.anaNo} · {a.anaKonu}{" "}
