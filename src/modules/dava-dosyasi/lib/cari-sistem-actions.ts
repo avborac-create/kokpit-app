@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/core/db/prisma";
 import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
-import { ekonomiYetkisiniDogrula } from "@/core/auth/finans-yetki";
+import { ekonomiDuzenleyebilirMi, ekonomiYetkisiniDogrula } from "@/core/auth/finans-yetki";
 import { silmeSifresiniDogrula } from "@/core/auth/silme-dogrulama";
 import { dosyaMasrafiEkle } from "@/modules/dava-dosyasi/lib/actions";
 import { dosyaEtiketiYaz, kapsamOzeti, virmanBasligiYenile } from "@/modules/dava-dosyasi/lib/cari-sistem";
@@ -1079,6 +1079,10 @@ export async function karsiTopluTasnif(musteriId: string, kapsamDosyaId: string,
 }
 
 export async function odemeEkle(...a: Parameters<typeof odemeEkle_>): ReturnType<typeof odemeEkle_> {
+  // Tahsilat (para girisi) yalniz finans yetkilisi/yonetici: ekip uyesi "Tahsilat Bildirimi" (Hizli Veri Girisi > Para Trafigi Kaydet) yapar.
+  if (!(await ekonomiDuzenleyebilirMi())) {
+    throw new Error("Tahsilat kaydını yalnızca finans yetkilisi girebilir. Lütfen Hızlı Veri Girişi › Para Trafiği Kaydet ekranından Tahsilat Bildirimi yapın; finans yetkilisi teyit edince kayıt oluşur.");
+  }
   return cariGunlukle("Ödeme kaydı eklendi", [a[0]], () => odemeEkle_(...a));
 }
 export async function borcEkle(...a: Parameters<typeof borcEkle_>): ReturnType<typeof borcEkle_> {

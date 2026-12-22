@@ -1,3 +1,4 @@
+import { BekleyenTahsilatlar } from "@/modules/dava-dosyasi/components/ekonomi/bekleyen-tahsilatlar";
 import { KapakHesabi } from "@/modules/dava-dosyasi/components/ekonomi/kapak-hesabi";
 import { Fragment } from "react";
 import Link from "next/link";
@@ -991,6 +992,7 @@ async function HesapSekmesi({
         virman={{ eylem: (karsiPara ? karsiVirmanYap : virmanYap).bind(null, kapsam.musteriId, kapsamDosyaId), eylemSonuclu: virmanYapSonuclu.bind(null, karsiPara, kapsam.musteriId, kapsamDosyaId), dagit: dagitimYap.bind(null, karsiPara, kapsam.musteriId, kapsamDosyaId), hedefler, kapsamDosyaId }}
         bosMesaj={`${hesap.no} - ${hesap.ad} hesabında henüz hareket yok.`}
       />
+      {hesap.paraHesabiMi && !karsiPara && kapsam.dosyaId && <BekleyenTahsilatlar dosyaId={kapsam.dosyaId} />}
 
       {cariSayfaHref ? (
         <div className="mt-2 flex justify-end">
