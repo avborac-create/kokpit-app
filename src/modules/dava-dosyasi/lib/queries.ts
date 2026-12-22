@@ -88,6 +88,7 @@ export async function davaDosyalariniListele(filtre: DavaDosyasiFiltre = {}) {
       anaDosya: { select: { id: true, kayitNo: true } },
       // İlk kaydedilen taraf başta (listede yalnız o gösterilir).
       karsiTaraflar: { include: { karsiTaraf: true }, orderBy: { olusturmaTarihi: "asc" } },
+      muvekkilSifatiDegeri: { select: { etiket: true } },
       muvekkiller: { include: { musteri: true } },
     },
     orderBy: { olusturmaTarihi: "desc" },

@@ -14,11 +14,20 @@ import {
 import { dosyaNoAyristir, sorusturmaMi } from "@/modules/dava-dosyasi/lib/dosya-kimligi";
 import { etiketleriKaydet } from "@/core/arayuz-etiketi/actions";
 import { sutunSirasiniVarsayilanYap } from "@/core/tablo-duzeni/actions";
+import { SifatHucresi, type SifatSecenegi } from "./sifat-hucresi";
 import { TopluIslemCubugu } from "./toplu-islem-cubugu";
 import { dosyaDurumSinifi } from "@/modules/dava-dosyasi/lib/durum-rengi";
 import { BOS_FILTRE, SutunFiltresi, filtreleriAbone, filtreleriOku, filtreleriYaz } from "./sutun-filtresi";
 
 type Dosya = Awaited<ReturnType<typeof davaDosyalariniListele>>[number];
+
+// Müvekkil sıfatı metni: liste değeri varsa onun adı; eski kayıtlarda enum'dan türetilir.
+export function sifatMetni(dosya: Dosya): string {
+  if (dosya.muvekkilSifatiDegeri?.etiket) return dosya.muvekkilSifatiDegeri.etiket;
+  if (dosya.muvekkilSifati === "BORCLU") return "Borçlu";
+  if (dosya.muvekkilSifati === "DIGER") return dosya.muvekkilSifatiDiger || "Diğer";
+  return "Alacaklı";
+}
 
 // Sütun anahtarı -> hücre içeriği. Görünür sütun kümesi/sırası admin
 // tarafında (Ayarlar > Sütun Düzeni) belirlenir - bu harita sadece NASIL
@@ -63,6 +72,7 @@ const OLCU_METINLERI: Record<string, (dosya: Dosya) => string> = {
   konu: (d) => d.konu ?? "",
   karsiTaraflar: (d) =>
     (d.karsiTaraflar[0]?.karsiTaraf.ad ?? "—") + (d.karsiTaraflar.length > 1 ? ` +${d.karsiTaraflar.length - 1}` : ""),
+  sifat: (d) => sifatMetni(d),
   muvekkiller: (d) =>
     d.muvekkiller.map((m) => m.musteri.adSoyadUnvan).join(", ") || "—",
   durum: (d) => d.durum.etiket,
@@ -75,6 +85,7 @@ const FILTRE_DEGERLERI: Record<string, (dosya: Dosya) => string[]> = {
   dosyaTipi: (d) => [dosyaTipiMetni(d)],
   birimAdi: (d) => [d.birimAdi ?? "—"],
   karsiTaraflar: (d) => (d.karsiTaraflar.length > 0 ? d.karsiTaraflar.map((kt) => kt.karsiTaraf.ad) : ["—"]),
+  sifat: (d) => [sifatMetni(d)],
   muvekkiller: (d) => (d.muvekkiller.length > 0 ? d.muvekkiller.map((m) => m.musteri.adSoyadUnvan) : ["—"]),
   durum: (d) => [d.durum.etiket],
   sorumluAvukat: (d) => [d.sorumluAvukat?.adSoyad ?? "—"],
@@ -82,7 +93,7 @@ const FILTRE_DEGERLERI: Record<string, (dosya: Dosya) => string[]> = {
 
 const KARAKTER_GENISLIGI = 7.4;
 
-const SUTUN_HUCRELERI: Record<string, (dosya: Dosya) => ReactNode> = {
+const SUTUN_HUCRELERI: Record<string, (dosya: Dosya, sifatlar: SifatSecenegi[]) => ReactNode> = {
   kayitNo: (dosya) => (
     <Link
       href={`/kokpit/dava-dosyalari/${dosya.id}`}
@@ -112,6 +123,9 @@ const SUTUN_HUCRELERI: Record<string, (dosya: Dosya) => ReactNode> = {
       </span>
     );
   },
+  sifat: (dosya, sifatlar) => (
+    <SifatHucresi dosyaId={dosya.id} metin={sifatMetni(dosya)} secilenId={dosya.muvekkilSifatiId} sifatlar={sifatlar} />
+  ),
   muvekkiller: (dosya) =>
     dosya.muvekkiller.map((m) => m.musteri.adSoyadUnvan).join(", ") || "—",
   durum: (dosya) => (
@@ -131,6 +145,7 @@ const VARSAYILAN_GENISLIKLER: Record<string, number> = {
   dosyaNo: 100,
   dosyaTipi: 100,
   konu: 220,
+  sifat: 110,
   muvekkiller: 175,
   karsiTaraflar: 219,
   sorumluAvukat: 120,
@@ -487,6 +502,7 @@ export function DosyalarTablosu({
   silmeYetkisiVar,
   durumlar,
   avukatlar,
+  sifatlar,
 }: {
   dosyalar: Dosya[];
   gorunurSutunlar: string[];
@@ -496,6 +512,7 @@ export function DosyalarTablosu({
   silmeYetkisiVar: boolean;
   durumlar: { id: string; etiket: string }[];
   avukatlar: { id: string; adSoyad: string }[];
+  sifatlar: SifatSecenegi[];
 }) {
   const sutunFiltreleri = useSyncExternalStore(filtreleriAbone, filtreleriOku, () => BOS_FILTRE);
   const etkinFiltreSayisi = Object.keys(sutunFiltreleri).length;
@@ -995,7 +1012,7 @@ export function DosyalarTablosu({
                         )}
                         <SatirYildizi dosyaId={dosya.id} />
                         <div className="min-w-0 flex-1">
-                          <Hucre>{SUTUN_HUCRELERI[anahtar]?.(dosya)}</Hucre>
+                          <Hucre>{SUTUN_HUCRELERI[anahtar]?.(dosya, sifatlar)}</Hucre>
                         </div>
                         {altSayisi > 0 && (
                           <span className="shrink-0 text-xs text-white/40">
@@ -1004,7 +1021,7 @@ export function DosyalarTablosu({
                         )}
                       </div>
                     ) : (
-                      <Hucre>{SUTUN_HUCRELERI[anahtar]?.(dosya)}</Hucre>
+                      <Hucre>{SUTUN_HUCRELERI[anahtar]?.(dosya, sifatlar)}</Hucre>
                     )}
                   </td>
                 ))}

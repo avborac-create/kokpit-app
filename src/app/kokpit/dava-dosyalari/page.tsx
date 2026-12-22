@@ -40,7 +40,7 @@ export default async function DavaDosyalariSayfasi({
   }
   // CMK ayri tutulur; ama arama yazilinca ya da muvekkil suzgeci varken kaybolmasin.
   const cmkDahil = params.cmk === "1" || Boolean(params.arama?.trim()) || Boolean(params.musteri);
-  const [avukatlar, dosyalar, durumlar, kullanici, sutunDuzeni, filtreMusteri, etiketDegisiklikleri] = await Promise.all([
+  const [avukatlar, dosyalar, durumlar, kullanici, sutunDuzeni, filtreMusteri, etiketDegisiklikleri, sifatlar] = await Promise.all([
     vekilAdaylariniGetir(),
     davaDosyalariniListele({ arama: params.arama, durumKod: params.durum, musteriId: params.musteri, cmkDahil: cmkDahil }),
     secenekleriGetir("dava_dosyasi_durumu"),
@@ -48,6 +48,7 @@ export default async function DavaDosyalariSayfasi({
     tabloSutunDuzeniniGetir("dava-dosyalari"),
     params.musteri ? musteriGetir(params.musteri) : null,
     etiketleriGetir(),
+    secenekleriGetir("muvekkil_sifati"),
   ]);
   // Yonetici basliga tiklayip adini degistirebilir (bkz. dosyalar-tablosu.tsx); degisiklikler arayuz_etiketleri'nde durur.
   const sutunEtiketleri = Object.fromEntries(
@@ -67,6 +68,11 @@ export default async function DavaDosyalariSayfasi({
   else {
     DAVA_DOSYALARI_VARSAYILAN_SUTUN_SIRASI.forEach((a, i) => {
       if (sutunSirasi.includes(a)) return;
+      // "Sıfat" her zaman Müvekkil sütununun hemen soluna konur.
+      if (a === "sifat" && sutunSirasi.includes("muvekkiller")) {
+        sutunSirasi.splice(sutunSirasi.indexOf("muvekkiller"), 0, a);
+        return;
+      }
       const oncul = i > 0 ? sutunSirasi.indexOf(DAVA_DOSYALARI_VARSAYILAN_SUTUN_SIRASI[i - 1]) : -1;
       sutunSirasi.splice(oncul >= 0 ? oncul + 1 : sutunSirasi.length, 0, a);
     });
@@ -150,6 +156,7 @@ export default async function DavaDosyalariSayfasi({
         silmeYetkisiVar={silmeYetkisiVar}
         durumlar={durumlar.map((d) => ({ id: d.id, etiket: d.etiket }))}
         avukatlar={avukatlar.map((a) => ({ id: a.id, adSoyad: a.adSoyad }))}
+        sifatlar={sifatlar.map((s) => ({ id: s.id, etiket: s.etiket }))}
       />
       </div>
     </div>
