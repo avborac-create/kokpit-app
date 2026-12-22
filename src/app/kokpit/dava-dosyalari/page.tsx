@@ -20,12 +20,13 @@ import { DosyalarTablosu } from "./dosyalar-tablosu";
 import { DosyalarTelefonListesi } from "./dosyalar-telefon-listesi";
 import { FiltreKaydedici } from "./filtre-kaydedici";
 import { DosyaFiltre } from "./dosya-filtre";
+import { catiSecenekleri } from "@/modules/cati-kavram/queries";
 import { DOSYA_FILTRE_COOKIE } from "./filtre-sabitleri";
 
 export default async function DavaDosyalariSayfasi({
   searchParams,
 }: {
-  searchParams: Promise<{ arama?: string; durum?: string; musteri?: string; temizle?: string; cmk?: string; grup?: string }>;
+  searchParams: Promise<{ arama?: string; durum?: string; musteri?: string; temizle?: string; cmk?: string; grup?: string; cati?: string }>;
 }) {
   const params = await searchParams;
 
@@ -33,16 +34,16 @@ export default async function DavaDosyalariSayfasi({
   // filtre-kaydedici.tsx). URL'de hic filtre/temizle yoksa kayitli olana gider.
   // Bos gonderilen form (?arama=&durum=) de "kullanici filtreyi kaldirdi"
   // anlamina gelir - deger bos olsa bile anahtarin varligi sayilir.
-  const urldeFiltreVar = [params.arama, params.durum, params.musteri, params.temizle, params.cmk, params.grup].some((d) => d !== undefined);
+  const urldeFiltreVar = [params.arama, params.durum, params.musteri, params.temizle, params.cmk, params.grup, params.cati].some((d) => d !== undefined);
   if (!urldeFiltreVar) {
     const kayitli = (await cookies()).get(DOSYA_FILTRE_COOKIE)?.value;
     if (kayitli) redirect(`/kokpit/dava-dosyalari?${decodeURIComponent(kayitli)}`);
   }
   // CMK ayri tutulur; ama arama yazilinca ya da muvekkil suzgeci varken kaybolmasin.
-  const cmkDahil = params.cmk === "1" || Boolean(params.arama?.trim()) || Boolean(params.musteri);
+  const cmkDahil = params.cmk === "1" || Boolean(params.arama?.trim()) || Boolean(params.musteri) || Boolean(params.cati);
   const [avukatlar, dosyalar, durumlar, kullanici, sutunDuzeni, filtreMusteri, etiketDegisiklikleri, sifatlar] = await Promise.all([
     vekilAdaylariniGetir(),
-    davaDosyalariniListele({ arama: params.arama, durumKod: params.durum, musteriId: params.musteri, kisiGrubu: params.grup === "1", cmkDahil: cmkDahil }),
+    davaDosyalariniListele({ arama: params.arama, durumKod: params.durum, musteriId: params.musteri, kisiGrubu: params.grup === "1", catiId: params.cati, cmkDahil: cmkDahil }),
     secenekleriGetir("dava_dosyasi_durumu"),
     mevcutKullanici(),
     tabloSutunDuzeniniGetir("dava-dosyalari"),
@@ -50,6 +51,7 @@ export default async function DavaDosyalariSayfasi({
     etiketleriGetir(),
     secenekleriGetir("muvekkil_sifati"),
   ]);
+  const catilar = await catiSecenekleri();
   // Yonetici basliga tiklayip adini degistirebilir (bkz. dosyalar-tablosu.tsx); degisiklikler arayuz_etiketleri'nde durur.
   const sutunEtiketleri = Object.fromEntries(
     Object.entries(DAVA_DOSYALARI_SUTUN_ETIKETLERI).map(([a, v]) => [a, etiketDegisiklikleri[`tablo.dava-dosyalari.sutun.${a}`] ?? v]),
@@ -151,6 +153,8 @@ export default async function DavaDosyalariSayfasi({
         durum={params.durum ?? ""}
         musteri={params.musteri}
         grup={params.grup === "1"}
+        cati={params.cati ?? ""}
+        catilar={catilar}
         cmk={params.cmk === "1"}
         durumlar={durumlar.map((d) => ({ id: d.id, kod: d.kod, etiket: d.etiket }))}
       />
