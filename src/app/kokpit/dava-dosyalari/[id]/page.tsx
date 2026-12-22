@@ -17,6 +17,7 @@ import { KumeKarti } from "@/modules/dava-dosyasi/components/kume-karti";
 import { AsamaRenkAyari } from "@/modules/dava-dosyasi/components/asama-renk-ayari";
 import { tarihDegeriYaz, tarihSaatYaz } from "@/modules/dava-dosyasi/lib/tarih-yazimi";
 import { VitrinListesi } from "@/modules/dava-dosyasi/components/vitrin-listesi";
+import { secenekDizisi } from "@/modules/dava-dosyasi/lib/genel-secenek";
 import { GenelOzelPaneller, type OzelPanel } from "@/modules/dava-dosyasi/components/genel-ozel-paneller";
 import { DavaDosyasiSekmeleri } from "@/modules/dava-dosyasi/components/dava-dosyasi-sekmeleri";
 import { BakiyeUyariOzeti } from "@/modules/dava-dosyasi/components/bakiye-uyari-ozeti";
@@ -329,7 +330,7 @@ export default async function DavaDosyasiDetaySayfasi({
           id: p.id,
           ad: p.ad,
           gizli: p.gizli,
-          alanlar: p.alanlar.map((a) => ({ id: a.id, ad: a.ad, veriTuru: a.veriTuru, zorunluluk: a.zorunluluk, gizli: a.gizli, deger: a.degerler[0]?.deger ?? "" })),
+          alanlar: p.alanlar.map((a) => ({ id: a.id, ad: a.ad, veriTuru: a.veriTuru, zorunluluk: a.zorunluluk, gizli: a.gizli, deger: a.degerler[0]?.deger ?? "", secenekler: secenekDizisi(a.secenekler) })),
         }))
       : [];
   const cmkMi = dosya.tur?.kod === "cmk_dosyasi";
