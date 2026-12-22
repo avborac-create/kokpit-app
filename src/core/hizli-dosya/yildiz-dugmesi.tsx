@@ -18,10 +18,17 @@ function Satir({ liste, baslik, aciklama, secili, bekliyor, degistir }: { liste:
 }
 
 // Dosya kartindaki yildiz: acilan menuden dosya "Canta"daki Hizli Dosyalar / Sik Kullanilan Dosyalar listesine eklenir ya da cikarilir.
-export function YildizDugmesi({ dosyaId, listeler }: { dosyaId: string; listeler: Liste[] }) {
+export function YildizDugmesi({ dosyaId, listeler, kucuk = false, sagaHizala = false }: { dosyaId: string; listeler: Liste[]; kucuk?: boolean; sagaHizala?: boolean }) {
   const [acik, acikAyarla] = useState(false);
   const [secili, seciliAyarla] = useState<Liste[]>(listeler);
   const [bekliyor, basla] = useTransition();
+  // Baska bir yildiz (liste, ust cubuk, kart) ya da sunucu degisikligi yapinca burasi da guncellenir.
+  const anahtar = [...listeler].sort().join(",");
+  const [sonAnahtar, sonAnahtarAyarla] = useState(anahtar);
+  if (anahtar !== sonAnahtar) {
+    sonAnahtarAyarla(anahtar);
+    seciliAyarla(anahtar ? (anahtar.split(",") as Liste[]) : []);
+  }
 
   function degistir(liste: Liste) {
     const ekli = !secili.includes(liste);
@@ -42,7 +49,7 @@ export function YildizDugmesi({ dosyaId, listeler }: { dosyaId: string; listeler
         aria-expanded={acik}
         title="Çantama ekle"
         onClick={() => acikAyarla(!acik)}
-        className={`grid h-7 w-7 place-items-center rounded-md text-lg leading-none transition-colors hover:bg-white/10 ${secili.length ? "text-[#f5b942]" : "text-white/45 hover:text-white/80"}`}
+        className={`grid ${kucuk ? "h-6 w-6" : "h-7 w-7"} place-items-center rounded-md text-lg leading-none transition-colors hover:bg-white/10 ${secili.length ? "text-[#f5b942]" : "text-white/45 hover:text-white/80"}`}
       >
         <span aria-hidden="true">{secili.length ? "★" : "☆"}</span>
         <span className="sr-only">Çantama ekle</span>
@@ -50,7 +57,7 @@ export function YildizDugmesi({ dosyaId, listeler }: { dosyaId: string; listeler
       {acik && (
         <>
           <button type="button" aria-label="Kapat" className="fixed inset-0 z-40 cursor-default" onClick={() => acikAyarla(false)} />
-          <div className="absolute left-0 top-8 z-50 w-64 rounded-lg border border-white/15 bg-[#2c3040] p-1.5 shadow-xl">
+          <div className={`absolute ${sagaHizala ? "right-0" : "left-0"} top-8 z-50 w-64 rounded-lg border border-white/15 bg-[#2c3040] p-1.5 shadow-xl`}>
             <Satir secili={secili} bekliyor={bekliyor} degistir={degistir} liste="HIZLI" baslik="Hızlı Dosyalar'a gönder" aciklama="Geçici; elinizin altında dursun" />
             <Satir secili={secili} bekliyor={bekliyor} degistir={degistir} liste="SIK" baslik="Sık Kullanılan Dosyalar'a ekle" aciklama="Kalıcı; siz çıkarana kadar durur" />
           </div>

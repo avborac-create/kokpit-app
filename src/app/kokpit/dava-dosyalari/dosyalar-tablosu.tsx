@@ -1,5 +1,6 @@
 "use client";
 
+import { SatirYildizi } from "@/core/hizli-dosya/canta-deposu";
 import { useSyncExternalStore, useState, useEffect, useRef, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -992,6 +993,7 @@ export function DosyalarTablosu({
                         ) : (
                           <span className="w-3.5 shrink-0" />
                         )}
+                        <SatirYildizi dosyaId={dosya.id} />
                         <div className="min-w-0 flex-1">
                           <Hucre>{SUTUN_HUCRELERI[anahtar]?.(dosya)}</Hucre>
                         </div>
