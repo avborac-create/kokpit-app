@@ -1,3 +1,4 @@
+import { kokpitNoGoster } from "@/modules/dava-dosyasi/lib/kokpit-no";
 import { varyantlarla } from "@/core/arama";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/core/db/prisma";
@@ -730,4 +731,18 @@ export async function calisilanAvukatlariGetir() {
     select: { id: true, adSoyad: true, buro: true },
     orderBy: { adSoyad: "asc" },
   });
+}
+
+export type KumeAdayi = { id: string; etiket: string; mevcutKume: string | null };
+
+// Kümeye eklenebilecek dosyalar: kümenin müvekkilinin diğer dosyaları (başka kümedekiler dahil, etiketinde mevcut kümesi yazar).
+export async function kumeyeEklenebilirDosyalar(grupId: string): Promise<KumeAdayi[]> {
+  const grup = await prisma.uyusmazlikGrubu.findUnique({ where: { id: grupId }, select: { musteriId: true } });
+  if (!grup) return [];
+  const dosyalar = await prisma.davaDosyasi.findMany({
+    where: { uyusmazlikGrubuId: { not: grupId }, muvekkiller: { some: { musteriId: grup.musteriId } } },
+    select: { id: true, kayitNo: true, altSiraNo: true, konu: true, dosyaNo: true, anaDosya: { select: { kayitNo: true } }, uyusmazlikGrubu: { select: { ad: true } } },
+    orderBy: { kayitNo: "desc" },
+  });
+  return dosyalar.map((d) => ({ id: d.id, etiket: [kokpitNoGoster(d), d.dosyaNo, d.konu].filter(Boolean).join(" · "), mevcutKume: d.uyusmazlikGrubu?.ad ?? null }));
 }

@@ -5,7 +5,7 @@ import { KunyeSeridi } from "@/core/ui/kunye-seridi";
 import { KunyeListesi } from "@/modules/dava-dosyasi/components/kunye-listesi";
 import { MobilSabitBaslik } from "@/core/ui/mobil-sabit-baslik";
 import { notFound } from "next/navigation";
-import { davaDosyasiGetir, anaDosyaAdaylariniGetir, vekilAdaylariniGetir, calisilanAvukatlariGetir } from "@/modules/dava-dosyasi/lib/queries";
+import { davaDosyasiGetir, kumeyeEklenebilirDosyalar, anaDosyaAdaylariniGetir, vekilAdaylariniGetir, calisilanAvukatlariGetir } from "@/modules/dava-dosyasi/lib/queries";
 import { dosyaAlanlariniGuncelle } from "@/modules/dava-dosyasi/lib/actions";
 import { DurusmaHizliGiris } from "@/modules/dava-dosyasi/components/durusma-hizli-giris";
 import { DavaDosyasiSilmeButonu } from "@/modules/dava-dosyasi/components/dava-dosyasi-silme-butonu";
@@ -178,6 +178,7 @@ export default async function DavaDosyasiDetaySayfasi({
     adliBirimleriListele(),
   ]);
   if (!dosya) notFound();
+  const kumeAdaylari = dosya.uyusmazlikGrubuId ? await kumeyeEklenebilirDosyalar(dosya.uyusmazlikGrubuId) : [];
   const cantaListeleri = kullanici ? await dosyaCantaListeleri(kullanici.kullaniciId, dosya.id) : [];
   const cmkNufusKisileri = dosya.tur?.kod === "cmk_dosyasi" && aktifSekme === "genel"
     ? await prisma.cMKNufusKisisi.findMany({ where: { davaDosyasiId: id }, orderBy: [{ sira: "asc" }, { createdAt: "asc" }] })
@@ -738,13 +739,14 @@ export default async function DavaDosyasiDetaySayfasi({
               liderId={dosya.uyusmazlikGrubu.liderDosyaId}
               ekonomiModu={dosya.uyusmazlikGrubu.ekonomiModu}
               buDosyaId={id}
+              adaylar={kumeAdaylari}
               uyeler={dosya.uyusmazlikGrubu.dosyalar.map((u) => ({ id: u.id, no: kokpitNoGoster(u), ad: u.konu || u.dosyaNo || "—" }))}
               gecmis={dosya.uyusmazlikGrubu.liderGecmisi.map((g) => {
                 const ad = (x: string | null) => {
                   const u = dosya.uyusmazlikGrubu!.dosyalar.find((d) => d.id === x);
                   return u ? kokpitNoGoster(u) : "seçim yok";
                 };
-                return { metin: `${g.tarih.toLocaleString("tr-TR")} · ${g.kullaniciAdi} · ${ad(g.eskiLiderId)} → ${ad(g.yeniLiderId)}` };
+                return { metin: `${g.tarih.toLocaleString("tr-TR")} · ${g.kullaniciAdi} · ${g.not ?? `${ad(g.eskiLiderId)} → ${ad(g.yeniLiderId)}`}` };
               })}
             />
           )}
@@ -948,9 +950,9 @@ export default async function DavaDosyasiDetaySayfasi({
             </FormKarti>
           </details>
 
-          <details open={dosya.altDosyalar.length > 0 || Boolean(dosya.anaDosya) || Boolean(dosya.bagliOlduguDosya)} className="group order-6 min-w-0" style={{ "--kart-renk": "#2ec4b6" } as React.CSSProperties}>
+          <details hidden={!(dosya.altDosyalar.length > 0 || dosya.anaDosya || dosya.bagliOlduguDosya)} open={dosya.altDosyalar.length > 0 || Boolean(dosya.anaDosya) || Boolean(dosya.bagliOlduguDosya)} className="group order-6 min-w-0" style={{ "--kart-renk": "#2ec4b6" } as React.CSSProperties}>
             <summary className="flex cursor-pointer list-none items-center justify-between gap-3 border-t border-white/10 px-1 py-3 text-sm font-semibold text-white/85 hover:text-white">
-              <span>Dosya Ağacı</span>
+              <span>Dosya Ağacı (eski düzen, kümeye geçecek)</span>
               <span className="text-xs font-normal text-white/50">
                 {dosya.altDosyalar.length > 0 ? `${dosya.altDosyalar.length} alt dosya` : "bağlı dosya yok"} <span aria-hidden className="ml-1 inline-block transition-transform group-open:rotate-90">›</span>
               </span>

@@ -69,6 +69,7 @@ export function DavaDosyasiFormIcerik({
   dosya,
   dosyaId,
   anaDosyaBilgisi,
+  kumeBilgisi,
   baslangicKarsiTaraflar,
   alanSirasi,
   etiketler,
@@ -81,6 +82,8 @@ export function DavaDosyasiFormIcerik({
   gonderButonuMetni: string;
   dosyaId?: string;
   anaDosyaBilgisi?: { id: string; etiket: string; altOlabilir: boolean; ustOlabilir: boolean };
+  // Dosya Kümesine yeni üye olarak açılıyorsa kümenin bilgisi (eski ana/alt bağlantısı kurulmaz).
+  kumeBilgisi?: { id: string; ad: string };
   musteriler: { id: string; adSoyadUnvan: string }[];
   seciliIdler: string[];
   hukukDallari: { id: string; etiket: string }[];
@@ -108,7 +111,7 @@ export function DavaDosyasiFormIcerik({
   // Normal bir gezinmeden sonra acilan form bos baslar. Gonderimde taslak silinir.
   const formRef = useRef<HTMLFormElement>(null);
   const [taslak, setTaslak] = useState<[string, string][] | null>(null);
-  const taslakAnahtari = `kokpit_form_taslagi:${dosyaId ?? (anaDosyaBilgisi ? `yeni-alt-${anaDosyaBilgisi.id}` : "yeni")}`;
+  const taslakAnahtari = `kokpit_form_taslagi:${dosyaId ?? (anaDosyaBilgisi ? `yeni-alt-${anaDosyaBilgisi.id}` : kumeBilgisi ? `yeni-kume-${kumeBilgisi.id}` : "yeni")}`;
   useEffect(() => {
     const form = formRef.current;
     if (!form) return;
@@ -305,6 +308,15 @@ export function DavaDosyasiFormIcerik({
         } catch {}
       }}
     >
+      {kumeBilgisi && (
+        <fieldset className="mb-4 rounded-xl border border-amber-400/50 bg-amber-400/10 px-3 py-2.5 text-sm text-white">
+          <input type="hidden" name="kumeId" value={kumeBilgisi.id} />
+          <legend className="rounded bg-amber-400 px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-black">Dosya Kümesi</legend>
+          <p>
+            Bu dosya <b>{kumeBilgisi.ad}</b> kümesinin <b>üyesi</b> olarak açılıyor. Müvekkil ve karşı taraf kümedeki dosyadan geldi, değiştirebilirsiniz. Lideri sonra kümeden değiştirebilirsiniz.
+          </p>
+        </fieldset>
+      )}
       {anaDosyaBilgisi && (
         <fieldset className="mb-4 rounded-xl border-2 border-[#e7222e] bg-[#e7222e]/15 px-3 py-2.5 text-sm text-white">
           <input type="hidden" name="bagliDosyaId" value={anaDosyaBilgisi.id} />

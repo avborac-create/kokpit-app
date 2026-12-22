@@ -302,7 +302,7 @@ export async function davaDosyasiOlustur(
     varsayilanDurumIdGetir(),
     dosyaSinifiniAl(formData),
     davaTuruId ? prisma.secenekDegeri.findUnique({ where: { id: davaTuruId } }) : null,
-    uyusmazlikGrubuOtomatikCozumle(musteriIdleri[0]),
+    metinYaAlNull(formData, "kumeId") ?? uyusmazlikGrubuOtomatikCozumle(musteriIdleri[0]),
   ]);
   // Konu artik ayrica sorulmuyor - Dava Turu'nden otomatik uretilir
   // (liste/detay basliklarinda TEK SATIRLIK kisa bir etiket olarak
