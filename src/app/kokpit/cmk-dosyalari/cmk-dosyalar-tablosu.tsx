@@ -19,7 +19,10 @@ export type CMKSatiri = {
   durusma: string | null;
   durusmaMs: number | null;
   durusmaIsareti: "yaklasiyor" | "gecmis" | null;
-  durum: string;
+  durumKoduId: string;
+  durumKoduEtiketi: string;
+  asamaId: string;
+  asamaEtiketi: string | null;
   kapali: boolean;
   hukum: string | null;
   cezaMiktari: string | null;
@@ -35,7 +38,8 @@ const TELEFON_ALANLARI: TelefonAlan[] = [
   { anahtar: "birim", etiket: "Birim", varsayilan: true },
   { anahtar: "dosyaNo", etiket: "Dosya No", varsayilan: true },
   { anahtar: "durusma", etiket: "Duruşma", varsayilan: true },
-  { anahtar: "durum", etiket: "Durum", varsayilan: false },
+  { anahtar: "durumKodu", etiket: "Durum Kodu", varsayilan: false },
+  { anahtar: "asama", etiket: "Aşama", varsayilan: false },
   { anahtar: "kontrol", etiket: "Sonraki Kontrol", varsayilan: false },
 ];
 
@@ -50,7 +54,8 @@ const SUTUNLAR: { anahtar: string; etiket: string; genislik: number }[] = [
   { anahtar: "birim", etiket: "Birim", genislik: 220 },
   { anahtar: "dosyaNo", etiket: "Dosya No", genislik: 90 },
   { anahtar: "durusma", etiket: "Duruşma", genislik: 190 },
-  { anahtar: "durum", etiket: "Durum", genislik: 160 },
+  { anahtar: "durumKodu", etiket: "Durum Kodu", genislik: 120 },
+  { anahtar: "asama", etiket: "Aşama", genislik: 180 },
   { anahtar: "hukum", etiket: "Hüküm", genislik: 100 },
   { anahtar: "cezaMiktari", etiket: "Ceza", genislik: 100 },
   { anahtar: "sonrakiKontrol", etiket: "Sonraki Kontrol", genislik: 150 },
@@ -92,7 +97,7 @@ function durusmayaGoreSirala(satirlar: CMKSatiri[], sira: DurusmaSirasi, simdi: 
   return [...grupSirala(satirlar.filter((d) => !d.kapali)), ...grupSirala(satirlar.filter((d) => d.kapali))];
 }
 
-export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumlar }: { satirlar: CMKSatiri[]; simdiMs: number; durumlar: CmkDurumSecenegi[] }) {
+export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumKodlari, asamalar }: { satirlar: CMKSatiri[]; simdiMs: number; durumKodlari: CmkDurumSecenegi[]; asamalar: CmkDurumSecenegi[] }) {
   const router = useRouter();
   const [aktifId, setAktifId] = useState<string | null>(null);
   const [sira, setSira] = useState<DurusmaSirasi>("yakin");
@@ -124,7 +129,8 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumlar 
             rozetler: d.durusmaIsareti === "yaklasiyor" ? [{ metin: "Yaklaşıyor", ton: "mavi" }] : d.durusmaIsareti === "gecmis" ? [{ metin: "Geçmiş", ton: "gri" }] : [],
           }
         : null,
-      durum: { metin: `Durum: ${d.durum}` },
+      durumKodu: { metin: `Durum Kodu: ${d.durumKoduEtiketi}` },
+      asama: d.asamaEtiketi ? { metin: `Aşama: ${d.asamaEtiketi}` } : null,
       kontrol: d.sonrakiKontrol
         ? { metin: `Sonraki Kontrol: ${d.sonrakiKontrol}`, rozetler: d.kontrolGecikti ? [{ metin: "Gecikti", ton: "kirmizi" }] : [] }
         : null,
@@ -241,7 +247,10 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumlar 
                 </Hucre>
               </td>
               <td className="px-2.5 py-1">
-                <CMKDurumSecici id={d.id} durum={d.durum} secenekler={durumlar} />
+                <CMKDurumSecici id={d.id} alan="durumKodu" deger={d.durumKoduId} secenekler={durumKodlari} />
+              </td>
+              <td className="px-2.5 py-1">
+                <CMKDurumSecici id={d.id} alan="asama" deger={d.asamaId} secenekler={asamalar} />
               </td>
               <td className="px-2.5 py-1.5 text-white/60">
                 <Hucre metin={d.hukum ?? undefined}>{d.hukum ?? "—"}</Hucre>

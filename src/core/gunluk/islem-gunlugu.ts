@@ -16,7 +16,9 @@ type IsDurumVeri = { tur: "IS_DURUM"; isId: string; once: { durum: string; tamam
 type CmkDurum = { cmkDurumu: string; durumId: string; durumKoduId: string | null; kapanisTarihi: string | null };
 type CmkDurumVeri = { tur: "CMK_DURUM"; dosyaId: string; once: CmkDurum; sonra: CmkDurum };
 type HizliDosyaVeri = { tur: "HIZLI_DOSYA"; kullaniciId: string; dosyaId: string; liste: "HIZLI" | "SIK"; once: boolean; sonra: boolean };
-type Veri = CariVeri | IsSilVeri | IsDurumVeri | CmkDurumVeri | HizliDosyaVeri;
+type DosyaDurumu = { durumId: string; durumKoduId: string | null; kapanisTarihi: string | null };
+type DosyaDurumVeri = { tur: "DOSYA_DURUM"; dosyaId: string; once: DosyaDurumu; sonra: DosyaDurumu };
+type Veri = CariVeri | IsSilVeri | IsDurumVeri | CmkDurumVeri | HizliDosyaVeri | DosyaDurumVeri;
 
 class Cakisma extends Error {}
 
@@ -205,6 +207,28 @@ async function cmkDurumUygula(veri: CmkDurumVeri, yon: "geri" | "ileri") {
   ]);
 }
 
+// ---- Dosya Durum Kodu (Acik/Kapali) ve Asama (durum cizgisi) ----
+export async function dosyaDurumuGunluge(ozet: string, dosyaId: string, once: DosyaDurumu, sonra: DosyaDurumu) {
+  const k = await mevcutKullanici().catch(() => null);
+  if (!k) return;
+  try {
+    await gunlugeYaz(k.kullaniciId, ozet, { tur: "DOSYA_DURUM", dosyaId, once, sonra });
+  } catch {
+    // gunluk yazilamazsa asil islem etkilenmez
+  }
+}
+
+async function dosyaDurumUygula(veri: DosyaDurumVeri, yon: "geri" | "ileri") {
+  const [simdi, hedef] = yon === "geri" ? [veri.sonra, veri.once] : [veri.once, veri.sonra];
+  const m = await prisma.davaDosyasi.findUnique({ where: { id: veri.dosyaId }, select: { durumId: true, durumKoduId: true } });
+  if (!m) throw new Cakisma("Bu işlem artık geri alınamıyor: dosya silinmiş.");
+  if (m.durumId !== simdi.durumId || m.durumKoduId !== simdi.durumKoduId) throw new Cakisma("Bu işlem artık geri alınamıyor: dosyanın durumu sonradan değiştirilmiş.");
+  await prisma.davaDosyasi.update({
+    where: { id: veri.dosyaId },
+    data: { durumId: hedef.durumId, durumKoduId: hedef.durumKoduId, kapanisTarihi: hedef.kapanisTarihi ? new Date(hedef.kapanisTarihi) : null, surum: { increment: 1 } },
+  });
+}
+
 // ---- Canta (Hizli Dosya / Sik Kullanilan) yildizi ----
 export async function hizliDosyaGunluge(ozet: string, kullaniciId: string, dosyaId: string, liste: "HIZLI" | "SIK", once: boolean, sonra: boolean) {
   if (once === sonra) return;
@@ -244,6 +268,7 @@ export async function geriAlVeyaYenidenUygula(yon: "geri" | "ileri"): Promise<{ 
     else if (veri.tur === "IS_SIL") await isSilUygula(veri, yon);
     else if (veri.tur === "CMK_DURUM") await cmkDurumUygula(veri, yon);
     else if (veri.tur === "HIZLI_DOSYA") await hizliDosyaUygula(veri, yon);
+    else if (veri.tur === "DOSYA_DURUM") await dosyaDurumUygula(veri, yon);
     else await isDurumUygula(veri, yon);
   } catch (e) {
     if (e instanceof Cakisma) {

@@ -1,22 +1,12 @@
-// CMK dosya durumu artik kapali bir enum degil; Ayarlar > Secenek Listeleri'ndeki
-// "cmk_dosya_durumu" listesidir (yonetici CMK ekranindan yerinde duzenler).
-// Kayitlar durumun KODUNA baglidir (etiket degisse de kayit bozulmaz).
-export const CMK_DURUM_LISTESI = "cmk_dosya_durumu";
-export const CMK_VARSAYILAN_DURUM_KODU = "aktif";
-// Yalniz bu durum dosyayi "kapali" sayar ve listede sona indirir.
-export const CMK_KAPALI_DURUM_KODU = "kapandi";
-
-// Durumun ortak dosya kartindaki "Dosya Durum Kodu" karsiligi. Listeye sonradan eklenen
-// (burada olmayan) durumlar ortak durum kodunu DEGISTIRMEZ.
-export const CMK_DURUM_KODU_ESLEMESI: Record<string, string | null> = {
-  aktif: "derdest",
-  durusmasi_bekleniyor: "derdest",
-  derdest: "derdest",
-  karar_verildi: "karara_cikmis",
-  istinaf_basvurusu: "istinafta",
-  temyiz: "yargitayda",
-  kesinlesti: "kesinlesme_serhi",
-  kapandi: null,
-};
+// CMK dosyasinin iki ayri durumu (ortak dosya alanlari; Yargi dosyalariyla ayni listeler):
+//  - Durum Kodu (dis durum): "dava_dosyasi_durumu" (Acik / Kapali): dosyayi takip ediyor muyuz?
+//  - Asama (ic durum): "dosya_durum_kodu" (Hazirlaniyor, Derdest, Karara Cikmis, Istinafta ...):
+//    dosyadaki durum cizgisiyle ayni liste; yargilama nerede?
+// Eski tek "cmk_dosya_durumu" listesi ve CMKDosyaEki.cmkDurumId yalniz geri donus guvencesi icin saklanir.
+export const CMK_DURUM_KODU_LISTESI = "dava_dosyasi_durumu";
+export const CMK_ASAMA_LISTESI = "dosya_durum_kodu";
+export const CMK_VARSAYILAN_DURUM_KODU = "acik";
+export const CMK_KAPALI_DURUM_KODU = "kapali";
+export const CMK_VARSAYILAN_ASAMA_KODU = "derdest";
 
 export type CmkDurumSecenegi = { deger: string; etiket: string };

@@ -6,7 +6,8 @@ import {
   musterileriCMKIcinListele,
   cmkBirimleriListele,
 } from "@/modules/cmk-dosyalari/lib/queries";
-import { cmkDurumSecenekleri, cmkDurumListesiniDuzenlemeIcin } from "@/modules/cmk-dosyalari/lib/durumlar";
+import { durumSecenekleri, durumListesiniDuzenlemeIcin } from "@/modules/cmk-dosyalari/lib/durumlar";
+import { CMK_ASAMA_LISTESI, CMK_DURUM_KODU_LISTESI } from "@/modules/cmk-dosyalari/lib/sabitler";
 import { CMKFormu } from "@/modules/cmk-dosyalari/components/cmk-formu";
 
 export default async function CMKDosyasiDuzenlemeSayfasi({
@@ -15,14 +16,18 @@ export default async function CMKDosyasiDuzenlemeSayfasi({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const [dosya, musteriler, birimOnerileri, durumListesi] = await Promise.all([
+  const [dosya, musteriler, birimOnerileri, durumKoduListesi, asamaListesi] = await Promise.all([
     cmkDosyasiGetir(id),
     musterileriCMKIcinListele(),
     cmkBirimleriListele(),
-    cmkDurumListesiniDuzenlemeIcin(),
+    durumListesiniDuzenlemeIcin(CMK_DURUM_KODU_LISTESI),
+    durumListesiniDuzenlemeIcin(CMK_ASAMA_LISTESI),
   ]);
   if (!dosya) notFound();
-  const durumlar = await cmkDurumSecenekleri([dosya.dosyaDurumu]);
+  const [durumKodlari, asamalar] = await Promise.all([
+    durumSecenekleri(CMK_DURUM_KODU_LISTESI, [dosya.durumKoduId]),
+    durumSecenekleri(CMK_ASAMA_LISTESI, [dosya.asamaId]),
+  ]);
 
   return (
     <div className="pt-3">
@@ -37,8 +42,10 @@ export default async function CMKDosyasiDuzenlemeSayfasi({
         dosya={dosya}
         musteriler={musteriler}
         birimOnerileri={birimOnerileri}
-        durumlar={durumlar}
-        durumListesi={durumListesi}
+        durumKodlari={durumKodlari}
+        asamalar={asamalar}
+        durumKoduListesi={durumKoduListesi}
+        asamaListesi={asamaListesi}
         gonderButonuMetni="Güncelle"
       />
     </div>

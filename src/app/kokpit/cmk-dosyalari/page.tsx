@@ -4,7 +4,8 @@ import {
   cmkBirimleriListele,
   cmkOzetSayilariniHesapla,
 } from "@/modules/cmk-dosyalari/lib/queries";
-import { cmkDurumSecenekleri, cmkDurumListesiniDuzenlemeIcin } from "@/modules/cmk-dosyalari/lib/durumlar";
+import { durumSecenekleri, durumListesiniDuzenlemeIcin } from "@/modules/cmk-dosyalari/lib/durumlar";
+import { CMK_ASAMA_LISTESI, CMK_DURUM_KODU_LISTESI } from "@/modules/cmk-dosyalari/lib/sabitler";
 import { SecenekDuzenleyiciPenceresi } from "@/core/secenek/secenek-duzenleyici-penceresi";
 import { CMKOzetSeridi } from "@/modules/cmk-dosyalari/components/cmk-ozet-seridi";
 import { CMKDosyalarTablosu } from "./cmk-dosyalar-tablosu";
@@ -12,7 +13,6 @@ import { Dugme } from "@/core/ui/button";
 import { CanliFiltreFormu } from "@/core/ui/canli-filtre-formu";
 import { Girdi, Secim } from "@/core/ui/form";
 import { muvekkilAdiniAyir } from "@/modules/cmk-dosyalari/lib/muvekkil-sifati";
-import { CMK_KAPALI_DURUM_KODU } from "@/modules/cmk-dosyalari/lib/sabitler";
 
 const tarihFormatlayici = new Intl.DateTimeFormat("tr-TR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Istanbul" });
 const tarihSaatFormatlayici = new Intl.DateTimeFormat("tr-TR", {
@@ -31,7 +31,8 @@ export default async function CMKDosyalariSayfasi({
 }: {
   searchParams: Promise<{
     arama?: string;
-    durum?: string;
+    durumKodu?: string;
+    asama?: string;
     birim?: string;
     durusmaTarihi?: string;
     sonrakiKontrolTarihi?: string;
@@ -39,22 +40,25 @@ export default async function CMKDosyalariSayfasi({
   }>;
 }) {
   const params = await searchParams;
-  // Eski baglantilardaki buyuk harfli durum adi (ör. KARAR_VERILDI) kucuk harfli koda denk gelir.
-  const dosyaDurumu = params.durum ? params.durum.toLowerCase() : undefined;
-
-  const [dosyalar, birimler, ozet, durumListesi] = await Promise.all([
+  const [dosyalar, birimler, ozet, durumKoduListesi, asamaListesi, durumKodlari, asamalar] = await Promise.all([
     cmkDosyalariniListele({
       arama: params.arama,
-      dosyaDurumu,
+      durumKoduId: params.durumKodu,
+      asamaId: params.asama,
       birim: params.birim,
       durusmaTarihi: params.durusmaTarihi,
       sonrakiKontrolTarihiKadar: params.sonrakiKontrolTarihi,
     }),
     cmkBirimleriListele(),
     cmkOzetSayilariniHesapla(),
-    cmkDurumListesiniDuzenlemeIcin(),
+    durumListesiniDuzenlemeIcin(CMK_DURUM_KODU_LISTESI),
+    durumListesiniDuzenlemeIcin(CMK_ASAMA_LISTESI),
+    durumSecenekleri(CMK_DURUM_KODU_LISTESI),
+    durumSecenekleri(CMK_ASAMA_LISTESI),
   ]);
-  const durumlar = await cmkDurumSecenekleri(dosyalar.map((d) => d.dosyaDurumu));
+  // Pasife alinmis ama dosyalarda hala kayitli degerler satir menusunde (pasif) olarak gorunur.
+  const satirDurumKodlari = await durumSecenekleri(CMK_DURUM_KODU_LISTESI, dosyalar.map((d) => d.durumKoduId));
+  const satirAsamalari = await durumSecenekleri(CMK_ASAMA_LISTESI, dosyalar.map((d) => d.asamaId));
 
   const simdi = new Date();
   const yediGunSonra = new Date(simdi);
@@ -72,9 +76,18 @@ export default async function CMKDosyalariSayfasi({
         </Link>
       </div>
 
-      {durumListesi && (
-        <div className="mb-2 text-right">
-          <SecenekDuzenleyiciPenceresi listeId={durumListesi.id} baslik="Dosya Durumu" degerler={durumListesi.degerler} />
+      {(durumKoduListesi || asamaListesi) && (
+        <div className="mb-2 flex justify-end gap-4">
+          {durumKoduListesi && (
+            <span className="flex items-center gap-1 text-xs text-white/50">
+              Durum Kodu: <SecenekDuzenleyiciPenceresi listeId={durumKoduListesi.id} baslik="Durum Kodu" degerler={durumKoduListesi.degerler} />
+            </span>
+          )}
+          {asamaListesi && (
+            <span className="flex items-center gap-1 text-xs text-white/50">
+              Aşama: <SecenekDuzenleyiciPenceresi listeId={asamaListesi.id} baslik="Aşama" degerler={asamaListesi.degerler} />
+            </span>
+          )}
         </div>
       )}
 
@@ -90,9 +103,17 @@ export default async function CMKDosyalariSayfasi({
           defaultValue={params.arama}
           className="max-md:col-span-2 max-md:!h-12 max-md:max-w-none max-md:!rounded-full md:max-w-[15rem]"
         />
-        <Secim name="durum" aria-label="Dosya durumu" defaultValue={dosyaDurumu ?? ""} className="min-w-0 md:max-w-[11rem]">
-          <option value="">Tüm durumlar</option>
-          {durumlar.map((s) => (
+        <Secim name="durumKodu" aria-label="Durum kodu" defaultValue={params.durumKodu ?? ""} className="min-w-0 md:max-w-[11rem]">
+          <option value="">Tüm durum kodları</option>
+          {durumKodlari.map((s) => (
+            <option key={s.deger} value={s.deger}>
+              {s.etiket}
+            </option>
+          ))}
+        </Secim>
+        <Secim name="asama" aria-label="Aşama" defaultValue={params.asama ?? ""} className="min-w-0 md:max-w-[11rem]">
+          <option value="">Tüm aşamalar</option>
+          {asamalar.map((s) => (
             <option key={s.deger} value={s.deger}>
               {s.etiket}
             </option>
@@ -117,7 +138,8 @@ export default async function CMKDosyalariSayfasi({
       </CanliFiltreFormu>
 
       <CMKDosyalarTablosu
-        durumlar={durumlar}
+        durumKodlari={satirDurumKodlari}
+        asamalar={satirAsamalari}
         simdiMs={simdi.getTime()}
         satirlar={dosyalar.map((d) => ({
           id: d.id,
@@ -135,8 +157,11 @@ export default async function CMKDosyalariSayfasi({
               : d.durusmaTarihi <= yediGunSonra
                 ? "yaklasiyor"
                 : null,
-          durum: d.dosyaDurumu,
-          kapali: d.dosyaDurumu === CMK_KAPALI_DURUM_KODU,
+          durumKoduId: d.durumKoduId,
+          durumKoduEtiketi: d.durumKoduEtiketi,
+          asamaId: d.asamaId ?? "",
+          asamaEtiketi: d.asamaEtiketi,
+          kapali: d.durumKodu === "kapali",
           hukum: d.hukum ?? null,
           cezaMiktari: d.cezaMiktari ?? null,
           sonrakiKontrol: d.sonrakiKontrolTarihi ? tarihFormatlayici.format(d.sonrakiKontrolTarihi) : null,

@@ -6,7 +6,7 @@ import { dosyaAlanlariniGuncelle, yeniEsasTuruBaslat, type DurumTuruKaydi } from
 
 type DurumSecenegi = { id: string; etiket: string; kod: string };
 
-// Dosya Durum Kodu: tek satirlik kompakt "yasam cizgisi". Asil yol (Hazirlaniyor ->
+// Asama (ic durum; eski adi "Dosya Durum Kodu"): tek satirlik kompakt "yasam cizgisi". Asil yol (Hazirlaniyor ->
 // Kesinlesme Serhi) cizgi uzerinde adimlar halinde; "Yargilamanin Yenilenmesi" ve
 // "Diger Durum" cizgi disindaki kesik cizgili hap olarak gosterilir. Bir adima
 // tiklamak (onayla) durumu kaydeder (liste Ayarlar > Secenek Listeleri'nden
@@ -155,7 +155,7 @@ export function DosyaDurumBandi({
       className={`m-0 flex min-w-0 list-none snap-x snap-mandatory gap-0 overflow-x-auto px-1 pb-1 pt-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
         salt ? "basis-full opacity-60" : "order-3 basis-full sm:order-2 sm:basis-0 sm:flex-1"
       }`}
-      aria-label="Dosya durum kodu"
+      aria-label="Aşama"
     >
       {yol.map((s, i) => {
         const aktif = s.id === aktifId;
@@ -218,7 +218,7 @@ export function DosyaDurumBandi({
       })}
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 sm:gap-y-3">
         <div className="order-1 min-w-0 flex-1 sm:min-w-[9rem] sm:flex-none">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#8fb4e8]">Dosya durumu</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#8fb4e8]">Aşama</p>
           <p className={`text-lg font-bold leading-tight sm:text-xl ${seciliSecenek ? "text-white" : "text-white/40"}`}>
             {seciliSecenek ? gorunenAd(seciliSecenek) : "Seçilmedi"}
           </p>
@@ -287,8 +287,8 @@ export function DosyaDurumBandi({
         <div role="alertdialog" className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-sm text-amber-100">
           <span className="min-w-0 flex-1">
             {onayBekleyen
-              ? <>Dosya durumu <b>“{onayHedefi?.kod === DIGER_KODU ? (girdiDiger.trim() || "Diğer Durum") : onayHedefi?.etiket}”</b> olarak değiştirilecektir. Onaylıyor musunuz?</>
-              : <>Dosya durumu <b>“{gorunenAd(seciliSecenek)}”</b> seçimi kaldırılacaktır. Onaylıyor musunuz?</>}
+              ? <>Aşama <b>“{onayHedefi?.kod === DIGER_KODU ? (girdiDiger.trim() || "Diğer Durum") : onayHedefi?.etiket}”</b> olarak değiştirilecektir. Onaylıyor musunuz?</>
+              : <>Aşama <b>“{gorunenAd(seciliSecenek)}”</b> seçimi kaldırılacaktır. Onaylıyor musunuz?</>}
           </span>
           {onayHedefi?.kod === DIGER_KODU && (
             <input
