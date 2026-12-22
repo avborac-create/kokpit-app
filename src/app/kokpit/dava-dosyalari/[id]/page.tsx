@@ -15,6 +15,7 @@ import { CMKDurumSecici } from "@/modules/cmk-dosyalari/components/cmk-durum-sec
 import { DosyaBilgileriKabugu } from "@/modules/dava-dosyasi/components/dosya-bilgileri-kabugu";
 import { KumeKarti } from "@/modules/dava-dosyasi/components/kume-karti";
 import { AsamaRenkAyari } from "@/modules/dava-dosyasi/components/asama-renk-ayari";
+import { tarihDegeriYaz, tarihSaatYaz } from "@/modules/dava-dosyasi/lib/tarih-yazimi";
 import { VitrinListesi } from "@/modules/dava-dosyasi/components/vitrin-listesi";
 import { GenelOzelPaneller, type OzelPanel } from "@/modules/dava-dosyasi/components/genel-ozel-paneller";
 import { DavaDosyasiSekmeleri } from "@/modules/dava-dosyasi/components/dava-dosyasi-sekmeleri";
@@ -283,6 +284,7 @@ export default async function DavaDosyasiDetaySayfasi({
               { anahtar: "kokpitNo", ad: "Kokpit No", deger: kokpitNoGoster(dosya) },
               { anahtar: "buroNo", ad: "Büro No", deger: dosya.buroNo ? buroNoGoster(dosya.buroNo) : null },
               { anahtar: "durum", ad: "Durum", deger: dosya.durum.etiket },
+    { anahtar: "durusma", ad: "Duruşma", deger: dosya.durusmaTarihi ? tarihSaatYaz(dosya.durusmaTarihi) : null },
               { anahtar: "birim", ad: "Birim", deger: dosya.birimAdi },
               { anahtar: "dosyaNo", ad: "Dosya No", deger: [dosya.dosyaNo, ...dosya.ekNumaralar.map((n) => `${n.dosyaNo} (ek)`)].filter(Boolean).join(" · ") || null },
               { anahtar: "muvekkil", ad: "Müvekkil", deger: dosya.muvekkiller.map((m) => m.musteri.adSoyadUnvan).join(", ") || dosya.cmkEki?.muvekkilAdi || null },
@@ -294,9 +296,9 @@ export default async function DavaDosyasiDetaySayfasi({
     await prisma.genelAlanTanimi.findMany({
       where: { gizli: false, panel: { gizli: false, OR: [{ dosyaTuruKodu: null }, { dosyaTuruKodu: dosya.tur?.kod ?? "__yok__" }] } },
       orderBy: [{ panel: { sira: "asc" } }, { sira: "asc" }],
-      select: { id: true, ad: true, degerler: { where: { dosyaId: id }, select: { deger: true } } },
+      select: { id: true, ad: true, veriTuru: true, degerler: { where: { dosyaId: id }, select: { deger: true } } },
     })
-  ).map((a) => ({ anahtar: `ozel:${a.id}`, ad: a.ad, deger: a.degerler[0]?.deger ?? null }));
+  ).map((a) => ({ anahtar: `ozel:${a.id}`, ad: a.ad, deger: a.degerler[0] ? (a.veriTuru === "tarih" ? tarihDegeriYaz(a.degerler[0].deger) : a.degerler[0].deger) : null }));
   const vitrinOgeleri = [...vitrinYerlesik, ...vitrinOzel];
   const vitrinKayitlari = await prisma.vitrinTercihi.findMany({ where: { kapsam: { in: ["STANDART", `K:${kullanici?.kullaniciId ?? "-"}`] } }, select: { kapsam: true, anahtarlar: true } });
   const vitrinOku = (kapsam: string): string[] | null => {
