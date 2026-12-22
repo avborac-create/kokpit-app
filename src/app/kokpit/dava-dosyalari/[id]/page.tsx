@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { sorusturmaMi, dosyaNoEtiketi, talimatKaynagi } from "@/modules/dava-dosyasi/lib/dosya-kimligi";
-import { dosyaDurumSinifi } from "@/modules/dava-dosyasi/lib/durum-rengi";
 import { KunyeSeridi } from "@/core/ui/kunye-seridi";
 import { KunyeListesi } from "@/modules/dava-dosyasi/components/kunye-listesi";
 import { MobilSabitBaslik } from "@/core/ui/mobil-sabit-baslik";
@@ -12,6 +11,7 @@ import { DavaDosyasiSilmeButonu } from "@/modules/dava-dosyasi/components/dava-d
 import { EkonomiPaneli } from "@/modules/dava-dosyasi/components/ekonomi/ekonomi-paneli";
 import { kapsamOzeti } from "@/modules/dava-dosyasi/lib/cari-sistem";
 import { secenekleriGetir } from "@/core/secenek/secenek-service";
+import { CMKDurumSecici } from "@/modules/cmk-dosyalari/components/cmk-durum-secici";
 import { DosyaBilgileriKabugu } from "@/modules/dava-dosyasi/components/dosya-bilgileri-kabugu";
 import { KumeKarti } from "@/modules/dava-dosyasi/components/kume-karti";
 import { DavaDosyasiSekmeleri } from "@/modules/dava-dosyasi/components/dava-dosyasi-sekmeleri";
@@ -161,7 +161,7 @@ export default async function DavaDosyasiDetaySayfasi({
     );
     tebligatKayitlari = t.map((x) => ({ bilaTarihi: gun(x.bilaTarihi), bilaSebebi: x.bilaSebebi, evrakDondu: x.evrakDondu, donusTarihi: gun(x.donusTarihi), silindi: !!x.silinmeTarihi, gorevAcik: !!x.gorevId && acikGorevler.has(x.gorevId), donusGorevAcik: !!x.donusGorevId && acikGorevler.has(x.donusGorevId), gecmis: Array.isArray(x.gecmis) ? (x.gecmis as TebligatKaydi["gecmis"]) : [], id: x.id, yon: x.yon, baslik: x.baslik, muhatap: x.muhatap, yol: x.yol, barkod: x.barkod, gonderimTarihi: gun(x.gonderimTarihi), tebligTarihi: gun(x.tebligTarihi), durum: x.durum, sureGun: x.sureGun, sonTarih: gun(x.sonTarih), not: x.not }));
   }
-  const [dosya, kullanici, anaDosyaAdaylari, etiketler, dosyaTurleri, yargiKollari, durumKodlari, uyusmazlikTurleri, hukukDallari, muvekkilSifatlari, davaTurleri, vekilAdaylari, calisilanAvukatlar, birimKatalogu] = await Promise.all([
+  const [dosya, kullanici, anaDosyaAdaylari, etiketler, dosyaTurleri, yargiKollari, durumKodlari, uyusmazlikTurleri, hukukDallari, muvekkilSifatlari, davaTurleri, vekilAdaylari, calisilanAvukatlar, birimKatalogu, disDurumlar] = await Promise.all([
     davaDosyasiGetir(id),
     mevcutKullanici(),
     anaDosyaAdaylariniGetir(id),
@@ -176,6 +176,7 @@ export default async function DavaDosyasiDetaySayfasi({
     vekilAdaylariniGetir(),
     calisilanAvukatlariGetir(),
     adliBirimleriListele(),
+    secenekleriGetir("dava_dosyasi_durumu"),
   ]);
   if (!dosya) notFound();
   const kumeAdaylari = dosya.uyusmazlikGrubuId ? await kumeyeEklenebilirDosyalar(dosya.uyusmazlikGrubuId) : [];
@@ -574,9 +575,13 @@ export default async function DavaDosyasiDetaySayfasi({
                   {buroNoGoster(dosya.buroNo)}
                 </span>
               )}
-              <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${dosyaDurumSinifi(dosya.durum.kod)}`}>
-                {dosya.durum.etiket}
-              </span>
+              {/* Durum Kodu (dış durum): yerinde değiştirilir, geri alınabilir. */}
+              <CMKDurumSecici
+                id={dosya.id}
+                alan="durumKodu"
+                deger={dosya.durumId}
+                secenekler={[...disDurumlar.map((d) => ({ deger: d.id, etiket: d.etiket })), ...(disDurumlar.some((d) => d.id === dosya.durumId) ? [] : [{ deger: dosya.durumId, etiket: `${dosya.durum.etiket} (pasif)` }])]}
+              />
               {kullanici && <YildizDugmesi dosyaId={dosya.id} listeler={cantaListeleri} />}
             </div>
 

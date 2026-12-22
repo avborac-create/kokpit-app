@@ -1,15 +1,18 @@
 import Link from "next/link";
 import { cmkDosyasiOlustur } from "@/modules/cmk-dosyalari/lib/actions";
 import { musterileriCMKIcinListele, cmkBirimleriListele } from "@/modules/cmk-dosyalari/lib/queries";
-import { cmkDurumSecenekleri, cmkDurumListesiniDuzenlemeIcin } from "@/modules/cmk-dosyalari/lib/durumlar";
+import { durumSecenekleri, durumListesiniDuzenlemeIcin } from "@/modules/cmk-dosyalari/lib/durumlar";
+import { CMK_ASAMA_LISTESI, CMK_DURUM_KODU_LISTESI } from "@/modules/cmk-dosyalari/lib/sabitler";
 import { CMKFormu } from "@/modules/cmk-dosyalari/components/cmk-formu";
 
 export default async function YeniCMKDosyasiSayfasi() {
-  const [musteriler, birimOnerileri, durumlar, durumListesi] = await Promise.all([
+  const [musteriler, birimOnerileri, durumKodlari, asamalar, durumKoduListesi, asamaListesi] = await Promise.all([
     musterileriCMKIcinListele(),
     cmkBirimleriListele(),
-    cmkDurumSecenekleri(),
-    cmkDurumListesiniDuzenlemeIcin(),
+    durumSecenekleri(CMK_DURUM_KODU_LISTESI),
+    durumSecenekleri(CMK_ASAMA_LISTESI),
+    durumListesiniDuzenlemeIcin(CMK_DURUM_KODU_LISTESI),
+    durumListesiniDuzenlemeIcin(CMK_ASAMA_LISTESI),
   ]);
 
   return (
@@ -22,8 +25,10 @@ export default async function YeniCMKDosyasiSayfasi() {
         action={cmkDosyasiOlustur}
         musteriler={musteriler}
         birimOnerileri={birimOnerileri}
-        durumlar={durumlar}
-        durumListesi={durumListesi}
+        durumKodlari={durumKodlari}
+        asamalar={asamalar}
+        durumKoduListesi={durumKoduListesi}
+        asamaListesi={asamaListesi}
         gonderButonuMetni="Oluştur"
       />
     </div>
