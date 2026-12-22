@@ -238,8 +238,18 @@ model Musteri {
   telefonlar         MusteriTelefonu[]
   telefonErisimTalepleri TelefonErisimTalebi[]
 
+  // "Kisi ve sirketleri": bu kayit (ör. sirket) bir kisiye bagliysa bagliKisiId o kisinin
+  // Musteri kaydidir; bagliSifat serbest metin (sirket yetkilisi, ortak vb.). Silinirse bag kopar.
+  bagliKisiId   String?
+  bagliKisi     Musteri?  @relation("MusteriBaglilik", fields: [bagliKisiId], references: [id], onDelete: SetNull)
+  bagliKayitlar Musteri[] @relation("MusteriBaglilik")
+  bagliSifat    String?
+
+  ilgiliOlduguDosyalar DosyaIlgiliKisi[]
+
   @@index([durumId])
   @@index([sorumluAvukatId])
+  @@index([bagliKisiId])
   @@map("musteriler")
 }
 
@@ -664,6 +674,7 @@ model DavaDosyasi {
   // Liste tabanli (admin duzenleyebilir) sifat; `muvekkilSifati` enum'u bundan TURETILIR
   // (alacakli/borclu degilse DIGER) - listede olmayan eski mantik/rozetler bozulmasin diye.
   muvekkilSifatiId     String?
+  ilgiliKisiler        DosyaIlgiliKisi[]
   muvekkilSifatiDegeri SecenekDegeri?   @relation("DavaDosyasiMuvekkilSifati", fields: [muvekkilSifatiId], references: [id])
   // Ekonomi (cari hesap) disinda tutulan dosya: muvekkil toplamlarina, sayfa
   // sekmelerine ve secim kutularina girmez; kayitlari SILINMEZ (ör. muvekkilin
@@ -951,6 +962,27 @@ model DosyaMuvekkili {
   @@unique([dosyaId, musteriId])
   @@index([musteriId])
   @@map("dosya_muvekkilleri")
+}
+
+// Dosyanin tarafi olmayan ama buro acisindan ilgili kisi (ör. muşteki sirketin yetkilisi).
+// Sifat serbest metin; kaldirma kaydi silmek yerine kaldirmaTarihi ile yapilir (geri alinabilir).
+model DosyaIlgiliKisi {
+  id        String      @id @default(cuid())
+  dosyaId   String
+  dosya     DavaDosyasi @relation(fields: [dosyaId], references: [id], onDelete: Cascade)
+  musteriId String
+  musteri   Musteri     @relation(fields: [musteriId], references: [id], onDelete: Cascade)
+
+  sifat          String?
+  ekleyenId      String?
+  kaldirmaTarihi DateTime?
+  kaldiranId     String?
+
+  olusturmaTarihi DateTime @default(now())
+
+  @@index([dosyaId])
+  @@index([musteriId])
+  @@map("dosya_ilgili_kisileri")
 }
 
 // ============================================================

@@ -7,6 +7,8 @@ export type DavaDosyasiFiltre = {
   arama?: string;
   durumKod?: string;
   musteriId?: string;
+  // true ise musteriId'nin kendisi + ona bagli kayitlar (sirketleri) + dosyada "ilgili kisi" olarak gecen dosyalar.
+  kisiGrubu?: boolean;
   // CMK dosyalari (tur=cmk_dosyasi) varsayilan olarak ana listeden ayridir; true ise dahil edilir.
   cmkDahil?: boolean;
 };
@@ -48,6 +50,22 @@ function aramaKosulu(arama?: string): Prisma.DavaDosyasiWhereInput {
           ...metin((v) => ({
             muvekkiller: { some: { musteri: { adSoyadUnvan: { ...icerir, contains: v } } } },
           })),
+          // Kisi ve sirketleri: dosyada ilgili kisi olarak gecen kisi/sifat, muvekkilin bagli oldugu kisi
+          // ve muvekkilin irtibat kisileri (sirket yetkilisi) de aranir.
+          ...metin((v) => ({
+            ilgiliKisiler: {
+              some: {
+                kaldirmaTarihi: null,
+                OR: [{ sifat: { ...icerir, contains: v } }, { musteri: { adSoyadUnvan: { ...icerir, contains: v } } }],
+              },
+            },
+          })),
+          ...metin((v) => ({
+            muvekkiller: { some: { musteri: { bagliKisi: { adSoyadUnvan: { ...icerir, contains: v } } } } },
+          })),
+          ...metin((v) => ({
+            muvekkiller: { some: { musteri: { irtibatKisileri: { some: { adSoyad: { ...icerir, contains: v } } } } } },
+          })),
           ...metin((v) => ({
             karsiTaraflar: { some: { karsiTaraf: { ad: { ...icerir, contains: v } } } },
           })),
@@ -67,12 +85,28 @@ function aramaKosulu(arama?: string): Prisma.DavaDosyasiWhereInput {
   };
 }
 
+// Bir kisinin grubu: kendisi + ona baglanan kayitlar (sirketleri).
+export async function kisiGrubuKimlikleri(musteriId: string): Promise<string[]> {
+  const bagli = await prisma.musteri.findMany({ where: { bagliKisiId: musteriId }, select: { id: true } });
+  return [musteriId, ...bagli.map((b) => b.id)];
+}
+
 export async function davaDosyalariniListele(filtre: DavaDosyasiFiltre = {}) {
+  const grupKimlikleri = filtre.musteriId && filtre.kisiGrubu ? await kisiGrubuKimlikleri(filtre.musteriId) : null;
   return prisma.davaDosyasi.findMany({
     where: {
       ...aramaKosulu(filtre.arama),
       ...(filtre.durumKod ? { durum: { kod: filtre.durumKod } } : {}),
-      ...(filtre.musteriId ? { muvekkiller: { some: { musteriId: filtre.musteriId } } } : {}),
+      ...(grupKimlikleri
+        ? {
+            OR: [
+              { muvekkiller: { some: { musteriId: { in: grupKimlikleri } } } },
+              { ilgiliKisiler: { some: { musteriId: { in: grupKimlikleri }, kaldirmaTarihi: null } } },
+            ],
+          }
+        : filtre.musteriId
+          ? { muvekkiller: { some: { musteriId: filtre.musteriId } } }
+          : {}),
       ...(filtre.cmkDahil ? {} : { NOT: { tur: { is: { kod: "cmk_dosyasi" } } } }),
     },
     // Liste ekrani (bkz. dava-dosyalari/page.tsx) hukukiIliskiTuru ve

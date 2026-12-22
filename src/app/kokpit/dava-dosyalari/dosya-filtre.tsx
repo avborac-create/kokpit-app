@@ -8,6 +8,7 @@ type Props = {
   arama: string;
   durum: string;
   musteri?: string;
+  grup?: boolean;
   cmk: boolean;
   durumlar: { id: string; kod: string; etiket: string }[];
 };
@@ -18,7 +19,7 @@ type Props = {
  * "Temizle" dugmesi gorunur (genel kural: arama kutulari canli filtreler ve
  * aktif filtre gozden kacmaz).
  */
-export function DosyaFiltre({ arama, durum, musteri, cmk, durumlar }: Props) {
+export function DosyaFiltre({ arama, durum, musteri, grup, cmk, durumlar }: Props) {
   const router = useRouter();
   const [bekliyor, baslat] = useTransition();
   const [metin, setMetin] = useState(arama);
@@ -36,13 +37,14 @@ export function DosyaFiltre({ arama, durum, musteri, cmk, durumlar }: Props) {
       // Bos deger de gonderilir: anahtarin varligi "kullanici filtreyi kaldirdi" demektir (bkz. page.tsx).
       const q = new URLSearchParams();
       if (musteri) q.set("musteri", musteri);
+      if (musteri && grup) q.set("grup", "1");
       q.set("arama", metin.trim());
       q.set("durum", durumSecimi);
       if (cmkSecimi) q.set("cmk", "1");
       baslat(() => router.replace(`/kokpit/dava-dosyalari?${q.toString()}`, { scroll: false }));
     }, 250);
     return () => clearTimeout(zamanlayici);
-  }, [metin, durumSecimi, cmkSecimi, arama, durum, cmk, musteri, router]);
+  }, [metin, durumSecimi, cmkSecimi, arama, durum, cmk, musteri, grup, router]);
 
   const aramaAktif = metin.trim() !== "";
   const durumAktif = durumSecimi !== "";
