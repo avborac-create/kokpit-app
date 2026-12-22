@@ -7,6 +7,7 @@ import { durumDegistir, eksiBakiyeErtele, eksiBakiyeIstendi, isEkle, operasyonYa
 import { DURUMLAR, ONCELIKLER, SINIFLAR, TURLER, durumBilgisi, oncelikBilgisi, oncelikSirasi, sinifBilgisi, turBilgisi, zamanBaskisiBilgisi } from "./durum";
 import { periyotBilgisi } from "./hafta";
 import { OdakDugmesi } from "./odak-dugmesi";
+import { TelefondaKatla } from "./telefonda-katla";
 import { IslemMenusu } from "@/modules/dava-dosyasi/components/ekonomi/islem-menusu";
 import { TakvimGorunumu } from "./takvim-gorunumu";
 import type { Oge } from "../takvim/tipler";
@@ -145,11 +146,15 @@ function SmmUyarilari({ uyarilar }: { uyarilar: { id: string; baslik: string; do
   if (uyarilar.length === 0) return null;
   return (
     <section aria-label="SMM kesme uyarıları" className="rounded-2xl border border-[#ffb340]/40 bg-[#ffb340]/[0.08] p-2.5">
-      <h3 className="mb-2 flex items-center justify-between gap-2 px-1 text-sm font-semibold text-[#ffb340]">
-        <span>SMM kesme uyarıları</span>
-        <span className="rounded-full bg-[#ffb340]/25 px-2 text-xs">{uyarilar.length}</span>
-      </h3>
-      <ul className="flex max-h-[50vh] flex-col gap-1.5 overflow-y-auto">
+      <TelefondaKatla
+        baslik={
+          <span role="heading" aria-level={3} className="flex flex-1 items-center justify-between gap-2 px-1 text-sm font-semibold text-[#ffb340]">
+            <span>SMM kesme uyarıları</span>
+            <span className="rounded-full bg-[#ffb340]/25 px-2 text-xs">{uyarilar.length}</span>
+          </span>
+        }
+      >
+      <ul className="flex max-h-[50vh] flex-col gap-1.5 overflow-y-auto md:mt-2">
         {uyarilar.map((u) => (
           <li key={u.id} className="rounded-lg bg-black/20 px-2.5 py-2 text-xs text-white/80">
             <Link href={`/kokpit/dava-dosyalari/${u.dosyaId}?sekme=ekonomi`} className="block leading-snug hover:underline">
@@ -174,6 +179,7 @@ function SmmUyarilari({ uyarilar }: { uyarilar: { id: string; baslik: string; do
         ))}
       </ul>
       {hata && <p className="mt-1 text-xs text-red-300">{hata}</p>}
+      </TelefondaKatla>
     </section>
   );
 }
@@ -199,11 +205,15 @@ function EksiBakiyeUyarilari({ uyarilar, ertelenen, bugun }: { uyarilar: { id: s
     });
   return (
     <section aria-label="Bakiye hatırlatmaları" className="rounded-2xl border border-[#ff7a70]/40 bg-[#ff7a70]/[0.08] p-2.5">
-      <h3 className="mb-2 flex items-center justify-between gap-2 px-1 text-sm font-semibold text-[#ff7a70]">
-        <span>Müvekkilden bakiye istenecek</span>
-        <span className="rounded-full bg-[#ff7a70]/25 px-2 text-xs">{uyarilar.length}</span>
-      </h3>
-      <ul className="flex max-h-[50vh] flex-col gap-1.5 overflow-y-auto">
+      <TelefondaKatla
+        baslik={
+          <span role="heading" aria-level={3} className="flex flex-1 items-center justify-between gap-2 px-1 text-sm font-semibold text-[#ff7a70]">
+            <span>Müvekkilden bakiye istenecek</span>
+            <span className="rounded-full bg-[#ff7a70]/25 px-2 text-xs">{uyarilar.length}</span>
+          </span>
+        }
+      >
+      <ul className="flex max-h-[50vh] flex-col gap-1.5 overflow-y-auto md:mt-2">
         {uyarilar.map((u) => (
           <li key={u.id} className="rounded-lg bg-black/20 px-2.5 py-2 text-xs text-white/80">
             <Link href={`/kokpit/dava-dosyalari/${u.dosyaId}?sekme=ekonomi`} className="block leading-snug hover:underline">
@@ -237,6 +247,7 @@ function EksiBakiyeUyarilari({ uyarilar, ertelenen, bugun }: { uyarilar: { id: s
       </ul>
       {ertelenen > 0 && <p className="mt-1.5 px-1 text-xs text-white/50">{ertelenen} hatırlatma ileri bir tarihe ertelendi.</p>}
       {hata && <p className="mt-1 text-xs text-red-300">{hata}</p>}
+      </TelefondaKatla>
     </section>
   );
 }
@@ -257,6 +268,8 @@ export function IsListesi({ odakIdleri = [], isler, kisiler, benimId, secili, bu
   const [listeGrup, setListeGrup] = useState<"yok" | "durum" | "oncelik" | "sinif" | "tur" | "sorumlu" | "vade">("yok");
   const [katlanan, setKatlanan] = useState<string[]>([]);
   const [tasnifDuzenle, setTasnifDuzenle] = useState(false);
+  const [filtreAcik, setFiltreAcik] = useState(false);
+  const [ekleAcik, setEkleAcik] = useState(false);
   const etiketAdi = (k: string, varsayilan: string) => tasnifAyar.ad[k]?.trim() || varsayilan;
   const [bekliyor, basla] = useTransition();
 
@@ -353,14 +366,14 @@ export function IsListesi({ odakIdleri = [], isler, kisiler, benimId, secili, bu
     const gecikti = !!i.vade && i.durum !== "TAMAMLANDI" && i.vade < bugun;
     const odakta = odakIdleri.includes(i.id);
     return (
-      <li className={`flex min-h-10 items-center gap-3 border-b border-[var(--glass-cizgi)] px-3 last:border-b-0 hover:bg-white/[0.05] ${seciliId === i.id ? "bg-[var(--accent-soft)]" : ""}`}>
-        <Link href={gorevHref(i.id)} scroll={false} className="flex min-w-0 flex-1 items-center gap-2 py-2">
+      <li className={`flex min-h-10 items-center gap-3 max-md:flex-wrap max-md:gap-x-2 max-md:gap-y-0 max-md:pb-2 border-b border-[var(--glass-cizgi)] px-3 last:border-b-0 hover:bg-white/[0.05] ${seciliId === i.id ? "bg-[var(--accent-soft)]" : ""}`}>
+        <Link href={gorevHref(i.id)} scroll={false} className="flex min-w-0 flex-1 items-center gap-2 py-2 max-md:order-1 max-md:basis-[calc(100%-3.5rem)]">
           {oncelikBilgisi(i.oncelik) && (
             <span title={`Öncelik ${i.oncelik}: ${oncelikBilgisi(i.oncelik)?.aciklama}`} className="shrink-0 rounded px-1.5 py-0.5 text-[11px] font-bold leading-none" style={{ background: (oncelikBilgisi(i.oncelik)?.renk ?? "") + "33", color: oncelikBilgisi(i.oncelik)?.renk }}>
               {i.oncelik}
             </span>
           )}
-          <span className="min-w-0 truncate text-sm font-medium text-white">{i.baslik}</span>
+          <span className="min-w-0 text-sm font-medium text-white max-md:line-clamp-2 md:truncate">{i.baslik}</span>
           <span className="hidden shrink-0 text-xs text-white/55 sm:inline">
             {etiketAdi(`tur:${i.tur}`, turBilgisi(i.tur).kisa)}
             {sn ? ` · ${etiketAdi(`sinif:${sn.anahtar}`, sn.ad)}` : ""}
@@ -370,18 +383,19 @@ export function IsListesi({ odakIdleri = [], isler, kisiler, benimId, secili, bu
           {i.maddeToplam > 0 && <span className="hidden shrink-0 text-xs text-white/55 md:inline">☑ {i.maddeTamam}/{i.maddeToplam}</span>}
           {i.yorumSayisi > 0 && <span className="hidden shrink-0 text-xs text-white/55 md:inline">💬 {i.yorumSayisi}</span>}
         </Link>
-        {z && i.durum !== "TAMAMLANDI" && <span className="hidden shrink-0 text-xs font-semibold text-[var(--danger)] sm:inline">{z.tarihEtiketi}</span>}
-        <span className="inline-flex shrink-0 items-center gap-2 text-sm text-white/70">
+        {z && i.durum !== "TAMAMLANDI" && <span className="shrink-0 text-xs font-semibold text-[var(--danger)] max-md:order-3">{z.tarihEtiketi}</span>}
+        <span className="inline-flex shrink-0 items-center gap-2 text-sm text-white/70 max-md:order-3 max-md:text-xs">
           <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: op ? (i.yapilan >= i.hedef ? "#4cc38a" : "#6aa6f0") : d.renk }} />
           {op ? `${periyotBilgisi(i.periyot).bu} ${i.yapilan}/${i.hedef}` : d.ad}
         </span>
-        <span className={`w-16 shrink-0 text-right text-sm tabular-nums ${gecikti ? "font-semibold text-[var(--danger)]" : "text-white/60"}`}>{vadeYaz(i.vade)}</span>
-        <span title={i.sorumluAd} className="shrink-0"><Avatar ad={i.sorumluAd} /></span>
+        <span className={`w-16 shrink-0 text-right text-sm tabular-nums max-md:order-3 max-md:w-auto max-md:text-xs ${i.vade ? "" : "max-md:hidden"} ${gecikti ? "font-semibold text-[var(--danger)]" : "text-white/60"}`}>{vadeYaz(i.vade)}</span>
+        <span title={i.sorumluAd} className="shrink-0 max-md:order-3 max-md:ml-auto"><Avatar ad={i.sorumluAd} /></span>
         {op && i.yapilan < i.hedef && benim(i) && (
-          <button type="button" disabled={bekliyor} onClick={() => basla(async () => { await operasyonYapildi(i.id); yonlendirici.refresh(); })} className="shrink-0 rounded-full border border-white/15 px-3 py-1 text-xs font-semibold text-white/85 hover:bg-white/10 disabled:opacity-50">
+          <button type="button" disabled={bekliyor} onClick={() => basla(async () => { await operasyonYapildi(i.id); yonlendirici.refresh(); })} className="shrink-0 rounded-full border border-white/15 px-3 py-1 text-xs font-semibold text-white/85 hover:bg-white/10 disabled:opacity-50 max-md:order-3">
             Yaptım ✓
           </button>
         )}
+        <span className="shrink-0 max-md:order-2 max-md:ml-auto">
         <IslemMenusu>
           {i.durum !== "TAMAMLANDI" && <OdakDugmesi isId={i.id} odakta={odakta} />}
           {[...ONCELIKLER.map((x) => ({ k: x.anahtar as string, ad: `Öncelik ${x.ad} yap` })), { k: "", ad: "Önceliği kaldır" }]
@@ -401,6 +415,7 @@ export function IsListesi({ odakIdleri = [], isler, kisiler, benimId, secili, bu
           {i.dosyaId && <Link href={`/kokpit/dava-dosyalari/${i.dosyaId}?sekme=gorevler`}>Dosyaya git</Link>}
           <Link href={gorevHref(i.id)} scroll={false}>Ayrıntıyı aç</Link>
         </IslemMenusu>
+        </span>
       </li>
     );
   }
@@ -499,6 +514,11 @@ export function IsListesi({ odakIdleri = [], isler, kisiler, benimId, secili, bu
     </label>
   );
 
+  const etkinFiltreler: { k: string; ad: string; kaldir: () => void }[] = [];
+  if (tasnif) etkinFiltreler.push({ k: "tasnif", ad: duzenliSecenekler.find((t) => t.k === tasnif)?.gorunenAd ?? "Tasnif", kaldir: () => setTasnif("") });
+  if (tamamlananlar) etkinFiltreler.push({ k: "tamam", ad: "Tamamlananlar dahil", kaldir: () => setTamamlananlar(false) });
+  if (gorunum === "liste" && listeGrup !== "yok") etkinFiltreler.push({ k: "grup", ad: "Gruplu liste", kaldir: () => setListeGrup("yok") });
+
   const kisiSirasi = [...kisiler].sort((a, b) => Number(b.id === benimId) - Number(a.id === benimId));
   const kisiOgesi = (aktif: boolean) => `flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-sm md:w-full ${aktif ? "bg-[var(--accent)]/20 font-semibold text-white" : "text-white/70 hover:bg-white/10"}`;
 
@@ -528,42 +548,21 @@ export function IsListesi({ odakIdleri = [], isler, kisiler, benimId, secili, bu
       <div className="flex min-w-0 flex-1 flex-col gap-4">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-lg font-semibold text-white max-md:hidden">{bensem ? "Benim görevlerim" : seciliAd}</h2>
-          <div className="flex gap-1 rounded-full border border-white/15 p-1 md:ml-auto" role="tablist" aria-label="Görünüm">
+          <div className="flex gap-1 rounded-full border border-white/15 p-1 ml-auto" role="tablist" aria-label="Görünüm">
             {GORUNUMLER.map((g) => (
               <button key={g.k} type="button" role="tab" aria-selected={gorunum === g.k} onClick={() => gorunumYaz(g.k)} className={`rounded-full px-3.5 py-1 text-sm ${gorunum === g.k ? "bg-[var(--accent)] font-semibold text-white" : "text-white/65 hover:bg-white/10"}`}>
                 {g.ad}
               </button>
             ))}
           </div>
-        </div>
-
-        {/* Gorev yaz: secili kisiye atanir (tum buroda kime oldugu secilir). */}
-        <div className="flex flex-col gap-2 rounded-2xl border border-white/10 bg-white/[0.04] p-3 sm:flex-row">
-          <input value={baslik} onChange={(e) => setBaslik(e.target.value)} onKeyDown={(e) => e.key === "Enter" && baslik.trim() && ekle()} placeholder={tumBuro ? "Görev yazın…" : bensem ? "Kendinize görev yazın…" : `${seciliAd} için görev yazın…`} className={`${alan} sm:min-w-0 sm:flex-1`} />
-          <select value={yeniSinif} onChange={(e) => setYeniSinif(e.target.value)} aria-label="Sınıf" className={`${alan} sm:w-36`}>
-            <option value="">Sınıfsız</option>
-            {SINIFLAR.map((x) => (
-              <option key={x.anahtar} value={x.anahtar}>
-                {x.ad}
-              </option>
-            ))}
-          </select>
-          {tumBuro && (
-            <select value={sorumlu} onChange={(e) => setSorumlu(e.target.value)} aria-label="Kime" className={`${alan} sm:w-56`}>
-              {kisiler.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.id === benimId ? `${c.adSoyad} (ben)` : c.adSoyad}
-                </option>
-              ))}
-            </select>
-          )}
-          <button type="button" onClick={() => ekle()} disabled={bekliyor || !baslik.trim()} className="rounded-xl bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
-            {(tumBuro ? sorumlu !== benimId : !bensem) ? "Ata" : "Ekle"}
+          <button type="button" aria-expanded={filtreAcik} onClick={() => setFiltreAcik((v) => !v)} className={`min-h-9 rounded-full border px-3.5 text-sm ${filtreAcik || etkinFiltreler.length ? "border-[var(--accent)] bg-[var(--accent)]/20 text-white" : "border-white/15 text-white/65 hover:bg-white/10"}`}>
+            Filtre{etkinFiltreler.length > 0 ? ` · ${etkinFiltreler.length}` : ""}
           </button>
         </div>
-        {hata && <p className="text-sm text-red-300">{hata}</p>}
 
-      {tasnifSatiri}
+        {filtreAcik && (
+          <div className="flex flex-col gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3">
+            {tasnifSatiri}
       {gorunum === "pano" && (
         <div className="flex flex-wrap items-center gap-1.5 max-md:hidden" role="group" aria-label="Gruplama">
           <span className="mr-1 text-xs font-semibold uppercase tracking-wide text-white/40">Kanban sütunları</span>
@@ -574,7 +573,60 @@ export function IsListesi({ odakIdleri = [], isler, kisiler, benimId, secili, bu
           ))}
         </div>
       )}
-      {(gorunum === "liste" || gorunum === "takvim" || gruplama !== "durum") && filtreSatirlari}
+      {gorunum === "liste" && (
+        <div className="flex flex-wrap items-center gap-1.5 max-md:hidden" role="group" aria-label="Gruplandır">
+          <span className="mr-1 text-xs font-semibold uppercase tracking-wide text-white/40">Gruplandır</span>
+          {([["yok", "Yok"], ["durum", "Duruma göre"], ["oncelik", "Önceliğe göre"], ["sinif", "Sınıfa göre"], ["tur", "Türe göre"], ["sorumlu", "Sorumluya göre"], ["vade", "Tarihe göre"]] as const).map(([k, ad]) => (
+            <button key={k} type="button" onClick={() => { setListeGrup(k); setKatlanan([]); }} className={`rounded-full border px-3 py-1 text-sm font-medium ${listeGrup === k ? "border-[var(--accent)] bg-[var(--accent)]/20 text-white" : "border-white/15 text-white/65 hover:bg-white/10"}`}>
+              {ad}
+            </button>
+          ))}
+        </div>
+      )}
+
+            {(gorunum === "liste" || gorunum === "takvim" || gruplama !== "durum") && filtreSatirlari}
+          </div>
+        )}
+        {/* Panel kapaliyken de uygulanan suzme gorunur kalir; tek dokunusla kaldirilir. */}
+        {!filtreAcik && etkinFiltreler.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {etkinFiltreler.map((f) => (
+              <button key={f.k} type="button" onClick={f.kaldir} aria-label={`${f.ad} filtresini kaldır`} className="rounded-full bg-white/10 px-3 py-1 text-xs text-white/80 hover:bg-white/20">
+                {f.ad} ✕
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Gorev yaz: tek satir; sinif ve kisi secimi yalniz yazmaya baslayinca acilir. */}
+        <div className="flex flex-wrap items-center gap-2" onFocus={() => setEkleAcik(true)}>
+          <input value={baslik} onChange={(e) => setBaslik(e.target.value)} onKeyDown={(e) => e.key === "Enter" && baslik.trim() && ekle()} aria-label="Yeni görev" placeholder={tumBuro ? "+ Yeni görev" : bensem ? "+ Kendinize yeni görev" : `+ ${seciliAd} için görev`} className={`${alan} min-w-0 flex-1`} />
+          <button type="button" onClick={() => ekle()} disabled={bekliyor || !baslik.trim()} className="rounded-xl bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
+            {(tumBuro ? sorumlu !== benimId : !bensem) ? "Ata" : "Ekle"}
+          </button>
+          {(ekleAcik || baslik) && (
+            <div className="flex w-full flex-wrap gap-2">
+              <select value={yeniSinif} onChange={(e) => setYeniSinif(e.target.value)} aria-label="Sınıf" className={`${alan} min-w-0 flex-1 sm:w-36 sm:flex-none`}>
+                <option value="">Sınıfsız</option>
+                {SINIFLAR.map((x) => (
+                  <option key={x.anahtar} value={x.anahtar}>
+                    {x.ad}
+                  </option>
+                ))}
+              </select>
+              {tumBuro && (
+                <select value={sorumlu} onChange={(e) => setSorumlu(e.target.value)} aria-label="Kime" className={`${alan} min-w-0 flex-1 sm:w-56 sm:flex-none`}>
+                  {kisiler.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.id === benimId ? `${c.adSoyad} (ben)` : c.adSoyad}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+          )}
+        </div>
+        {hata && <p className="text-sm text-red-300">{hata}</p>}
 
       {gorunum === "takvim" && (
         <TakvimGorunumu
@@ -591,17 +643,6 @@ export function IsListesi({ odakIdleri = [], isler, kisiler, benimId, secili, bu
         <p className="text-xs text-white/45">
           Takvimde duruşma, toplantı gibi kayıtlar kişiye atanmışsa burada da görünür; yeni takvim kaydı girmek için <Link href="/kokpit/takvim" className="text-[#8fd8ff] hover:underline">Büro Takvimi</Link> sayfasını kullanın.
         </p>
-      )}
-
-      {gorunum === "liste" && (
-        <div className="flex flex-wrap items-center gap-1.5 max-md:hidden" role="group" aria-label="Gruplandır">
-          <span className="mr-1 text-xs font-semibold uppercase tracking-wide text-white/40">Gruplandır</span>
-          {([["yok", "Yok"], ["durum", "Duruma göre"], ["oncelik", "Önceliğe göre"], ["sinif", "Sınıfa göre"], ["tur", "Türe göre"], ["sorumlu", "Sorumluya göre"], ["vade", "Tarihe göre"]] as const).map(([k, ad]) => (
-            <button key={k} type="button" onClick={() => { setListeGrup(k); setKatlanan([]); }} className={`rounded-full border px-3 py-1 text-sm font-medium ${listeGrup === k ? "border-[var(--accent)] bg-[var(--accent)]/20 text-white" : "border-white/15 text-white/65 hover:bg-white/10"}`}>
-              {ad}
-            </button>
-          ))}
-        </div>
       )}
 
       {gorunum === "liste" && listeGrup === "yok" && (
