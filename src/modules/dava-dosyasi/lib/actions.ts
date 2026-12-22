@@ -1,5 +1,6 @@
 "use server";
 
+import { zorunluGorevleriniEsitle, zorunluIlerlemeHatasi } from "@/modules/dava-dosyasi/lib/genel-zorunlu";
 import { hesapIdAl } from "@/core/hesap/hesaplar";
 import { silmeSifresiniDogrula } from "@/core/auth/silme-dogrulama";
 import { revalidatePath, updateTag } from "next/cache";
@@ -705,6 +706,13 @@ const DETAY_DUZENLENEBILIR_ALANLAR = [
 export async function dosyaAlanlariniGuncelle(dosyaId: string, degerler: Record<string, string>) {
   const kullanici = await mevcutKullanici();
   if (!kullanici) throw new Error("Bu işlem için yetkiniz yok.");
+
+  // Yapboz zorunlu alanlar: aşama değişiyorsa engelleyen boş alan varsa durdur, görev alanları için görev aç.
+  if (degerler.durumKoduId !== undefined && degerler.durumKoduId.trim()) {
+    const engel = await zorunluIlerlemeHatasi(dosyaId);
+    if (engel) throw new Error(engel);
+    await zorunluGorevleriniEsitle(dosyaId, true);
+  }
 
   const data: Record<string, unknown> = {};
   for (const [alan, ham] of Object.entries(degerler)) {
