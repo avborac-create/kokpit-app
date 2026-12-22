@@ -11,7 +11,7 @@ import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
 
 type Sonuc = { ok: true } | { ok: false; hata: string };
 
-const VERI_TURLERI = ["metin", "uzun", "tarih", "sayi", "tutar", "evethayir"] as const;
+const VERI_TURLERI = ["metin", "uzun", "tarih", "sayi", "tutar", "evethayir", "liste"] as const;
 const ZORUNLULUKLAR = ["ISTEGE_BAGLI", "ENGELLER", "GOREV"] as const;
 type Zorunluluk = (typeof ZORUNLULUKLAR)[number];
 
@@ -20,6 +20,11 @@ async function yonetici() {
   if (!k) return { ok: false, hata: "Oturum bulunamadı." } as const;
   if (k.rol !== "YONETICI") return { ok: false, hata: "Bu düzenleme yalnız yönetici içindir." } as const;
   return { ok: true, kullanici: k } as const;
+}
+
+// Seçenek listesini temizler: boşları ve yinelenenleri atar.
+function secenekJson(secenekler: string[]) {
+  return JSON.stringify([...new Set(secenekler.map((x) => x.trim().slice(0, 80)).filter(Boolean))].slice(0, 60));
 }
 
 async function iz(islem: string, nesne: string, onceki: unknown, yeni: unknown, kullaniciAdi: string) {
@@ -80,7 +85,7 @@ export async function genelPanelYerDegistir(a: string, b: string): Promise<Sonuc
   return { ok: true };
 }
 
-export async function genelAlanEkle(panelId: string, ad: string, veriTuru: string, zorunluluk: string): Promise<Sonuc & { id?: string }> {
+export async function genelAlanEkle(panelId: string, ad: string, veriTuru: string, zorunluluk: string, secenekler: string[] = []): Promise<Sonuc & { id?: string }> {
   const y = await yonetici();
   if (!y.ok) return { ok: false, hata: y.hata };
   const temiz = ad.trim().slice(0, 80);
@@ -89,7 +94,14 @@ export async function genelAlanEkle(panelId: string, ad: string, veriTuru: strin
   if (!(ZORUNLULUKLAR as readonly string[]).includes(zorunluluk)) return { ok: false, hata: "Zorunluluk geçersiz." };
   const son = await prisma.genelAlanTanimi.aggregate({ where: { panelId }, _max: { sira: true } });
   const a = await prisma.genelAlanTanimi.create({
-    data: { panelId, ad: temiz, veriTuru, zorunluluk: zorunluluk as Zorunluluk, sira: (son._max.sira ?? 0) + 1 },
+    data: {
+      panelId,
+      ad: temiz,
+      veriTuru,
+      zorunluluk: zorunluluk as Zorunluluk,
+      sira: (son._max.sira ?? 0) + 1,
+      secenekler: veriTuru === "liste" ? secenekJson(secenekler) : null,
+    },
   });
   await iz("alan-ekle", a.id, undefined, { ad: temiz, veriTuru, zorunluluk }, y.kullanici.adSoyad);
   yenile();
@@ -99,13 +111,13 @@ export async function genelAlanEkle(panelId: string, ad: string, veriTuru: strin
 // Alan başlığı, zorunluluğu, gizliliği. Veri türü değişince eski değerler silinmez/dönüştürülmez (olduğu gibi korunur).
 export async function genelAlanGuncelle(
   id: string,
-  degisim: { ad?: string; zorunluluk?: string; gizli?: boolean; veriTuru?: string },
+  degisim: { ad?: string; zorunluluk?: string; gizli?: boolean; veriTuru?: string; secenekler?: string[] },
 ): Promise<Sonuc> {
   const y = await yonetici();
   if (!y.ok) return { ok: false, hata: y.hata };
-  const eski = await prisma.genelAlanTanimi.findUnique({ where: { id }, select: { ad: true, zorunluluk: true, gizli: true, veriTuru: true } });
+  const eski = await prisma.genelAlanTanimi.findUnique({ where: { id }, select: { ad: true, zorunluluk: true, gizli: true, veriTuru: true, secenekler: true } });
   if (!eski) return { ok: false, hata: "Alan bulunamadı." };
-  const veri: { ad?: string; zorunluluk?: Zorunluluk; gizli?: boolean; veriTuru?: string } = {};
+  const veri: { ad?: string; zorunluluk?: Zorunluluk; gizli?: boolean; veriTuru?: string; secenekler?: string } = {};
   if (degisim.ad !== undefined) {
     const t = degisim.ad.trim().slice(0, 80);
     if (!t) return { ok: false, hata: "Alan başlığı boş olamaz." };
@@ -119,9 +131,29 @@ export async function genelAlanGuncelle(
     if (!(VERI_TURLERI as readonly string[]).includes(degisim.veriTuru)) return { ok: false, hata: "Veri türü geçersiz." };
     veri.veriTuru = degisim.veriTuru;
   }
+  if (degisim.secenekler !== undefined) veri.secenekler = secenekJson(degisim.secenekler);
   if (degisim.gizli !== undefined) veri.gizli = degisim.gizli;
   await prisma.genelAlanTanimi.update({ where: { id }, data: veri });
   await iz("alan-guncelle", id, eski, veri, y.kullanici.adSoyad);
+  yenile();
+  return { ok: true };
+}
+
+// İki kutunun yerini değiştirir (aynı panel içinde yukarı/aşağı). Geri alma = aynı çağrı.
+export async function genelAlanYerDegistir(a: string, b: string): Promise<Sonuc> {
+  const y = await yonetici();
+  if (!y.ok) return { ok: false, hata: y.hata };
+  const sec = { panelId: true, sira: true } as const;
+  const [x, z] = await Promise.all([
+    prisma.genelAlanTanimi.findUnique({ where: { id: a }, select: sec }),
+    prisma.genelAlanTanimi.findUnique({ where: { id: b }, select: sec }),
+  ]);
+  if (!x || !z || x.panelId !== z.panelId) return { ok: false, hata: "Kutu bulunamadı." };
+  await prisma.$transaction([
+    prisma.genelAlanTanimi.update({ where: { id: a }, data: { sira: z.sira } }),
+    prisma.genelAlanTanimi.update({ where: { id: b }, data: { sira: x.sira } }),
+  ]);
+  await iz("alan-yer", `${a}<->${b}`, { [a]: x.sira, [b]: z.sira }, { [a]: z.sira, [b]: x.sira }, y.kullanici.adSoyad);
   yenile();
   return { ok: true };
 }

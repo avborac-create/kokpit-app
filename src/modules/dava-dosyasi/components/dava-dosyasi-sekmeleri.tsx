@@ -15,7 +15,7 @@ export type DosyaSekmesi = "genel" | "evrak" | "gorevler" | "tebligat" | "notlar
 // Sekme cubugu sayfa kaydirilinca da ustte sabit kalir (md ve uzeri); solunda hangi dosyada olundugu kisaca yazar.
 export function DavaDosyasiSekmeleri({ dosyaId, aktif, kimlik, taraflar, ek, eylemler }: { ek?: React.ReactNode; eylemler?: React.ReactNode;dosyaId?: string; aktif: DosyaSekmesi; kimlik?: string; taraflar?: string }) {
   const sekmeler: { anahtar: DosyaSekmesi; etiket: string }[] = [
-    { anahtar: "genel", etiket: "Genel" },
+    { anahtar: "genel", etiket: "Dosya Kapağı" },
     { anahtar: "evrak", etiket: "Evraklar" },
     { anahtar: "gorevler", etiket: "Görevler" },
     { anahtar: "tebligat", etiket: "Tebligatlar" },

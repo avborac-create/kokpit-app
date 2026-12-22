@@ -36,7 +36,7 @@ async function zorunluAlanlar(dosyaId: string): Promise<(Eksik & { dolu: boolean
 export async function zorunluIlerlemeHatasi(dosyaId: string): Promise<string | null> {
   const eksik = (await zorunluAlanlar(dosyaId)).filter((a) => a.zorunluluk === "ENGELLER" && !a.dolu);
   if (eksik.length === 0) return null;
-  return `Aşama değişmeden önce Genel ekranında şu alanlar doldurulmalı: ${eksik.map((e) => `${e.ad} (${e.panelAd})`).join(", ")}.`;
+  return `Aşama değişmeden önce Dosya Kapağı ekranında şu alanlar doldurulmalı: ${eksik.map((e) => `${e.ad} (${e.panelAd})`).join(", ")}.`;
 }
 
 // olustur=true (aşama geçişi denemesi): boş GOREV alanları için görev açar. Her durumda: dolmuş alanların açık görevini kapatır.
@@ -60,7 +60,7 @@ export async function zorunluGorevleriniEsitle(dosyaId: string, olustur: boolean
       await prisma.is.create({
         data: {
           baslik: `Eksik bilgi: ${a.ad} — ${etiket}`,
-          aciklama: `${etiket} dosyasında “${a.ad}” (${a.panelAd}) alanı boş. Bilgi gelince dosya kartı Genel ekranından girin; görev kendiliğinden kapanır.\nDosya: /kokpit/dava-dosyalari/${dosyaId}`,
+          aciklama: `${etiket} dosyasında “${a.ad}” (${a.panelAd}) alanı boş. Bilgi gelince dosya kartında Dosya Kapağı ekranından girin; görev kendiliğinden kapanır.\nDosya: /kokpit/dava-dosyalari/${dosyaId}`,
           tur: "PARCA",
           kaynak,
           dosyaId,

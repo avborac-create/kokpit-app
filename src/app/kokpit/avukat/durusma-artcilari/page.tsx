@@ -1,3 +1,4 @@
+import { tarihSaatYaz } from "@/modules/dava-dosyasi/lib/tarih-yazimi";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@/core/db/prisma";
@@ -24,7 +25,7 @@ const bugunYmd = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Ista
 const KALEMLER = ["Yol", "Vestiyer", "Yol + vestiyer", "Otopark", "Köprü / otoyol", "Yemek", "Harç / gider pulu", "Diğer"];
 
 function bilgiMetni(d: { durusmaTarihi: Date; birimAdi: string | null; dosyaNo: string | null }, a: { sonuc: string; yeniDurusmaTarihi: Date | null; akibet: string | null; notlar: string | null; yasalSureSonu: Date | null }) {
-  const baslik = `Sayın Müvekkilimiz, ${tarihKisa.format(d.durusmaTarihi)} tarihli duruşma hakkında bilgi vermek isteriz.`;
+  const baslik = `Sayın Müvekkilimiz, ${tarihSaatYaz(d.durusmaTarihi)} tarihli duruşma hakkında bilgi vermek isteriz.`;
   const dosya = `Dosya: ${[d.birimAdi, d.dosyaNo].filter(Boolean).join(" ")}`;
   const sonuc =
     a.sonuc === "ILERI_TARIH"

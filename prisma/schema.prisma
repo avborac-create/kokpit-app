@@ -2926,7 +2926,8 @@ model GenelAlanTanimi {
   panelId    String
   panel      GenelPanelTanimi  @relation(fields: [panelId], references: [id], onDelete: Cascade)
   ad         String
-  veriTuru   String            @default("metin") // metin | uzun | tarih | sayi | tutar | evethayir
+  veriTuru   String            @default("metin") // metin | uzun | tarih | sayi | tutar | evethayir | liste
+  secenekler String?           // yalnız "liste" türü: JSON dizi. Tür değişse de saklanır.
   zorunluluk AlanZorunlulugu   @default(ISTEGE_BAGLI)
   sira       Int               @default(0)
   gizli      Boolean           @default(false)
