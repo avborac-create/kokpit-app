@@ -70,7 +70,7 @@ export async function eksiBakiyeGorevleriniGuncelle(): Promise<{ acilan: number;
         baslik: `Müvekkilden bakiye istenecek: ${etiket}`,
         aciklama:
           `${etiket} dosyası eksi bakiye veriyor: ${para.format(eksik)} müvekkilden istenecek.\n` +
-          `Müvekkile hesap özeti gönderip parayı isteyin. Şimdi uygun değilse Görevler sayfasındaki "Bakiye hatırlatmaları" bölümünden ileri bir tarihe erteleyebilirsiniz.\n` +
+          `Müvekkile hesap özeti gönderip parayı isteyin. Şimdi uygun değilse Görevler listesinde görevin yanındaki "Ertele" düğmesiyle ileri bir tarihe erteleyebilirsiniz.\n` +
           `Dosya: /kokpit/dava-dosyalari/${c.dosyaId}?sekme=ekonomi`,
         tur: "PARCA",
         kaynak: `${EKSI_ONEKI}${c.dosyaId}`,

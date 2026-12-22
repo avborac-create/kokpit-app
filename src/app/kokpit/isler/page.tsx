@@ -8,7 +8,6 @@ import { donemBasi } from "./hafta";
 import { YanPanel } from "./yan-panel";
 import { OdakKutusu } from "./odak-kutusu";
 import { DekontGonder } from "./dekont-gonder";
-import { TelefondaKatla } from "./telefonda-katla";
 import { ekonomiDuzenleyebilirMi } from "@/core/auth/finans-yetki";
 import { sistemYoneticisiMi } from "@/core/auth/yetki";
 import type { Oge, OgeDurumu, OgeTuru, Tekrar, TakvimKodu } from "../takvim/tipler";
@@ -16,16 +15,19 @@ import type { Oge, OgeDurumu, OgeTuru, Tekrar, TakvimKodu } from "../takvim/tipl
 export default async function IslerSayfasi({ searchParams }: { searchParams: Promise<{ kimin?: string; kisi?: string; is?: string }> }) {
   const { kimin, kisi, is: seciliId } = await searchParams;
   const k = await mevcutKullanici();
-  const [isler, kisiler, detay, yargiTurleri] = await Promise.all([
+  const include = { _count: { select: { yorumlar: true } }, maddeler: { select: { tamam: true } }, yardimlar: true, operasyonKayitlari: { where: { tarih: { gte: donemBasi("YIL") } }, select: { tarih: true } } };
+  const [sonIsler, sureliIsler, kisiler, detay, yargiTurleri] = await Promise.all([
+    prisma.is.findMany({ orderBy: { guncellemeTarihi: "desc" }, take: 400, include }),
+    // Acik sureli ve hatirlatma gorevleri, eski olsalar da listeden dusmez.
     prisma.is.findMany({
-      orderBy: { guncellemeTarihi: "desc" },
-      take: 400,
-      include: { _count: { select: { yorumlar: true } }, maddeler: { select: { tamam: true } }, yardimlar: true, operasyonKayitlari: { where: { tarih: { gte: donemBasi("YIL") } }, select: { tarih: true } } },
+      where: { durum: { not: "TAMAMLANDI" }, OR: [{ vade: { not: null } }, { kaynak: { startsWith: "eksi:" } }, { kaynak: { startsWith: "smm:" } }, { kaynak: { startsWith: "dekont:" } }] },
+      include,
     }),
     prisma.kullanici.findMany({ where: { aktifMi: true }, select: { id: true, adSoyad: true }, orderBy: { adSoyad: "asc" } }),
     seciliId ? isDetayiYukle(seciliId, k?.kullaniciId ?? "") : Promise.resolve(null),
     prisma.gorevYargiTuru.findMany({ orderBy: [{ sira: "asc" }, { ad: "asc" }], select: { id: true, ad: true } }),
   ]);
+  const isler = [...new Map([...sonIsler, ...sureliIsler].map((i) => [i.id, i])).values()];
   const ad = new Map(kisiler.map((x) => [x.id, x.adSoyad]));
   const odaklar = await prisma.isOdagi.findMany({
     where: { kullaniciId: k?.kullaniciId ?? "-", is: { durum: { not: "TAMAMLANDI" } } },
@@ -38,30 +40,11 @@ export default async function IslerSayfasi({ searchParams }: { searchParams: Pro
   const smmTum = await prisma.is.findMany({
     where: { kaynak: { startsWith: "smm:" }, durum: { not: "TAMAMLANDI" } },
     orderBy: { olusturmaTarihi: "asc" },
-    select: { id: true, baslik: true, kaynak: true, sorumluId: true },
+    select: { id: true, baslik: true, sorumluId: true },
   });
-  const smmIsleri = smmTum.filter((i) => i.sorumluId === k?.kullaniciId);
   // Yonetici icin "Delegasyon": baskasina devredilen makbuz isleri; gorev sayisina eklenmez, onay kutusu yoktur.
   const delegasyonlar = k && sistemYoneticisiMi(k.rol) ? smmTum.filter((i) => i.sorumluId !== k.kullaniciId) : [];
-  const smmUyarilari = smmIsleri.map((i) => ({ id: i.id, baslik: i.baslik.replace(/^SMM kesilecek:\s*/, ""), dosyaId: (i.kaynak ?? "").split(":")[1] ?? "" }));
   const bugun = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" });
-  // Eksi bakiye hatirlatmalari: ertelenenler (vade ileri bir tarihte) tarih gelene kadar listede gorunmez.
-  const eksiIsleri = await prisma.is.findMany({
-    where: { kaynak: { startsWith: "eksi:" }, durum: { not: "TAMAMLANDI" }, ...(hepsiniGorur ? {} : { sorumluId: k?.kullaniciId ?? "-" }) },
-    orderBy: { olusturmaTarihi: "asc" },
-    select: { id: true, baslik: true, kaynak: true, vade: true },
-  });
-  const eksiUyarilari = eksiIsleri
-    .filter((i) => !i.vade || i.vade.toISOString().slice(0, 10) <= bugun)
-    .map((i) => ({ id: i.id, baslik: i.baslik.replace(/^Müvekkilden bakiye istenecek:\s*/, ""), dosyaId: (i.kaynak ?? "").split(":")[1] ?? "" }));
-  const eksiErtelenen = eksiIsleri.length - eksiUyarilari.length;
-  // Teyit bekleyen dekont gorevleri: sorumlusuna ve finans yetkililerine/yoneticiye gorunur.
-  const dekontTum = await prisma.is.findMany({
-    where: { kaynak: { startsWith: "dekont:" }, durum: { not: "TAMAMLANDI" } },
-    orderBy: { olusturmaTarihi: "asc" },
-    select: { id: true, baslik: true, sorumluId: true, olusturmaTarihi: true },
-  });
-  const dekontIsleri = dekontTum.filter((i) => hepsiniGorur || i.sorumluId === k?.kullaniciId || (k && sistemYoneticisiMi(k.rol)));
   // Varsayilan sorumlu: finans yetkilisi "Ebru" varsa o, yoksa ilk finans yetkilisi, yoksa kullanicinin kendisi.
   const finansKisileri = await prisma.kullanici.findMany({ where: { aktifMi: true, finansYetkilisiMi: true }, select: { id: true, adSoyad: true }, orderBy: { adSoyad: "asc" } });
   const dekontVarsayilanId = (finansKisileri.find((x) => /ebru/i.test(x.adSoyad)) ?? finansKisileri[0])?.id ?? k?.kullaniciId ?? "";
@@ -103,7 +86,7 @@ export default async function IslerSayfasi({ searchParams }: { searchParams: Pro
   return (
     <div className={detay ? "xl:pr-[var(--yan-panel-w,500px)]" : ""}>
     <div className="max-w-7xl pt-3">
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3 max-md:mb-3">
         <h1 className="text-3xl font-bold tracking-tight text-white md:text-2xl md:font-semibold">Görevler</h1>
         <div className="ml-auto">
           <DekontGonder kisiler={kisiler} varsayilanId={dekontVarsayilanId} />
@@ -116,37 +99,6 @@ export default async function IslerSayfasi({ searchParams }: { searchParams: Pro
         )}
       </div>
       <p className="mb-5 mt-1 text-sm text-white/60 max-md:hidden">Sizden beklenen her şey burada. Görünümü (liste ya da kanban) kendiniz seçebilirsiniz; bir göreve tıklayınca sağda ayrıntısı açılır.</p>
-      {dekontIsleri.length > 0 && (
-        <section aria-label="Teyit bekleyen dekontlar" className="mb-5 overflow-hidden rounded-xl border border-[var(--glass-cizgi)] bg-[var(--yuzey)]">
-          <div className="px-4 py-1 md:py-3">
-          <TelefondaKatla
-            baslik={
-              <span role="heading" aria-level={2} className="flex items-center gap-2 text-base font-semibold text-white max-md:text-sm">
-                <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[var(--danger)]" />
-                Teyit bekleyen dekont / evrak
-                <span className="text-sm font-normal text-white/60">{dekontIsleri.length}</span>
-              </span>
-            }
-          >
-          <div className="-mx-4 border-t border-[var(--glass-cizgi)] md:mt-3">
-          <p className="px-4 pt-2 text-xs text-white/60">Bankadan teyit edilip Para Trafiği&apos;ne işlenene ve görev kapatılana kadar burada kalır.</p>
-          <ul className="flex flex-col py-1">
-            {dekontIsleri.map((i) => (
-              <li key={i.id}>
-                <Link href={`/kokpit/isler?is=${i.id}`} scroll={false} className="flex min-h-8 items-center justify-between gap-2 px-4 py-1.5 text-sm text-white hover:bg-white/[0.05]">
-                  <span className="min-w-0 flex-1 truncate">{i.baslik}</span>
-                  <span className="shrink-0 text-sm text-white/60">
-                    {ad.get(i.sorumluId ?? "") ?? "Atanmadı"} · {i.olusturmaTarihi.toLocaleDateString("tr-TR", { day: "numeric", month: "long", timeZone: "Europe/Istanbul" })}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          </div>
-          </TelefondaKatla>
-          </div>
-        </section>
-      )}
       <OdakKutusu
         bugun={bugun}
         kartlar={odaklar.map((o) => ({ id: o.is.id, baslik: o.is.baslik, durum: o.is.durum, tur: o.is.tur, vade: o.is.vade ? o.is.vade.toISOString().slice(0, 10) : "", maddeToplam: o.is.maddeler.length, maddeTamam: o.is.maddeler.filter((m) => m.tamam).length, sorumluAd: o.is.sorumluId ? (ad.get(o.is.sorumluId) ?? "—") : "Atanmadı" }))}
@@ -159,9 +111,7 @@ export default async function IslerSayfasi({ searchParams }: { searchParams: Pro
         yargiTurleri={yargiTurleri}
         bugun={bugun}
         takvimOgeleri={takvimOgeleri}
-        smmUyarilari={smmUyarilari}
-        eksiUyarilari={eksiUyarilari}
-        eksiErtelenen={eksiErtelenen}
+        bakiyeYetkisi={hepsiniGorur}
         seciliId={detay ? seciliId : undefined}
         isler={isler.map((i) => ({
           id: i.id,
@@ -174,8 +124,9 @@ export default async function IslerSayfasi({ searchParams }: { searchParams: Pro
           yorumSayisi: i._count.yorumlar,
           maddeToplam: i.maddeler.length,
           maddeTamam: i.maddeler.filter((m) => m.tamam).length,
-          dosyaId: i.dosyaId ?? "",
+          dosyaId: i.dosyaId ?? (/^(eksi|smm):/.test(i.kaynak ?? "") ? (i.kaynak ?? "").split(":")[1] ?? "" : ""),
           tur: i.tur,
+          hatirlatma: i.kaynak?.startsWith("eksi:") ? ("eksi" as const) : i.kaynak?.startsWith("smm:") ? ("smm" as const) : i.kaynak?.startsWith("dekont:") ? ("dekont" as const) : ("" as const),
           sinif: i.sinif ?? "",
           oncelik: i.oncelik ?? "",
           hedef: i.haftalikHedef ?? 0,

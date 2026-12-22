@@ -54,7 +54,7 @@ export async function smmGorevleriniGuncelle(dosyaIdleri: string[], bildirim = t
           aciklama:
             `${etiket} dosyasında ${hesap.no} - ${hesap.ad} hesabına ${para.format(fark)} tutarında vekalet ücreti girişi var` +
             `${enYuksek > 0 ? " (daha önce kesilen makbuzun üzerine yeni giriş)" : ""}. Serbest meslek makbuzu kesildi mi?\n` +
-            `Kesildiyse Görevler sayfasındaki "SMM kesme uyarıları" bölümünden "SMM kestim" kutusunu işaretleyin.\n` +
+            `Kesildiyse Görevler listesinde görevin yanındaki "SMM kestim" düğmesine basın.\n` +
             `Dosya: /kokpit/dava-dosyalari/${dosyaId}`,
           tur: "PARCA",
           kaynak: `${onek}${toplam}`,
