@@ -7,6 +7,7 @@ import {
 import { cmkDurumSecenekleri, cmkDurumListesiniDuzenlemeIcin } from "@/modules/cmk-dosyalari/lib/durumlar";
 import { SecenekDuzenleyiciPenceresi } from "@/core/secenek/secenek-duzenleyici-penceresi";
 import { CMKOzetSeridi } from "@/modules/cmk-dosyalari/components/cmk-ozet-seridi";
+import { DosyaTuruSecici } from "../dosya-turu-secici";
 import { CMKDosyalarTablosu } from "./cmk-dosyalar-tablosu";
 import { Dugme } from "@/core/ui/button";
 import { CanliFiltreFormu } from "@/core/ui/canli-filtre-formu";
@@ -63,6 +64,7 @@ export default async function CMKDosyalariSayfasi({
 
   return (
     <div className="pt-3">
+      <DosyaTuruSecici secili="cmk-dosyalari" />
       <div className="mb-3 flex items-center justify-between gap-3 md:mb-6">
         <h1 className="text-3xl font-bold tracking-tight text-white md:text-2xl md:font-semibold">CMK Dosyaları</h1>
         <Link href="/kokpit/cmk-dosyalari/yeni" className="shrink-0">
