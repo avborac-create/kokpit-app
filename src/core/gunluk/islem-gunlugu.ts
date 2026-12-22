@@ -15,7 +15,8 @@ type IsSilVeri = { tur: "IS_SIL"; agac: Satir & { maddeler: Satir[]; yorumlar: (
 type IsDurumVeri = { tur: "IS_DURUM"; isId: string; once: { durum: string; tamamlanmaTarihi: string | null }; sonra: { durum: string; tamamlanmaTarihi: string | null } };
 type CmkDurum = { cmkDurumu: string; durumId: string; durumKoduId: string | null; kapanisTarihi: string | null };
 type CmkDurumVeri = { tur: "CMK_DURUM"; dosyaId: string; once: CmkDurum; sonra: CmkDurum };
-type Veri = CariVeri | IsSilVeri | IsDurumVeri | CmkDurumVeri;
+type HizliDosyaVeri = { tur: "HIZLI_DOSYA"; kullaniciId: string; dosyaId: string; liste: "HIZLI" | "SIK"; once: boolean; sonra: boolean };
+type Veri = CariVeri | IsSilVeri | IsDurumVeri | CmkDurumVeri | HizliDosyaVeri;
 
 class Cakisma extends Error {}
 
@@ -204,6 +205,30 @@ async function cmkDurumUygula(veri: CmkDurumVeri, yon: "geri" | "ileri") {
   ]);
 }
 
+// ---- Canta (Hizli Dosya / Sik Kullanilan) yildizi ----
+export async function hizliDosyaGunluge(ozet: string, kullaniciId: string, dosyaId: string, liste: "HIZLI" | "SIK", once: boolean, sonra: boolean) {
+  if (once === sonra) return;
+  try {
+    await gunlugeYaz(kullaniciId, ozet, { tur: "HIZLI_DOSYA", kullaniciId, dosyaId, liste, once, sonra });
+  } catch {
+    // gunluk yazilamazsa asil islem etkilenmez
+  }
+}
+
+async function hizliDosyaUygula(veri: HizliDosyaVeri, yon: "geri" | "ileri") {
+  const [simdi, hedef] = yon === "geri" ? [veri.sonra, veri.once] : [veri.once, veri.sonra];
+  const anahtar = { kullaniciId: veri.kullaniciId, dosyaId: veri.dosyaId, liste: veri.liste };
+  const var_ = (await prisma.hizliDosya.findFirst({ where: anahtar, select: { id: true } })) !== null;
+  if (var_ !== simdi) throw new Cakisma("Bu işlem artık geri alınamıyor: dosyanın Çanta durumu sonradan değiştirilmiş.");
+  if (hedef) {
+    const dosya = await prisma.davaDosyasi.findUnique({ where: { id: veri.dosyaId }, select: { id: true } });
+    if (!dosya) throw new Cakisma("Bu işlem artık geri alınamıyor: dosya silinmiş.");
+    await prisma.hizliDosya.create({ data: anahtar });
+  } else {
+    await prisma.hizliDosya.deleteMany({ where: anahtar });
+  }
+}
+
 // ---- Geri al / yeniden uygula ----
 export async function geriAlVeyaYenidenUygula(yon: "geri" | "ileri"): Promise<{ hata?: string; ozet?: string }> {
   const k = await mevcutKullanici();
@@ -218,6 +243,7 @@ export async function geriAlVeyaYenidenUygula(yon: "geri" | "ileri"): Promise<{ 
     if (veri.tur === "CARI") await cariUygula(veri, yon);
     else if (veri.tur === "IS_SIL") await isSilUygula(veri, yon);
     else if (veri.tur === "CMK_DURUM") await cmkDurumUygula(veri, yon);
+    else if (veri.tur === "HIZLI_DOSYA") await hizliDosyaUygula(veri, yon);
     else await isDurumUygula(veri, yon);
   } catch (e) {
     if (e instanceof Cakisma) {
@@ -234,6 +260,8 @@ export async function geriAlVeyaYenidenUygula(yon: "geri" | "ileri"): Promise<{ 
 }
 
 export type GunlukDurumu = {
+  // Son 20 geri alinabilir islem (en yeni once); "Son islemler" menusu icin.
+  gecmis?: { id: string; ozet: string; zaman: string }[];
   geri: { id: string; ozet: string; zaman: string } | null;
   ileri: { id: string; ozet: string; zaman: string } | null;
 };
@@ -249,11 +277,13 @@ export const gunlukDurumu = cache(async (): Promise<GunlukDurumu> => {
 async function gunlukDurumuOku(): Promise<GunlukDurumu> {
   const k = await mevcutKullanici();
   if (!k) return { geri: null, ileri: null };
-  const [g, i] = await Promise.all([
+  const [g, i, gecmis] = await Promise.all([
     prisma.islemGunlugu.findFirst({ where: { kullaniciId: k.kullaniciId, durum: "UYGULANDI" }, orderBy: { olusturmaTarihi: "desc" }, select: { id: true, ozet: true, olusturmaTarihi: true } }),
     prisma.islemGunlugu.findFirst({ where: { kullaniciId: k.kullaniciId, durum: "GERI_ALINDI" }, orderBy: { geriAlmaTarihi: "desc" }, select: { id: true, ozet: true, geriAlmaTarihi: true } }),
+    prisma.islemGunlugu.findMany({ where: { kullaniciId: k.kullaniciId, durum: "UYGULANDI" }, orderBy: { olusturmaTarihi: "desc" }, take: 20, select: { id: true, ozet: true, olusturmaTarihi: true } }),
   ]);
   return {
+    gecmis: gecmis.map((x) => ({ id: x.id, ozet: x.ozet, zaman: x.olusturmaTarihi.toISOString() })),
     geri: g ? { id: g.id, ozet: g.ozet, zaman: g.olusturmaTarihi.toISOString() } : null,
     ileri: i ? { id: i.id, ozet: i.ozet, zaman: (i.geriAlmaTarihi ?? new Date()).toISOString() } : null,
   };
