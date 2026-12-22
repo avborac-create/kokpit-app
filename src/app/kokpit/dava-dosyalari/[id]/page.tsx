@@ -14,6 +14,7 @@ import { secenekleriGetir } from "@/core/secenek/secenek-service";
 import { CMKDurumSecici } from "@/modules/cmk-dosyalari/components/cmk-durum-secici";
 import { DosyaBilgileriKabugu } from "@/modules/dava-dosyasi/components/dosya-bilgileri-kabugu";
 import { KumeKarti } from "@/modules/dava-dosyasi/components/kume-karti";
+import { AsamaRenkAyari } from "@/modules/dava-dosyasi/components/asama-renk-ayari";
 import { GenelOzelPaneller, type OzelPanel } from "@/modules/dava-dosyasi/components/genel-ozel-paneller";
 import { DavaDosyasiSekmeleri } from "@/modules/dava-dosyasi/components/dava-dosyasi-sekmeleri";
 import { BakiyeUyariOzeti } from "@/modules/dava-dosyasi/components/bakiye-uyari-ozeti";
@@ -273,6 +274,9 @@ export default async function DavaDosyasiDetaySayfasi({
   const ekonomiYetkisiVar = await ekonomiDuzenleyebilirMi();
   // Baslik/etiket degisikligi tum kullanicilari etkiledigi icin yalniz yonetici.
   const etiketDuzenleyebilir = silmeYetkisiVar;
+  const asamaRenkleri: Record<string, string> = Object.fromEntries(
+    (await prisma.asamaRengi.findMany({ select: { kod: true, renk: true } })).map((r) => [r.kod, r.renk]),
+  );
   // Yapboz özel paneller (yalnız Genel sekmesi): bu dosya türüne ya da tüm türlere ait paneller + bu dosyanın alan değerleri.
   const ozelPaneller: OzelPanel[] =
     aktifSekme === "genel"
@@ -855,6 +859,8 @@ export default async function DavaDosyasiDetaySayfasi({
             yonetici={silmeYetkisiVar}
           />
           {!yargilamaMi ? (
+            <>
+            {kullanici?.rol === "YONETICI" && <AsamaRenkAyari asamalar={akisAsamalari.map((a) => ({ kod: a.kod, etiket: a.etiket }))} renkler={asamaRenkleri} />}
             <AkisBandi
               key={akis}
               dosyaId={id}
@@ -882,9 +888,12 @@ export default async function DavaDosyasiDetaySayfasi({
               yonetici={silmeYetkisiVar}
               acikGorevler={akisGorevleri.map((g) => g.kaynak?.split(":")[2] ?? "")}
               bugun={new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(new Date())}
+              renkler={asamaRenkleri}
             />
+            </>
           ) : (
             <>
+            {kullanici?.rol === "YONETICI" && <AsamaRenkAyari asamalar={durumKodlari.filter((d) => d.kod !== "yargilamanin_yenilenmesi" && d.kod !== "diger").map((d) => ({ kod: d.kod, etiket: d.etiket }))} renkler={asamaRenkleri} />}
             <DosyaDurumBandi
               dosyaId={id}
               secenekler={durumKodlari.map((d) => ({ id: d.id, etiket: d.etiket, kod: d.kod }))}
@@ -892,6 +901,7 @@ export default async function DavaDosyasiDetaySayfasi({
               gidisSayisi={dosya.durumGidisSayisi}
               digerAdi={dosya.durumDiger}
               turGecmisi={Array.isArray(dosya.durumTurGecmisi) ? (dosya.durumTurGecmisi as unknown as DurumTuruKaydi[]) : []}
+              renkler={asamaRenkleri}
             />
             <GorevsizlikKarti
               dosyaId={id}

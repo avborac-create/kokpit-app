@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { asamaNoktaStili } from "@/modules/dava-dosyasi/lib/asama-rengi";
 import { dosyaAlanlariniGuncelle, yeniEsasTuruBaslat, type DurumTuruKaydi } from "@/modules/dava-dosyasi/lib/actions";
 
 type DurumSecenegi = { id: string; etiket: string; kod: string };
@@ -29,6 +30,7 @@ export function DosyaDurumBandi({
   gidisSayisi,
   digerAdi,
   turGecmisi,
+  renkler,
 }: {
   dosyaId: string;
   secenekler: DurumSecenegi[];
@@ -36,6 +38,7 @@ export function DosyaDurumBandi({
   gidisSayisi: number | null;
   digerAdi: string | null;
   turGecmisi: DurumTuruKaydi[];
+  renkler?: Record<string, string>;
 }) {
   const router = useRouter();
   const [bekliyor, startTransition] = useTransition();
@@ -178,12 +181,15 @@ export function DosyaDurumBandi({
               className="group relative flex w-full flex-col items-center gap-1 px-1 text-center outline-none disabled:cursor-default"
             >
               <span
+                style={asamaNoktaStili(renkler?.[s.kod], aktif, gecildi) ?? undefined}
                 className={`relative z-[1] h-[17px] w-[17px] rounded-full border-[3px] transition ${
-                  aktif
-                    ? "border-[var(--accent)] bg-[var(--accent)] shadow-[0_0_0_4px_rgba(143,180,232,0.25)]"
-                    : gecildi
-                      ? "border-[var(--accent)] bg-[var(--accent)]"
-                      : "border-white/25 bg-[#2f343c] group-hover:border-[#8fb4e8] group-focus-visible:border-[#8fb4e8]"
+                  renkler?.[s.kod]
+                    ? ""
+                    : aktif
+                      ? "border-[var(--accent)] bg-[var(--accent)] shadow-[0_0_0_4px_rgba(143,180,232,0.25)]"
+                      : gecildi
+                        ? "border-[var(--accent)] bg-[var(--accent)]"
+                        : "border-white/25 bg-[#2f343c] group-hover:border-[#8fb4e8] group-focus-visible:border-[#8fb4e8]"
                 }`}
               />
               <span className={`text-xs leading-tight sm:text-xs ${aktif ? "font-bold text-white" : "font-medium text-white/60 group-hover:text-white"}`}>
