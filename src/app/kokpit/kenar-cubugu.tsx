@@ -1,5 +1,6 @@
 "use client";
 
+import { LISTE_SIMGESI } from "@/core/hizli-dosya/liste-simgesi";
 import { CantaDeposuYazici } from "@/core/hizli-dosya/canta-deposu";
 import { useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
@@ -254,7 +255,8 @@ function CantaIcerigi({ dosyalar, yol }: { dosyalar: { id: string; no: string; a
         const liste = dosyalar.filter((d) => d.liste === k);
         return (
           <div key={k} className="md:group-data-[dar=true]/menu:hidden">
-            <p className="flex items-center gap-2 pl-9 pr-3 pt-2 text-xs font-bold uppercase tracking-wide text-[#f5b942]">
+            <p className={`flex items-center gap-2 pl-9 pr-3 pt-2 text-xs font-bold uppercase tracking-wide ${LISTE_SIMGESI[k].renk}`}>
+              <span aria-hidden="true">{LISTE_SIMGESI[k].simge}</span>
               <span className="flex-1">{ad}</span>
               <span className="rounded-full bg-white/10 px-1.5 text-[11px] font-semibold text-white/70">{liste.length}</span>
             </p>
@@ -289,9 +291,9 @@ function HizliDosyaSatiri({ dosya, seciliMi }: { dosya: { id: string; no: string
         title="Çantamdan çıkar"
         aria-label={`${dosya.no} dosyasını Çantamdan çıkar`}
         onClick={() => void cantaDegistir(dosya.id, dosya.liste, false)}
-        className="absolute right-2 top-1/2 -translate-y-1/2 text-base leading-none text-[#f5b942] hover:text-white md:group-data-[dar=true]/menu:hidden"
+        className={`absolute right-2 top-1/2 -translate-y-1/2 text-base leading-none ${LISTE_SIMGESI[dosya.liste].renk} hover:text-white md:group-data-[dar=true]/menu:hidden`}
       >
-        ★
+        {LISTE_SIMGESI[dosya.liste].simge}
       </button>
     </div>
   );
