@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LISTE_SIMGESI } from "@/core/hizli-dosya/liste-simgesi";
 import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
 import { hizliDosyalariGetir } from "@/core/hizli-dosya/queries";
 import { CantaCikarDugmesi } from "./cikar-dugmesi";
@@ -19,7 +20,7 @@ export default async function CantamSayfasi() {
       {gruplar.map((g) => {
         const liste = dosyalar.filter((d) => d.liste === g.liste);
         return (
-          <KatlanabilirGrup key={g.liste} anahtar={g.liste} baslik={g.baslik} adet={liste.length}>
+          <KatlanabilirGrup key={g.liste} anahtar={g.liste} baslik={`${LISTE_SIMGESI[g.liste].simge} ${g.baslik}`} adet={liste.length}>
             {liste.length === 0 ? (
               <p className="py-3 text-sm text-white/45">{g.bos}</p>
             ) : (

@@ -2,13 +2,16 @@
 
 import { useState, useTransition } from "react";
 import { cantaDegistir } from "./actions";
+import { LISTE_SIMGESI } from "./liste-simgesi";
 
 type Liste = "HIZLI" | "SIK";
+
 
 function Satir({ liste, baslik, aciklama, secili, bekliyor, degistir }: { liste: Liste; baslik: string; aciklama: string; secili: Liste[]; bekliyor: boolean; degistir: (l: Liste) => void }) {
   return (
     <button type="button" disabled={bekliyor} onClick={() => degistir(liste)} className="flex w-full items-start gap-2 rounded-md px-2.5 py-2 text-left hover:bg-white/10">
       <span aria-hidden="true" className="mt-0.5 w-4 text-[#f5b942]">{secili.includes(liste) ? "✓" : ""}</span>
+      <span aria-hidden="true" className={`mt-0.5 w-4 ${LISTE_SIMGESI[liste].renk}`}>{LISTE_SIMGESI[liste].simge}</span>
       <span>
         <span className="block text-sm text-white">{baslik}</span>
         <span className="block text-xs text-white/50">{aciklama}</span>
@@ -49,9 +52,11 @@ export function YildizDugmesi({ dosyaId, listeler, kucuk = false, sagaHizala = f
         aria-expanded={acik}
         title="Çantama ekle"
         onClick={() => acikAyarla(!acik)}
-        className={`grid ${kucuk ? "h-6 w-6" : "h-7 w-7"} place-items-center rounded-md text-lg leading-none transition-colors hover:bg-white/10 ${secili.length ? "text-[#f5b942]" : "text-white/45 hover:text-white/80"}`}
+        className={`grid ${kucuk ? "h-6 w-6" : "h-7 w-7"} place-items-center rounded-md text-lg leading-none transition-colors hover:bg-white/10 ${secili.length ? "" : "text-white/45 hover:text-white/80"}`}
       >
-        <span aria-hidden="true">{secili.length ? "★" : "☆"}</span>
+        <span aria-hidden="true">
+          {secili.length ? (["HIZLI", "SIK"] as Liste[]).filter((l) => secili.includes(l)).map((l) => <span key={l} className={LISTE_SIMGESI[l].renk}>{LISTE_SIMGESI[l].simge}</span>) : "☆"}
+        </span>
         <span className="sr-only">Çantama ekle</span>
       </button>
       {acik && (
