@@ -96,6 +96,14 @@ export default async function DavaDosyalariSayfasi({
               <SutunDuzeniPaneli tabloAnahtari="dava-dosyalari" ogeler={sutunPaneliOgeleri} />
             </span>
           )}
+          {kullanici?.rol === "YONETICI" && (
+            <Link
+              href="/kokpit/dava-dosyalari/kume-gocu"
+              className="whitespace-nowrap rounded-full border border-amber-400/50 px-3 py-1.5 text-xs font-semibold text-amber-300 hover:bg-amber-400/10 max-md:hidden"
+            >
+              Küme geçişi
+            </Link>
+          )}
           <Link href={`/kokpit/dava-dosyalari/yeni${params.musteri ? `?musteriId=${params.musteri}` : ""}`}>
             <Dugme className="whitespace-nowrap max-md:!h-11 max-md:!rounded-full max-md:!px-5">+ Yeni Dosya</Dugme>
           </Link>
