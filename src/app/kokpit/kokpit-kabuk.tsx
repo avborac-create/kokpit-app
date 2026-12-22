@@ -82,7 +82,6 @@ export function KokpitKabuk({
           <MarkaLogosu boyut={40} className="shrink-0 rounded-xl" />
           <div className="min-w-0 flex-1 md:group-data-[dar=true]/menu:hidden">
             <p className="text-base font-semibold tracking-tight text-white">KOKPİT</p>
-            <p className="text-sm text-white/45">Eces Hukuk Bürosu</p>
           </div>
           <button
             type="button"
