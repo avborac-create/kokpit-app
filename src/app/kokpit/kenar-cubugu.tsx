@@ -248,14 +248,8 @@ function CantaIcerigi({ dosyalar, yol }: { dosyalar: { id: string; no: string; a
     { k: "HIZLI", ad: "Hızlı Dosya", bos: "Yarınki duruşma gibi geçici dosyalar" },
     { k: "SIK", ad: "Sık Kullanılan", bos: "Sürekli işiniz düşen kalıcı dosyalar" },
   ];
-  const hicYok = dosyalar.length === 0;
   return (
     <>
-      {hicYok && (
-        <p className="mx-2 my-1 rounded-lg border border-dashed border-white/20 px-3 py-2 text-xs leading-snug text-white/60 md:group-data-[dar=true]/menu:hidden">
-          <span className="text-[#f5b942]">☆</span> Dosya kartındaki yıldız simgesiyle dosyayı Çantaya ekleyin.
-        </p>
-      )}
       {bolumler.map(({ k, ad, bos }) => {
         const liste = dosyalar.filter((d) => d.liste === k);
         return (
@@ -264,7 +258,7 @@ function CantaIcerigi({ dosyalar, yol }: { dosyalar: { id: string; no: string; a
               <span className="flex-1">{ad}</span>
               <span className="rounded-full bg-white/10 px-1.5 text-[11px] font-semibold text-white/70">{liste.length}</span>
             </p>
-            {liste.length === 0 && !hicYok && <p className="py-1 pl-9 pr-3 text-xs text-white/40">{bos}</p>}
+            {liste.length === 0 && <p className="py-1 pl-9 pr-3 text-xs text-white/40">{bos}</p>}
             {liste.map((d) => (
               <HizliDosyaSatiri key={`${d.liste}-${d.id}`} dosya={d} seciliMi={yol === `/kokpit/dava-dosyalari/${d.id}` || yol.startsWith(`/kokpit/dava-dosyalari/${d.id}/`)} />
             ))}
