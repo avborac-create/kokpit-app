@@ -46,7 +46,7 @@ export function DavaDosyasiSekmeleri({ dosyaId, aktif, kimlik, taraflar, ek, eyl
   return (
     <>
     <div ref={nobetci} aria-hidden className="h-px w-full" />
-    <div className="sticky top-0 z-30 -mx-3 mb-4 flex items-center gap-4 border-b border-white/[0.08] bg-[color-mix(in_srgb,var(--background-2)_95%,transparent)] px-3 py-1.5 backdrop-blur-md md:-mx-6 md:px-6">
+    <div className="sticky top-0 z-30 -mx-3 mb-4 flex items-center gap-4 border-b border-white/[0.08] bg-[color-mix(in_srgb,var(--background-2)_95%,transparent)] px-3 py-1.5 backdrop-blur-md md:-mx-3 md:rounded-[10px] md:border md:px-3">
     <div ref={sekmeKutusu} className="flex w-full min-w-0 max-w-2xl gap-1 overflow-x-auto [scrollbar-width:none] md:shrink-0 md:gap-5 md:overflow-visible [&::-webkit-scrollbar]:hidden" role="tablist" aria-label="Dosya bölümleri">
       {sekmeler.map((sekme) => {
         const aktifMi = sekme.anahtar === aktif;
