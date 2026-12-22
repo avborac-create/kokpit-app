@@ -10,6 +10,7 @@ export const DAVA_DOSYALARI_SUTUN_ETIKETLERI: Record<string, string> = {
   birimAdi: "Birim",
   dosyaNo: "Dosya No",
   dosyaTipi: "Dosya Tipi",
+  sifat: "Sıfat",
   muvekkiller: "Müvekkil",
   karsiTaraflar: "Karşı Taraf",
   sorumluAvukat: "Sorumlu Avukat",
@@ -19,6 +20,7 @@ export const DAVA_DOSYALARI_SUTUN_ETIKETLERI: Record<string, string> = {
 // Kisaltilmis etiketlerin imlec uzerine gelince gosterilen tam adi.
 export const DAVA_DOSYALARI_SUTUN_ACIKLAMALARI: Record<string, string> = {
   buroNo: "OBJEKT BÜRO NO",
+  sifat: "Müvekkilin dosyadaki sıfatı (sanık, müşteki, ilgili, alacaklı…) · hücreye tıklayıp değiştirin ya da yeni sıfat yazın",
   tur: "Tür (Dava › Hukuk, İcra…) · Konu (Çek, Bono…)",
 };
 

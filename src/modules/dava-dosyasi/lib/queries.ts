@@ -1,5 +1,6 @@
 import { kokpitNoGoster } from "@/modules/dava-dosyasi/lib/kokpit-no";
 import { varyantlarla } from "@/core/arama";
+import { catiKimlikleri } from "@/modules/cati-kavram/queries";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/core/db/prisma";
 
@@ -7,6 +8,10 @@ export type DavaDosyasiFiltre = {
   arama?: string;
   durumKod?: string;
   musteriId?: string;
+  // true ise musteriId'nin kendisi + ona bagli kayitlar (sirketleri) + dosyada "ilgili kisi" olarak gecen dosyalar.
+  kisiGrubu?: boolean;
+  // Cati Kavram: uyelerin (ve onlara bagli sirketlerin) muvekkil ya da ilgili kisi oldugu dosyalar.
+  catiId?: string;
   // CMK dosyalari (tur=cmk_dosyasi) varsayilan olarak ana listeden ayridir; true ise dahil edilir.
   cmkDahil?: boolean;
 };
@@ -48,6 +53,28 @@ function aramaKosulu(arama?: string): Prisma.DavaDosyasiWhereInput {
           ...metin((v) => ({
             muvekkiller: { some: { musteri: { adSoyadUnvan: { ...icerir, contains: v } } } },
           })),
+          // Kisi ve sirketleri: dosyada ilgili kisi olarak gecen kisi/sifat, muvekkilin bagli oldugu kisi
+          // ve muvekkilin irtibat kisileri (sirket yetkilisi) de aranir.
+          ...metin((v) => ({
+            ilgiliKisiler: {
+              some: {
+                kaldirmaTarihi: null,
+                OR: [{ sifat: { ...icerir, contains: v } }, { musteri: { adSoyadUnvan: { ...icerir, contains: v } } }],
+              },
+            },
+          })),
+          ...metin((v) => ({
+            muvekkiller: { some: { musteri: { bagliKisi: { adSoyadUnvan: { ...icerir, contains: v } } } } },
+          })),
+          ...metin((v) => ({
+            muvekkiller: { some: { musteri: { irtibatKisileri: { some: { adSoyad: { ...icerir, contains: v } } } } } },
+          })),
+          ...metin((v) => ({
+            muvekkiller: { some: { musteri: { catiUyelikleri: { some: { kaldirmaTarihi: null, cati: { kaldirmaTarihi: null, ad: { ...icerir, contains: v } } } } } } },
+          })),
+          ...metin((v) => ({
+            ilgiliKisiler: { some: { kaldirmaTarihi: null, musteri: { catiUyelikleri: { some: { kaldirmaTarihi: null, cati: { kaldirmaTarihi: null, ad: { ...icerir, contains: v } } } } } } },
+          })),
           ...metin((v) => ({
             karsiTaraflar: { some: { karsiTaraf: { ad: { ...icerir, contains: v } } } },
           })),
@@ -67,12 +94,43 @@ function aramaKosulu(arama?: string): Prisma.DavaDosyasiWhereInput {
   };
 }
 
+// Bir kisinin grubu: kendisi + ona baglanan kayitlar (sirketleri).
+export async function kisiGrubuKimlikleri(musteriId: string): Promise<string[]> {
+  const bagli = await prisma.musteri.findMany({ where: { bagliKisiId: musteriId }, select: { id: true } });
+  return [musteriId, ...bagli.map((b) => b.id)];
+}
+
 export async function davaDosyalariniListele(filtre: DavaDosyasiFiltre = {}) {
+  const grupKimlikleri = filtre.musteriId && filtre.kisiGrubu ? await kisiGrubuKimlikleri(filtre.musteriId) : null;
+  const catiUyeleri = filtre.catiId ? await catiKimlikleri(filtre.catiId) : null;
   return prisma.davaDosyasi.findMany({
     where: {
       ...aramaKosulu(filtre.arama),
+      // AND icinde: asagidaki kisi/musteri OR kosuluyla carpismasin.
+      ...(catiUyeleri
+        ? {
+            AND: [
+              ...((aramaKosulu(filtre.arama).AND as Prisma.DavaDosyasiWhereInput[]) ?? []),
+              {
+                OR: [
+                  { muvekkiller: { some: { musteriId: { in: catiUyeleri } } } },
+                  { ilgiliKisiler: { some: { musteriId: { in: catiUyeleri }, kaldirmaTarihi: null } } },
+                ],
+              },
+            ],
+          }
+        : {}),
       ...(filtre.durumKod ? { durum: { kod: filtre.durumKod } } : {}),
-      ...(filtre.musteriId ? { muvekkiller: { some: { musteriId: filtre.musteriId } } } : {}),
+      ...(grupKimlikleri
+        ? {
+            OR: [
+              { muvekkiller: { some: { musteriId: { in: grupKimlikleri } } } },
+              { ilgiliKisiler: { some: { musteriId: { in: grupKimlikleri }, kaldirmaTarihi: null } } },
+            ],
+          }
+        : filtre.musteriId
+          ? { muvekkiller: { some: { musteriId: filtre.musteriId } } }
+          : {}),
       ...(filtre.cmkDahil ? {} : { NOT: { tur: { is: { kod: "cmk_dosyasi" } } } }),
     },
     // Liste ekrani (bkz. dava-dosyalari/page.tsx) hukukiIliskiTuru ve
@@ -88,6 +146,7 @@ export async function davaDosyalariniListele(filtre: DavaDosyasiFiltre = {}) {
       anaDosya: { select: { id: true, kayitNo: true } },
       // İlk kaydedilen taraf başta (listede yalnız o gösterilir).
       karsiTaraflar: { include: { karsiTaraf: true }, orderBy: { olusturmaTarihi: "asc" } },
+      muvekkilSifatiDegeri: { select: { etiket: true } },
       muvekkiller: { include: { musteri: true } },
     },
     orderBy: { olusturmaTarihi: "desc" },

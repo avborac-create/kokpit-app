@@ -20,12 +20,13 @@ import { DosyalarTablosu } from "./dosyalar-tablosu";
 import { DosyalarTelefonListesi } from "./dosyalar-telefon-listesi";
 import { FiltreKaydedici } from "./filtre-kaydedici";
 import { DosyaFiltre } from "./dosya-filtre";
+import { catiSecenekleri } from "@/modules/cati-kavram/queries";
 import { DOSYA_FILTRE_COOKIE } from "./filtre-sabitleri";
 
 export default async function DavaDosyalariSayfasi({
   searchParams,
 }: {
-  searchParams: Promise<{ arama?: string; durum?: string; musteri?: string; temizle?: string; cmk?: string }>;
+  searchParams: Promise<{ arama?: string; durum?: string; musteri?: string; temizle?: string; cmk?: string; grup?: string; cati?: string }>;
 }) {
   const params = await searchParams;
 
@@ -33,22 +34,24 @@ export default async function DavaDosyalariSayfasi({
   // filtre-kaydedici.tsx). URL'de hic filtre/temizle yoksa kayitli olana gider.
   // Bos gonderilen form (?arama=&durum=) de "kullanici filtreyi kaldirdi"
   // anlamina gelir - deger bos olsa bile anahtarin varligi sayilir.
-  const urldeFiltreVar = [params.arama, params.durum, params.musteri, params.temizle, params.cmk].some((d) => d !== undefined);
+  const urldeFiltreVar = [params.arama, params.durum, params.musteri, params.temizle, params.cmk, params.grup, params.cati].some((d) => d !== undefined);
   if (!urldeFiltreVar) {
     const kayitli = (await cookies()).get(DOSYA_FILTRE_COOKIE)?.value;
     if (kayitli) redirect(`/kokpit/dava-dosyalari?${decodeURIComponent(kayitli)}`);
   }
   // CMK ayri tutulur; ama arama yazilinca ya da muvekkil suzgeci varken kaybolmasin.
-  const cmkDahil = params.cmk === "1" || Boolean(params.arama?.trim()) || Boolean(params.musteri);
-  const [avukatlar, dosyalar, durumlar, kullanici, sutunDuzeni, filtreMusteri, etiketDegisiklikleri] = await Promise.all([
+  const cmkDahil = params.cmk === "1" || Boolean(params.arama?.trim()) || Boolean(params.musteri) || Boolean(params.cati);
+  const [avukatlar, dosyalar, durumlar, kullanici, sutunDuzeni, filtreMusteri, etiketDegisiklikleri, sifatlar] = await Promise.all([
     vekilAdaylariniGetir(),
-    davaDosyalariniListele({ arama: params.arama, durumKod: params.durum, musteriId: params.musteri, cmkDahil: cmkDahil }),
+    davaDosyalariniListele({ arama: params.arama, durumKod: params.durum, musteriId: params.musteri, kisiGrubu: params.grup === "1", catiId: params.cati, cmkDahil: cmkDahil }),
     secenekleriGetir("dava_dosyasi_durumu"),
     mevcutKullanici(),
     tabloSutunDuzeniniGetir("dava-dosyalari"),
     params.musteri ? musteriGetir(params.musteri) : null,
     etiketleriGetir(),
+    secenekleriGetir("muvekkil_sifati"),
   ]);
+  const catilar = await catiSecenekleri();
   // Yonetici basliga tiklayip adini degistirebilir (bkz. dosyalar-tablosu.tsx); degisiklikler arayuz_etiketleri'nde durur.
   const sutunEtiketleri = Object.fromEntries(
     Object.entries(DAVA_DOSYALARI_SUTUN_ETIKETLERI).map(([a, v]) => [a, etiketDegisiklikleri[`tablo.dava-dosyalari.sutun.${a}`] ?? v]),
@@ -67,6 +70,11 @@ export default async function DavaDosyalariSayfasi({
   else {
     DAVA_DOSYALARI_VARSAYILAN_SUTUN_SIRASI.forEach((a, i) => {
       if (sutunSirasi.includes(a)) return;
+      // "Sıfat" her zaman Müvekkil sütununun hemen soluna konur.
+      if (a === "sifat" && sutunSirasi.includes("muvekkiller")) {
+        sutunSirasi.splice(sutunSirasi.indexOf("muvekkiller"), 0, a);
+        return;
+      }
       const oncul = i > 0 ? sutunSirasi.indexOf(DAVA_DOSYALARI_VARSAYILAN_SUTUN_SIRASI[i - 1]) : -1;
       sutunSirasi.splice(oncul >= 0 ? oncul + 1 : sutunSirasi.length, 0, a);
     });
@@ -96,6 +104,14 @@ export default async function DavaDosyalariSayfasi({
               <SutunDuzeniPaneli tabloAnahtari="dava-dosyalari" ogeler={sutunPaneliOgeleri} />
             </span>
           )}
+          {kullanici?.rol === "YONETICI" && (
+            <Link
+              href="/kokpit/dava-dosyalari/kume-gocu"
+              className="whitespace-nowrap rounded-full border border-amber-400/50 px-3 py-1.5 text-xs font-semibold text-amber-300 hover:bg-amber-400/10 max-md:hidden"
+            >
+              Küme geçişi
+            </Link>
+          )}
           <Link href={`/kokpit/dava-dosyalari/yeni${params.musteri ? `?musteriId=${params.musteri}` : ""}`}>
             <Dugme className="whitespace-nowrap max-md:!h-11 max-md:!rounded-full max-md:!px-5">+ Yeni Dosya</Dugme>
           </Link>
@@ -117,6 +133,15 @@ export default async function DavaDosyalariSayfasi({
           >
             Müvekkil Ekonomisi
           </Link>
+          {params.musteri && (
+            <Link
+              href={`/kokpit/dava-dosyalari?musteri=${params.musteri}${params.grup === "1" ? "" : "&grup=1"}`}
+              className={`rounded-full border px-3 py-1 text-xs font-semibold ${params.grup === "1" ? "border-[var(--accent)] bg-[var(--accent)]/30 text-white" : "border-white/20 text-white/70 hover:text-white"}`}
+              title="Kişiye bağlı şirketlerin ve dosyada ilgili kişi olarak geçtiği dosyaların hepsini göster"
+            >
+              👤 {filtreMusteri.adSoyadUnvan} ve şirketleri {params.grup === "1" ? "✓" : ""}
+            </Link>
+          )}
           <Link href="/kokpit/dava-dosyalari?temizle=1" className="ml-auto text-white/50 hover:text-white">
             Filtreyi kaldır ✕
           </Link>
@@ -127,6 +152,9 @@ export default async function DavaDosyalariSayfasi({
         arama={params.arama ?? ""}
         durum={params.durum ?? ""}
         musteri={params.musteri}
+        grup={params.grup === "1"}
+        cati={params.cati ?? ""}
+        catilar={catilar}
         cmk={params.cmk === "1"}
         durumlar={durumlar.map((d) => ({ id: d.id, kod: d.kod, etiket: d.etiket }))}
       />
@@ -142,6 +170,7 @@ export default async function DavaDosyalariSayfasi({
         silmeYetkisiVar={silmeYetkisiVar}
         durumlar={durumlar.map((d) => ({ id: d.id, etiket: d.etiket }))}
         avukatlar={avukatlar.map((a) => ({ id: a.id, adSoyad: a.adSoyad }))}
+        sifatlar={sifatlar.map((s) => ({ id: s.id, etiket: s.etiket }))}
       />
       </div>
     </div>

@@ -703,6 +703,18 @@ const DETAY_DUZENLENEBILIR_ALANLAR = [
   "birimAdi", "davaKonusu", "buroNo", "dosyaNo", "talepSonucu", "durusmaTarihi",
 ];
 
+// Listeden sıfat seçme ya da yeni sıfat yazma (yeni yazılan listeye kalıcı eklenir; Ayarlar > Seçenek
+// Listeleri'nden düzeltilebilir). Eski sıfat değişikliği kayıtlı veriyi bozmaz; yalnız bu dosyanın sıfatı değişir.
+export async function muvekkilSifatiniAyarla(dosyaId: string, secimId: string, yeniEtiket: string) {
+  const fd = new FormData();
+  fd.set("muvekkilSifatiId", secimId);
+  fd.set("yeniEtiket", yeniEtiket);
+  const id = await manuelSecenekIdCozumle(fd, "muvekkilSifatiId", "yeniEtiket", "muvekkil_sifati");
+  if (!id) throw new Error("Sıfat seçin ya da yazın.");
+  await dosyaAlanlariniGuncelle(dosyaId, { muvekkilSifatiId: id });
+  revalidatePath("/kokpit/dava-dosyalari");
+}
+
 export async function dosyaAlanlariniGuncelle(dosyaId: string, degerler: Record<string, string>) {
   const kullanici = await mevcutKullanici();
   if (!kullanici) throw new Error("Bu işlem için yetkiniz yok.");
