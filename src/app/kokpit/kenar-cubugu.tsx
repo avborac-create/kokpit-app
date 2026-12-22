@@ -117,7 +117,7 @@ export function KenarCubugu({
         {/* Kullanici istegi (21 Ara): Canta temel panellerden ayri, en ustte, ayracla. Telefonda alt sekmede (Cantam) oldugu icin gizli. */}
         {dosyaOgesiVar && (
           <div className="flex flex-col gap-3 max-md:hidden">
-            <AnaBaslik ad="Çanta" ikon={YildizIkonu} renk="#f5b942" aktif={hizliDosyalar.some((d) => yol.startsWith(`/kokpit/dava-dosyalari/${d.id}`))} varsayilanAcik>
+            <AnaBaslik ad="Çanta" ikon={YildizIkonu} renk="#f5b942" aktif={hizliDosyalar.some((d) => yol.startsWith(`/kokpit/dava-dosyalari/${d.id}`))} varsayilanAcik cizgisiz>
               <CantaIcerigi dosyalar={hizliDosyalar} yol={yol} />
             </AnaBaslik>
             <div role="separator" className="mx-3 h-px bg-white/15" />
@@ -281,10 +281,12 @@ function HizliDosyaSatiri({ dosya, seciliMi }: { dosya: { id: string; no: string
         href={`/kokpit/dava-dosyalari/${dosya.id}`}
         aria-current={seciliMi ? "page" : undefined}
         title={`${dosya.no} · ${dosya.ad}`}
-        className={`${SATIR} menu-satir h-10 pl-9 pr-9 text-sm md:h-[34px] ${seciliMi ? SECILI : "text-white/85 hover:bg-white/[0.06]"}`}
+        className={`${SATIR} menu-satir min-h-11 py-1 pl-9 pr-9 text-sm md:min-h-[44px] ${seciliMi ? SECILI : "text-white/85 hover:bg-white/[0.06]"}`}
       >
-        <span className="shrink-0 font-mono text-xs text-white/50 md:group-data-[dar=true]/menu:hidden">{dosya.no}</span>
-        <span className="flex-1 truncate md:group-data-[dar=true]/menu:hidden">{dosya.ad}</span>
+        <span className="flex min-w-0 flex-1 flex-col leading-tight md:group-data-[dar=true]/menu:hidden">
+          <span className="font-mono text-[11px] text-white/50">{dosya.no}</span>
+          <span className="break-words font-semibold leading-snug">{dosya.ad}</span>
+        </span>
       </Link>
       <button
         type="button"
@@ -317,6 +319,7 @@ function AnaBaslik({
   aktif,
   rozetSayisi = 0,
   varsayilanAcik = false,
+  cizgisiz = false,
   children,
 }: {
   ad: string;
@@ -325,6 +328,7 @@ function AnaBaslik({
   aktif: boolean;
   rozetSayisi?: number;
   varsayilanAcik?: boolean;
+  cizgisiz?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -341,7 +345,7 @@ function AnaBaslik({
         <OkKirilimIkonu className="h-3.5 w-3.5 shrink-0 text-white/30 transition-transform group-open/baslik:rotate-90 md:group-data-[dar=true]/menu:hidden" />
       </summary>
       {/* Alt menuler girintili: ust satirin simgesinden asagi inen ince kilavuz cizgi. Dar menude girinti yok. */}
-      <div className="relative mt-0.5 flex flex-col gap-0.5 before:absolute before:bottom-2 before:left-[22px] before:top-0.5 before:w-px before:bg-white/20 md:group-data-[dar=true]/menu:before:hidden">
+      <div className={`relative mt-0.5 flex flex-col gap-0.5 ${cizgisiz ? "" : "before:absolute before:bottom-2 before:left-[22px] before:top-0.5 before:w-px before:bg-white/20"} md:group-data-[dar=true]/menu:before:hidden`}>
         {children}
       </div>
     </details>
