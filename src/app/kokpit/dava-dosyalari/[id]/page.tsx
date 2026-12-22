@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { sorusturmaMi, dosyaNoEtiketi, talimatKaynagi } from "@/modules/dava-dosyasi/lib/dosya-kimligi";
 import { KunyeSeridi } from "@/core/ui/kunye-seridi";
-import { KunyeListesi } from "@/modules/dava-dosyasi/components/kunye-listesi";
 import { MobilSabitBaslik } from "@/core/ui/mobil-sabit-baslik";
 import { notFound } from "next/navigation";
 import { davaDosyasiGetir, kumeyeEklenebilirDosyalar, anaDosyaAdaylariniGetir, vekilAdaylariniGetir, calisilanAvukatlariGetir } from "@/modules/dava-dosyasi/lib/queries";
@@ -15,6 +14,7 @@ import { CMKDurumSecici } from "@/modules/cmk-dosyalari/components/cmk-durum-sec
 import { DosyaBilgileriKabugu } from "@/modules/dava-dosyasi/components/dosya-bilgileri-kabugu";
 import { KumeKarti } from "@/modules/dava-dosyasi/components/kume-karti";
 import { AsamaRenkAyari } from "@/modules/dava-dosyasi/components/asama-renk-ayari";
+import { VitrinListesi } from "@/modules/dava-dosyasi/components/vitrin-listesi";
 import { GenelOzelPaneller, type OzelPanel } from "@/modules/dava-dosyasi/components/genel-ozel-paneller";
 import { DavaDosyasiSekmeleri } from "@/modules/dava-dosyasi/components/dava-dosyasi-sekmeleri";
 import { BakiyeUyariOzeti } from "@/modules/dava-dosyasi/components/bakiye-uyari-ozeti";
@@ -277,6 +277,42 @@ export default async function DavaDosyasiDetaySayfasi({
   const asamaRenkleri: Record<string, string> = Object.fromEntries(
     (await prisma.asamaRengi.findMany({ select: { kod: true, renk: true } })).map((r) => [r.kod, r.renk]),
   );
+  // Dosya vitrini: yerleşik bilgiler + özel (yapboz) alanlar; hangi anahtarların görüneceği kişisel > büro standardı > varsayılan.
+  const vitrinYerlesik = [
+              { anahtar: "kokpitNo", ad: "Kokpit No", deger: kokpitNoGoster(dosya) },
+              { anahtar: "buroNo", ad: "Büro No", deger: dosya.buroNo ? buroNoGoster(dosya.buroNo) : null },
+              { anahtar: "durum", ad: "Durum", deger: dosya.durum.etiket },
+              { anahtar: "birim", ad: "Birim", deger: dosya.birimAdi },
+              { anahtar: "dosyaNo", ad: "Dosya No", deger: [dosya.dosyaNo, ...dosya.ekNumaralar.map((n) => `${n.dosyaNo} (ek)`)].filter(Boolean).join(" · ") || null },
+              { anahtar: "muvekkil", ad: "Müvekkil", deger: dosya.muvekkiller.map((m) => m.musteri.adSoyadUnvan).join(", ") || dosya.cmkEki?.muvekkilAdi || null },
+              { anahtar: "karsiTaraf", ad: "Karşı Taraf", deger: dosya.karsiTaraflar.map((kt) => kt.karsiTaraf.ad).join(", ") || null },
+              { anahtar: "konu", ad: "Konu", deger: dosya.hukukiIliskiTuru?.etiket ?? (dosya.davaKonusu || dosya.konu) ?? null },
+            
+  ];
+  const vitrinOzel = (
+    await prisma.genelAlanTanimi.findMany({
+      where: { gizli: false, panel: { gizli: false, OR: [{ dosyaTuruKodu: null }, { dosyaTuruKodu: dosya.tur?.kod ?? "__yok__" }] } },
+      orderBy: [{ panel: { sira: "asc" } }, { sira: "asc" }],
+      select: { id: true, ad: true, degerler: { where: { dosyaId: id }, select: { deger: true } } },
+    })
+  ).map((a) => ({ anahtar: `ozel:${a.id}`, ad: a.ad, deger: a.degerler[0]?.deger ?? null }));
+  const vitrinOgeleri = [...vitrinYerlesik, ...vitrinOzel];
+  const vitrinKayitlari = await prisma.vitrinTercihi.findMany({ where: { kapsam: { in: ["STANDART", `K:${kullanici?.kullaniciId ?? "-"}`] } }, select: { kapsam: true, anahtarlar: true } });
+  const vitrinOku = (kapsam: string): string[] | null => {
+    const k = vitrinKayitlari.find((x) => x.kapsam === kapsam);
+    if (!k) return null;
+    try {
+      const v = JSON.parse(k.anahtarlar);
+      return Array.isArray(v) ? v.filter((x: unknown): x is string => typeof x === "string") : null;
+    } catch {
+      return null;
+    }
+  };
+  const vitrinKisisel = vitrinOku(`K:${kullanici?.kullaniciId ?? "-"}`);
+  const vitrinStandart = vitrinOku("STANDART");
+  const vitrinKaynak: "kisisel" | "standart" | "fabrika" = vitrinKisisel ? "kisisel" : vitrinStandart ? "standart" : "fabrika";
+  const vitrinEtkin = vitrinKisisel ?? vitrinStandart ?? vitrinYerlesik.map((o) => o.anahtar);
+
   // Yapboz özel paneller (yalnız Genel sekmesi): bu dosya türüne ya da tüm türlere ait paneller + bu dosyanın alan değerleri.
   const ozelPaneller: OzelPanel[] =
     aktifSekme === "genel"
@@ -776,18 +812,7 @@ export default async function DavaDosyasiDetaySayfasi({
               })}
             />
           )}
-          <KunyeListesi
-            bilgiler={[
-              { anahtar: "kokpitNo", ad: "Kokpit No", deger: kokpitNoGoster(dosya) },
-              { anahtar: "buroNo", ad: "Büro No", deger: dosya.buroNo ? buroNoGoster(dosya.buroNo) : null },
-              { anahtar: "durum", ad: "Durum", deger: dosya.durum.etiket },
-              { anahtar: "birim", ad: "Birim", deger: dosya.birimAdi },
-              { anahtar: "dosyaNo", ad: "Dosya No", deger: [dosya.dosyaNo, ...dosya.ekNumaralar.map((n) => `${n.dosyaNo} (ek)`)].filter(Boolean).join(" · ") || null },
-              { anahtar: "muvekkil", ad: "Müvekkil", deger: dosya.muvekkiller.map((m) => m.musteri.adSoyadUnvan).join(", ") || dosya.cmkEki?.muvekkilAdi || null },
-              { anahtar: "karsiTaraf", ad: "Karşı Taraf", deger: dosya.karsiTaraflar.map((kt) => kt.karsiTaraf.ad).join(", ") || null },
-              { anahtar: "konu", ad: "Konu", deger: dosya.hukukiIliskiTuru?.etiket ?? (dosya.davaKonusu || dosya.konu) ?? null },
-            ]}
-          />
+          <VitrinListesi ogeler={vitrinOgeleri} etkin={vitrinEtkin} kaynak={vitrinKaynak} yonetici={Boolean(kullanici && kullanici.rol === "YONETICI")} />
           <dl className="border-t border-white/10 pt-3 text-sm empty:hidden">
             {bakiyeEtiketleri.length > 0 && (
               <div>

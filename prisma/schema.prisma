@@ -2909,3 +2909,15 @@ model AsamaRengi {
 
   @@map("asama_renkleri")
 }
+
+// Dosya vitrini (sağ panel): hangi bilgilerin hangi sırayla hep görüneceği.
+// kapsam: "STANDART" = büro standardı (yönetici belirler), "K:<kullaniciId>" = kişisel. anahtarlar: JSON dizi (sıralı).
+model VitrinTercihi {
+  id          String   @id @default(cuid())
+  kapsam      String   @unique
+  anahtarlar  String
+  guncelleyen String
+  updatedAt   DateTime @updatedAt
+
+  @@map("vitrin_tercihleri")
+}
