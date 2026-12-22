@@ -8,6 +8,7 @@ import { donemBasi } from "./hafta";
 import { YanPanel } from "./yan-panel";
 import { OdakKutusu } from "./odak-kutusu";
 import { DekontGonder } from "./dekont-gonder";
+import { TelefondaKatla } from "./telefonda-katla";
 import { ekonomiDuzenleyebilirMi } from "@/core/auth/finans-yetki";
 import { sistemYoneticisiMi } from "@/core/auth/yetki";
 import type { Oge, OgeDurumu, OgeTuru, Tekrar, TakvimKodu } from "../takvim/tipler";
@@ -109,18 +110,25 @@ export default async function IslerSayfasi({ searchParams }: { searchParams: Pro
         </div>
         {k && sistemYoneticisiMi(k.rol) && (
           <Link href="/kokpit/isler/yonetim" className="rounded-lg border border-[var(--accent)]/50 bg-[var(--accent)]/15 px-3 py-1.5 text-sm font-semibold text-white hover:bg-[var(--accent)]/25">
-            Görev Yönetimi (yönetici)
+            <span className="max-md:hidden">Görev Yönetimi (yönetici)</span>
+            <span className="md:hidden">Yönetim</span>
           </Link>
         )}
       </div>
       <p className="mb-5 mt-1 text-sm text-white/60 max-md:hidden">Sizden beklenen her şey burada. Görünümü (liste ya da kanban) kendiniz seçebilirsiniz; bir göreve tıklayınca sağda ayrıntısı açılır.</p>
       {dekontIsleri.length > 0 && (
         <section aria-label="Teyit bekleyen dekontlar" className="mb-5 overflow-hidden rounded-xl border border-[var(--glass-cizgi)] bg-[var(--yuzey)]">
-          <h2 className="flex items-center gap-2 border-b border-[var(--glass-cizgi)] px-4 py-3 text-base font-semibold text-white">
-            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[var(--danger)]" />
-            Teyit bekleyen dekont / evrak
-            <span className="text-sm font-normal text-white/60">{dekontIsleri.length}</span>
-          </h2>
+          <div className="px-4 py-1 md:py-3">
+          <TelefondaKatla
+            baslik={
+              <span role="heading" aria-level={2} className="flex items-center gap-2 text-base font-semibold text-white max-md:text-sm">
+                <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[var(--danger)]" />
+                Teyit bekleyen dekont / evrak
+                <span className="text-sm font-normal text-white/60">{dekontIsleri.length}</span>
+              </span>
+            }
+          >
+          <div className="-mx-4 border-t border-[var(--glass-cizgi)] md:mt-3">
           <p className="px-4 pt-2 text-xs text-white/60">Bankadan teyit edilip Para Trafiği&apos;ne işlenene ve görev kapatılana kadar burada kalır.</p>
           <ul className="flex flex-col py-1">
             {dekontIsleri.map((i) => (
@@ -134,6 +142,9 @@ export default async function IslerSayfasi({ searchParams }: { searchParams: Pro
               </li>
             ))}
           </ul>
+          </div>
+          </TelefondaKatla>
+          </div>
         </section>
       )}
       <OdakKutusu

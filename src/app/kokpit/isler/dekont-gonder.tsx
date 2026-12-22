@@ -63,7 +63,7 @@ export function DekontGonder({ kisiler, varsayilanId }: { kisiler: { id: string;
         onClick={() => setAcik(true)}
         className="rounded-lg border border-[#f2b04c]/60 bg-[#f2b04c]/15 px-3 py-1.5 text-sm font-semibold text-[#f2b04c] hover:bg-[#f2b04c]/25"
       >
-        📎 Dekont / Evrak Gönder
+        📎 Dekont<span className="max-sm:hidden"> / Evrak Gönder</span>
       </button>
       {acik &&
         createPortal(

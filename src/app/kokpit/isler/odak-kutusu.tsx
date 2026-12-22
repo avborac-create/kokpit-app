@@ -14,7 +14,7 @@ export function OdakKutusu({ kartlar, bugun }: { kartlar: OdakKarti[]; bugun: st
   const yonlendirici = useRouter();
   const [bekliyor, basla] = useTransition();
   return (
-    <section aria-label="Odak kutusu" className="mb-5 overflow-hidden rounded-xl border border-[var(--glass-cizgi)] bg-[var(--yuzey)]">
+    <section aria-label="Odak kutusu" className={`mb-5 ${kartlar.length === 0 ? "max-md:hidden " : ""}overflow-hidden rounded-xl border border-[var(--glass-cizgi)] bg-[var(--yuzey)]`}>
       <h2 className="flex items-center gap-2 border-b border-[var(--glass-cizgi)] px-4 py-3 text-base font-semibold text-white">
         Odak kutum
         <span className="text-sm font-normal text-white/60">{kartlar.length}/5</span>
