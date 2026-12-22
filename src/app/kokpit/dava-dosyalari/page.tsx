@@ -16,6 +16,7 @@ import { etiketleriGetir } from "@/core/arayuz-etiketi/queries";
 import { SutunDuzeniPaneli } from "@/core/tablo-duzeni/sutun-duzeni-paneli";
 import type { TabloSutunSatiri } from "@/core/tablo-duzeni/tablo-sutun-listesi";
 import { musteriGetir } from "@/modules/musteri/lib/queries";
+import { DosyaTuruSecici } from "../dosya-turu-secici";
 import { DosyalarTablosu } from "./dosyalar-tablosu";
 import { DosyalarTelefonListesi } from "./dosyalar-telefon-listesi";
 import { FiltreKaydedici } from "./filtre-kaydedici";
@@ -88,6 +89,7 @@ export default async function DavaDosyalariSayfasi({
   return (
     <div className="pt-3">
       <FiltreKaydedici />
+      <DosyaTuruSecici secili="dava-dosyalari" />
       <div className="mb-6 flex items-center justify-between">
         <h1 className="text-3xl font-bold tracking-tight text-white md:text-2xl md:font-semibold">Dosyalar</h1>
         <div className="flex items-center gap-2">
