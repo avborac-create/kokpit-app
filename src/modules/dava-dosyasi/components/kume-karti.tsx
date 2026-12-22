@@ -2,8 +2,106 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { kumeLideriniBelirle, kumeyeDosyaEkle } from "@/modules/dava-dosyasi/lib/kume-actions";
+import { useRouter } from "next/navigation";
+import { kumeLideriniBelirle, kumeyeDosyaEkle, yeniKumeKur, yeniKumeyiGeriAl } from "@/modules/dava-dosyasi/lib/kume-actions";
 import type { KumeAdayi } from "@/modules/dava-dosyasi/lib/queries";
+
+export type KumeKurmaVerisi = { dosyalar: KumeAdayi[]; kumeler: { id: string; ad: string }[]; onerilenAd: string };
+
+// Dosya müvekkil torbasındaysa (olay kümesi yoksa) gösterilen kart: "Küme kur" ya da var olan kümeye ekle.
+export function KumesizKart({ buDosyaId, buDosyaEtiketi, veri }: { buDosyaId: string; buDosyaEtiketi: string; veri: KumeKurmaVerisi }) {
+  const router = useRouter();
+  const [acik, setAcik] = useState(false);
+  const [ad, setAd] = useState(veri.onerilenAd);
+  const [secili, setSecili] = useState<Set<string>>(new Set());
+  const [lider, setLider] = useState<string>(buDosyaId);
+  const [hata, setHata] = useState<string | null>(null);
+  const [bekliyor, basla] = useTransition();
+  const [geri, setGeri] = useState<{ kumeId: string; eskiler: Record<string, string | null> } | null>(null);
+
+  function kur() {
+    setHata(null);
+    basla(async () => {
+      const s = await yeniKumeKur({ dosyaIdleri: [buDosyaId, ...secili], ad, liderId: lider || null });
+      if (!s.ok) return setHata(s.hata);
+      setAcik(false);
+      setGeri({ kumeId: s.kumeId, eskiler: s.eskiler });
+      router.refresh();
+    });
+  }
+  function geriAl() {
+    if (!geri) return;
+    basla(async () => {
+      await yeniKumeyiGeriAl(geri.kumeId, geri.eskiler);
+      setGeri(null);
+      router.refresh();
+    });
+  }
+  function ekle(kumeId: string) {
+    setHata(null);
+    basla(async () => {
+      const s = await kumeyeDosyaEkle(kumeId, buDosyaId);
+      if (!s.ok) return setHata(s.hata);
+      router.refresh();
+    });
+  }
+  const tg = (id: string) => setSecili((o) => { const y = new Set(o); if (!y.delete(id)) y.add(id); return y; });
+  const uyeler = [{ id: buDosyaId, etiket: `${buDosyaEtiketi} (bu dosya)` }, ...veri.dosyalar.filter((d) => secili.has(d.id))];
+
+  return (
+    <section aria-label="Dosya Kümesi" className="mb-3 rounded-xl border border-white/15 bg-white/[0.04] p-3 text-sm">
+      <h2 className="mb-1 text-sm font-semibold text-white">Dosya Kümesi</h2>
+      <p className="mb-2 text-xs text-white/60">Bu dosya henüz bir olay kümesinde değil. Aynı olaya bağlı dosyalar tek kümede toplanır; kümede bir lider (gündemdeki) dosya olur.</p>
+      {!acik && (
+        <div className="flex flex-wrap gap-1.5">
+          <button type="button" onClick={() => setAcik(true)} className="rounded-full bg-amber-400 px-3 py-1 text-xs font-semibold text-black">Küme kur</button>
+          {veri.kumeler.length > 0 && (
+            <select
+              aria-label="Var olan kümeye ekle"
+              value=""
+              disabled={bekliyor}
+              onChange={(e) => e.target.value && ekle(e.target.value)}
+              className="rounded-md border border-white/15 bg-transparent px-2 py-1 text-xs text-white/85"
+            >
+              <option value="">Var olan kümeye ekle…</option>
+              {veri.kumeler.map((k) => <option key={k.id} value={k.id} className="text-black">{k.ad}</option>)}
+            </select>
+          )}
+        </div>
+      )}
+      {acik && (
+        <div className="space-y-2 rounded-lg border border-white/10 bg-black/20 p-2">
+          <label className="block text-xs text-white/60">Küme adı
+            <input value={ad} onChange={(e) => setAd(e.target.value)} className="mt-0.5 w-full rounded-md border border-white/15 bg-transparent px-2 py-1 text-sm text-white" />
+          </label>
+          <p className="text-xs text-white/60">Kümeye girecek diğer dosyalar (aynı müvekkil)</p>
+          <ul className="max-h-40 overflow-y-auto text-xs">
+            {veri.dosyalar.map((d) => (
+              <li key={d.id}>
+                <label className="flex items-start gap-2 py-1">
+                  <input type="checkbox" checked={secili.has(d.id)} onChange={() => tg(d.id)} className="mt-0.5" />
+                  <span>{d.etiket}{d.mevcutKume && <span className="ml-1 text-white/45">(şu an: {d.mevcutKume}, taşınır)</span>}</span>
+                </label>
+              </li>
+            ))}
+          </ul>
+          <p className="text-xs text-white/60">Lider dosya</p>
+          {uyeler.map((u) => (
+            <label key={u.id} className="flex items-start gap-2 text-xs"><input type="radio" name="kumeLider" checked={lider === u.id} onChange={() => setLider(u.id)} className="mt-0.5" /> {u.etiket}</label>
+          ))}
+          <label className="flex items-start gap-2 text-xs"><input type="radio" name="kumeLider" checked={lider === ""} onChange={() => setLider("")} className="mt-0.5" /> Sonra seçeceğim</label>
+          <div className="flex gap-2">
+            <button type="button" disabled={bekliyor || secili.size === 0} onClick={kur} className="rounded-md bg-amber-400 px-3 py-1 text-xs font-semibold text-black disabled:opacity-40">Kümeyi kur</button>
+            <button type="button" onClick={() => setAcik(false)} className="rounded-md border border-white/15 px-3 py-1 text-xs text-white/80">Vazgeç</button>
+          </div>
+          {secili.size === 0 && <p className="text-xs text-white/45">Küme için bu dosya ile birlikte en az bir dosya daha seçin.</p>}
+        </div>
+      )}
+      {geri && <p className="mt-2 text-xs text-emerald-300">Küme kuruldu. <button type="button" onClick={geriAl} disabled={bekliyor} className="underline">↶ Geri al</button></p>}
+      {hata && <p className="mt-2 text-xs text-red-300">{hata}</p>}
+    </section>
+  );
+}
 
 export type KumeUyesi = { id: string; no: string; ad: string };
 

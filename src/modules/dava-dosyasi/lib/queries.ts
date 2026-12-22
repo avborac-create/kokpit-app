@@ -170,6 +170,7 @@ export async function davaDosyasiGetir(id: string) {
       karsiTaraflar: { include: { karsiTaraf: true } },
       uyusmazlikGrubu: {
         include: {
+          musteri: { select: { adSoyadUnvan: true } },
           dosyalar: {
             select: { id: true, kayitNo: true, altSiraNo: true, konu: true, dosyaNo: true, anaDosya: { select: { kayitNo: true } } },
             orderBy: { olusturmaTarihi: "asc" },
@@ -804,4 +805,32 @@ export async function kumeyeEklenebilirDosyalar(grupId: string): Promise<KumeAda
     orderBy: { kayitNo: "desc" },
   });
   return dosyalar.map((d) => ({ id: d.id, etiket: [kokpitNoGoster(d), d.dosyaNo, d.konu].filter(Boolean).join(" · "), mevcutKume: d.uyusmazlikGrubu?.ad ?? null }));
+}
+
+// "Küme kur" için: dosyanın ilk müvekkilinin diğer dosyaları (hangi kümede olduğu etikette) ve müvekkilin gerçek (torba olmayan) kümeleri.
+export async function kumeKurmaVerisi(dosyaId: string): Promise<{ dosyalar: KumeAdayi[]; kumeler: { id: string; ad: string }[]; onerilenAd: string }> {
+  const dosya = await prisma.davaDosyasi.findUnique({
+    where: { id: dosyaId },
+    select: { konu: true, karsiTaraflar: { select: { karsiTaraf: { select: { ad: true } } }, take: 1 }, muvekkiller: { select: { musteriId: true, musteri: { select: { adSoyadUnvan: true } } }, take: 1 } },
+  });
+  const m = dosya?.muvekkiller[0];
+  if (!dosya || !m) return { dosyalar: [], kumeler: [], onerilenAd: "" };
+  const [digerleri, kumeler] = await Promise.all([
+    prisma.davaDosyasi.findMany({
+      where: { id: { not: dosyaId }, muvekkiller: { some: { musteriId: m.musteriId } } },
+      select: { id: true, kayitNo: true, altSiraNo: true, konu: true, dosyaNo: true, anaDosya: { select: { kayitNo: true } }, uyusmazlikGrubu: { select: { ad: true } } },
+      orderBy: { kayitNo: "desc" },
+    }),
+    prisma.uyusmazlikGrubu.findMany({ where: { musteriId: m.musteriId }, select: { id: true, ad: true }, orderBy: { olusturmaTarihi: "desc" } }),
+  ]);
+  const torba = (ad: string) => ad.trim().toLocaleLowerCase("tr-TR") === m.musteri.adSoyadUnvan.trim().toLocaleLowerCase("tr-TR");
+  return {
+    dosyalar: digerleri.map((d) => ({
+      id: d.id,
+      etiket: [kokpitNoGoster(d), d.dosyaNo, d.konu].filter(Boolean).join(" · "),
+      mevcutKume: d.uyusmazlikGrubu && !torba(d.uyusmazlikGrubu.ad) ? d.uyusmazlikGrubu.ad : null,
+    })),
+    kumeler: kumeler.filter((k) => !torba(k.ad)),
+    onerilenAd: `${dosya.karsiTaraflar[0]?.karsiTaraf.ad ?? dosya.konu} olayı`,
+  };
 }
