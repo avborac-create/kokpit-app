@@ -2898,3 +2898,14 @@ model GenelDuzenIzi {
 
   @@map("genel_duzen_izi")
 }
+
+// Aşama (durum çizgisi) renkleri: büro standardı. Aşama kodu başına bir renk; yoksa varsayılan görünüm.
+model AsamaRengi {
+  id          String   @id @default(cuid())
+  kod         String   @unique
+  renk        String
+  guncelleyen String
+  updatedAt   DateTime @updatedAt
+
+  @@map("asama_renkleri")
+}
