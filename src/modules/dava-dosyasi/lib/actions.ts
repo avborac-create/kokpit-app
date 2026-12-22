@@ -1,5 +1,6 @@
 "use server";
 
+import { durusmaTarihiHatasi } from "@/modules/dava-dosyasi/lib/durusma-tarihi-denetimi";
 import { zorunluGorevleriniEsitle, zorunluIlerlemeHatasi } from "@/modules/dava-dosyasi/lib/genel-zorunlu";
 import { hesapIdAl } from "@/core/hesap/hesaplar";
 import { silmeSifresiniDogrula } from "@/core/auth/silme-dogrulama";
@@ -799,6 +800,10 @@ export async function dosyaAlanlariniGuncelle(dosyaId: string, degerler: Record<
         break;
       case "durusmaTarihi":
         data.durusmaTarihi = deger ? new Date(deger) : null;
+        if (data.durusmaTarihi) {
+          const engel = durusmaTarihiHatasi(data.durusmaTarihi as Date);
+          if (engel) throw new Error(engel);
+        }
         break;
       case "talepSonucu":
         data.talepSonucu =
