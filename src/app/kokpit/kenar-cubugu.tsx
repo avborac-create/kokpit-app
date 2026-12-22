@@ -43,6 +43,37 @@ function sonModulAbone() {
   return () => {};
 }
 
+// Araclar panelinin katli olup olmadigi: kisiye/cihaza ozel tercih (varsayilan acik).
+// Depo erisilemezse tercih yalniz bu oturumda tutulur.
+const ARACLAR_ANAHTARI = "kokpit-araclar-kapali";
+let araclarKapali: boolean | null = null;
+const araclarDinleyiciler = new Set<() => void>();
+function araclarOku(): boolean {
+  if (araclarKapali === null) {
+    try {
+      araclarKapali = localStorage.getItem(ARACLAR_ANAHTARI) === "1";
+    } catch {
+      araclarKapali = false;
+    }
+  }
+  return araclarKapali;
+}
+function araclarAbone(dinle: () => void) {
+  araclarDinleyiciler.add(dinle);
+  return () => {
+    araclarDinleyiciler.delete(dinle);
+  };
+}
+function araclarDegistir() {
+  araclarKapali = !araclarOku();
+  try {
+    localStorage.setItem(ARACLAR_ANAHTARI, araclarKapali ? "1" : "0");
+  } catch {
+    // localStorage erisilemez - sessizce yok say
+  }
+  araclarDinleyiciler.forEach((dinle) => dinle());
+}
+
 // iOS Ayarlar uygulamasindaki bilgi mimarisi: modul listesi gibi degil,
 // gunluk is akisi gibi hissettiren, sabit/kisa gruplarla ayrilmis bir sol
 // menu (bkz. ARCHITECTURE.md "Sol Menü Yeniden Tasarımı"). Bolum
@@ -194,11 +225,11 @@ export function KenarCubugu({
         </Grup>
 
         {gorunurMu("receteler") && (
-          <div className="flex flex-col gap-1.5">
-            <BolumBasligi>Araçlar</BolumBasligi>
-            <Grup>
+          <div className="flex flex-col gap-3">
+            <AraclarPaneli>
               <MenuBagi modul={modulHaritasi.get("receteler")!} ikon={ReceteIkonu} renk="#e0a93d" seciliMi={yolda("/kokpit/receteler")} />
-            </Grup>
+            </AraclarPaneli>
+            <div role="separator" className="mx-3 h-px bg-white/15" />
           </div>
         )}
 
@@ -347,6 +378,26 @@ function AnaBaslik({
         {children}
       </div>
     </details>
+  );
+}
+
+// Katlanir "Araçlar" paneli. Dar menude baslik gorunmedigi icin icerik her zaman acik kalir
+// (katliyken araclara ulasilamaz olmasin).
+function AraclarPaneli({ children }: { children: React.ReactNode }) {
+  const kapali = useSyncExternalStore(araclarAbone, araclarOku, () => false);
+  return (
+    <div className="flex flex-col gap-0.5">
+      <button
+        type="button"
+        onClick={araclarDegistir}
+        aria-expanded={!kapali}
+        className={`${SATIR} menu-satir h-11 w-full cursor-pointer px-3 text-left text-xs font-semibold text-white/45 hover:bg-white/[0.06] md:h-8 md:group-data-[dar=true]/menu:hidden`}
+      >
+        <span className="flex-1">Araçlar</span>
+        <OkKirilimIkonu className={`h-3.5 w-3.5 shrink-0 text-white/30 transition-transform ${kapali ? "" : "rotate-90"}`} />
+      </button>
+      <div className={`flex-col gap-0.5 ${kapali ? "hidden md:group-data-[dar=true]/menu:flex" : "flex"}`}>{children}</div>
+    </div>
   );
 }
 
