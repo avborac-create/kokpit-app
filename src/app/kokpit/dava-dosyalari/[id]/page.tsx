@@ -14,6 +14,7 @@ import { secenekleriGetir } from "@/core/secenek/secenek-service";
 import { CMKDurumSecici } from "@/modules/cmk-dosyalari/components/cmk-durum-secici";
 import { DosyaBilgileriKabugu } from "@/modules/dava-dosyasi/components/dosya-bilgileri-kabugu";
 import { KumeKarti } from "@/modules/dava-dosyasi/components/kume-karti";
+import { GenelOzelPaneller, type OzelPanel } from "@/modules/dava-dosyasi/components/genel-ozel-paneller";
 import { DavaDosyasiSekmeleri } from "@/modules/dava-dosyasi/components/dava-dosyasi-sekmeleri";
 import { BakiyeUyariOzeti } from "@/modules/dava-dosyasi/components/bakiye-uyari-ozeti";
 import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
@@ -272,6 +273,22 @@ export default async function DavaDosyasiDetaySayfasi({
   const ekonomiYetkisiVar = await ekonomiDuzenleyebilirMi();
   // Baslik/etiket degisikligi tum kullanicilari etkiledigi icin yalniz yonetici.
   const etiketDuzenleyebilir = silmeYetkisiVar;
+  // Yapboz özel paneller (yalnız Genel sekmesi): bu dosya türüne ya da tüm türlere ait paneller + bu dosyanın alan değerleri.
+  const ozelPaneller: OzelPanel[] =
+    aktifSekme === "genel"
+      ? (
+          await prisma.genelPanelTanimi.findMany({
+            where: { OR: [{ dosyaTuruKodu: null }, { dosyaTuruKodu: dosya.tur?.kod ?? "__yok__" }] },
+            orderBy: [{ sira: "asc" }, { createdAt: "asc" }],
+            include: { alanlar: { orderBy: [{ sira: "asc" }, { createdAt: "asc" }], include: { degerler: { where: { dosyaId: id }, select: { deger: true } } } } },
+          })
+        ).map((p) => ({
+          id: p.id,
+          ad: p.ad,
+          gizli: p.gizli,
+          alanlar: p.alanlar.map((a) => ({ id: a.id, ad: a.ad, veriTuru: a.veriTuru, zorunluluk: a.zorunluluk, gizli: a.gizli, deger: a.degerler[0]?.deger ?? "" })),
+        }))
+      : [];
   const cmkMi = dosya.tur?.kod === "cmk_dosyasi";
   // Yargi Kolu alani dava ve CMK dosyalarinda anlamlidir.
   const davaMi = dosya.tur?.kod === "dava_dosyasi" || cmkMi;
@@ -986,6 +1003,9 @@ export default async function DavaDosyasiDetaySayfasi({
               />
             </DuzenlenebilirKart>
           </details>
+          <div className="order-7 min-w-0">
+            <GenelOzelPaneller dosyaId={id} turKodu={dosya.tur?.kod ?? null} yonetici={Boolean(kullanici && kullanici.rol === "YONETICI")} paneller={ozelPaneller} />
+          </div>
           </div>
           </div>
 

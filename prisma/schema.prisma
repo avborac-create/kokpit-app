@@ -738,6 +738,7 @@ model DavaDosyasi {
   cmkEki                 CMKDosyaEki?
   cmkNufusKisileri       CMKNufusKisisi[]
 
+  genelAlanDegerleri GenelAlanDegeri[]
   @@index([buroNo])
   @@index([durumId])
   @@index([sorumluAvukatId])
@@ -2829,4 +2830,71 @@ model OdemeTalebiIzi {
 
   @@index([talepId])
   @@map("odeme_talebi_izleri")
+}
+
+// Dosya kartı "Genel" ekranı: yapboz (yerinde düzenlenen) özel paneller ve alanlar.
+// Yalnız ekleme: mevcut dosya verisine dokunmaz; özel alan değerleri ayrı tabloda tutulur.
+enum AlanZorunlulugu {
+  ISTEGE_BAGLI
+  ENGELLER
+  GOREV
+}
+
+model GenelPanelTanimi {
+  id            String            @id @default(cuid())
+  dosyaTuruKodu String? // boş = tüm dosya türleri
+  ad            String
+  sira          Int               @default(0)
+  gizli         Boolean           @default(false)
+  olusturan     String?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  alanlar       GenelAlanTanimi[]
+
+  @@index([dosyaTuruKodu])
+  @@map("genel_panel_tanimlari")
+}
+
+model GenelAlanTanimi {
+  id         String            @id @default(cuid())
+  panelId    String
+  panel      GenelPanelTanimi  @relation(fields: [panelId], references: [id], onDelete: Cascade)
+  ad         String
+  veriTuru   String            @default("metin") // metin | uzun | tarih | sayi | tutar | evethayir
+  zorunluluk AlanZorunlulugu   @default(ISTEGE_BAGLI)
+  sira       Int               @default(0)
+  gizli      Boolean           @default(false)
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+  degerler   GenelAlanDegeri[]
+
+  @@index([panelId])
+  @@map("genel_alan_tanimlari")
+}
+
+model GenelAlanDegeri {
+  id          String          @id @default(cuid())
+  alanId      String
+  alan        GenelAlanTanimi @relation(fields: [alanId], references: [id], onDelete: Cascade)
+  dosyaId     String
+  dosya       DavaDosyasi     @relation(fields: [dosyaId], references: [id], onDelete: Cascade)
+  deger       String
+  guncelleyen String
+  updatedAt   DateTime        @updatedAt
+
+  @@unique([alanId, dosyaId])
+  @@index([dosyaId])
+  @@map("genel_alan_degerleri")
+}
+
+model GenelDuzenIzi {
+  id           String   @id @default(cuid())
+  islem        String
+  nesne        String
+  onceki       String?
+  yeni         String?
+  kullaniciAdi String
+  tarih        DateTime @default(now())
+
+  @@map("genel_duzen_izi")
 }
