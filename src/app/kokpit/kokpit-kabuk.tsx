@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cikisYap } from "@/core/auth/actions";
 import { Dugme } from "@/core/ui/button";
+import { UstCubukYildizi } from "@/core/hizli-dosya/canta-deposu";
 import { OneriButonu } from "@/core/oneri/oneri-butonu";
 import { GeriButonu } from "@/core/ui/geri-butonu";
 import { GorunumMenusu } from "@/core/gorunum/gorunum-menusu";
@@ -116,6 +117,7 @@ export function KokpitKabuk({
             >
               <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 6 2 7.5 2 7.5H4S6 15 6 9ZM10 20a2 2 0 0 0 4 0" /></svg>
             </Link>
+            <UstCubukYildizi yol={pathname} />
             <OneriButonu />
             <GorunumMenusu />
             <form action={cikisYap} className="max-md:hidden">

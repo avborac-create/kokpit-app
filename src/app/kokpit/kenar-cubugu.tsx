@@ -1,5 +1,6 @@
 "use client";
 
+import { CantaDeposuYazici } from "@/core/hizli-dosya/canta-deposu";
 import { useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -117,6 +118,7 @@ export function KenarCubugu({
         {/* Kullanici istegi (21 Ara): Canta temel panellerden ayri, en ustte, ayracla. Telefonda alt sekmede (Cantam) oldugu icin gizli. */}
         {dosyaOgesiVar && (
           <div className="flex flex-col gap-3 max-md:hidden">
+            <CantaDeposuYazici dosyalar={hizliDosyalar} />
             <AnaBaslik ad="Çanta" ikon={YildizIkonu} renk="#f5b942" aktif={hizliDosyalar.some((d) => yol.startsWith(`/kokpit/dava-dosyalari/${d.id}`))} varsayilanAcik cizgisiz>
               <CantaIcerigi dosyalar={hizliDosyalar} yol={yol} />
             </AnaBaslik>

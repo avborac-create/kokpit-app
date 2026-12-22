@@ -1,5 +1,6 @@
 "use client";
 
+import { SatirYildizi } from "@/core/hizli-dosya/canta-deposu";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -204,6 +205,8 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumlar 
               className={`group/satir border-t border-white/[0.06] hover:bg-white/[0.04] [@media(pointer:fine)]:cursor-pointer ${d.vurgulu ? "bg-[var(--accent-soft)]" : ""} ${aktifId === d.id ? "bg-[color-mix(in_srgb,var(--accent)_16%,transparent)] shadow-[inset_3px_0_0_var(--accent)]" : ""}`}
             >
               <td className="py-1.5 pl-3 pr-2.5">
+                <div className="flex items-center gap-1">
+                <SatirYildizi dosyaId={d.id} />
                 <Hucre metin={d.adSoyad}>
                   <Link
                     href={`/kokpit/dava-dosyalari/${d.id}`}
@@ -212,6 +215,7 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumlar 
                     {d.adSoyad}
                   </Link>
                 </Hucre>
+                </div>
               </td>
               <td className="px-2.5 py-1.5 text-white/60">
                 <Hucre metin={d.sifat ?? undefined}>{d.sifat ?? "—"}</Hucre>
