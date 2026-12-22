@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { durusmaTarihiHatasi, durusmaTarihiUyarisi } from "@/modules/dava-dosyasi/lib/durusma-tarihi-denetimi";
 import { dosyaAlanlariniGuncelle } from "@/modules/dava-dosyasi/lib/actions";
 
 // Sunucu UTC calistigi icin tarih Istanbul saatiyle (+03:00) acikca gonderilir.
@@ -27,7 +28,10 @@ export function DurusmaHizliGiris({ dosyaId, durusmaTarihi }: { dosyaId: string;
   const router = useRouter();
   const [bekliyor, startTransition] = useTransition();
   const [kayitli, setKayitli] = useState<string | null>(durusmaTarihi);
-  const [deger, setDeger] = useState(girdiDegeri(durusmaTarihi));
+  // Alan bilerek "serbest" (uncontrolled): React değeri zorla geri yazınca iPhone tarih seçicisindeki
+  // "Reset" tuşu etkisiz kalıyordu.
+  const alan = useRef<HTMLInputElement>(null);
+  const [uyari, setUyari] = useState<string | null>(null);
   const [onceki, setOnceki] = useState<{ iso: string | null } | null>(null);
   const [hata, setHata] = useState<string | null>(null);
   const [duzenle, setDuzenle] = useState(!durusmaTarihi);
@@ -39,7 +43,8 @@ export function DurusmaHizliGiris({ dosyaId, durusmaTarihi }: { dosyaId: string;
         await dosyaAlanlariniGuncelle(dosyaId, { durusmaTarihi: yeniIso ?? "" });
         setOnceki({ iso: kayitli });
         setKayitli(yeniIso);
-        setDeger(girdiDegeri(yeniIso));
+        if (alan.current) alan.current.value = girdiDegeri(yeniIso);
+        setUyari(null);
         setDuzenle(!yeniIso);
         router.refresh();
       } catch (e) {
@@ -48,12 +53,34 @@ export function DurusmaHizliGiris({ dosyaId, durusmaTarihi }: { dosyaId: string;
     });
   }
 
-  function kaydet() {
+  function kaydet(uyariyaRagmen = false) {
+    const girdi = alan.current;
+    const deger = girdi?.value ?? "";
+    setHata(null);
     if (!deger) {
-      setHata("Önce duruşma günü ve saatini seçin.");
+      setUyari(null);
+      setHata(girdi?.validity.badInput ? "Tarih ya da saat yarım kaldı; ikisini de seçin." : "Önce duruşma günü ve saatini seçin.");
       return;
     }
-    yaz(new Date(`${deger}:00+03:00`).toISOString());
+    const tarih = new Date(`${deger}:00+03:00`);
+    const engel = durusmaTarihiHatasi(tarih);
+    if (engel) {
+      setUyari(null);
+      setHata(engel);
+      return;
+    }
+    const sor = durusmaTarihiUyarisi(tarih);
+    if (sor && !uyariyaRagmen) {
+      setUyari(sor);
+      return;
+    }
+    yaz(tarih.toISOString());
+  }
+
+  function temizle() {
+    if (alan.current) alan.current.value = "";
+    setHata(null);
+    setUyari(null);
   }
 
   return (
@@ -72,9 +99,15 @@ export function DurusmaHizliGiris({ dosyaId, durusmaTarihi }: { dosyaId: string;
       ) : (
         <div className="flex flex-wrap items-center gap-2">
           <input
+            ref={alan}
             type="datetime-local"
-            value={deger}
-            onChange={(e) => setDeger(e.target.value)}
+            defaultValue={girdiDegeri(kayitli)}
+            min="2000-01-01T00:00"
+            max="2099-12-31T23:59"
+            onInput={() => {
+              setHata(null);
+              setUyari(null);
+            }}
             // Tarayıcı takvimi yalnız küçük simgeye tıklanınca açar; alanın herhangi bir yerine tıklamak da açsın.
             onClick={(e) => {
               try {
@@ -89,17 +122,28 @@ export function DurusmaHizliGiris({ dosyaId, durusmaTarihi }: { dosyaId: string;
           <button
             type="button"
             disabled={bekliyor}
-            onClick={kaydet}
+            onClick={() => kaydet()}
             className="rounded-lg bg-[#e5373d] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
           >
             {bekliyor ? "Kaydediliyor…" : "Kaydet"}
           </button>
+          <button type="button" onClick={temizle} className="text-sm text-white/50 hover:underline">
+            Temizle
+          </button>
           {kayitli && (
-            <button type="button" onClick={() => { setDeger(girdiDegeri(kayitli)); setDuzenle(false); }} className="text-sm text-white/50 hover:underline">
+            <button type="button" onClick={() => { temizle(); setDuzenle(false); }} className="text-sm text-white/50 hover:underline">
               Vazgeç
             </button>
           )}
         </div>
+      )}
+      {uyari && (
+        <p className="mt-2 text-sm text-amber-300">
+          {uyari}{" "}
+          <button type="button" disabled={bekliyor} onClick={() => kaydet(true)} className="underline">
+            Doğru, yine de kaydet
+          </button>
+        </p>
       )}
       {onceki && !bekliyor && (
         <p className="mt-2 text-xs text-white/60">
