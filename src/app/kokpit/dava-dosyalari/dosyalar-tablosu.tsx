@@ -511,7 +511,7 @@ function KumeBaslikSatiri({ baslik, kolonSayisi, degistir, yenile }: { baslik: K
     });
   }
   return (
-    <tr className={`bg-amber-300/[0.07] ${CERCEVE_BASLIK} ${baslik.daraltik ? CERCEVE_ALT_BASLIK : ""}`}>
+    <tr className={`bg-amber-300/[0.035] ${CERCEVE_BASLIK} ${baslik.daraltik && !lider ? CERCEVE_ALT_BASLIK : ""}`}>
       <td colSpan={kolonSayisi + 1} className="px-3 py-0.5 text-xs">
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={degistir} aria-label={baslik.daraltik ? "Kümeyi aç" : "Kümeyi daralt"} className="text-xs text-white/60">{baslik.daraltik ? "▶" : "▼"}</button>
@@ -561,7 +561,10 @@ function kumeliSatirlar(dosyalar: Dosya[], daraltilmis: Set<string>): Satir[] {
     const sirali = [...uyeler].sort((a, b) => (a.id === g.liderDosyaId ? -1 : b.id === g.liderDosyaId ? 1 : (sira.get(a.id) ?? 0) - (sira.get(b.id) ?? 0)));
     const daraltik = daraltilmis.has(`k:${id}`);
     const baslik: KumeBasligi = { id, ad: g.ad, liderId: g.liderDosyaId, ekonomiModu: g.ekonomiModu, uyeler: sirali, daraltik };
-    return { ilk: Math.min(...uyeler.map((d) => sira.get(d.id) ?? 0)), satirlar: sirali.map((d, i): Satir => ({ dosya: d, seviye: 1, altSayisi: 0, kumeUyesi: true, kumeSon: i === sirali.length - 1, gizli: daraltik, kumeBasligi: i === 0 ? baslik : undefined })) };
+    return { ilk: Math.min(...uyeler.map((d) => sira.get(d.id) ?? 0)), satirlar: sirali.map((d, i): Satir => {
+      const liderGorunur = daraltik && g.liderDosyaId === d.id; // katlaninca lider gorunur kalir
+      return { dosya: d, seviye: 1, altSayisi: 0, kumeUyesi: true, kumeSon: liderGorunur || i === sirali.length - 1, gizli: daraltik && !liderGorunur, kumeBasligi: i === 0 ? baslik : undefined };
+    }) };
   }).sort((a, b) => a.ilk - b.ilk);
   const sonuc: Satir[] = [];
   let bi = 0;
