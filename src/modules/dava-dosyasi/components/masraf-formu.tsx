@@ -1,4 +1,6 @@
-import { Alan, Etiket, Girdi, MetinAlani, Secim } from "@/core/ui/form";
+import { TarihYaziAlani } from "@/core/ui/tarih-yazi-alani";
+import { TarihTeyitKutusu } from "@/modules/dava-dosyasi/components/ekonomi/tarih-teyit";
+import { Alan, Etiket, MetinAlani, Secim } from "@/core/ui/form";
 import { HesapSecici } from "@/core/ui/hesap-secici";
 import { aktifHesaplar } from "@/core/hesap/hesaplar";
 import { DosyaSecici } from "@/core/ui/dosya-secici";
@@ -10,6 +12,7 @@ import { MasrafTuruTutarAlani } from "@/modules/dava-dosyasi/components/masraf-t
 
 export type MasrafDuzenlemeVerisi = {
   tarih: string;
+  tarihTeyit?: boolean;
   cariKodId: string;
   turId: string;
   tutar: number;
@@ -64,7 +67,10 @@ export async function MasrafFormu({
       )}
       <Alan>
         <Etiket htmlFor={`${idOnEki}tarih`}>Tarih</Etiket>
-        <Girdi id={`${idOnEki}tarih`} name="tarih" type="date" required defaultValue={duzenlemeVerisi?.tarih ?? bugun} />
+        <TarihYaziAlani id={`${idOnEki}tarih`} name="tarih" defaultValue={duzenlemeVerisi?.tarih ?? bugun} />
+        <div className="mt-1">
+          <TarihTeyitKutusu duzenleme={Boolean(duzenlemeVerisi)} varsayilan={duzenlemeVerisi?.tarihTeyit} />
+        </div>
       </Alan>
       {sade ? (
         <input type="hidden" name="cariKodId" value={cariKodlar.find((k) => k.kod === varsayilanCariKod)?.id ?? cariKodlar[0]?.id ?? ""} />

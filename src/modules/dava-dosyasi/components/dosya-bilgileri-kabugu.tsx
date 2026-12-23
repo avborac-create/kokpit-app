@@ -53,7 +53,7 @@ export function DosyaBilgileriKabugu({ panel, varsayilanAcik, children }: { pane
         <button
           type="button"
           onClick={() => degistir(true)}
-          className="fixed right-0 top-1/3 z-30 hidden rounded-l-lg border border-r-0 border-white/15 bg-[#2d3541] px-1.5 py-3 text-xs text-white/80 hover:text-white xl:block [writing-mode:vertical-rl]"
+          className="fixed right-5 top-1/3 z-30 hidden rounded-lg border border-white/15 bg-[#2d3541] px-1.5 py-3 text-xs text-white/80 hover:text-white xl:block [writing-mode:vertical-rl]"
         >
           ‹ Dosya vitrini
         </button>

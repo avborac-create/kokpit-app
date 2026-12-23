@@ -138,6 +138,7 @@ export async function davaDosyalariniListele(filtre: DavaDosyasiFiltre = {}) {
     // burada cekilmez (detay sayfasi icin bkz. davaDosyasiGetir).
     include: {
       durum: true,
+      durumKodu: true,
       tur: true,
       icraAltTuru: true,
       yargiKolu: true,
@@ -149,6 +150,8 @@ export async function davaDosyalariniListele(filtre: DavaDosyasiFiltre = {}) {
       karsiTaraflar: { include: { karsiTaraf: true }, orderBy: { olusturmaTarihi: "asc" } },
       muvekkilSifatiDegeri: { select: { etiket: true } },
       muvekkiller: { include: { musteri: true } },
+      // Taraf olmayan ilgili kisiler: müvekkil hanesinde ikinci planda gösterilir (geri alınanlar gelmez).
+      ilgiliKisiler: { where: { kaldirmaTarihi: null }, include: { musteri: { select: { adSoyadUnvan: true } } }, orderBy: { olusturmaTarihi: "asc" } },
     },
     orderBy: { olusturmaTarihi: "desc" },
   });

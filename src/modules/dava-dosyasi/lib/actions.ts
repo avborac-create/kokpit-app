@@ -778,6 +778,16 @@ export async function dosyaAlanlariniGuncelle(dosyaId: string, degerler: Record<
       case "davaKonusu":
         data.davaKonusu = deger || null;
         if (deger) data.konu = deger;
+        else {
+          // Konu kaldırılıyorsa (yanlış giriş) başlıkta eski metin kalmasın.
+          const eski = await prisma.davaDosyasi.findUnique({
+            where: { id: dosyaId },
+            select: { davaKonusu: true, konu: true, hukukiIliskiTuru: { select: { etiket: true } }, davaTuru: { select: { etiket: true } }, tur: { select: { etiket: true } } },
+          });
+          if (eski?.davaKonusu && eski.konu === eski.davaKonusu) {
+            data.konu = eski.hukukiIliskiTuru?.etiket ?? eski.davaTuru?.etiket ?? eski.tur?.etiket ?? "—";
+          }
+        }
         break;
       case "hukukiIliskiTuruId": {
         data.hukukiIliskiTuruId = deger || null;
@@ -1025,6 +1035,7 @@ export async function dosyaMasrafiEkle(dosyaId: string, formData: FormData) {
       cariKodId,
       turId,
       tarih: new Date(tarih),
+      tarihTeyitGerekli: formData.get("tarihTeyit") === "1",
       aciklama,
       tutar,
       yansitmaHedefi: yansitmaHedefiAl(formData),
@@ -1058,6 +1069,7 @@ export async function dosyaMasrafiGuncelle(dosyaId: string, masrafId: string, fo
       cariKodId,
       turId,
       tarih: new Date(tarih),
+      ...(formData.has("tarihTeyitForm") ? { tarihTeyitGerekli: formData.get("tarihTeyit") === "1" } : {}),
       aciklama,
       tutar,
       yansitmaHedefi: yansitmaHedefiAl(formData),

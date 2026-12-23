@@ -87,6 +87,7 @@ const SIRA_ANAHTARI = "cmk-durusma-sirasi";
 // Seçim bu cihazda hatırlanır; kayıtlı veriye dokunmaz.
 type Gorunum = "A" | "C";
 const GORUNUM_ANAHTARI = "cmk-liste-gorunumu";
+const GENISLIK_ANAHTARI = "cmk-sutun-genislikleri-v2";
 type Suzgec = "hepsi" | "acik" | "kapali";
 
 function durusmayaGoreSirala(satirlar: CMKSatiri[], sira: DurusmaSirasi, simdi: number): CMKSatiri[] {
@@ -107,6 +108,41 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumKodl
   const [aktifId, setAktifId] = useState<string | null>(null);
   const [sira, setSira] = useState<DurusmaSirasi>("yakin");
   const [gorunum, setGorunum] = useState<Gorunum>("A");
+  // Elle ayarlanan sütun genişlikleri (yalnız değiştirilenler saklanır; bu cihazda hatırlanır, otomatiğe döndürülebilir).
+  const [elleGenislik, setElleGenislik] = useState<Record<string, number>>({});
+  useEffect(() => {
+    try {
+      const ham = window.localStorage.getItem(GENISLIK_ANAHTARI);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- cihazda saklanan seçim yalnızca istemcide okunabilir
+      if (ham) setElleGenislik(JSON.parse(ham) as Record<string, number>);
+    } catch {
+      // bozuk kayıt yok sayılır
+    }
+  }, []);
+  function genislikKaydet(yeni: Record<string, number>) {
+    setElleGenislik(yeni);
+    window.localStorage.setItem(GENISLIK_ANAHTARI, JSON.stringify(yeni));
+  }
+  function genislikSurukle(anahtar: string, e: React.PointerEvent, baslangic: number) {
+    e.preventDefault();
+    e.stopPropagation();
+    const x0 = e.clientX;
+    let son = baslangic;
+    const hareket = (ev: PointerEvent) => {
+      son = Math.max(56, Math.round(baslangic + ev.clientX - x0));
+      setElleGenislik((o) => ({ ...o, [anahtar]: son }));
+    };
+    const birak = () => {
+      window.removeEventListener("pointermove", hareket);
+      window.removeEventListener("pointerup", birak);
+      setElleGenislik((o) => {
+        window.localStorage.setItem(GENISLIK_ANAHTARI, JSON.stringify(o));
+        return o;
+      });
+    };
+    window.addEventListener("pointermove", hareket);
+    window.addEventListener("pointerup", birak);
+  }
   const [suzgec, setSuzgec] = useState<Suzgec>("hepsi");
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- cihazda saklanan seçim yalnızca istemcide okunabilir
@@ -157,7 +193,37 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumKodl
         : null,
     },
   }));
-  const toplam = SUTUNLAR.reduce((t, s) => t + s.genislik, 0);
+  // Varsayılan: sütun içeriğine göre sıkışır (SUTUNLAR'daki genişlik üst sınırdır, kısa içerikte daralır).
+  const OLCU: Record<string, (d: CMKSatiri) => string> = {
+    adSoyad: (d) => d.adSoyad,
+    sifat: (d) => d.sifat ?? "—",
+    suc: (d) => d.suc,
+    birim: (d) => birimAdiniKisalt(d.birim),
+    dosyaNo: (d) => d.dosyaNo,
+    durusma: (d) => (d.durusma ?? "—") + (d.durusmaIsareti ? "  Yaklaşıyor" : ""),
+    durumKodu: (d) => d.durumKoduEtiketi,
+    asama: (d) => d.asamaEtiketi ?? "—",
+    hukum: (d) => d.hukum ?? "—",
+    cezaMiktari: (d) => d.cezaMiktari ?? "—",
+    sonrakiKontrol: (d) => (d.sonrakiKontrol ?? "—") + (d.kontrolGecikti ? "  Gecikti" : ""),
+  };
+  const genislikler: Record<string, number> = {};
+  for (const s of SUTUNLAR) {
+    const olcu = OLCU[s.anahtar];
+    if (!olcu) {
+      genislikler[s.anahtar] = s.genislik;
+      continue;
+    }
+    const secici = s.anahtar === "durumKodu" || s.anahtar === "asama";
+    let enUzun = 0;
+    for (const d of satirlar) enUzun = Math.max(enUzun, olcu(d).length);
+    // Kısa veri asla kesilmez; başlık ve süzgeç alanı her zaman görünür. Çok uzun metinler 380 px'te kesilir.
+    const icerik = Math.ceil(enUzun * (secici ? 6.6 : 7.4) + (s.anahtar === "adSoyad" ? 64 : secici ? 30 : 18));
+    const baslikMin = Math.ceil(s.etiket.length * 7.4 + 20);
+    genislikler[s.anahtar] = Math.max(baslikMin, Math.min(icerik, secici ? 600 : 380));
+  }
+  for (const [a, g] of Object.entries(elleGenislik)) if (a in genislikler && Number.isFinite(g)) genislikler[a] = g;
+  const toplam = SUTUNLAR.reduce((t, s) => t + genislikler[s.anahtar], 0);
 
   function ac(e: React.MouseEvent, id: string) {
     if ((e.target as HTMLElement).closest("a,button,input,label,select,details")) return;
@@ -206,6 +272,11 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumKodl
           ))}
         </span>
       )}
+      {Object.keys(elleGenislik).length > 0 && (
+        <button type="button" onClick={() => genislikKaydet({})} className="text-[var(--link)] hover:underline">
+          Sütun genişliklerini otomatiğe döndür
+        </button>
+      )}
       {sira !== "yok" && (
         <>
           <span className="text-white/50">{sira === "yakin" ? "Yakından uzağa" : "Uzaktan yakına"}</span>
@@ -223,7 +294,7 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumKodl
       >
         <colgroup>
           {SUTUNLAR.map((s) => (
-            <col key={s.anahtar} style={{ width: s.genislik }} />
+            <col key={s.anahtar} style={{ width: genislikler[s.anahtar] }} />
           ))}
           <col className="hidden [@media(pointer:coarse)]:table-column" style={{ width: 52 }} />
         </colgroup>
@@ -232,7 +303,7 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumKodl
             {SUTUNLAR.map((s, i) => (
               <th
                 key={s.anahtar}
-                className={`select-none whitespace-nowrap py-2 text-left text-sm font-medium ${i === 0 ? "pl-3 pr-2.5" : "px-2.5"}`}
+                className={`relative select-none whitespace-nowrap py-2 text-left text-sm font-medium ${i === 0 ? "pl-2.5 pr-2" : "px-2"}`}
               >
                 {s.anahtar === "durusma" ? (
                   <button type="button" onClick={durusmaBasligaTiklandi} className="font-medium hover:text-white" title="Duruşma tarihine göre sırala (tekrar tıklayınca ters çevirir)">
@@ -241,6 +312,17 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumKodl
                   </button>
                 ) : (
                   s.etiket
+                )}
+                {s.etiket && (
+                  <div
+                    role="separator"
+                    aria-orientation="vertical"
+                    aria-label={`${s.etiket} sütun genişliği`}
+                    onPointerDown={(e) => genislikSurukle(s.anahtar, e, genislikler[s.anahtar])}
+                    className="group absolute right-0 top-0 flex h-full w-5 cursor-col-resize touch-none justify-end md:w-2"
+                  >
+                    <span className="h-full w-0.5 bg-white/25 group-hover:bg-white/40 group-active:bg-[var(--accent)] md:bg-transparent" />
+                  </div>
                 )}
               </th>
             ))}
@@ -261,7 +343,7 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumKodl
               }}
               className={`group/satir border-t border-white/[0.06] hover:bg-white/[0.04] [@media(pointer:fine)]:cursor-pointer ${d.vurgulu ? "bg-[var(--accent-soft)]" : ""} ${aktifId === d.id ? "bg-[color-mix(in_srgb,var(--accent)_16%,transparent)] shadow-[inset_3px_0_0_var(--accent)]" : gorunum === "C" ? (d.kapali ? "opacity-60 shadow-[inset_4px_0_0_#ff6b60]" : "shadow-[inset_4px_0_0_#3ecf8e]") : ""}`}
             >
-              <td className="py-1.5 pl-3 pr-2.5">
+              <td className="py-1 pl-2.5 pr-2 [@media(pointer:coarse)]:py-1.5">
                 <div className="flex items-center gap-1">
                 <SatirYildizi dosyaId={d.id} />
                 <Hucre metin={d.adSoyad}>
@@ -274,19 +356,19 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumKodl
                 </Hucre>
                 </div>
               </td>
-              <td className="px-2.5 py-1.5 text-white/60">
+              <td className="px-2 py-1 [@media(pointer:coarse)]:py-1.5 text-white/60">
                 <Hucre metin={d.sifat ?? undefined}>{d.sifat ?? "—"}</Hucre>
               </td>
-              <td className="px-2.5 py-1.5 text-white/85">
+              <td className="px-2 py-1 [@media(pointer:coarse)]:py-1.5 text-white/85">
                 <Hucre metin={d.suc}>{d.suc}</Hucre>
               </td>
-              <td className="px-2.5 py-1.5 text-white/60">
-                <Hucre metin={d.birim}>{d.birim}</Hucre>
+              <td className="px-2 py-1 [@media(pointer:coarse)]:py-1.5 text-white/60">
+                <Hucre metin={d.birim}>{birimAdiniKisalt(d.birim)}</Hucre>
               </td>
-              <td className="px-2.5 py-1.5 text-white/60">
+              <td className="px-2 py-1 [@media(pointer:coarse)]:py-1.5 text-white/60">
                 <Hucre>{d.dosyaNo}</Hucre>
               </td>
-              <td className="px-2.5 py-1.5 text-white/60">
+              <td className="px-2 py-1 [@media(pointer:coarse)]:py-1.5 text-white/60">
                 <Hucre>
                   {d.durusma ?? "—"}
                   {d.durusmaIsareti === "yaklasiyor" && (
@@ -297,19 +379,19 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumKodl
                   )}
                 </Hucre>
               </td>
-              <td className="px-2.5 py-1">
+              <td className="px-2 py-0.5">
                 <CMKDurumSecici id={d.id} alan="durumKodu" deger={d.durumKoduId} secenekler={durumKodlari} />
               </td>
-              <td className="px-2.5 py-1">
+              <td className="px-2 py-0.5">
                 <CMKDurumSecici id={d.id} alan="asama" deger={d.asamaId} secenekler={asamalar} />
               </td>
-              <td className="px-2.5 py-1.5 text-white/60">
+              <td className="px-2 py-1 [@media(pointer:coarse)]:py-1.5 text-white/60">
                 <Hucre metin={d.hukum ?? undefined}>{d.hukum ?? "—"}</Hucre>
               </td>
-              <td className="px-2.5 py-1.5 text-white/60">
+              <td className="px-2 py-1 [@media(pointer:coarse)]:py-1.5 text-white/60">
                 <Hucre metin={d.cezaMiktari ?? undefined}>{d.cezaMiktari ?? "—"}</Hucre>
               </td>
-              <td className="px-2.5 py-1.5 text-white/60">
+              <td className="px-2 py-1 [@media(pointer:coarse)]:py-1.5 text-white/60">
                 <Hucre>
                   {d.sonrakiKontrol ?? "—"}
                   {d.kontrolGecikti && (
@@ -317,13 +399,13 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumKodl
                   )}
                 </Hucre>
               </td>
-              <td className="px-2.5 py-1.5">
+              <td className="px-2 py-1 [@media(pointer:coarse)]:py-1.5">
                 <Isaret var_={d.smsVar} />
               </td>
-              <td className="px-2.5 py-1.5">
+              <td className="px-2 py-1 [@media(pointer:coarse)]:py-1.5">
                 <Isaret var_={d.cmkVar} />
               </td>
-              <td className="px-2.5 py-1.5">
+              <td className="px-2 py-1 [@media(pointer:coarse)]:py-1.5">
                 <Link href={`/kokpit/cmk-dosyalari/${d.id}/duzenle`} className="text-xs text-[var(--link)] hover:underline">
                   Düzenle
                 </Link>

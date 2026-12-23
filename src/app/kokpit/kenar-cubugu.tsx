@@ -121,7 +121,7 @@ export function KenarCubugu({
         {dosyaOgesiVar && (
           <div className="flex flex-col gap-3 max-md:hidden">
             <CantaDeposuYazici dosyalar={hizliDosyalar} />
-            <AnaBaslik ad="Çanta" ikon={YildizIkonu} renk="#f5b942" aktif={hizliDosyalar.some((d) => yol.startsWith(`/kokpit/dava-dosyalari/${d.id}`))} varsayilanAcik cizgisiz>
+            <AnaBaslik ad="Çanta" ikon={YildizIkonu} renk="#f5b942" aktif={hizliDosyalar.some((d) => yol.startsWith(`/kokpit/dava-dosyalari/${d.id}`))} varsayilanAcik>
               <CantaIcerigi dosyalar={hizliDosyalar} yol={yol} />
             </AnaBaslik>
             <div role="separator" className="mx-3 h-px bg-white/15" />
@@ -259,13 +259,13 @@ function YildizIkonu({ className }: { className?: string }) {
 
 // Canta: iki belirgin baslik - HIZLI DOSYA (gecici) ve SIK KULLANILAN (kalici); sekme yok.
 function CantaIcerigi({ dosyalar, yol }: { dosyalar: { id: string; no: string; ad: string; liste: "HIZLI" | "SIK" }[]; yol: string }) {
-  const bolumler: { k: "HIZLI" | "SIK"; ad: string; bos: string }[] = [
-    { k: "HIZLI", ad: "Hızlı Dosya", bos: "Yarınki duruşma gibi geçici dosyalar" },
-    { k: "SIK", ad: "Sık Kullanılan", bos: "Sürekli işiniz düşen kalıcı dosyalar" },
+  const bolumler: { k: "HIZLI" | "SIK"; ad: string }[] = [
+    { k: "HIZLI", ad: "Hızlı Dosya" },
+    { k: "SIK", ad: "Sık Kullanılan" },
   ];
   return (
     <>
-      {bolumler.map(({ k, ad, bos }) => {
+      {bolumler.map(({ k, ad }) => {
         const liste = dosyalar.filter((d) => d.liste === k);
         return (
           <div key={k} className="md:group-data-[dar=true]/menu:hidden">
@@ -274,7 +274,6 @@ function CantaIcerigi({ dosyalar, yol }: { dosyalar: { id: string; no: string; a
               <span className="flex-1">{ad}</span>
               <span className="rounded-full bg-white/10 px-1.5 text-[11px] font-semibold text-white/70">{liste.length}</span>
             </p>
-            {liste.length === 0 && <p className="py-1 pl-9 pr-3 text-xs text-white/40">{bos}</p>}
             {liste.map((d) => (
               <HizliDosyaSatiri key={`${d.liste}-${d.id}`} dosya={d} seciliMi={yol === `/kokpit/dava-dosyalari/${d.id}` || yol.startsWith(`/kokpit/dava-dosyalari/${d.id}/`)} />
             ))}
