@@ -16,6 +16,7 @@ const SECENEK_LISTELERI: {
     degerler: [
       { kod: "gercek_kisi", etiket: "Gerçek Kişi" },
       { kod: "tuzel_kisi", etiket: "Tüzel Kişi" },
+      { kod: "yabanci", etiket: "Yabancı" },
     ],
   },
   {

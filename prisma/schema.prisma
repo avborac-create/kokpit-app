@@ -237,6 +237,7 @@ model Musteri {
   anlasmalar         MuvekkilAnlasma[]
   telefonlar         MusteriTelefonu[]
   telefonErisimTalepleri TelefonErisimTalebi[]
+  yabanciBilgi       MusteriYabanciBilgi?
 
   // "Kisi ve sirketleri": bu kayit (ör. sirket) bir kisiye bagliysa bagliKisiId o kisinin
   // Musteri kaydidir; bagliSifat serbest metin (sirket yetkilisi, ortak vb.). Silinirse bag kopar.
@@ -2989,4 +2990,35 @@ model VitrinTercihi {
   updatedAt   DateTime @updatedAt
 
   @@map("vitrin_tercihleri")
+}
+
+// "Yabanci Kimlik Kunyesi": yalniz musteri tipi "Yabanci" olan kayitlarda kullanilir.
+// Tum alanlar istege baglidir. Tarihler gg.aa.yyyy metni. "onceki": son kayittan onceki
+// degerlerin JSON'u (tek adim geri alma); "guncelleyen": kim, ne zaman.
+model MusteriYabanciBilgi {
+  id        String  @id @default(cuid())
+  musteriId String  @unique
+  musteri   Musteri @relation(fields: [musteriId], references: [id], onDelete: Cascade)
+
+  kizlikSoyadi       String?
+  yabanciKimlikNo    String?
+  dogumTarihi        String?
+  uyruk              String?
+  pasaportSahsiNo    String?
+  pasaportNo         String?
+  pasaportDuzenleme  String?
+  pasaportGecerlilik String?
+  babaAdi            String?
+  anaAdi             String?
+  medeniHal          String?
+  esTcVatandasi      String?
+  basvuruNo          String?
+  turkiyeAdresi      String?
+  cepTelefonu        String?
+
+  onceki      String?
+  guncelleyen String?
+  updatedAt   DateTime @updatedAt
+
+  @@map("musteri_yabanci_bilgileri")
 }
