@@ -4,7 +4,7 @@ import { sorusturmaMi, dosyaNoEtiketi, talimatKaynagi } from "@/modules/dava-dos
 import { KunyeSeridi } from "@/core/ui/kunye-seridi";
 import { MobilSabitBaslik } from "@/core/ui/mobil-sabit-baslik";
 import { notFound } from "next/navigation";
-import { davaDosyasiGetir, kumeyeEklenebilirDosyalar, anaDosyaAdaylariniGetir, vekilAdaylariniGetir, calisilanAvukatlariGetir } from "@/modules/dava-dosyasi/lib/queries";
+import { davaDosyasiGetir, kumeyeEklenebilirDosyalar, kumeKurmaVerisi, anaDosyaAdaylariniGetir, vekilAdaylariniGetir, calisilanAvukatlariGetir } from "@/modules/dava-dosyasi/lib/queries";
 import { dosyaAlanlariniGuncelle } from "@/modules/dava-dosyasi/lib/actions";
 import { DurusmaHizliGiris } from "@/modules/dava-dosyasi/components/durusma-hizli-giris";
 import { DavaDosyasiSilmeButonu } from "@/modules/dava-dosyasi/components/dava-dosyasi-silme-butonu";
@@ -13,7 +13,8 @@ import { kapsamOzeti } from "@/modules/dava-dosyasi/lib/cari-sistem";
 import { secenekleriGetir } from "@/core/secenek/secenek-service";
 import { CMKDurumSecici } from "@/modules/cmk-dosyalari/components/cmk-durum-secici";
 import { DosyaBilgileriKabugu } from "@/modules/dava-dosyasi/components/dosya-bilgileri-kabugu";
-import { KumeKarti } from "@/modules/dava-dosyasi/components/kume-karti";
+import { KumeKarti, KumesizKart } from "@/modules/dava-dosyasi/components/kume-karti";
+import { torbaKumeMi } from "@/modules/dava-dosyasi/lib/kume-torba";
 import { AsamaRenkAyari } from "@/modules/dava-dosyasi/components/asama-renk-ayari";
 import { tarihDegeriYaz, tarihSaatYaz } from "@/modules/dava-dosyasi/lib/tarih-yazimi";
 import { VitrinListesi } from "@/modules/dava-dosyasi/components/vitrin-listesi";
@@ -184,7 +185,9 @@ export default async function DavaDosyasiDetaySayfasi({
     secenekleriGetir("dava_dosyasi_durumu"),
   ]);
   if (!dosya) notFound();
-  const kumeAdaylari = dosya.uyusmazlikGrubuId ? await kumeyeEklenebilirDosyalar(dosya.uyusmazlikGrubuId) : [];
+  const torbaMi = Boolean(dosya.uyusmazlikGrubu && torbaKumeMi(dosya.uyusmazlikGrubu.ad, dosya.uyusmazlikGrubu.musteri.adSoyadUnvan));
+  const kumeAdaylari = dosya.uyusmazlikGrubuId && !torbaMi ? await kumeyeEklenebilirDosyalar(dosya.uyusmazlikGrubuId) : [];
+  const kumeKurma = torbaMi || !dosya.uyusmazlikGrubu ? await kumeKurmaVerisi(id) : null;
   const cantaListeleri = kullanici ? await dosyaCantaListeleri(kullanici.kullaniciId, dosya.id) : [];
   const cmkNufusKisileri = dosya.tur?.kod === "cmk_dosyasi" && aktifSekme === "genel"
     ? await prisma.cMKNufusKisisi.findMany({ where: { davaDosyasiId: id }, orderBy: [{ sira: "asc" }, { createdAt: "asc" }] })
@@ -800,7 +803,10 @@ export default async function DavaDosyasiDetaySayfasi({
         varsayilanAcik={aktifSekme !== "ekonomi"}
         panel={
           <>
-          {dosya.uyusmazlikGrubu && (
+          {(torbaMi || !dosya.uyusmazlikGrubu) && kumeKurma && (
+            <KumesizKart buDosyaId={id} buDosyaEtiketi={kokpitNoGoster(dosya)} veri={kumeKurma} />
+          )}
+          {dosya.uyusmazlikGrubu && !torbaMi && (
             <KumeKarti
               grupId={dosya.uyusmazlikGrubu.id}
               grupAdi={dosya.uyusmazlikGrubu.ad}

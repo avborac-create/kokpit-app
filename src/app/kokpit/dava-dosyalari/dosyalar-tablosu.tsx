@@ -1,7 +1,7 @@
 "use client";
 
 import { SatirYildizi } from "@/core/hizli-dosya/canta-deposu";
-import { useSyncExternalStore, useState, useEffect, useRef, useTransition } from "react";
+import { Fragment, useSyncExternalStore, useState, useEffect, useRef, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -16,6 +16,8 @@ import { etiketleriKaydet } from "@/core/arayuz-etiketi/actions";
 import { sutunSirasiniVarsayilanYap } from "@/core/tablo-duzeni/actions";
 import { SifatHucresi, type SifatSecenegi } from "./sifat-hucresi";
 import { TopluIslemCubugu } from "./toplu-islem-cubugu";
+import { torbaKumeMi } from "@/modules/dava-dosyasi/lib/kume-torba";
+import { kumeLideriniBelirle } from "@/modules/dava-dosyasi/lib/kume-actions";
 import { dosyaDurumSinifi } from "@/modules/dava-dosyasi/lib/durum-rengi";
 import { BOS_FILTRE, SutunFiltresi, filtreleriAbone, filtreleriOku, filtreleriYaz } from "./sutun-filtresi";
 
@@ -462,7 +464,99 @@ function SutunBasligi({
   );
 }
 
-type Satir = { dosya: Dosya; seviye: 0 | 1; altSayisi: number };
+// Kume blogunun ince sari cercevesi (tablo satirlarinda kenarlik yerine ic golge).
+const CERCEVE_BASLIK = "[&>td]:shadow-[inset_1.5px_0_0_0_rgb(251_191_36/0.55),inset_-1.5px_0_0_0_rgb(251_191_36/0.55),inset_0_1.5px_0_0_0_rgb(251_191_36/0.55)]";
+const CERCEVE_ALT_BASLIK = "[&>td]:shadow-[inset_1.5px_0_0_0_rgb(251_191_36/0.55),inset_-1.5px_0_0_0_rgb(251_191_36/0.55),inset_0_1.5px_0_0_0_rgb(251_191_36/0.55),inset_0_-1.5px_0_0_0_rgb(251_191_36/0.55)]";
+const CERCEVE_UYE = "[&>td:first-child]:shadow-[inset_1.5px_0_0_0_rgb(251_191_36/0.55)] [&>td:last-child]:shadow-[inset_-1.5px_0_0_0_rgb(251_191_36/0.55)]";
+const CERCEVE_SON = "[&>td]:shadow-[inset_0_-1.5px_0_0_0_rgb(251_191_36/0.55)] [&>td:first-child]:shadow-[inset_1.5px_0_0_0_rgb(251_191_36/0.55),inset_0_-1.5px_0_0_0_rgb(251_191_36/0.55)] [&>td:last-child]:shadow-[inset_-1.5px_0_0_0_rgb(251_191_36/0.55),inset_0_-1.5px_0_0_0_rgb(251_191_36/0.55)]";
+
+function KumeBaslikSatiri({ baslik, kolonSayisi, degistir, yenile }: { baslik: KumeBasligi; kolonSayisi: number; degistir: () => void; yenile: () => void }) {
+  const [yonet, setYonet] = useState(false);
+  const [hata, setHata] = useState("");
+  const [bekliyor, basla] = useTransition();
+  const lider = baslik.uyeler.find((d) => d.id === baslik.liderId);
+  function liderYap(id: string) {
+    setHata("");
+    basla(async () => {
+      const s = await kumeLideriniBelirle(baslik.id, id);
+      if (!s.ok) return setHata(s.hata);
+      setYonet(false);
+      yenile();
+    });
+  }
+  return (
+    <tr className={`bg-amber-300/[0.07] ${CERCEVE_BASLIK} ${baslik.daraltik ? CERCEVE_ALT_BASLIK : ""}`}>
+      <td colSpan={kolonSayisi + 1} className="px-3 py-1.5 text-sm">
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={degistir} aria-label={baslik.daraltik ? "Kümeyi aç" : "Kümeyi daralt"} className="text-xs text-white/60">{baslik.daraltik ? "▶" : "▼"}</button>
+          <span className="font-semibold text-amber-200">Dosya Kümesi: {baslik.ad}</span>
+          <span className="text-xs text-white/50">{baslik.uyeler.length} dosya · {baslik.ekonomiModu === "KUME" ? "küme bazında ekonomi" : "münferit ekonomi"}</span>
+          {lider ? (
+            <span className="text-xs text-white/60">★ Lider: {kokpitNoGoster(lider)}</span>
+          ) : (
+            <span className="text-xs font-medium text-amber-300">⚠ Lider seçilmedi</span>
+          )}
+          <button type="button" onClick={() => setYonet(!yonet)} className="rounded-full border border-white/20 px-2 py-0.5 text-xs text-white/80 hover:bg-white/10">{lider ? "Lideri değiştir" : "Lider seç"}</button>
+        </div>
+        {!baslik.daraltik && (
+          <ul className="mt-1 space-y-0.5 text-xs text-white/70">
+            {baslik.uyeler.map((d) => (
+              <li key={d.id} className="truncate">
+                <span className="font-medium text-white/85">{d.id === baslik.liderId ? "★ " : ""}{kokpitNoGoster(d)}</span>
+                <span className="text-white/45"> · Davanın konusu: </span>
+                {d.davaKonusu?.trim() || d.konu?.trim() || "belirtilmemiş"}
+              </li>
+            ))}
+          </ul>
+        )}
+        {yonet && (
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {baslik.uyeler.map((d) => (
+              <button key={d.id} type="button" disabled={bekliyor || d.id === baslik.liderId} onClick={() => liderYap(d.id)} className="rounded-md border border-white/20 px-2 py-1 text-xs text-white/85 hover:bg-white/10 disabled:opacity-40">
+                {kokpitNoGoster(d)} lider olsun
+              </button>
+            ))}
+            <span className="self-center text-xs text-white/40">Geçmişi dosya kartındaki küme kutusunda görünür.</span>
+          </div>
+        )}
+        {hata && <p className="mt-1 text-xs text-red-300">{hata}</p>}
+      </td>
+    </tr>
+  );
+}
+
+type KumeBasligi = { id: string; ad: string; liderId: string | null; ekonomiModu: string; uyeler: Dosya[]; daraltik: boolean };
+type Satir = { dosya: Dosya; seviye: 0 | 1; altSayisi: number; kumeBasligi?: KumeBasligi; kumeUyesi?: boolean; kumeSon?: boolean; gizli?: boolean };
+
+// Gorunen listede >=2 dosyasi olan GERCEK kumeleri (musteri torbasi degil) baslikli blok yapar:
+// lider ilk sirada, uyeler girintili. Diger dosyalar eski ana/alt agaciyla dizilir.
+function kumeliSatirlar(dosyalar: Dosya[], daraltilmis: Set<string>): Satir[] {
+  const gruplar = new Map<string, Dosya[]>();
+  for (const d of dosyalar) {
+    const g = d.uyusmazlikGrubu;
+    if (!g || torbaKumeMi(g.ad, g.musteri.adSoyadUnvan)) continue;
+    gruplar.set(g.id, [...(gruplar.get(g.id) ?? []), d]);
+  }
+  const kumeler = [...gruplar.entries()].filter(([, u]) => u.length >= 2);
+  const kumedeki = new Set(kumeler.flatMap(([, u]) => u.map((d) => d.id)));
+  const sira = new Map(dosyalar.map((d, i) => [d.id, i]));
+  const geri = agacSatirlari(dosyalar.filter((d) => !kumedeki.has(d.id)), daraltilmis);
+  const bloklar = kumeler.map(([id, uyeler]) => {
+    const g = uyeler[0].uyusmazlikGrubu!;
+    const sirali = [...uyeler].sort((a, b) => (a.id === g.liderDosyaId ? -1 : b.id === g.liderDosyaId ? 1 : (sira.get(a.id) ?? 0) - (sira.get(b.id) ?? 0)));
+    const daraltik = daraltilmis.has(`k:${id}`);
+    const baslik: KumeBasligi = { id, ad: g.ad, liderId: g.liderDosyaId, ekonomiModu: g.ekonomiModu, uyeler: sirali, daraltik };
+    return { ilk: Math.min(...uyeler.map((d) => sira.get(d.id) ?? 0)), satirlar: sirali.map((d, i): Satir => ({ dosya: d, seviye: 1, altSayisi: 0, kumeUyesi: true, kumeSon: i === sirali.length - 1, gizli: daraltik, kumeBasligi: i === 0 ? baslik : undefined })) };
+  }).sort((a, b) => a.ilk - b.ilk);
+  const sonuc: Satir[] = [];
+  let bi = 0;
+  for (const r of geri) {
+    while (bi < bloklar.length && bloklar[bi].ilk < (sira.get(r.dosya.id) ?? 0)) sonuc.push(...bloklar[bi++].satirlar);
+    sonuc.push(r);
+  }
+  while (bi < bloklar.length) sonuc.push(...bloklar[bi++].satirlar);
+  return sonuc;
+}
 
 // Duz listeyi agaca cevirir: alt dosyalar ana dosyasinin hemen altina, altSiraNo
 // sirasiyla girintili dizilir. Ana dosyasi (arama/durum filtresi yuzunden)
@@ -592,7 +686,9 @@ export function DosyalarTablosu({
     number
   > | null>(null);
   const [daraltilmis, setDaraltilmis] = useState<Set<string>>(new Set());
-  const satirlar = agacSatirlari(dosyalar, daraltilmis);
+  const blokSatirlari = kumeliSatirlar(dosyalar, daraltilmis);
+  const satirlar = blokSatirlari.filter((s) => !s.gizli);
+  const kumeBasliklari = new Map(blokSatirlari.flatMap((s) => (s.kumeBasligi ? [[s.kumeBasligi.id, s.kumeBasligi.liderId] as const] : [])));
   // Toplu secim: yalnizca listede gorunen satirlar gecerlidir (silinen/filtrelenen kayitlar otomatik duser).
   const [secim, setSecim] = useState<Set<string>>(new Set());
   const router = useRouter();
@@ -953,7 +1049,17 @@ export function DosyalarTablosu({
             </tr>
           </thead>
           <tbody>
-            {satirlar.map(({ dosya, seviye, altSayisi }) => (
+            {blokSatirlari.map(({ dosya, seviye, altSayisi, kumeBasligi, kumeUyesi, kumeSon, gizli }) => (
+              <Fragment key={dosya.id}>
+                {kumeBasligi && (
+                  <KumeBaslikSatiri
+                    baslik={kumeBasligi}
+                    kolonSayisi={gorunurSutunlar.length + (secimModu ? 1 : 0)}
+                    degistir={() => agaciDegistir(`k:${kumeBasligi.id}`)}
+                    yenile={() => router.refresh()}
+                  />
+                )}
+                {!gizli && (
               <tr
                 key={dosya.id}
                 data-satir-id={dosya.id}
@@ -965,7 +1071,7 @@ export function DosyalarTablosu({
                 onDoubleClick={(e) => {
                   if (!window.matchMedia("(pointer: coarse)").matches) satirdanAc(e, dosya.id, false);
                 }}
-                className={`group/satir border-t border-white/[0.06] hover:bg-white/[0.04] [@media(pointer:fine)]:cursor-pointer ${secim.has(dosya.id) ? "bg-[var(--accent-soft)]" : ""} ${aktifId === dosya.id ? "bg-[color-mix(in_srgb,var(--accent)_16%,transparent)] shadow-[inset_3px_0_0_var(--accent)]" : ""}`}
+                className={`group/satir border-t border-white/[0.06] ${kumeSon ? CERCEVE_SON : kumeUyesi ? CERCEVE_UYE : ""} hover:bg-white/[0.04] [@media(pointer:fine)]:cursor-pointer ${secim.has(dosya.id) ? "bg-[var(--accent-soft)]" : ""} ${aktifId === dosya.id ? "bg-[color-mix(in_srgb,var(--accent)_16%,transparent)] shadow-[inset_3px_0_0_var(--accent)]" : ""}`}
               >
                 {secimModu && (
                   <td className={`sticky left-0 z-10 p-0 ${secim.has(dosya.id) ? "bg-[color-mix(in_srgb,var(--yuzey,#1c2432),var(--accent)_22%)]" : "bg-[var(--yuzey,#1c2432)]"}`}>
@@ -989,7 +1095,11 @@ export function DosyalarTablosu({
                       <div className="flex items-center gap-1">
                         <span className="shrink-0" style={{ width: seviye * 18 }} />
                         {seviye === 1 ? (
-                          <span className="w-3.5 shrink-0 text-white/35">└</span>
+                          kumeUyesi ? (
+                            <span className={`w-3.5 shrink-0 ${kumeBasliklari.get(dosya.uyusmazlikGrubu?.id ?? "") === dosya.id ? "text-amber-300" : "text-white/35"}`} title={kumeBasliklari.get(dosya.uyusmazlikGrubu?.id ?? "") === dosya.id ? "Lider dosya" : "Üye dosya"}>{kumeBasliklari.get(dosya.uyusmazlikGrubu?.id ?? "") === dosya.id ? "★" : "└"}</span>
+                          ) : (
+                            <span className="w-3.5 shrink-0 text-white/35">└</span>
+                          )
                         ) : altSayisi > 0 ? (
                           <button
                             type="button"
@@ -1040,6 +1150,8 @@ export function DosyalarTablosu({
                   </td>
                 )}
               </tr>
+                )}
+              </Fragment>
             ))}
             {dosyalar.length === 0 && (
               <tr>
@@ -1064,6 +1176,7 @@ export function DosyalarTablosu({
           }))}
           durumlar={durumlar}
           avukatlar={avukatlar}
+          kumeOnerisi={(() => { const d = satirlar.find((x) => seciliIdler.includes(x.dosya.id))?.dosya; return `${d?.karsiTaraflar[0]?.karsiTaraf.ad ?? d?.konu ?? ""} olayı`; })()}
           silmeYetkisiVar={silmeYetkisiVar}
           temizle={() => setSecim(new Set())}
         />
