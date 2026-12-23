@@ -102,13 +102,13 @@ export default async function IslerSayfasi({ searchParams }: { searchParams: Pro
   return (
     <div className={detay ? "xl:pr-[var(--yan-panel-w,500px)]" : ""}>
     <div className="max-w-7xl pt-3">
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3 max-md:mb-3">
         <h1 className="text-3xl font-bold tracking-tight text-white md:text-2xl md:font-semibold">Görevler</h1>
-        <div className="ml-auto">
+        <div className="ml-auto max-md:hidden">
           <DekontGonder kisiler={kisiler} varsayilanId={dekontVarsayilanId} />
         </div>
         {k && sistemYoneticisiMi(k.rol) && (
-          <Link href="/kokpit/isler/yonetim" className="rounded-lg border border-[var(--accent)]/50 bg-[var(--accent)]/15 px-3 py-1.5 text-sm font-semibold text-white hover:bg-[var(--accent)]/25">
+          <Link href="/kokpit/isler/yonetim" className="max-md:hidden rounded-lg border border-[var(--accent)]/50 bg-[var(--accent)]/15 px-3 py-1.5 text-sm font-semibold text-white hover:bg-[var(--accent)]/25">
             Görev Yönetimi (yönetici)
           </Link>
         )}
@@ -136,11 +136,23 @@ export default async function IslerSayfasi({ searchParams }: { searchParams: Pro
           </ul>
         </section>
       )}
+      <div className="max-md:hidden">
       <OdakKutusu
         bugun={bugun}
         kartlar={odaklar.map((o) => ({ id: o.is.id, baslik: o.is.baslik, durum: o.is.durum, tur: o.is.tur, vade: o.is.vade ? o.is.vade.toISOString().slice(0, 10) : "", maddeToplam: o.is.maddeler.length, maddeTamam: o.is.maddeler.filter((m) => m.tamam).length, sorumluAd: o.is.sorumluId ? (ad.get(o.is.sorumluId) ?? "—") : "Atanmadı" }))}
       />
+      </div>
       <IsListesi
+        ustDugmeler={
+          <>
+            <DekontGonder kisiler={kisiler} varsayilanId={dekontVarsayilanId} />
+            {k && sistemYoneticisiMi(k.rol) && (
+              <Link href="/kokpit/isler/yonetim" className="rounded-lg border border-[var(--accent)]/50 bg-[var(--accent)]/15 px-3 py-1.5 text-sm font-semibold text-white">
+                Görev Yönetimi (yönetici)
+              </Link>
+            )}
+          </>
+        }
         odakIdleri={[...odakIdleri]}
         benimId={k?.kullaniciId ?? ""}
         secili={secili}
@@ -168,6 +180,7 @@ export default async function IslerSayfasi({ searchParams }: { searchParams: Pro
           sinif: i.sinif ?? "",
           oncelik: i.oncelik ?? "",
           surecAsamasi: i.surecAsamasi ?? "",
+          sira: i.sira,
           hedef: i.haftalikHedef ?? 0,
           periyot: i.periyot,
           zamanBaskisi: i.zamanBaskisi ?? "",

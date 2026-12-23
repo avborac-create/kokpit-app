@@ -1992,6 +1992,8 @@ model Is {
   oncelik          String?
   // Surec asamasi (Notion Durum Kodu karsiligi): GELEN_KUTUSU | KUYRUKTA | GUNDEMDE | DURDURULDU | KAPATILDI. Bos = belirtilmedi.
   surecAsamasi     String?
+  // Elle (surukle-birak) siralama. Bos = otomatik sira.
+  sira             Int?
   haftalikHedef    Int?
   // Periyodik gorevde donem: HAFTA / AY / YIL (haftalikHedef = donemdeki hedef kez).
   periyot          String       @default("HAFTA")
