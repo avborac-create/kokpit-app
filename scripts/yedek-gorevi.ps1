@@ -1,11 +1,14 @@
-# Windows Gorev Zamanlayici ("Kokpit Tam Yedek", her gun 23:00) bu betigi calistirir.
+﻿# Windows Gorev Zamanlayici ("Kokpit Tam Yedek", her gun 23:00) bu betigi calistirir.
 # Yedegi alir, ciktiyi yedekler/yedek-gunlugu.txt'ye ekler; hata olursa YEDEK-HATASI.txt yazar ve uyari penceresi gosterir.
 $ErrorActionPreference = "Continue"
 $kok = Split-Path -Parent $PSScriptRoot
 Set-Location $kok
 New-Item -ItemType Directory -Force -Path "yedekler" | Out-Null
-$cikti = & node -r dotenv/config scripts/tam-yedek-al.mjs --hedef "D:/KOKPIT-YEDEKLERI" 2>&1 | Out-String
+$drive = "G:/Drive'ım/KOKPIT-YEDEKLERI"
+$cikti = & node -r dotenv/config scripts/tam-yedek-al.mjs --hedef "D:/KOKPIT-YEDEKLERI" --hedef $drive 2>&1 | Out-String
 $kod = $LASTEXITCODE
+# Drive surucusu hazir degilse sessizce gecme
+if (-not (Test-Path "G:/")) { $kod = 2; $cikti += "`nGoogle Drive surucusu (G:) hazir degil; Drive kopyasi yazilamadi." }
 $tarih = Get-Date -Format "yyyy-MM-dd HH:mm"
 Add-Content -Path "yedekler/yedek-gunlugu.txt" -Value "[$tarih] cikis=$kod`n$cikti"
 if ($kod -ne 0) {
