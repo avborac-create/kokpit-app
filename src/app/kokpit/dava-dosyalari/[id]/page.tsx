@@ -58,7 +58,6 @@ import { TeyitBekleyenOdemeUyarisi } from "@/core/birlikte/teyit-bekleyen-odeme-
 import { MuvekkilAdi } from "@/modules/musteri/components/muvekkil-adi";
 import { TebligatPaneli, type TebligatKaydi } from "@/modules/tebligat/components/tebligat-paneli";
 import { MasrafFormu } from "@/modules/dava-dosyasi/components/masraf-formu";
-import { MasrafPaneliKabugu, MasrafPaneliDugmesi } from "@/modules/dava-dosyasi/components/masraf-paneli-kabugu";
 import { masrafEkle } from "@/modules/dava-dosyasi/lib/cari-sistem-actions";
 
 const tarihFormatlayici = new Intl.DateTimeFormat("tr-TR");
@@ -142,7 +141,7 @@ export default async function DavaDosyasiDetaySayfasi({
 }) {
   const { id } = await params;
   const { sekme, alt } = await searchParams;
-  const aktifSekme = sekme === "ekonomi" || sekme === "evrak" || sekme === "gorevler" || sekme === "tebligat" || sekme === "notlar" || sekme === "receteler" ? sekme : "genel";
+  const aktifSekme = sekme === "ekonomi" || sekme === "evrak" || sekme === "gorevler" || sekme === "tebligat" || sekme === "notlar" || sekme === "receteler" || sekme === "harcamalar" ? sekme : "genel";
   const dosyaGorevleri: DosyaGorevi[] = [];
   let gorevKisileri: { id: string; adSoyad: string }[] = [];
   if (aktifSekme === "gorevler") {
@@ -588,11 +587,11 @@ export default async function DavaDosyasiDetaySayfasi({
       : []),
   ];
 
-  // Soldaki Masraf Girişi paneli: dosyanın müvekkili varsa, Harcama (masraf) hesabının varsayılan cari koduyla.
+  // Harcamalar sekmesindeki para çıkışı formu: dosyanın müvekkili varsa, Harcama (masraf) hesabının varsayılan cari koduyla.
   const masrafHesabi = musteriId
     ? await prisma.cariHesap.findFirst({ where: { masrafHesabiMi: true, aktifMi: true }, orderBy: { no: "asc" }, select: { eskiKod: true } })
     : null;
-  const masrafPaneli = musteriId ? (
+  const masrafFormu = musteriId ? (
     <MasrafFormu
       kompakt
       idOnEki="panel-"
@@ -782,7 +781,7 @@ export default async function DavaDosyasiDetaySayfasi({
       <DosyaBirlikteUyarisi dosyaId={id} />
       <TeyitBekleyenOdemeUyarisi dosyaId={id} />
 
-      <DavaDosyasiSekmeleri dosyaId={id} aktif={aktifSekme} ek={masrafPaneli ? <MasrafPaneliDugmesi /> : undefined}
+      <DavaDosyasiSekmeleri dosyaId={id} aktif={aktifSekme}
         eylemler={
           <>
             <Link href={`/kokpit/dava-dosyalari/${id}/duzenle`}>
@@ -847,6 +846,15 @@ export default async function DavaDosyasiDetaySayfasi({
         <EvrakPaneli dosyaId={id} evraklar={evrakKayitlari} hedef={cmkMi ? "cmk" : "dava"} />
       ) : aktifSekme === "receteler" ? (
         <DosyaReceteleri dosyaId={id} yoneticiMi={!!kullanici && silebilirMi(kullanici.rol)} />
+      ) : aktifSekme === "harcamalar" ? (
+        <div className="glass max-w-xl rounded-2xl p-5">
+          <h2 className="mb-1 text-base font-semibold text-white">Para Çıkışı Oluştur</h2>
+          <p className="mb-4 text-sm text-white/55">
+            Kaydedilen harcamaları görmek ve yanlış girileni düzeltmek için{" "}
+            <Link href={`/kokpit/dava-dosyalari/${id}?sekme=ekonomi`} className="text-[var(--link)] underline">Dosya Ekonomisi</Link>.
+          </p>
+          {masrafFormu ?? <p className="text-sm text-white/55">Harcama girebilmek için dosyaya önce müvekkil ekleyin.</p>}
+        </div>
       ) : aktifSekme === "notlar" ? (
         <NotlarPaneli dosyaId={id} bolumler={notBolumleri} />
       ) : aktifSekme === "tebligat" ? (
@@ -1092,5 +1100,5 @@ export default async function DavaDosyasiDetaySayfasi({
     </div>
   );
 
-  return masrafPaneli ? <MasrafPaneliKabugu panel={masrafPaneli}>{sayfa}</MasrafPaneliKabugu> : sayfa;
+  return sayfa;
 }

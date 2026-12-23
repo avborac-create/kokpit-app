@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 
-export type DosyaSekmesi = "genel" | "evrak" | "gorevler" | "tebligat" | "notlar" | "ekonomi" | "receteler";
+export type DosyaSekmesi = "genel" | "evrak" | "gorevler" | "tebligat" | "notlar" | "ekonomi" | "harcamalar" | "receteler";
 
 // Sayfanin ustunde sekme cubugu (BMW stili: keskin bloklar, aktif sekme dolgulu ve altinda kirmizi serit);
 // sekmeler searchParams (?sekme=) ile calisir. Dort kisa baslik tek satira sigar, yana kayma olmaz.
@@ -13,7 +13,12 @@ export type DosyaSekmesi = "genel" | "evrak" | "gorevler" | "tebligat" | "notlar
 // dosyaId verilmezse (ör. Yeni Dosya olusturma ekrani - dosya henuz yok,
 // baska bir sekmeye gidilecek bir yer yok) TUM sekmeler tiklanamaz olur.
 // Sekme cubugu sayfa kaydirilinca da ustte sabit kalir (md ve uzeri); solunda hangi dosyada olundugu kisaca yazar.
-export function DavaDosyasiSekmeleri({ dosyaId, aktif, kimlik, taraflar, ek, eylemler }: { ek?: React.ReactNode; eylemler?: React.ReactNode;dosyaId?: string; aktif: DosyaSekmesi; kimlik?: string; taraflar?: string }) {
+// Sekmeler arasındaki ince dikey ayraç.
+function Ayrac() {
+  return <span aria-hidden className="my-1.5 w-px shrink-0 self-stretch bg-white/20" />;
+}
+
+export function DavaDosyasiSekmeleri({ dosyaId, aktif, kimlik, taraflar, eylemler }: { eylemler?: React.ReactNode;dosyaId?: string; aktif: DosyaSekmesi; kimlik?: string; taraflar?: string }) {
   const sekmeler: { anahtar: DosyaSekmesi; etiket: string }[] = [
     { anahtar: "genel", etiket: "Dosya Kapağı" },
     { anahtar: "evrak", etiket: "Evraklar" },
@@ -22,6 +27,7 @@ export function DavaDosyasiSekmeleri({ dosyaId, aktif, kimlik, taraflar, ek, eyl
     { anahtar: "notlar", etiket: "Notlar" },
     { anahtar: "receteler", etiket: "Reçeteler" },
     { anahtar: "ekonomi", etiket: "Dosya Ekonomisi" },
+    { anahtar: "harcamalar", etiket: "Harcamalar" },
   ];
 
   // Dosya kimligi (sagda) yalniz cubuk ustte sabitlenince gorunur; sayfa basindayken dosya basligi zaten ekranda.
@@ -46,25 +52,29 @@ export function DavaDosyasiSekmeleri({ dosyaId, aktif, kimlik, taraflar, ek, eyl
   return (
     <>
     <div ref={nobetci} aria-hidden className="h-px w-full" />
-    <div className="sticky top-0 z-30 -mx-3 mb-4 flex items-center gap-4 border-b border-white/[0.08] bg-[color-mix(in_srgb,var(--background-2)_95%,transparent)] px-3 py-1.5 backdrop-blur-md md:-mx-6 md:px-6">
-    <div ref={sekmeKutusu} className="flex w-full min-w-0 max-w-2xl gap-1 overflow-x-auto [scrollbar-width:none] md:shrink-0 md:gap-5 md:overflow-visible [&::-webkit-scrollbar]:hidden" role="tablist" aria-label="Dosya bölümleri">
-      {sekmeler.map((sekme) => {
+    <div className="sticky top-0 z-30 -mx-3 mb-4 flex items-center gap-4 border-b md:flex-wrap md:gap-x-3 md:gap-y-1 border-white/[0.08] bg-[color-mix(in_srgb,var(--background-2)_95%,transparent)] px-3 py-1.5 backdrop-blur-md md:mx-0 md:rounded-xl md:border md:px-4">
+    <div ref={sekmeKutusu} className="flex w-full min-w-0 gap-1 overflow-x-auto [scrollbar-width:none] md:w-auto md:shrink-0 md:gap-1.5 [&::-webkit-scrollbar]:hidden" role="tablist" aria-label="Dosya bölümleri">
+      {sekmeler.map((sekme, sira) => {
         const aktifMi = sekme.anahtar === aktif;
-        const siniflar = `shrink-0 whitespace-nowrap border-b-2 px-3 py-1.5 text-center text-sm font-medium md:min-w-0 md:flex-none md:truncate md:px-0.5 ${
+        const siniflar = `shrink-0 whitespace-nowrap border-b-2 px-3 py-1.5 text-center text-sm font-medium md:px-1 ${
           aktifMi
             ? "border-[var(--link)] font-semibold text-white"
             : "border-transparent text-white/60 hover:text-white"
         }`;
         if (!dosyaId || aktifMi) {
           return (
-            <div key={sekme.anahtar} role="tab" aria-selected={aktifMi} ref={aktifMi ? aktifSekme : undefined} className={siniflar}>
-              {sekme.etiket}
-            </div>
+            <Fragment key={sekme.anahtar}>
+              {sira > 0 && <Ayrac />}
+              <div role="tab" aria-selected={aktifMi} ref={aktifMi ? aktifSekme : undefined} className={siniflar}>
+                {sekme.etiket}
+              </div>
+            </Fragment>
           );
         }
         return (
+          <Fragment key={sekme.anahtar}>
+          {sira > 0 && <Ayrac />}
           <Link
-            key={sekme.anahtar}
             role="tab"
             aria-selected={false}
             scroll={false}
@@ -73,14 +83,14 @@ export function DavaDosyasiSekmeleri({ dosyaId, aktif, kimlik, taraflar, ek, eyl
           >
             {sekme.etiket}
           </Link>
+          </Fragment>
         );
       })}
     </div>
-      {ek}
-      <div className="ml-auto flex min-w-0 items-center gap-3">
+      <div className="ml-auto flex shrink-0 items-center gap-3">
         {kimlik && (
           <span
-            className={`hidden min-w-0 text-right leading-tight transition-opacity duration-150 lg:block ${
+            className={`hidden min-w-0 max-w-[16rem] text-right leading-tight transition-opacity duration-150 2xl:block ${
               sabitlendi ? "opacity-100" : "pointer-events-none opacity-0"
             }`}
           >
