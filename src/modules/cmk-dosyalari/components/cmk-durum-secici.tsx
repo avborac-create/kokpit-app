@@ -29,7 +29,7 @@ export function CMKDurumSecici({ id, alan, deger, secenekler }: { id: string; al
             }
           });
         }}
-        className={`min-h-8 max-w-full cursor-pointer rounded-full [field-sizing:content] px-3 py-1 text-xs disabled:opacity-50 ${asama ? "bg-[var(--accent-soft)] text-[#6db8ff]" : "bg-white/[0.08] text-white/80"}`}
+        className={`max-w-full cursor-pointer appearance-none rounded-md [field-sizing:content] px-1.5 py-0.5 text-xs leading-4 disabled:opacity-50 [@media(pointer:coarse)]:min-h-8 [@media(pointer:coarse)]:px-3 ${asama ? "bg-[var(--accent-soft)] text-[#6db8ff]" : "bg-white/[0.08] text-white/80"}`}
       >
         {asama && <option value="" className="bg-neutral-800 text-neutral-100">—</option>}
         {secenekler.map((s) => (

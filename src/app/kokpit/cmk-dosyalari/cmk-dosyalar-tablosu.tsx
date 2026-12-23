@@ -198,7 +198,7 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumKodl
     adSoyad: (d) => d.adSoyad,
     sifat: (d) => d.sifat ?? "—",
     suc: (d) => d.suc,
-    birim: (d) => d.birim,
+    birim: (d) => birimAdiniKisalt(d.birim),
     dosyaNo: (d) => d.dosyaNo,
     durusma: (d) => (d.durusma ?? "—") + (d.durusmaIsareti ? "  Yaklaşıyor" : ""),
     durumKodu: (d) => d.durumKoduEtiketi,
@@ -215,10 +215,12 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumKodl
       continue;
     }
     const secici = s.anahtar === "durumKodu" || s.anahtar === "asama";
-    let enUzun = s.etiket.length + 2;
+    let enUzun = 0;
     for (const d of satirlar) enUzun = Math.max(enUzun, olcu(d).length);
-    const tam = Math.ceil(enUzun * 7.4 + (s.anahtar === "adSoyad" ? 64 : secici ? 52 : 26));
-    genislikler[s.anahtar] = Math.min(s.genislik, Math.max(secici ? 110 : 56, tam));
+    // Kısa veri asla kesilmez; başlık ve süzgeç alanı her zaman görünür. Çok uzun metinler 380 px'te kesilir.
+    const icerik = Math.ceil(enUzun * (secici ? 6.6 : 7.4) + (s.anahtar === "adSoyad" ? 64 : secici ? 30 : 18));
+    const baslikMin = Math.ceil(s.etiket.length * 7.4 + 20);
+    genislikler[s.anahtar] = Math.max(baslikMin, Math.min(icerik, secici ? 600 : 380));
   }
   for (const [a, g] of Object.entries(elleGenislik)) if (a in genislikler && Number.isFinite(g)) genislikler[a] = g;
   const toplam = SUTUNLAR.reduce((t, s) => t + genislikler[s.anahtar], 0);
@@ -361,7 +363,7 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumKodl
                 <Hucre metin={d.suc}>{d.suc}</Hucre>
               </td>
               <td className="px-2 py-1 [@media(pointer:coarse)]:py-1.5 text-white/60">
-                <Hucre metin={d.birim}>{d.birim}</Hucre>
+                <Hucre metin={d.birim}>{birimAdiniKisalt(d.birim)}</Hucre>
               </td>
               <td className="px-2 py-1 [@media(pointer:coarse)]:py-1.5 text-white/60">
                 <Hucre>{d.dosyaNo}</Hucre>
