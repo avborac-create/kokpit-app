@@ -51,11 +51,16 @@ export function MuvekkilHucresi({ muvekkiller, ilgiliKisiler }: { muvekkiller: s
   if (gorunum === "KAPALI" || ilgiliKisiler.length === 0) return <>{ad}</>;
   const tumu = ilgiliKisiler.map(etiket).join("\n");
   if (gorunum === "A") {
+    // Birden fazla ad varsa her adın başına belli belirsiz bir madde işareti konur.
+    const cok = muvekkiller.length + ilgiliKisiler.length > 1;
+    const nokta = cok ? <span aria-hidden className="mr-1.5 text-white/25">•</span> : null;
     return (
       <span className="block min-w-0" title={tumu}>
-        <span className="block truncate">{ad}</span>
+        {(muvekkiller.length > 0 ? muvekkiller : ["—"]).map((m, i) => (
+          <span key={`m${i}`} className="block truncate">{nokta}{m}</span>
+        ))}
         {ilgiliKisiler.map((k, i) => (
-          <span key={i} className="block truncate text-xs text-white/55">{etiket(k)}</span>
+          <span key={i} className="block truncate text-xs text-white/55">{nokta}{etiket(k)}</span>
         ))}
       </span>
     );
