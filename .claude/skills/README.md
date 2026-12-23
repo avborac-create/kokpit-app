@@ -8,6 +8,7 @@ Skill'ler `.claude/skills/<ad>/SKILL.md` altındadır. Tasarım/geliştirme yapa
 | 2. Tasarım | `tasarim-onay-paneli` | Arayüz/UX değişikliği: önce Evet/Hayır/Kararsızım/Beklet ile aday panel sorulur |
 | 3. Önizleme | `pratik-onizleme-usulu` | Aday katalog/canlı önizleme: örnek dosya, gerçek kullanım akışı, koyu mod |
 | Her aşama | `hatali-veri-geri-alma` | Veri girilen her yerde hatalı girişi engelleme, düzeltme, geri alma |
+| Her geliştirme | `cmk-yargi-esitleme` | CMK Dosyaları için istenen iş Yargı Dosyaları'na (ya da tersi) uygulanabiliyorsa tıklanabilir kartla sor |
 | 4. Yayın | `yayin-izni` | PR, birleştirme, canlıya alma: kritik karar yoksa onay ve yedek beklenmez |
 
 ## Hesap düzeyi skill'ler (depoda değil)
