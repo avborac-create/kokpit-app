@@ -367,6 +367,14 @@ export async function sinifDegistir(isId: string, sinif: string) {
   revalidatePath("/kokpit/isler");
 }
 
+// Surukle-birak sirasi. Yalniz "sira" alanini yazar (son degisiklik tarihine dokunmaz); geri alma icin eski degerler ayni yolla yazilir.
+export async function isSirala(siralar: { id: string; sira: number | null }[]) {
+  await girisli();
+  const gecerli = siralar.slice(0, 400).filter((x) => typeof x.id === "string" && (x.sira === null || Number.isInteger(x.sira)));
+  await prisma.$transaction(gecerli.map((x) => prisma.is.updateMany({ where: { id: x.id }, data: { sira: x.sira } })));
+  revalidatePath("/kokpit/isler");
+}
+
 export async function surecAsamasiDegistir(isId: string, asama: string) {
   await girisli();
   const a = SUREC_ASAMALARI.find((x) => x.anahtar === asama)?.anahtar ?? null;
