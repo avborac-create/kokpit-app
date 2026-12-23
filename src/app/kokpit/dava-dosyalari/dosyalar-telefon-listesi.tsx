@@ -24,6 +24,7 @@ const ALANLAR: TelefonAlan[] = [
   { anahtar: "kokpitNo", etiket: "Kokpit No", varsayilan: false },
   { anahtar: "dosyaNo", etiket: "Dosya No", varsayilan: true },
   { anahtar: "karsiTaraf", etiket: "Karşı Taraf", varsayilan: false },
+  { anahtar: "davaKonusu", etiket: "Davanın konusu", varsayilan: true },
   { anahtar: "birim", etiket: "Birim", varsayilan: true },
   { anahtar: "durum", etiket: "Durum", varsayilan: true },
 ];
@@ -41,6 +42,7 @@ export function DosyalarTelefonListesi({ dosyalar }: { dosyalar: Dosya[] }) {
         kokpitNo: kokpitNo ? { metin: `Kokpit No: ${kokpitNo}` } : null,
         dosyaNo: dosyaNoAyristir(d.dosyaNo) ? { metin: `Dosya No: ${d.dosyaNo}` } : null,
         karsiTaraf: karsi ? { metin: `Karşı Taraf: ${karsi}` } : null,
+        davaKonusu: d.davaKonusu?.trim() ? { metin: `Konu: ${d.davaKonusu.trim()}` } : null,
         birim: d.birimAdi ? { metin: `Birim: ${birimAdiniKisalt(d.birimAdi)}` } : null,
         durum: { metin: `Durum: ${d.durum.etiket}` },
       },
