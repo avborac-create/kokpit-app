@@ -61,6 +61,11 @@ import { DosyaBirlikteUyarisi } from "@/core/birlikte/dosya-birlikte-uyarisi";
 import { TeyitBekleyenOdemeUyarisi } from "@/core/birlikte/teyit-bekleyen-odeme-uyarisi";
 import { MuvekkilAdi } from "@/modules/musteri/components/muvekkil-adi";
 import { TebligatPaneli, type TebligatKaydi } from "@/modules/tebligat/components/tebligat-paneli";
+import { HarcamaListesi } from "@/modules/dava-dosyasi/components/harcama-listesi";
+import { aktifHesaplar } from "@/core/hesap/hesaplar";
+import { talepNo } from "@/modules/odeme-talebi/lib/ortak";
+import { turAdi } from "@/modules/dava-dosyasi/lib/harcama-turu";
+import { masrafTuruDuzenleyici } from "@/modules/dava-dosyasi/components/masraf-turu-duzenleyici";
 import { MasrafFormu } from "@/modules/dava-dosyasi/components/masraf-formu";
 import { masrafEkle } from "@/modules/dava-dosyasi/lib/cari-sistem-actions";
 
@@ -600,6 +605,7 @@ export default async function DavaDosyasiDetaySayfasi({
       satir
       varsayilanPersonel={kullanici?.adSoyad ?? ""}
       idOnEki="panel-"
+      turDuzenleyici={await masrafTuruDuzenleyici()}
       action={masrafEkle.bind(null, musteriId)}
       varsayilanCariKod={masrafHesabi?.eskiKod ?? undefined}
       dosyaSecimi={{ sabitDosyaId: id }}
@@ -617,10 +623,44 @@ export default async function DavaDosyasiDetaySayfasi({
 
   const [harcamaSatirlari, harcamaTurleri] = aktifSekme === "harcamalar"
     ? await Promise.all([
-        prisma.dosyaMasrafi.findMany({ where: { dosyaId: id }, include: { tur: true }, orderBy: { olusturmaTarihi: "desc" }, take: 30 }),
+        prisma.dosyaMasrafi.findMany({ where: { dosyaId: id }, include: { tur: true, durum: true }, orderBy: [{ tarih: "desc" }, { olusturmaTarihi: "desc" }] }),
         secenekleriGetir("masraf_turu"),
       ])
     : [[], []];
+
+  // Harcamalar listesi: ödeyen hesap ve bağlı ödeme talepleri.
+  const [harcamaHesaplari, harcamaTalepleri] = harcamaSatirlari.length > 0
+    ? await Promise.all([
+        aktifHesaplar(),
+        prisma.odemeTalebi.findMany({
+          where: { id: { in: harcamaSatirlari.flatMap((m) => (m.odemeTalebiId ? [m.odemeTalebiId] : [])) } },
+          select: { id: true, no: true, talepTarihi: true, durum: true },
+        }),
+      ])
+    : [[], []];
+  const gunYaz = (t: Date) => t.toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" });
+  const harcamaListesi = harcamaSatirlari.map((m) => {
+    const hesap = harcamaHesaplari.find((h) => h.id === m.hesapId) ?? (m.hesapId ? undefined : (harcamaHesaplari.find((h) => h.varsayilanMi) ?? harcamaHesaplari[0]));
+    const talep = harcamaTalepleri.find((t) => t.id === m.odemeTalebiId);
+    return {
+      id: m.id,
+      tarih: m.tarih.toLocaleDateString("tr-TR", { timeZone: "UTC" }),
+      tarihTeyit: m.tarihTeyitGerekli,
+      tur: turAdi(m),
+      aciklama: m.aciklama,
+      ek: [m.mecra, m.personel].filter(Boolean).join(" · "),
+      tutar: Number(m.tutar),
+      odeyen: hesap ? [hesap.ad, hesap.sahipAdi].filter(Boolean).join(" — ") : "—",
+      iptal: m.durum?.kod === "iptal_edildi",
+      hedef: m.yansitmaHedefi,
+      karsiTahsil: m.karsiTahsil,
+      karsiTahsilTarihi: m.karsiTahsilTarihi ? gunYaz(m.karsiTahsilTarihi) : null,
+      istenme: m.istenmeTarihi ? [gunYaz(m.istenmeTarihi), m.istenmeNotu].filter(Boolean).join(" · ") : null,
+      talep: talep ? { id: talep.id, no: talepNo(talep.no, talep.talepTarihi), durum: talep.durum } : null,
+      dekontBekleniyor: m.dekontBekleniyor,
+      izler: m.izler,
+    };
+  });
 
   const kapakYerlesimi = await kapakYerlesimiGetir();
 
@@ -864,21 +904,7 @@ export default async function DavaDosyasiDetaySayfasi({
               </div>
               {masrafFormu ?? <p className="text-sm text-white/55">Harcama girebilmek için dosyaya önce müvekkil ekleyin.</p>}
             </div>
-            {harcamaSatirlari.length > 0 && (
-              <ul className="glass m-0 list-none divide-y divide-white/10 rounded-2xl p-0">
-                {harcamaSatirlari.map((m) => (
-                  <li key={m.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-base">
-                    <span className="w-24 shrink-0 tabular-nums text-white/60">{m.tarih.toLocaleDateString("tr-TR", { timeZone: "UTC" })}{m.tarihTeyitGerekli && " ⏱"}</span>
-                    <span className="min-w-0 flex-1 max-sm:order-last max-sm:basis-full">
-                      <span className="block text-white">{m.tur.etiket} · {m.aciklama}</span>
-                      {(m.mecra || m.personel) && <span className="block text-xs text-white/50">{[m.mecra, m.personel].filter(Boolean).join(" · ")}</span>}
-                    </span>
-                    <b className="tabular-nums text-white max-sm:ml-auto">{paraFormatlayici.format(Number(m.tutar))}</b>
-                    <Link href={`/kokpit/dava-dosyalari/${id}/masraflar/${m.id}/duzenle`} className="text-xs text-[var(--link)] hover:underline">Düzenle</Link>
-                  </li>
-                ))}
-              </ul>
-            )}
+            {harcamaListesi.length > 0 && <HarcamaListesi dosyaId={id} satirlar={harcamaListesi} />}
           </div>
           <div className="flex min-w-0 flex-col gap-3">
             <UyapOkuyucu dosyaId={id} hedef={cmkMi ? "cmk" : "dava"} turler={harcamaTurleri} muvekkiller={dosya.muvekkiller.map((m) => m.musteri.adSoyadUnvan)} />

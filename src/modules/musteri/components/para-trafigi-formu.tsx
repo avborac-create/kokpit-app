@@ -1,4 +1,5 @@
 import { Alan, Etiket, Girdi, MetinAlani, Secim } from "@/core/ui/form";
+import { cariKodSecenekleri } from "@/modules/dava-dosyasi/lib/cari-kod-secenekleri";
 import { ParaGirdisi } from "@/core/ui/para-girdisi";
 import { GonderButonu } from "@/core/ui/gonder-butonu";
 import { secenekleriGetir } from "@/core/secenek/secenek-service";
@@ -34,7 +35,7 @@ export async function ParaTrafigiFormu({
     secenekleriGetir("para_trafigi_durumu"),
     secenekleriGetir("kaynak"),
     musterininDosyalari(musteriId),
-    secenekleriGetir("cari_kod"),
+    cariKodSecenekleri(),
     uyusmazlikGruplariniListele([musteriId]),
     secenekleriGetir("para_kaydi_kullanim_amaci"),
   ]);

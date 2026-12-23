@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/core/db/prisma";
 import { davaDosyasiGetir, dosyaMasrafiGetir } from "@/modules/dava-dosyasi/lib/queries";
 import { dosyaMasrafiGuncelle } from "@/modules/dava-dosyasi/lib/actions";
+import { masrafTuruDuzenleyici } from "@/modules/dava-dosyasi/components/masraf-turu-duzenleyici";
 import { MasrafFormu } from "@/modules/dava-dosyasi/components/masraf-formu";
 
 export default async function MasrafDuzenlemeSayfasi({
@@ -21,10 +22,12 @@ export default async function MasrafDuzenlemeSayfasi({
     tarih: masraf.tarih.toISOString().slice(0, 10),
     cariKodId: masraf.cariKodId,
     turId: masraf.turId,
+    turElle: masraf.turElle,
     tutar: Number(masraf.tutar),
     aciklama: masraf.aciklama,
     yansitmaHedefi: masraf.yansitmaHedefi,
     karsiTarafId: masraf.karsiTarafId,
+    karsiTahsil: masraf.karsiTahsil,
     hesapId: masraf.hesapId,
   };
   const karsiTaraflar = await prisma.karsiTaraf.findMany({
@@ -54,6 +57,7 @@ export default async function MasrafDuzenlemeSayfasi({
       <MasrafFormu
         action={dosyaMasrafiGuncelle.bind(null, id, masrafId)}
         duzenlemeVerisi={duzenlemeVerisi}
+        turDuzenleyici={await masrafTuruDuzenleyici()}
         karsiTaraflar={karsiTaraflar}
       />
     </div>

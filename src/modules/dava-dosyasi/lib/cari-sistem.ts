@@ -1,3 +1,4 @@
+import { turAdi } from "@/modules/dava-dosyasi/lib/harcama-turu";
 import { prisma } from "@/core/db/prisma";
 import { avansAkisi, masrafHesabiSayilir, type AvansOlayi } from "./avans-durumu";
 import { dosyaKisaNo } from "@/modules/dava-dosyasi/lib/kokpit-no";
@@ -461,7 +462,7 @@ export async function hesapDefteri(kapsam: Kapsam, hesap: { id: string; paraHesa
       tarih: m.tarih,
       dosyaId: m.dosyaId,
       dosyaEtiketi: etiket(m.dosya),
-      aciklama: `${m.tur.etiket} — ${m.aciklama}`,
+      aciklama: `${[turAdi(m), m.aciklama].filter(Boolean).join(" — ")}`,
       tarihTeyit: m.tarihTeyitGerekli,
       borc: sayi(m.tutar),
       alacak: 0,

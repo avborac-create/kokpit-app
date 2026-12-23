@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { cariKodSecenekleri } from "@/modules/dava-dosyasi/lib/cari-kod-secenekleri";
 import { secenekleriGetir } from "@/core/secenek/secenek-service";
 import { aktifHesaplar } from "@/core/hesap/hesaplar";
 import { aktarilabilirTutar, avansDurumu } from "@/modules/dava-dosyasi/lib/avans-durumu";
@@ -49,7 +50,7 @@ export async function HizliIslemler({
 
   const [yontemSecenekleri, cariKodlar, masrafTurleri, paraHesaplari] = await Promise.all([
     secenekleriGetir("odeme_yontemi"),
-    secenekleriGetir("cari_kod"),
+    cariKodSecenekleri(),
     secenekleriGetir("masraf_turu"),
     aktifHesaplar(),
   ]);

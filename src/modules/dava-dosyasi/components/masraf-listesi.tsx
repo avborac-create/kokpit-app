@@ -14,6 +14,9 @@ type DosyaDetay = NonNullable<Awaited<ReturnType<typeof davaDosyasiGetir>>>;
 // Number(...) ile donusturulup gecirilir).
 type Masraf = Omit<DosyaDetay["masraflar"][number], "tutar"> & { tutar: number };
 
+// Elle girilen tür adı varsa o görünür.
+const turAdi = (m: { turElle?: string | null; tur: { etiket: string } }) => m.turElle || m.tur.etiket;
+
 const YANSITMA_ETIKETLERI = { MUVEKKIL: "Müvekkil", BURO: "Büro", BORCLU: "Karşı Taraf" } as const;
 const paraFormatlayici = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" });
 const sayiFormatlayici = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -121,7 +124,7 @@ function MasrafSatiri({
           {masraf.cariKod.etiket}
         </span>
       </td>
-      <td className="px-4 py-1.5 text-white/60">{masraf.tur.etiket}</td>
+      <td className="px-4 py-1.5 text-white/60">{turAdi(masraf)}</td>
       <td className="px-4 py-1.5 text-white/85">{masraf.aciklama}{(masraf.mecra || masraf.personel) && <span className="block text-xs text-white/45">{[masraf.mecra, masraf.personel].filter(Boolean).join(" · ")}</span>}</td>
       <td className="whitespace-nowrap px-4 py-1.5 text-right font-medium tabular-nums text-white">{sayiFormatlayici.format(Number(masraf.tutar))}</td>
       <td className="whitespace-nowrap px-4 py-1.5 text-right tabular-nums text-white/60">—</td>
