@@ -64,7 +64,7 @@ function dosyaTipiMetni(dosya: Dosya): string {
 }
 
 // Her zaman içeriğinin tamamı görünecek kadar geniş olan sütunlar (elle daraltılamaz).
-const HER_ZAMAN_SIGAN_SUTUNLAR = ["dosyaNo", "birimAdi", "dosyaTipi"];
+const HER_ZAMAN_SIGAN_SUTUNLAR = ["dosyaNo", "dosyaTipi"];
 
 // Genişlik ölçümü için sütunun düz metni (otomatik daralma).
 const OLCU_METINLERI: Record<string, (dosya: Dosya) => string> = {
@@ -190,7 +190,9 @@ const MIN_GENISLIK = 56;
 // Bu ekrana ozel, tarayici basina (localStorage) bir tercih - "kullanici
 // sutun genisliklerini elle ayarlayabilsin" talebi geregi kisiye ozel kalir
 // (admin tarafindaki sutun SIRASI/gorunurlugu ise ayri, ortak bir ayardir).
-const GENISLIK_ANAHTARI = "kokpit-dava-dosyalari-sutun-genislikleri";
+// v2: eski kayıtlar sürüklemede TÜM sütunların varsayılan genişliğini de saklıyordu; bu da otomatik
+// sıkışmayı engelliyordu. Artık yalnızca elle ayarlanan sütun saklanır, eski kayıtlar yok sayılır.
+const GENISLIK_ANAHTARI = "kokpit-dava-dosyalari-sutun-genislikleri-v2";
 const dinleyiciler = new Set<() => void>();
 
 // KRITIK: useSyncExternalStore, getSnapshot'un referansca AYNI kalan bir
@@ -883,7 +885,7 @@ export function DosyalarTablosu({
       window.removeEventListener("pointerup", birak);
       window.removeEventListener("pointercancel", birak);
       setTaslakGenislikler((guncel) => {
-        if (guncel) genislikleriYaz({ ...temel, ...guncel });
+        if (guncel && guncel[anahtar] !== undefined) genislikleriYaz({ ...kayitliGenislikler, [anahtar]: guncel[anahtar] });
         return null;
       });
     }
@@ -964,6 +966,11 @@ export function DosyalarTablosu({
             {kisiSirasi.length > 0 && (
               <button type="button" onClick={() => siraYaz([])} className="mt-1 w-full rounded-lg px-2 py-2 text-left text-sm text-[var(--link)] hover:bg-white/10">
                 Sıralamayı varsayılana döndür
+              </button>
+            )}
+            {kayitliGenislikler && Object.keys(kayitliGenislikler).length > 0 && (
+              <button type="button" onClick={() => genislikleriYaz({})} className="mt-1 w-full rounded-lg px-2 py-2 text-left text-sm text-[var(--link)] hover:bg-white/10">
+                Sütun genişliklerini otomatiğe döndür
               </button>
             )}
             {gizliSutunlar.length > 0 && (
