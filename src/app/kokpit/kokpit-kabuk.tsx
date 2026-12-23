@@ -124,7 +124,7 @@ export function KokpitKabuk({
       <aside
         data-dar={dar ? "true" : "false"}
         style={dar ? undefined : ({ "--menu-genislik": `${genislik}px` } as CSSProperties)}
-        className={`sol-panel glass group/menu m-3 max-md:mb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] grow min-h-0 shrink-0 flex-col rounded-[20px] max-md:!rounded-none max-md:!border-0 max-md:!bg-transparent max-md:!shadow-none max-md:![backdrop-filter:none] md:mr-0 md:flex md:rounded-[10px] md:grow-0 ${
+        className={`sol-panel glass group/menu relative m-3 max-md:mb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] grow min-h-0 shrink-0 flex-col rounded-[20px] max-md:!rounded-none max-md:!border-0 max-md:!bg-transparent max-md:!shadow-none max-md:![backdrop-filter:none] md:mr-0 md:flex md:rounded-[10px] md:grow-0 ${
           dar ? "md:w-[76px]" : "md:w-[var(--menu-genislik,15rem)]"
         } ${modulSeciliMi ? "hidden" : "flex max-md:order-2 max-md:grow-0"}`}
       >
@@ -134,17 +134,17 @@ export function KokpitKabuk({
           <div className="min-w-0 flex-1 md:group-data-[dar=true]/menu:hidden">
             <p className="text-base font-semibold tracking-tight text-white">KOKPİT</p>
           </div>
-          <button
-            type="button"
-            onClick={() => darYaz(!dar)}
-            aria-label={dar ? "Menüyü genişlet" : "Menüyü daralt"}
-            title={dar ? "Menüyü genişlet" : "Menüyü daralt"}
-            className="menu-daralt-dugme hidden h-8 w-8 shrink-0 place-items-center rounded-lg text-white/50 hover:bg-white/10 hover:text-white md:grid"
-          >
-            <svg viewBox="0 0 24 24" className={`h-4 w-4 transition-transform ${dar ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
-          </button>
         </div>
         {kenarCubugu}
+        <button
+          type="button"
+          onClick={() => darYaz(!dar)}
+          aria-label={dar ? "Menüyü genişlet" : "Menüyü daralt"}
+          title={dar ? "Menüyü genişlet" : "Menüyü daralt"}
+          className="menu-daralt-dugme absolute bottom-[15px] right-3 z-10 hidden h-8 w-8 place-items-center rounded-lg text-white/50 hover:bg-white/10 hover:text-white md:grid md:group-data-[dar=true]/menu:bottom-16 md:group-data-[dar=true]/menu:left-1/2 md:group-data-[dar=true]/menu:right-auto md:group-data-[dar=true]/menu:-translate-x-1/2"
+        >
+          <svg viewBox="0 0 24 24" className={`h-4 w-4 transition-transform ${dar ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+        </button>
       </aside>
       {!dar && (
         <div className="relative hidden w-0 shrink-0 md:block">
