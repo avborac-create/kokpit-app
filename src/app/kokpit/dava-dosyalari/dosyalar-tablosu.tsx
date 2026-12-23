@@ -464,6 +464,12 @@ function SutunBasligi({
   );
 }
 
+// Kume blogunun ince sari cercevesi (tablo satirlarinda kenarlik yerine ic golge).
+const CERCEVE_BASLIK = "[&>td]:shadow-[inset_1.5px_0_0_0_rgb(251_191_36/0.55),inset_-1.5px_0_0_0_rgb(251_191_36/0.55),inset_0_1.5px_0_0_0_rgb(251_191_36/0.55)]";
+const CERCEVE_ALT_BASLIK = "[&>td]:shadow-[inset_1.5px_0_0_0_rgb(251_191_36/0.55),inset_-1.5px_0_0_0_rgb(251_191_36/0.55),inset_0_1.5px_0_0_0_rgb(251_191_36/0.55),inset_0_-1.5px_0_0_0_rgb(251_191_36/0.55)]";
+const CERCEVE_UYE = "[&>td:first-child]:shadow-[inset_1.5px_0_0_0_rgb(251_191_36/0.55)] [&>td:last-child]:shadow-[inset_-1.5px_0_0_0_rgb(251_191_36/0.55)]";
+const CERCEVE_SON = "[&>td]:shadow-[inset_0_-1.5px_0_0_0_rgb(251_191_36/0.55)] [&>td:first-child]:shadow-[inset_1.5px_0_0_0_rgb(251_191_36/0.55),inset_0_-1.5px_0_0_0_rgb(251_191_36/0.55)] [&>td:last-child]:shadow-[inset_-1.5px_0_0_0_rgb(251_191_36/0.55),inset_0_-1.5px_0_0_0_rgb(251_191_36/0.55)]";
+
 function KumeBaslikSatiri({ baslik, kolonSayisi, degistir, yenile }: { baslik: KumeBasligi; kolonSayisi: number; degistir: () => void; yenile: () => void }) {
   const [yonet, setYonet] = useState(false);
   const [hata, setHata] = useState("");
@@ -479,7 +485,7 @@ function KumeBaslikSatiri({ baslik, kolonSayisi, degistir, yenile }: { baslik: K
     });
   }
   return (
-    <tr className="border-t border-amber-300/25 bg-amber-300/[0.07]">
+    <tr className={`bg-amber-300/[0.07] ${CERCEVE_BASLIK} ${baslik.daraltik ? CERCEVE_ALT_BASLIK : ""}`}>
       <td colSpan={kolonSayisi + 1} className="px-3 py-1.5 text-sm">
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={degistir} aria-label={baslik.daraltik ? "Kümeyi aç" : "Kümeyi daralt"} className="text-xs text-white/60">{baslik.daraltik ? "▶" : "▼"}</button>
@@ -492,6 +498,17 @@ function KumeBaslikSatiri({ baslik, kolonSayisi, degistir, yenile }: { baslik: K
           )}
           <button type="button" onClick={() => setYonet(!yonet)} className="rounded-full border border-white/20 px-2 py-0.5 text-xs text-white/80 hover:bg-white/10">{lider ? "Lideri değiştir" : "Lider seç"}</button>
         </div>
+        {!baslik.daraltik && (
+          <ul className="mt-1 space-y-0.5 text-xs text-white/70">
+            {baslik.uyeler.map((d) => (
+              <li key={d.id} className="truncate">
+                <span className="font-medium text-white/85">{d.id === baslik.liderId ? "★ " : ""}{kokpitNoGoster(d)}</span>
+                <span className="text-white/45"> · Davanın konusu: </span>
+                {d.davaKonusu?.trim() || d.konu?.trim() || "belirtilmemiş"}
+              </li>
+            ))}
+          </ul>
+        )}
         {yonet && (
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {baslik.uyeler.map((d) => (
@@ -509,7 +526,7 @@ function KumeBaslikSatiri({ baslik, kolonSayisi, degistir, yenile }: { baslik: K
 }
 
 type KumeBasligi = { id: string; ad: string; liderId: string | null; ekonomiModu: string; uyeler: Dosya[]; daraltik: boolean };
-type Satir = { dosya: Dosya; seviye: 0 | 1; altSayisi: number; kumeBasligi?: KumeBasligi; kumeUyesi?: boolean; gizli?: boolean };
+type Satir = { dosya: Dosya; seviye: 0 | 1; altSayisi: number; kumeBasligi?: KumeBasligi; kumeUyesi?: boolean; kumeSon?: boolean; gizli?: boolean };
 
 // Gorunen listede >=2 dosyasi olan GERCEK kumeleri (musteri torbasi degil) baslikli blok yapar:
 // lider ilk sirada, uyeler girintili. Diger dosyalar eski ana/alt agaciyla dizilir.
@@ -529,7 +546,7 @@ function kumeliSatirlar(dosyalar: Dosya[], daraltilmis: Set<string>): Satir[] {
     const sirali = [...uyeler].sort((a, b) => (a.id === g.liderDosyaId ? -1 : b.id === g.liderDosyaId ? 1 : (sira.get(a.id) ?? 0) - (sira.get(b.id) ?? 0)));
     const daraltik = daraltilmis.has(`k:${id}`);
     const baslik: KumeBasligi = { id, ad: g.ad, liderId: g.liderDosyaId, ekonomiModu: g.ekonomiModu, uyeler: sirali, daraltik };
-    return { ilk: Math.min(...uyeler.map((d) => sira.get(d.id) ?? 0)), satirlar: sirali.map((d, i): Satir => ({ dosya: d, seviye: 1, altSayisi: 0, kumeUyesi: true, gizli: daraltik, kumeBasligi: i === 0 ? baslik : undefined })) };
+    return { ilk: Math.min(...uyeler.map((d) => sira.get(d.id) ?? 0)), satirlar: sirali.map((d, i): Satir => ({ dosya: d, seviye: 1, altSayisi: 0, kumeUyesi: true, kumeSon: i === sirali.length - 1, gizli: daraltik, kumeBasligi: i === 0 ? baslik : undefined })) };
   }).sort((a, b) => a.ilk - b.ilk);
   const sonuc: Satir[] = [];
   let bi = 0;
@@ -1032,7 +1049,7 @@ export function DosyalarTablosu({
             </tr>
           </thead>
           <tbody>
-            {blokSatirlari.map(({ dosya, seviye, altSayisi, kumeBasligi, kumeUyesi, gizli }) => (
+            {blokSatirlari.map(({ dosya, seviye, altSayisi, kumeBasligi, kumeUyesi, kumeSon, gizli }) => (
               <Fragment key={dosya.id}>
                 {kumeBasligi && (
                   <KumeBaslikSatiri
@@ -1054,7 +1071,7 @@ export function DosyalarTablosu({
                 onDoubleClick={(e) => {
                   if (!window.matchMedia("(pointer: coarse)").matches) satirdanAc(e, dosya.id, false);
                 }}
-                className={`group/satir border-t border-white/[0.06] hover:bg-white/[0.04] [@media(pointer:fine)]:cursor-pointer ${secim.has(dosya.id) ? "bg-[var(--accent-soft)]" : ""} ${aktifId === dosya.id ? "bg-[color-mix(in_srgb,var(--accent)_16%,transparent)] shadow-[inset_3px_0_0_var(--accent)]" : ""}`}
+                className={`group/satir border-t border-white/[0.06] ${kumeSon ? CERCEVE_SON : kumeUyesi ? CERCEVE_UYE : ""} hover:bg-white/[0.04] [@media(pointer:fine)]:cursor-pointer ${secim.has(dosya.id) ? "bg-[var(--accent-soft)]" : ""} ${aktifId === dosya.id ? "bg-[color-mix(in_srgb,var(--accent)_16%,transparent)] shadow-[inset_3px_0_0_var(--accent)]" : ""}`}
               >
                 {secimModu && (
                   <td className={`sticky left-0 z-10 p-0 ${secim.has(dosya.id) ? "bg-[color-mix(in_srgb,var(--yuzey,#1c2432),var(--accent)_22%)]" : "bg-[var(--yuzey,#1c2432)]"}`}>
