@@ -203,7 +203,7 @@ export function KenarCubugu({
                 <OkKirilimIkonu className="h-3 w-3 shrink-0 transition-transform group-open/araclar:rotate-90" />
                 <span className="flex-1">Araçlar</span>
               </summary>
-              <div className="mt-1.5">
+              <div className="mt-1.5 rounded-lg bg-white/[0.04] py-1.5">
                 <Grup>
                   <MenuBagi modul={modulHaritasi.get("receteler")!} ikon={ReceteIkonu} renk="#e0a93d" seciliMi={yolda("/kokpit/receteler")} />
                 </Grup>
