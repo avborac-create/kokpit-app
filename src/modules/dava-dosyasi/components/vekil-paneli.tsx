@@ -110,7 +110,7 @@ export function VekilPaneli({
     });
   }
 
-  const etiket = "block text-[11px] font-semibold uppercase tracking-wider text-[var(--link)]";
+  const etiket = "block text-xs font-semibold uppercase tracking-wider text-[var(--link)]";
 
   return (
     <div className={beklemede ? "opacity-80" : undefined}>

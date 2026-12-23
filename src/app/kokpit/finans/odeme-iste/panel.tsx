@@ -39,7 +39,7 @@ function Rozet({ renk, children }: { renk: "kirmizi" | "yesil" | "sari" | "gri";
     sari: "bg-[#ffd60a]/15 text-[#ffd60a]",
     gri: "bg-white/10 text-white/55",
   }[renk];
-  return <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${stil}`}>{children}</span>;
+  return <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${stil}`}>{children}</span>;
 }
 
 export function OdemeIstePaneli({ satirlar }: { satirlar: PanelSatiri[] }) {
@@ -122,7 +122,7 @@ export function OdemeIstePaneli({ satirlar }: { satirlar: PanelSatiri[] }) {
             className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-white/[0.06] px-5 py-3.5 transition last:border-b-0 hover:bg-white/[0.05]"
           >
             <div className="min-w-0 flex-1 basis-56">
-              <p className="truncate text-[15px] font-semibold text-white">{s.ad}</p>
+              <p className="truncate text-base font-semibold text-white">{s.ad}</p>
               <p className="mt-0.5 text-xs text-white/40">
                 {s.istendi ? `${tarih(s.istenmeTarihi)}${s.yol ? ` · ${YOL_ADLARI[s.yol] ?? s.yol}` : ""}` : "Henüz ödeme istenmedi"}
                 {!s.telefonVar && !s.epostaVar && " · iletişim bilgisi yok"}

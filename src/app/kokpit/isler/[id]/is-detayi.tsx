@@ -4,14 +4,14 @@ import { upload } from "@vercel/blob/client";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { OdakDugmesi } from "../odak-dugmesi";
-import { type YeniEk, durumDegistir, isBilgisiniGuncelle, isSil, maddeDurumu, maddeEkle, maddeSil, maddeSirala, maddeTasi, sorumluDegistir, vadeGuncelle, yardimIste, yardimKaldir, yorumEkle, yorumDuzelt, yorumGeriCek, operasyonYapildi, operasyonKaydiSil, hedefGuncelle, turDegistir, sinifDegistir, zamanBaskisiDegistir, yargiTuruDegistir, periyotDegistir, tetikleyiciGuncelle } from "../actions";
-import { DURUMLAR, SINIFLAR, TURLER, ZAMAN_BASKILARI, turBilgisi, zamanBaskisiBilgisi } from "../durum";
+import { type YeniEk, durumDegistir, isBilgisiniGuncelle, isSil, maddeDurumu, maddeEkle, maddeSil, maddeSirala, maddeTasi, sorumluDegistir, vadeGuncelle, yardimIste, yardimKaldir, yorumEkle, yorumDuzelt, yorumGeriCek, operasyonYapildi, operasyonKaydiSil, hedefGuncelle, turDegistir, sinifDegistir, oncelikDegistir, zamanBaskisiDegistir, yargiTuruDegistir, periyotDegistir, tetikleyiciGuncelle } from "../actions";
+import { DURUMLAR, ONCELIKLER, SINIFLAR, TURLER, ZAMAN_BASKILARI, turBilgisi, zamanBaskisiBilgisi } from "../durum";
 import { PERIYOTLAR, periyotBilgisi } from "../hafta";
 import type { Detay } from "../detay-veri";
 
 const alan = "alan-bmw [color-scheme:dark]";
 const kutu = "rounded-2xl border border-white/10 bg-white/[0.04] p-4";
-const etiket = "pt-1.5 text-[13px] text-white/50";
+const etiket = "pt-1.5 text-sm text-white/50";
 
 export function IsDetayi({ is, kisiler, yargiTurleri, benimId, kapatHref, odakta }: { odakta?: boolean; is: Detay; kisiler: { id: string; adSoyad: string }[]; yargiTurleri: { id: string; ad: string }[]; benimId: string; kapatHref?: string }) {
   const yonlendirici = useRouter();
@@ -139,12 +139,24 @@ export function IsDetayi({ is, kisiler, yargiTurleri, benimId, kapatHref, odakta
           <p className="mt-1 text-xs text-white/40">{tur.aciklama}</p>
         </div>
 
+        <span className={etiket}>Öncelik</span>
+        <div className="flex flex-wrap gap-1.5">
+          {[...ONCELIKLER.map((o) => ({ anahtar: o.anahtar as string, ad: `${o.ad} · ${o.aciklama}`, renk: o.renk as string })), { anahtar: "", ad: "Belirsiz", renk: "#94a3b8" }].map((o) => {
+            const secili = is.oncelik === o.anahtar;
+            return (
+              <button key={o.anahtar || "yok"} type="button" disabled={bekliyor} onClick={() => basla(() => oncelikDegistir(is.id, o.anahtar).then(yenile))} className="rounded-full border px-3 py-1 text-sm font-medium" style={secili ? { background: o.renk, borderColor: o.renk, color: "#fff" } : { borderColor: "rgba(255,255,255,0.15)", color: "rgba(255,255,255,0.65)" }}>
+                {o.ad}
+              </button>
+            );
+          })}
+        </div>
+
         <span className={etiket}>Sınıf</span>
         <div className="flex flex-wrap gap-1.5">
           {[...SINIFLAR.map((s) => ({ anahtar: s.anahtar as string, ad: s.ad, renk: s.renk as string })), { anahtar: "", ad: "Sınıfsız", renk: "#94a3b8" }].map((s) => {
             const secili = is.sinif === s.anahtar;
             return (
-              <button key={s.anahtar || "yok"} type="button" disabled={bekliyor} onClick={() => basla(() => sinifDegistir(is.id, s.anahtar).then(yenile))} className="rounded-full border px-3 py-1 text-[13px] font-medium" style={secili ? { background: s.renk, borderColor: s.renk, color: "#10161c" } : { borderColor: "rgba(255,255,255,0.15)", color: "rgba(255,255,255,0.65)" }}>
+              <button key={s.anahtar || "yok"} type="button" disabled={bekliyor} onClick={() => basla(() => sinifDegistir(is.id, s.anahtar).then(yenile))} className="rounded-full border px-3 py-1 text-sm font-medium" style={secili ? { background: s.renk, borderColor: s.renk, color: "#10161c" } : { borderColor: "rgba(255,255,255,0.15)", color: "rgba(255,255,255,0.65)" }}>
                 {s.ad}
               </button>
             );
@@ -156,7 +168,7 @@ export function IsDetayi({ is, kisiler, yargiTurleri, benimId, kapatHref, odakta
           {[...ZAMAN_BASKILARI.map((z) => ({ anahtar: z.anahtar as string, ad: z.ad, renk: z.renk as string })), { anahtar: "", ad: "Yok", renk: "#94a3b8" }].map((z) => {
             const secili = is.zamanBaskisi === z.anahtar;
             return (
-              <button key={z.anahtar || "yok"} type="button" disabled={bekliyor} onClick={() => basla(() => zamanBaskisiDegistir(is.id, z.anahtar).then(yenile))} className="rounded-full border px-3 py-1 text-[13px] font-medium" style={secili ? { background: z.renk, borderColor: z.renk, color: "#fff" } : { borderColor: "rgba(255,255,255,0.15)", color: "rgba(255,255,255,0.65)" }}>
+              <button key={z.anahtar || "yok"} type="button" disabled={bekliyor} onClick={() => basla(() => zamanBaskisiDegistir(is.id, z.anahtar).then(yenile))} className="rounded-full border px-3 py-1 text-sm font-medium" style={secili ? { background: z.renk, borderColor: z.renk, color: "#fff" } : { borderColor: "rgba(255,255,255,0.15)", color: "rgba(255,255,255,0.65)" }}>
                 {z.ad}
               </button>
             );
@@ -188,7 +200,7 @@ export function IsDetayi({ is, kisiler, yargiTurleri, benimId, kapatHref, odakta
             <span className={etiket}>{periyotBilgisi(is.periyot).bu}</span>
             <div className="rounded-xl bg-white/[0.05] p-3">
               <div className="flex flex-wrap items-center gap-3">
-                <span className="text-[15px] text-white">
+                <span className="text-base text-white">
                   <b>{is.yapilan}</b> / {is.haftalikHedef}
                 </span>
                 <button type="button" disabled={bekliyor} onClick={() => basla(async () => { await operasyonYapildi(is.id); yenile(); })} className="rounded-lg bg-[#14b8c4]/25 px-4 py-1.5 text-sm font-semibold text-[#7ee8ef] disabled:opacity-50">
@@ -234,7 +246,7 @@ export function IsDetayi({ is, kisiler, yargiTurleri, benimId, kapatHref, odakta
               {DURUMLAR.map((d) => {
                 const secili = is.durum === d.anahtar;
                 return (
-                  <button key={d.anahtar} type="button" disabled={bekliyor} onClick={() => basla(() => durumDegistir(is.id, d.anahtar).then(yenile))} className="rounded-full border px-3 py-1 text-[13px] font-medium" style={secili ? { background: d.renk, borderColor: d.renk, color: "#fff" } : { borderColor: "rgba(255,255,255,0.15)", color: "rgba(255,255,255,0.65)" }}>
+                  <button key={d.anahtar} type="button" disabled={bekliyor} onClick={() => basla(() => durumDegistir(is.id, d.anahtar).then(yenile))} className="rounded-full border px-3 py-1 text-sm font-medium" style={secili ? { background: d.renk, borderColor: d.renk, color: "#fff" } : { borderColor: "rgba(255,255,255,0.15)", color: "rgba(255,255,255,0.65)" }}>
                     {d.ad}
                   </button>
                 );
@@ -263,7 +275,7 @@ export function IsDetayi({ is, kisiler, yargiTurleri, benimId, kapatHref, odakta
         <span className={etiket}>Yardım</span>
         <div className="flex flex-wrap items-center gap-2">
           {is.yardimlar.map((y) => (
-            <span key={y.id} className="flex items-center gap-1.5 rounded-full bg-[#8b5cf6]/25 px-2.5 py-1 text-[13px] text-[#d8ccff]">
+            <span key={y.id} className="flex items-center gap-1.5 rounded-full bg-[#8b5cf6]/25 px-2.5 py-1 text-sm text-[#d8ccff]">
               🤝 {y.ad}
               <button type="button" aria-label="Yardım isteğini kaldır" onClick={() => basla(() => yardimKaldir(y.id).then(yenile))} className="text-white/50 hover:text-red-300">
                 ✕
@@ -313,7 +325,7 @@ export function IsDetayi({ is, kisiler, yargiTurleri, benimId, kapatHref, odakta
             <li key={m.id} draggable onDragStart={() => setSurukle(m.id)} onDragEnd={() => setSurukle(null)} onDragOver={(e) => e.preventDefault()} onDrop={() => birak(m.id)} className={`flex items-center gap-2 border-b border-white/5 py-1.5 last:border-0 ${surukle === m.id ? "opacity-40" : ""}`}>
               <span aria-hidden title="Sürükleyip bırakarak sırala" className="cursor-grab select-none px-0.5 text-white/30">⋮⋮</span>
               <input type="checkbox" checked={m.tamam} disabled={bekliyor} onChange={(e) => basla(() => maddeDurumu(m.id, e.target.checked).then(yenile))} className="h-5 w-5 shrink-0 accent-[var(--accent)]" />
-              <span className={`min-w-0 flex-1 break-words text-[15px] ${m.tamam ? "text-white/40 line-through" : "text-white"}`}>{m.metin}</span>
+              <span className={`min-w-0 flex-1 break-words text-base ${m.tamam ? "text-white/40 line-through" : "text-white"}`}>{m.metin}</span>
               <button type="button" aria-label="Yukarı taşı" disabled={bekliyor || i === 0} onClick={() => basla(() => maddeTasi(m.id, -1).then(yenile))} className="px-1.5 text-white/45 hover:text-white disabled:opacity-20">
                 ▲
               </button>
@@ -362,10 +374,10 @@ export function IsDetayi({ is, kisiler, yargiTurleri, benimId, kapatHref, odakta
                   </div>
                 </div>
               ) : (
-                y.metin && <div className="whitespace-pre-wrap break-words text-[15px] text-white">{y.metin}</div>
+                y.metin && <div className="whitespace-pre-wrap break-words text-base text-white">{y.metin}</div>
               )}
               {y.benim && duzenlenen?.id !== y.id && (
-                <div className="mt-1 flex gap-3 text-[11px] text-white/40">
+                <div className="mt-1 flex gap-3 text-xs text-white/40">
                   {y.geriCekildi ? (
                     <button type="button" onClick={() => geriCek(y.id, true)} className="hover:text-white/80">Geri al</button>
                   ) : (

@@ -53,6 +53,10 @@ export const MODUL_KAYIT_DEFTERI: ModulTanimi[] = [
   // "muvekkil-finans" menuden kaldirildi (su an kullanilmiyor); sayfa ve veri yerinde,
   // /kokpit/muvekkil-finans adresi ve dosyalardaki baglanti calismaya devam eder.
   // Geri getirmek icin satiri ve kenar-cubugu.tsx'teki FINANS blogunu geri ekleyin.
+  // Araclar: gunluk ise yarayan yardimci araclar (sol menude "Araçlar" basligi). Ilk madde: Receteler (kontrol listeleri).
+  { anahtar: "receteler", ad: "Reçeteler", yol: "/kokpit/receteler", aktif: true },
+  // Otopilot: UYAP Excel'inden otomatik dava / muvekkil / masraf girisi (23 Ara 2026 kullanici istegi ve adi).
+  { anahtar: "otopilot", ad: "Otopilot", yol: "/kokpit/otopilot", aktif: true },
   {
     anahtar: "oneriler",
     ad: "Öneriler",

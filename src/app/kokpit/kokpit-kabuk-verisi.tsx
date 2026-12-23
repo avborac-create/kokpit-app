@@ -8,6 +8,7 @@ import { cmkOzetSayilariniHesapla } from "@/modules/cmk-dosyalari/lib/queries";
 import { kullaniciModulIzinleri } from "@/core/auth/modul-izni";
 import { silebilirMi } from "@/core/auth/yetki";
 import { islenmemisOneriSayisi } from "@/core/oneri/queries";
+import { hizliDosyalariGetir } from "@/core/hizli-dosya/queries";
 import { KenarCubugu } from "./kenar-cubugu";
 import { UstBilgiRozeti } from "./ust-bilgi-rozeti";
 
@@ -29,6 +30,7 @@ export async function KenarCubuguVerisi() {
   const oneriSayisi = kullanici && silebilirMi(kullanici.rol) ? await islenmemisOneriSayisi() : 0;
   const ekIzinler = kullanici && !silebilirMi(kullanici.rol) ? await kullaniciModulIzinleri(kullanici.kullaniciId) : [];
   const isSayisi = kullanici ? await beklenenIsSayisi(kullanici.kullaniciId) : 0;
+  const hizliDosyalar = kullanici ? await hizliDosyalariGetir(kullanici.kullaniciId) : [];
   const mesajSayisi = kullanici ? await okunmamisMesajSayisi(kullanici.kullaniciId) : 0;
 
   return (
@@ -41,6 +43,7 @@ export async function KenarCubuguVerisi() {
       isSayisi={isSayisi}
       oneriSayisi={oneriSayisi}
       mesajSayisi={mesajSayisi}
+      hizliDosyalar={hizliDosyalar}
     />
   );
 }
@@ -52,15 +55,20 @@ export async function KenarCubuguVerisi() {
 // bilesen.
 export async function UstBilgiVerisi() {
   const kullanici = await mevcutKullanici();
-  const gercekYonetici = !!kullanici && !kullanici.gercekKullanici && kullanici.rol === "YONETICI";
-  const secenekler = gercekYonetici
-    ? (await prisma.kullanici.findMany({ where: { aktifMi: true, id: { not: kullanici.kullaniciId } }, select: { id: true, adSoyad: true }, orderBy: { adSoyad: "asc" } })).map((u) => ({ id: u.id, ad: u.adSoyad }))
-    : [];
   return (
     <div className="flex items-center gap-3">
       <UstBilgiRozeti kullaniciAdSoyad={kullanici?.adSoyad} kullaniciRol={kullanici?.rol} buroRolu={kullanici?.buroRolu} />
-      {gercekYonetici && <AdinaCalisSecici kullanicilar={secenekler} />}
       {kullanici?.gercekKullanici && <AdinaCalisSeridi hedefAd={kullanici.adSoyad} gercekAd={kullanici.gercekKullanici.adSoyad} />}
     </div>
   );
+}
+
+// "Empati Yap" (eski: Koltuk degistir): yalniz gercek yoneticiye dolu; digerlerinde null doner
+// (ust cubuk cekmecesi bos satiri gizler).
+export async function EmpatiYapVerisi() {
+  const kullanici = await mevcutKullanici();
+  const gercekYonetici = !!kullanici && !kullanici.gercekKullanici && kullanici.rol === "YONETICI";
+  if (!gercekYonetici) return null;
+  const secenekler = (await prisma.kullanici.findMany({ where: { aktifMi: true, id: { not: kullanici.kullaniciId } }, select: { id: true, adSoyad: true }, orderBy: { adSoyad: "asc" } })).map((u) => ({ id: u.id, ad: u.adSoyad }));
+  return <AdinaCalisSecici kullanicilar={secenekler} />;
 }

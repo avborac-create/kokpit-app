@@ -1,5 +1,6 @@
 "use client";
 
+import { TarihTeyitSimgesi } from "@/modules/dava-dosyasi/components/ekonomi/tarih-teyit";
 import { OnayliButon } from "@/core/ui/onayli-buton";
 import { IslemMenusu } from "@/modules/dava-dosyasi/components/ekonomi/islem-menusu";
 import { useTransition } from "react";
@@ -114,14 +115,14 @@ function MasrafSatiri({
 
   return (
     <tr className="border-t border-white/[0.06]">
-      <td className="whitespace-nowrap px-4 py-1.5 text-white/60">{tarihFormatlayici.format(masraf.tarih)}</td>
+      <td className="whitespace-nowrap px-4 py-1.5 text-white/60">{tarihFormatlayici.format(masraf.tarih)}{masraf.tarihTeyitGerekli && <TarihTeyitSimgesi />}</td>
       <td className="px-4 py-1.5">
         <span className="rounded-full bg-white/[0.06] px-2.5 py-0.5 text-xs text-white/70">
           {masraf.cariKod.etiket}
         </span>
       </td>
       <td className="px-4 py-1.5 text-white/60">{masraf.tur.etiket}</td>
-      <td className="px-4 py-1.5 text-white/85">{masraf.aciklama}</td>
+      <td className="px-4 py-1.5 text-white/85">{masraf.aciklama}{(masraf.mecra || masraf.personel) && <span className="block text-xs text-white/45">{[masraf.mecra, masraf.personel].filter(Boolean).join(" · ")}</span>}</td>
       <td className="whitespace-nowrap px-4 py-1.5 text-right font-medium tabular-nums text-white">{sayiFormatlayici.format(Number(masraf.tutar))}</td>
       <td className="whitespace-nowrap px-4 py-1.5 text-right tabular-nums text-white/60">—</td>
       <td className="px-4 py-1.5">

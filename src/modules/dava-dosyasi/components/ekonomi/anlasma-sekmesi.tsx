@@ -2,7 +2,8 @@ import Link from "next/link";
 import { secenekleriGetir } from "@/core/secenek/secenek-service";
 import { NeIcin } from "./ne-icin";
 import { AnlasmaUcreti } from "./anlasma-tutari";
-import { Alan, Etiket, Girdi } from "@/core/ui/form";
+import { Alan, Etiket } from "@/core/ui/form";
+import { TarihGirdisi } from "@/core/ui/tarih-girdisi";
 import { GonderButonu } from "@/core/ui/gonder-butonu";
 import { akdiVekaletDurumu, anlasmaListesi, dosyaAnlasmalari, kdvliTutar, type AnlasmaVerisi, type BorcDurumu } from "@/modules/dava-dosyasi/lib/anlasma";
 import { anlasmaAkdiVekaleteYaz, anlasmaDosyayaKopyala, anlasmaIptalDurumu, anlasmaKaydet } from "@/modules/dava-dosyasi/lib/anlasma-actions";
@@ -88,7 +89,7 @@ export async function AnlasmaSekmesi({
               )}
             </details>
             {a.kaydedenAdi && (
-              <p className="mt-2 text-[11px] text-white/35">
+              <p className="mt-2 text-xs text-white/35">
                 Son değişiklik: {a.kaydedenAdi} · {tarih.format(a.guncellemeTarihi)}
               </p>
             )}
@@ -262,7 +263,7 @@ function AnlasmaFormu({
       ))}
       <Alan>
         <Etiket htmlFor={`an-tarih-${k}`}>Anlaşma tarihi (isteğe bağlı)</Etiket>
-        <Girdi id={`an-tarih-${k}`} name="anlasmaTarihi" type="date" defaultValue={on?.anlasmaTarihi ? on.anlasmaTarihi.toISOString().slice(0, 10) : ""} />
+        <TarihGirdisi id={`an-tarih-${k}`} name="anlasmaTarihi" defaultValue={on?.anlasmaTarihi ? on.anlasmaTarihi.toISOString().slice(0, 10) : ""} />
       </Alan>
       <div className="col-span-full">
         <NeIcin ad="konu" soru="Anlaşma sağlanan konu" secenekler={KONULAR} ilk={on?.konu ?? ""} />

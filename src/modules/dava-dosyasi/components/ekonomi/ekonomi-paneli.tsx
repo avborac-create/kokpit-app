@@ -1,3 +1,4 @@
+import { BekleyenTahsilatlar } from "@/modules/dava-dosyasi/components/ekonomi/bekleyen-tahsilatlar";
 import { KapakHesabi } from "@/modules/dava-dosyasi/components/ekonomi/kapak-hesabi";
 import { Fragment } from "react";
 import Link from "next/link";
@@ -10,10 +11,11 @@ import { AdliBirimHareketFormu } from "@/modules/dava-dosyasi/components/adli-bi
 import { KarsiTarafAlacagiFormu } from "@/modules/dava-dosyasi/components/karsi-taraf-alacagi-formu";
 import { Defter } from "@/modules/dava-dosyasi/components/ekonomi/defter";
 import { HesapListesiDuzenle } from "@/modules/dava-dosyasi/components/ekonomi/hesap-listesi-duzenle";
-import { MenuBolumu, MenuDuzeni, SiraliListe } from "@/modules/dava-dosyasi/components/ekonomi/katlanir-menu";
+import { AltBaslik, MenuBolumu, MenuDuzeni, SiraliListe } from "@/modules/dava-dosyasi/components/ekonomi/katlanir-menu";
 import { HataliForm } from "@/modules/dava-dosyasi/components/ekonomi/hatali-form";
 import { HizliIslemler } from "@/modules/dava-dosyasi/components/ekonomi/hizli-islemler";
 import { MusteriEkstresi } from "@/modules/dava-dosyasi/components/ekonomi/musteri-ekstresi";
+import { DosyaOzetiNet } from "@/modules/dava-dosyasi/components/ekonomi/dosya-ozeti-net";
 import { GenelHesapOzeti } from "@/modules/dava-dosyasi/components/ekonomi/genel-hesap-ozeti";
 import { GelenParaDagilimi } from "@/modules/dava-dosyasi/components/ekonomi/gelen-para-dagilimi";
 import { tahsilatDagit } from "@/modules/dava-dosyasi/lib/anlasma";
@@ -80,7 +82,7 @@ function PanelBasligi({ baslik, ipucu }: { baslik: string; ipucu: string }) {
   return (
     <h3 className="group relative mb-2 mt-6 flex w-fit items-center gap-2 text-sm font-semibold text-white">
       {baslik}
-      <span tabIndex={0} aria-label={ipucu} className="cursor-help rounded-full border border-white/25 px-1.5 text-[10px] font-normal text-white/50">
+      <span tabIndex={0} aria-label={ipucu} className="cursor-help rounded-full border border-white/25 px-1.5 text-xs font-normal text-white/50">
         ?
       </span>
       <span
@@ -203,25 +205,27 @@ export async function EkonomiPaneli({
   };
   const grupSatirlari = (grup: "BORCLU" | "ADLIYE") => aktifHesaplar.filter((h) => h.grup === grup).map(hesapSatiri);
   const bolum = (anahtar: string, etiket: string, ek: Partial<MenuSatiri> = {}): MenuSatiri => ({ anahtar, etiket, href: hrefYaz({ alt: anahtar }), ...ek });
-  // Müvekkil hesapları üç türde: para trafiği, müvekkil varlıkları (avans, iade), borçlandırıcı.
+  // Müvekkil hesapları iki başlıkta: Müvekkil Varlıkları (para trafiği, avans, iade, tutulan) ve Borçlandırıcı Hesaplar.
+  // Dosya özeti (100) hiçbir grubun içinde değil, menünün en üstünde durur.
   const muvekkilHesaplari = aktifHesaplar.filter((h) => h.grup === "MUVEKKIL");
   const turu = (h: (typeof aktifHesaplar)[number]) => (h.paraHesabiMi ? 0 : h.tutulanHesapMi || /avans/i.test(h.ad) ? 1 : 2);
-  const turGruplari = ["Para Trafiği", "Müvekkil Varlıkları", "Borçlandırıcı Hesaplar"].map((baslik, tur) => ({
-    kod: `muvekkil-${tur}`,
-    baslik,
-    satirlar: muvekkilHesaplari.filter((h) => turu(h) === tur).map(hesapSatiri),
-  }));
+  const varliklar = muvekkilHesaplari.filter((h) => turu(h) < 2).sort((a, b) => turu(a) - turu(b) || a.no - b.no);
+  const turGruplari = [
+    { kod: "muvekkil-varlik", baslik: "Müvekkil Varlıkları", satirlar: varliklar.map(hesapSatiri) },
+    { kod: "muvekkil-borc", baslik: "Borçlandırıcı Hesaplar", satirlar: muvekkilHesaplari.filter((h) => turu(h) === 2).map(hesapSatiri) },
+  ];
   type HesapGrubu = { kod: string; baslik?: string; satirlar: MenuSatiri[] };
-  const hesapBolumleri: { baslik: string; simge: "muvekkil" | "adliye" | "karsi"; hepAcik?: boolean; ozetSatiri: MenuSatiri; gruplar: HesapGrubu[] }[] = [
-    { baslik: "Müvekkil Hesapları", simge: "muvekkil", hepAcik: true, ozetSatiri: bolum("ozet100", "Genel Özet", { no: 100 }), gruplar: turGruplari },
+  const hesapBolumleri: { baslik: string; simge: "muvekkil" | "adliye" | "karsi"; hepAcik?: boolean; ozetSatiri?: MenuSatiri; gruplar: HesapGrubu[] }[] = [
+    { baslik: "Müvekkil Hesapları", simge: "muvekkil", hepAcik: true, gruplar: turGruplari },
     {
       baslik: "Büro – Adliye Hesapları",
       simge: "adliye",
-      ozetSatiri: bolum("ozet300", "Genel Özet", { no: 300 }),
+      ozetSatiri: bolum("ozet300", "Dosya özeti", { no: 300 }),
       gruplar: [{ kod: "adliye", satirlar: [...(kapsam.dosyaId ? [bolum("adliye", "Adliye para trafiği")] : []), ...grupSatirlari("ADLIYE")] }],
     },
-    { baslik: "Karşı Taraf Hesapları", simge: "karsi", ozetSatiri: bolum("ozet200", "Genel Özet", { no: 200 }), gruplar: [{ kod: "karsi", satirlar: grupSatirlari("BORCLU") }] },
+    { baslik: "Karşı Taraf Hesapları", simge: "karsi", ozetSatiri: bolum("ozet200", "Dosya özeti", { no: 200 }), gruplar: [{ kod: "karsi", satirlar: grupSatirlari("BORCLU") }] },
   ];
+  const dosyaOzetiSatiri = bolum("ozet100", musteriDuzeyi ? "Müvekkil özeti" : "Dosya özeti", { no: 100 });
   // Her anlaşma menüde ayrı satır: "Anlaşma 1", "Anlaşma 2"…; iptal edilenler sayılmaz.
   const anlasmalar = (await anlasmaListesi(kapsam.musteriId, kapsam.dosyaId ?? null)).filter((a) => !a.iptalTarihi);
   const anlasmaSatirlari: MenuSatiri[] = [
@@ -243,16 +247,16 @@ export async function EkonomiPaneli({
         scroll={false}
         draggable={false}
         aria-current={secili ? "page" : undefined}
-        className={`eko-satir flex min-h-10 shrink-0 items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-[15px] font-medium leading-snug transition-colors ${
+        className={`eko-satir flex min-h-10 shrink-0 items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-base font-medium leading-snug transition-colors ${
           secili ? "bg-[var(--accent)] font-semibold text-white shadow-md shadow-black/25" : `${m.soluk ? "text-white/70" : "text-white"} hover:bg-white/[0.1]`
         }`}
       >
         {m.no !== undefined && (
-          <span className={`eko-no w-10 shrink-0 rounded-md py-0.5 text-center text-[13px] font-semibold tabular-nums ${secili ? "bg-black/20 text-white" : "bg-white/10 text-white/75"}`}>{m.no}</span>
+          <span className={`eko-no w-10 shrink-0 rounded-md py-0.5 text-center text-sm font-semibold tabular-nums ${secili ? "bg-black/20 text-white" : "bg-white/10 text-white/75"}`}>{m.no}</span>
         )}
         <span className="min-w-0 flex-1">{m.etiket}</span>
         {m.bakiye !== undefined && Math.abs(m.bakiye) > 0.001 && (
-          <span className={`eko-bakiye shrink-0 rounded-md px-1.5 py-0.5 text-[13px] font-semibold tabular-nums ${secili ? "bg-black/20 text-white" : `bg-white/[0.07] ${m.renk}`}`}>{bakiyeYaz(m.bakiye)}</span>
+          <span className={`eko-bakiye shrink-0 rounded-md px-1.5 py-0.5 text-sm font-semibold tabular-nums ${secili ? "bg-black/20 text-white" : `bg-white/[0.07] ${m.renk}`}`}>{bakiyeYaz(m.bakiye)}</span>
         )}
       </Link>
     );
@@ -275,7 +279,7 @@ export async function EkonomiPaneli({
       {/* Üst gezinme: Müvekkil geneli ↔ her dosyanın kendi ekonomisi (tek tık). */}
       {sayfaSekmeleri && sayfaSekmeleri.length > 1 && (
         <div className="mb-4">
-          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-white/45">Hangi ekonomiyi görüyorsunuz?</p>
+          <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-white/45">Hangi ekonomiyi görüyorsunuz?</p>
           <div className="flex flex-wrap items-center gap-1.5">
             {sayfaSekmeleri.map((s) => (
               <Link
@@ -313,7 +317,9 @@ export async function EkonomiPaneli({
               ‹ Müvekkil Ekonomisi (tüm dosyalar)
             </Link>
             <h2 className="text-base font-semibold tracking-tight text-white md:text-lg">
-              Dosya Ekonomisi{buDosya ? ` — ${buDosya.etiket}` : ""}
+              Dosya Ekonomisi
+              {/* Numarası olmayan dosyada etiket "—" ile başlar; başlıkta boş çizgi görünmesin. */}
+              {buDosya && buDosya.etiket.replace(/^—(\s·\s)?/, "").trim() ? ` · ${buDosya.etiket.replace(/^—(\s·\s)?/, "").trim()}` : ""}
             </h2>
           </>
         )}
@@ -322,32 +328,42 @@ export async function EkonomiPaneli({
       <MenuDuzeni
         menu={
           <>
-            {hesapBolumleri.map((b) => (
-              <MenuBolumu
-                key={b.baslik}
-                baslik={b.baslik}
-                simge={b.simge}
-                varsayilanAcik={b.hepAcik || [b.ozetSatiri, ...b.gruplar.flatMap((g) => g.satirlar)].some((m) => m.anahtar === aktif)}
-              >
-                {menuBaglantisi(b.ozetSatiri)}
-                {b.gruplar.map((g) => (
-                  <Fragment key={g.kod}>
-                    {g.baslik && g.satirlar.length > 0 && <p className="eko-grup w-full px-2.5 pb-0.5 pt-3 text-xs font-bold uppercase tracking-wider text-white/55">{g.baslik}</p>}
-                    <SiraliListe grup={g.kod} ogeler={siraliOgeler(g.satirlar)} />
-                  </Fragment>
-                ))}
-              </MenuBolumu>
-            ))}
-            <MenuBolumu baslik="Anlaşmalar" simge="anlasma" varsayilanAcik>
+            <div className="eko-bolum flex min-h-[3.5rem] flex-col justify-center gap-0.5 rounded-xl border border-white/15 border-l-[3px] border-l-[#94a3b8] bg-white/[0.06] p-1.5 shadow-md shadow-black/20">{menuBaglantisi(dosyaOzetiSatiri)}</div>
+            {hesapBolumleri.map((b) => {
+              const bolumSatirlari = [...(b.ozetSatiri ? [b.ozetSatiri] : []), ...b.gruplar.flatMap((g) => g.satirlar)];
+              return (
+                <MenuBolumu
+                  key={b.baslik}
+                  baslik={b.baslik}
+                  simge={b.simge}
+                  adet={bolumSatirlari.length}
+                  varsayilanAcik={b.hepAcik || bolumSatirlari.some((m) => m.anahtar === aktif)}
+                >
+                  {b.ozetSatiri && menuBaglantisi(b.ozetSatiri)}
+                  {b.gruplar.map((g) =>
+                    g.baslik ? (
+                      g.satirlar.length > 0 && (
+                        <AltBaslik key={g.kod} grup={g.kod} baslik={g.baslik} adet={g.satirlar.length} aktifIcerir={g.satirlar.some((m) => m.anahtar === aktif)}>
+                          <SiraliListe grup={g.kod} ogeler={siraliOgeler(g.satirlar)} />
+                        </AltBaslik>
+                      )
+                    ) : (
+                      <SiraliListe key={g.kod} grup={g.kod} ogeler={siraliOgeler(g.satirlar)} />
+                    ),
+                  )}
+                </MenuBolumu>
+              );
+            })}
+            <MenuBolumu baslik="Anlaşmalar" simge="anlasma" varsayilanAcik adet={anlasmaSatirlari.length - 1}>
               {anlasmaSatirlari.map(menuBaglantisi)}
             </MenuBolumu>
-            <MenuBolumu baslik="Belge ve Raporlar" simge="belge" varsayilanAcik>
+            <MenuBolumu baslik="Belge ve Raporlar" simge="belge" varsayilanAcik adet={belgeSatirlari.length}>
               <SiraliListe grup="belge" ogeler={siraliOgeler(belgeSatirlari)} />
             </MenuBolumu>
             {silmeYetkisiVar && (
               <MenuBolumu baslik="Hesap Ayarları" simge="ayar" varsayilanAcik>
                 <HesapListesiDuzenle
-                  hesaplar={hesaplar.map((h) => ({ id: h.id, no: h.no, ad: h.ad, grup: h.grup, aktifMi: h.aktifMi, paraHesabiMi: h.paraHesabiMi, kayit: kayitSayilari.get(h.id) ?? 0 }))}
+                  hesaplar={hesaplar.map((h) => ({ id: h.id, no: h.no, ad: h.ad, grup: h.grup, aktifMi: h.aktifMi, paraHesabiMi: h.paraHesabiMi, tur: h.tur, varlikTuru: h.varlikTuru, turDegistiren: h.turDegistiren, kayit: kayitSayilari.get(h.id) ?? 0 }))}
                 />
                 {menuBaglantisi(bolum("yonet", "Hesapları yönet"))}
               </MenuBolumu>
@@ -481,11 +497,17 @@ async function OzetSekmesi({
 
   return (
     <div>
-      {kapsam.dosyaId && <HizliIslemler kapsam={kapsam} dosyaId={kapsam.dosyaId} ozet={ozet} hesapNesneleri={hesapNesneleri} />}
       <div className="max-w-xl">
+        <DosyaOzetiNet
+          baslik={kapsam.dosyaId ? "Dosya özeti" : "Müvekkil özeti"}
+          anahtar={kapsam.dosyaId ?? kapsam.musteriId}
+          hesaplar={ozetHesaplari.filter((h) => !h.paraHesabiMi).map((h) => ({ hesapId: h.hesapId, no: h.no, ad: h.ad, tur: h.tur, varlikTuru: h.varlikTuru, borc: h.borc, alacak: h.alacak }))}
+        />
         <GenelHesapOzeti ozet={ozet} hrefYaz={hrefYaz} amaclar={amaclar} />
         <GelenParaDagilimi kapsam={kapsam} ozet={ozet} hrefYaz={hrefYaz} />
       </div>
+      {/* İşlem düğmeleri (para girişi, borçlandır...) özetin altında: ilk bakışta dosyanın özeti görünür. */}
+      {kapsam.dosyaId && <HizliIslemler kapsam={kapsam} dosyaId={kapsam.dosyaId} ozet={ozet} hesapNesneleri={hesapNesneleri} />}
       {!kapsam.dosyaId && (
         <>
       {kirilim.length > 0 && (
@@ -506,7 +528,7 @@ async function OzetSekmesi({
                   className="flex flex-col rounded-2xl border border-white/10 bg-white/[0.03] p-4 transition-colors hover:border-[var(--accent)] hover:bg-white/[0.06]"
                 >
                   <p className="font-semibold text-white">{d.etiket}</p>
-                  {d.ayrinti && <p className="mt-0.5 line-clamp-2 text-[11px] text-white/45">{d.ayrinti}</p>}
+                  {d.ayrinti && <p className="mt-0.5 line-clamp-2 text-xs text-white/45">{d.ayrinti}</p>}
                   <div className="mt-3 space-y-1 border-t border-white/10 pt-3 text-xs">
                     <p className="flex justify-between gap-3 text-white/60">
                       <span>Borçlandırılan</span>
@@ -540,7 +562,7 @@ async function OzetSekmesi({
                     )}
                   </div>
                   {satirlar.length > 0 && (
-                    <div className="mt-2 space-y-0.5 border-t border-white/10 pt-2 text-[11px] text-white/50">
+                    <div className="mt-2 space-y-0.5 border-t border-white/10 pt-2 text-xs text-white/50">
                       {satirlar.map((h) => (
                         <p key={h.hesapId} className="flex justify-between gap-3">
                           <span>{h.no} - {h.ad}</span>
@@ -580,7 +602,7 @@ async function OzetSekmesi({
                 <Fragment key={h.hesapId}>
                 {grupAdi !== oncekiGrup && (
                   <tr className="border-t border-white/10 bg-white/[0.03]">
-                    <td colSpan={4} className="px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--link)] opacity-80 md:px-4">
+                    <td colSpan={4} className="px-2 py-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--link)] opacity-80 md:px-4">
                       {grupAdi}
                     </td>
                   </tr>
@@ -679,7 +701,7 @@ async function OzetSekmesi({
             Kaynakta borç, hedefte alacak olarak iki satır yazılır; kaynakta aktarılabilir tutarı aşamazsınız.
           </p>
           <DosyalarArasiVirmanFormu
-            action={dosyalarArasiVirmanSonuclu.bind(null, kapsam.musteriId)}
+            action={dosyalarArasiVirmanSonuclu.bind(null, kapsam.musteriId, kapsam.grupId ?? null)}
             dosyalar={dosyalar}
             sabitKaynakDosyaId={kapsam.dosyaId}
             hesaplar={ozet.hesaplar.map((h) => ({ id: h.hesapId, etiket: `${h.no} - ${h.ad}` }))}
@@ -886,7 +908,7 @@ async function HesapSekmesi({
     <div>
       {paraOzeti && paraOzeti.gelenToplam > 0 && (
         <div className="mb-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-sm">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-white/50">Para trafiği özeti</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-white/50">Para trafiği özeti</p>
           <p className="mt-2 flex justify-between gap-3 border-b border-white/10 pb-1.5 font-medium text-white">
             <span>Gelen paralar</span>
             <span className="tabular-nums text-[#32d74b]">{para.format(paraOzeti.gelenToplam)}</span>
@@ -894,7 +916,7 @@ async function HesapSekmesi({
           {paraOzeti.gruplar.map((g) => (
             <p key={`${g.tur}|${g.etiket}`} className="flex justify-between gap-3 py-0.5 text-white/85">
               <span>
-                <span className="mr-1.5 rounded bg-violet-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-violet-200">{g.tur}</span>
+                <span className="mr-1.5 rounded bg-violet-500/20 px-1.5 py-0.5 text-xs font-semibold text-violet-200">{g.tur}</span>
                 {g.etiket}
               </span>
               <span className="tabular-nums text-[#ff7a70]">−{para.format(g.tutar)}</span>
@@ -918,18 +940,18 @@ async function HesapSekmesi({
         </div>
       )}
       {sablonMu && (
-        <div className="mb-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-          <div className="grid grid-cols-3 gap-2 text-center">
+        <div className="mb-4 flex min-h-[3.5rem] items-center rounded-xl border border-white/15 bg-white/[0.06] px-3 py-1.5 shadow-md shadow-black/20">
+          <div className="grid w-full grid-cols-3 gap-2 text-center">
             <div>
-              <p className="text-[11px] uppercase tracking-wider text-white/45">{avans ? "Avansta duran" : "Borçlandırılan"}</p>
+              <p className="text-xs uppercase tracking-wider text-white/45">{avans ? "Avansta duran" : "Borçlandırılan"}</p>
               <p className={`text-base font-semibold tabular-nums ${avans ? "text-[#32d74b]" : "text-[#ff7a70]"}`}>{para.format(avans ? avans.avansta : borclandirilan)}</p>
             </div>
             <div>
-              <p className="text-[11px] uppercase tracking-wider text-white/45">{avans ? "Mahsup bekleyen harcama" : "Karşılanan"}</p>
+              <p className="text-xs uppercase tracking-wider text-white/45">{avans ? "Mahsup bekleyen harcama" : "Karşılanan"}</p>
               <p className={`text-base font-semibold tabular-nums ${avans ? (avans.bekleyenHarcama > 0.001 ? "text-[#ff7a70]" : "text-white/60") : "text-[#32d74b]"}`}>{para.format(avans ? avans.bekleyenHarcama : karsilanan)}</p>
             </div>
             <div>
-              <p className="text-[11px] uppercase tracking-wider text-white/45">
+              <p className="text-xs uppercase tracking-wider text-white/45">
                 {!muvekkilCarisi ? "Kalan borç" : avans ? "Avans bakiyesi" : sonBakiye > 0.001 ? "Artı bakiye" : "Kalan borç"}
               </p>
               {muvekkilCarisi ? (
@@ -970,6 +992,7 @@ async function HesapSekmesi({
         virman={{ eylem: (karsiPara ? karsiVirmanYap : virmanYap).bind(null, kapsam.musteriId, kapsamDosyaId), eylemSonuclu: virmanYapSonuclu.bind(null, karsiPara, kapsam.musteriId, kapsamDosyaId), dagit: dagitimYap.bind(null, karsiPara, kapsam.musteriId, kapsamDosyaId), hedefler, kapsamDosyaId }}
         bosMesaj={`${hesap.no} - ${hesap.ad} hesabında henüz hareket yok.`}
       />
+      {hesap.paraHesabiMi && !karsiPara && kapsam.dosyaId && <BekleyenTahsilatlar dosyaId={kapsam.dosyaId} />}
 
       {cariSayfaHref ? (
         <div className="mt-2 flex justify-end">
@@ -1114,17 +1137,18 @@ function HesapYonetimi({ hesaplar }: { hesaplar: Awaited<ReturnType<typeof hesap
                   className="h-6 w-14 rounded border border-white/10 bg-transparent px-1 text-xs font-medium text-white"
                 />
                 <input name="ad" defaultValue={h.ad} required className="h-6 w-52 rounded border border-white/10 bg-transparent px-1.5 text-xs text-white" />
-                <button className="h-6 rounded border border-white/15 px-2 text-[11px] text-white/80 hover:bg-white/10">Kaydet</button>
+                <button className="h-6 rounded border border-white/15 px-2 text-xs text-white/80 hover:bg-white/10">Kaydet</button>
               </form>
               <span className="w-28 shrink-0 text-white/55">
                 {h.grup === "ADLIYE" ? "Adliye" : h.grup === "BORCLU" ? "Karşı Taraf" : "Müvekkil"}
                 {h.tutulanHesapMi ? " · tutulan" : h.paraHesabiMi ? " · para" : ""}
+                {h.tur === "BORCLANDIRICI" ? " · borçlandırıcı" : h.tur === "MUVEKKIL_VARLIGI" ? ` · varlık${h.varlikTuru ? ` (${h.varlikTuru})` : ""}` : h.tur === "OZEL" ? " · özel" : " · tür seçilmedi"}
               </span>
               <span className="w-10 shrink-0 text-white/55">{h.aktifMi ? "Aktif" : "Pasif"}</span>
               {!h.paraHesabiMi && (
                 <div className="ml-auto flex items-center gap-1">
                   <form action={hesapAktifligiDegistir.bind(null, h.id, !h.aktifMi)}>
-                    <button className="h-6 rounded border border-white/15 px-2 text-[11px] text-white/70 hover:bg-white/10">{h.aktifMi ? "Pasife Al" : "Aktif Et"}</button>
+                    <button className="h-6 rounded border border-white/15 px-2 text-xs text-white/70 hover:bg-white/10">{h.aktifMi ? "Pasife Al" : "Aktif Et"}</button>
                   </form>
                   <OnayliButon sifreIste boyut="kompakt" eylem={hesapSil.bind(null, h.id)} mesaj={`${h.no} - ${h.ad} hesabı silinsin mi?`}>
                     Sil
@@ -1156,6 +1180,31 @@ function HesapYonetimi({ hesaplar }: { hesaplar: Awaited<ReturnType<typeof hesap
             <option value="">Otomatik (300 serisi tutulan, diğerleri normal)</option>
             <option value="normal">Normal (müvekkilin borcu)</option>
             <option value="tutulan">Tutulan (üçüncü kişide duran para)</option>
+          </Secim>
+        </div>
+        <div className="sm:col-span-2">
+          <label className="mb-1 block text-sm font-medium text-white/70" htmlFor="yeni-hesap-turu">
+            Bu hesap neyi yönetecek?
+          </label>
+          <Secim id="yeni-hesap-turu" name="hesapTuru" defaultValue="" required>
+            <option value="" disabled>
+              Seçin…
+            </option>
+            <option value="BORCLANDIRICI">Müvekkilin büroya olan borçlarını (borçlandırıcı hesap)</option>
+            <option value="MUVEKKIL_VARLIGI">Büronun müvekkile olan borçlarını (müvekkil varlığı)</option>
+          </Secim>
+        </div>
+        <div>
+          <label className="mb-1 block text-sm font-medium text-white/70" htmlFor="yeni-varlik-turu">
+            Varlık cinsi (varlıksa)
+          </label>
+          <Secim id="yeni-varlik-turu" name="varlikTuru" defaultValue="">
+            <option value="">—</option>
+            <option value="avans">Avans</option>
+            <option value="iade">İade</option>
+            <option value="hakedis">Hakediş</option>
+            <option value="bloke">Bloke (teminat)</option>
+            <option value="emanet">Emanet</option>
           </Secim>
         </div>
         <div className="flex items-end">
@@ -1214,7 +1263,7 @@ function GrupOzeti({
   return (
     <div>
       <div className={`mb-4 rounded-2xl border px-4 py-3 ${durumSinifi}`}>
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-white/50">{ad} özetine göre durum</p>
+        <p className="text-xs font-semibold uppercase tracking-wider text-white/50">{ad} özetine göre durum</p>
         <p className="mt-1 text-lg font-semibold text-white md:text-xl">
           {karsiTarafMi ? (
             toplam > 0.001 ? (

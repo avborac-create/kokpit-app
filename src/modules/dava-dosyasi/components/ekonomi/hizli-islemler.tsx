@@ -12,9 +12,9 @@ const tl = (n: number) => `${new Intl.NumberFormat("tr-TR", { maximumFractionDig
 const yuvarla = (n: number) => Math.round(n * 100) / 100 + 0;
 
 const Grup = ({ baslik, children }: { baslik: string; children: ReactNode }) => (
-  <div className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2">
-    <p className="mb-1.5 text-[13px] font-semibold uppercase tracking-wide text-white/65">{baslik}</p>
-    <div className="flex min-h-9 flex-wrap items-center gap-2">{children}</div>
+  <div className="flex h-full min-h-[6.5rem] flex-col rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5">
+    <p className="mb-2 text-sm font-semibold uppercase tracking-wide text-white/65">{baslik}</p>
+    <div className="mt-auto flex min-h-10 flex-wrap items-center gap-2 [&>button]:flex-1 [&>button]:whitespace-nowrap [&>div]:flex-1">{children}</div>
   </div>
 );
 
@@ -60,7 +60,7 @@ export async function HizliIslemler({
 
   return (
     <div className="mb-4">
-      <div className="flex flex-wrap items-stretch gap-2">
+      <div className="grid grid-cols-1 items-stretch gap-2 sm:grid-cols-[repeat(auto-fit,minmax(15rem,1fr))]">
         <Grup baslik="Para Trafiği">
         <HizliGiris
           birincil

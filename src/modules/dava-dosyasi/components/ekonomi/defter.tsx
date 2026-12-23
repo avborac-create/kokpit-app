@@ -6,6 +6,7 @@ import { IslemMenusu } from "@/modules/dava-dosyasi/components/ekonomi/islem-men
 import { TopluSecim } from "@/modules/dava-dosyasi/components/ekonomi/toplu-secim";
 import { YerindeDuzenle } from "@/modules/dava-dosyasi/components/ekonomi/yerinde-duzenle";
 import type { DefterSatiri } from "@/modules/dava-dosyasi/lib/cari-sistem";
+import { TarihTeyitSimgesi } from "./tarih-teyit";
 import { hareketSil, virmanSil } from "@/modules/dava-dosyasi/lib/cari-sistem-actions";
 import { dosyaMasrafiSil, avansAktarimiSil, adliBirimHareketiSil, karsiTarafAlacagiSil } from "@/modules/dava-dosyasi/lib/actions";
 import { TahsilDegistirButonu } from "@/modules/dava-dosyasi/components/tahsil-degistir-butonu";
@@ -198,9 +199,9 @@ export function Defter({
   const mahsupDurumu = (s: Satir) =>
     s.mahsupEdilen !== undefined ? (
       (s.mahsupKalan ?? 0) > 0.001 ? (
-        <span className="whitespace-nowrap rounded-full bg-[#ffb340]/15 px-2 py-0.5 text-[11px] text-[#ffd08a]">{para.format(s.mahsupKalan ?? 0)} mahsup bekliyor</span>
+        <span className="whitespace-nowrap rounded-full bg-[#ffb340]/15 px-2 py-0.5 text-xs text-[#ffd08a]">{para.format(s.mahsupKalan ?? 0)} mahsup bekliyor</span>
       ) : (
-        <span className="whitespace-nowrap text-[11px] text-[#32d74b]">✓ Mahsup edildi</span>
+        <span className="whitespace-nowrap text-xs text-[#32d74b]">✓ Mahsup edildi</span>
       )
     ) : null;
   const etiketler = (s: Satir) => {
@@ -208,11 +209,11 @@ export function Defter({
     return (
       <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
       {mahsupDurumu(s)}
-      <details className="text-[12px] [&_summary::-webkit-details-marker]:hidden">
-        <summary className="inline-block cursor-pointer select-none rounded-md border border-white/15 px-1.5 py-0.5 text-[11px] text-white/55 hover:text-white/85">Detay</summary>
+      <details className="text-xs [&_summary::-webkit-details-marker]:hidden">
+        <summary className="inline-block cursor-pointer select-none rounded-md border border-white/15 px-1.5 py-0.5 text-xs text-white/55 hover:text-white/85">Detay</summary>
         <div className="mt-1 flex flex-wrap items-center gap-1.5">
-          {s.odemeYontemi && <span className="rounded-full bg-[#6db8ff]/15 px-2 py-0.5 text-[11px] text-[#6db8ff]">{s.odemeYontemi}</span>}
-          {s.borcludan && <span className="rounded-full bg-[#ffb340]/15 px-2 py-0.5 text-[11px] text-[#ffb340]">Karşı taraftan</span>}
+          {s.odemeYontemi && <span className="rounded-full bg-[#6db8ff]/15 px-2 py-0.5 text-xs text-[#6db8ff]">{s.odemeYontemi}</span>}
+          {s.borcludan && <span className="rounded-full bg-[#ffb340]/15 px-2 py-0.5 text-xs text-[#ffb340]">Karşı taraftan</span>}
           {s.detayNotu && <span className="text-white/70">{s.detayNotu}</span>}
         </div>
       </details>
@@ -241,7 +242,7 @@ export function Defter({
     <div className={kompakt ? "" : "glass rounded-2xl p-2 sm:p-3"}>
       {aylar.map((a) => (
         <div key={a.baslik} className="mb-2">
-          <p className="mx-1 mb-1 mt-2 text-[11px] font-semibold uppercase tracking-wider text-white/45">{a.baslik}</p>
+          <p className="mx-1 mb-1 mt-2 text-xs font-semibold uppercase tracking-wider text-white/45">{a.baslik}</p>
           <div className="rounded-2xl bg-white/[0.05] px-2.5">
             {a.satirlar.map((s) => {
               const t = tutarOf(s);
@@ -255,11 +256,11 @@ export function Defter({
                       {ik.m}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <span className="block whitespace-pre-line break-words text-[13px] leading-snug text-white/90">
+                      <span className="block whitespace-pre-line break-words text-sm leading-snug text-white/90">
                         {s.aciklama}
                         {etiketler(s)}
                       </span>
-                      <span className="block text-[11px] text-white/45">{altBilgi(s)}</span>
+                      <span className="block text-xs text-white/45">{altBilgi(s)}</span>
                     </div>
                   </div>
                   <div className="flex items-center justify-between gap-2 pl-[2.75rem] sm:contents sm:pl-0">
@@ -296,9 +297,9 @@ export function Defter({
         {kadranlar.map((k) => (
           <div key={k.e} className="rounded-xl border border-white/10 bg-white/[0.04] px-2 py-2.5 text-center">
             <div className="mx-auto mb-1.5 grid h-11 w-11 place-items-center rounded-full" style={{ background: `conic-gradient(${k.c} 0 ${k.p}%, rgb(255 255 255 / 0.12) 0)` }}>
-              <span className="grid h-8 w-8 place-items-center rounded-full bg-[var(--background-2)] text-[10px] font-bold">{kisalt(k.v)}</span>
+              <span className="grid h-8 w-8 place-items-center rounded-full bg-[var(--background-2)] text-xs font-bold">{kisalt(k.v)}</span>
             </div>
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--link)]">{k.e}</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-[var(--link)]">{k.e}</p>
             <p className="text-xs font-semibold tabular-nums">{para.format(k.v)}</p>
           </div>
         ))}
@@ -312,8 +313,8 @@ export function Defter({
               <div className="flex min-w-0 flex-1 items-start gap-2.5 sm:items-center">
                 {kutu(s)}
                 <div className="min-w-0 flex-1">
-                  <span className="block text-[10px] font-semibold uppercase tracking-wider text-[var(--link)]">{altBilgi(s)}</span>
-                  <span className="block whitespace-pre-line break-words text-[13px] leading-snug text-white/90">
+                  <span className="block text-xs font-semibold uppercase tracking-wider text-[var(--link)]">{altBilgi(s)}</span>
+                  <span className="block whitespace-pre-line break-words text-sm leading-snug text-white/90">
                     {s.aciklama}
                     {etiketler(s)}
                   </span>
@@ -333,11 +334,11 @@ export function Defter({
 
   const tablo = (
       <div className={kompakt ? "max-h-[70vh] overflow-auto" : "glass max-h-[70vh] overflow-auto rounded-2xl"}>
-        <table className={kompakt ? "w-full text-left text-[13px] [&_td:not(.dar)]:!px-2 [&_td]:!py-1.5 [&_th:not(.dar)]:!px-2 [&_th]:!py-1.5 md:[&_td:not(.dar)]:!px-3 md:[&_th:not(.dar)]:!px-3" : "w-full text-left text-sm"}>
+        <table className={kompakt ? "w-full text-left text-sm [&_td:not(.dar)]:!px-2 [&_td]:!py-1.5 [&_th:not(.dar)]:!px-2 [&_th]:!py-1.5 md:[&_td:not(.dar)]:!px-3 md:[&_th:not(.dar)]:!px-3" : "w-full text-left text-sm"}>
           <thead className="sticky top-0 z-[1] bg-[var(--yuzey)] text-white/50 shadow-[0_1px_0_var(--glass-cizgi)]">
             <tr>
               {silmeYetkisiVar && <th className={`dar py-1.5 ${kompakt ? "w-5 px-1" : "w-8 px-3"}`} />}
-              <th className={`dar py-1.5 text-right font-medium text-white/50 ${kompakt ? "w-5 px-1 text-[11px]" : "w-10 px-2"}`}>{kompakt ? "#" : "Sıra"}</th>
+              <th className={`dar py-1.5 text-right font-medium text-white/50 ${kompakt ? "w-5 px-1 text-xs" : "w-10 px-2"}`}>{kompakt ? "#" : "Sıra"}</th>
               <th className="hidden px-4 py-1.5 font-medium md:table-cell">Tarih</th>
               {dosyaSutunu && <th className="px-4 py-1.5 font-medium">Dosya</th>}
               <th className="px-2 py-1.5 font-medium md:px-4">Açıklama</th>
@@ -365,7 +366,7 @@ export function Defter({
                   </td>
                 )}
                 <td className={`dar py-1.5 text-right text-xs tabular-nums text-white/45 ${kompakt ? "w-5 px-1" : "w-10 px-2"}`}>{s.sira}</td>
-                <td className="hidden whitespace-nowrap px-4 py-1.5 text-white/60 md:table-cell">{tarihBicimi.format(s.tarih)}</td>
+                <td className="hidden whitespace-nowrap px-4 py-1.5 text-white/60 md:table-cell">{tarihBicimi.format(s.tarih)}{s.tarihTeyit && <TarihTeyitSimgesi />}</td>
                 {dosyaSutunu && (
                   <td className="px-4 py-1.5">
                     {s.dosyaEtiketi ? (
@@ -381,15 +382,15 @@ export function Defter({
                   <span className="whitespace-pre-line">{s.aciklama}</span>
                   {etiketler(s)}
                   <div className="mt-1 space-y-1.5 md:hidden">
-                    <span className="block text-[11px] text-white/45">
-                      {tarihBicimi.format(s.tarih)} · Bakiye: <span className={renk(s.bakiye)}>{para.format(s.bakiye)}</span>
+                    <span className="block text-xs text-white/45">
+                      {tarihBicimi.format(s.tarih)}{s.tarihTeyit && <TarihTeyitSimgesi />} · Bakiye: <span className={renk(s.bakiye)}>{para.format(s.bakiye)}</span>
                     </span>
                     {islemler(s)}
                   </div>
                 </td>
                 <td className="hidden whitespace-nowrap px-4 py-1.5 text-right tabular-nums text-white/85 md:table-cell">{s.borc > 0 ? sayi.format(s.borc) : "—"}</td>
                 <td className="hidden whitespace-nowrap px-4 py-1.5 text-right tabular-nums text-white/85 md:table-cell">{s.alacak > 0 ? sayi.format(s.alacak) : "—"}</td>
-                <td className={`whitespace-nowrap px-2 py-1.5 text-right text-[13px] font-semibold md:hidden ${tutarRenk(tutarOf(s))}`}>{tutarYaz(tutarOf(s))}</td>
+                <td className={`whitespace-nowrap px-2 py-1.5 text-right text-sm font-semibold md:hidden ${tutarRenk(tutarOf(s))}`}>{tutarYaz(tutarOf(s))}</td>
                 <td className={`hidden whitespace-nowrap px-4 py-1.5 text-right font-medium tabular-nums md:table-cell ${renk(s.bakiye)}`}>{sayi.format(s.bakiye)}</td>
                 <td className="hidden w-12 px-2 py-1.5 text-right md:table-cell">{islemler(s, true)}</td>
               </tr>
@@ -401,7 +402,7 @@ export function Defter({
               <td className="hidden md:table-cell" />
               <td className="hidden px-4 py-1.5 text-right tabular-nums text-white md:table-cell">{sayi.format(toplamBorc)}</td>
               <td className="hidden px-4 py-1.5 text-right tabular-nums text-white md:table-cell">{sayi.format(toplamAlacak)}</td>
-              <td className={`whitespace-nowrap px-2 py-1.5 text-right text-[13px] md:hidden ${renk(birikim)}`}>{para.format(birikim)}</td>
+              <td className={`whitespace-nowrap px-2 py-1.5 text-right text-sm md:hidden ${renk(birikim)}`}>{para.format(birikim)}</td>
               <td className={`hidden px-4 py-1.5 text-right tabular-nums md:table-cell ${renk(birikim)}`}>{sayi.format(birikim)}</td>
               <td className="hidden md:table-cell" />
             </tr>

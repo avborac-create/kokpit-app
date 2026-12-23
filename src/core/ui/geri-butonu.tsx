@@ -37,7 +37,7 @@ export function GeriButonu() {
           <path d="M10 2 2 10l8 8" />
         </svg>
       </button>
-      <button type="button" onClick={() => window.history.forward()} disabled={!ileriVar} aria-label="İleri" title="İleri" className={dugme}>
+      <button type="button" onClick={() => window.history.forward()} disabled={!ileriVar} aria-label="İleri" title="İleri" className={`${dugme} max-md:hidden`}>
         <svg viewBox="0 0 12 20" className="h-[16px] w-[10px]" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="m2 2 8 8-8 8" />
         </svg>

@@ -103,7 +103,7 @@ export default async function IslerSayfasi({ searchParams }: { searchParams: Pro
     <div className={detay ? "xl:pr-[var(--yan-panel-w,500px)]" : ""}>
     <div className="max-w-7xl pt-3">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight text-white">Görevler</h1>
+        <h1 className="text-3xl font-bold tracking-tight text-white md:text-2xl md:font-semibold">Görevler</h1>
         <div className="ml-auto">
           <DekontGonder kisiler={kisiler} varsayilanId={dekontVarsayilanId} />
         </div>
@@ -113,7 +113,7 @@ export default async function IslerSayfasi({ searchParams }: { searchParams: Pro
           </Link>
         )}
       </div>
-      <p className="mb-5 mt-1 text-sm text-white/60">Sizden beklenen her şey burada. Görünümü (liste ya da kanban) kendiniz seçebilirsiniz; bir göreve tıklayınca sağda ayrıntısı açılır.</p>
+      <p className="mb-5 mt-1 text-sm text-white/60 max-md:hidden">Sizden beklenen her şey burada. Görünümü (liste ya da kanban) kendiniz seçebilirsiniz; bir göreve tıklayınca sağda ayrıntısı açılır.</p>
       {dekontIsleri.length > 0 && (
         <section aria-label="Teyit bekleyen dekontlar" className="mb-5 overflow-hidden rounded-xl border border-[var(--glass-cizgi)] bg-[var(--yuzey)]">
           <h2 className="flex items-center gap-2 border-b border-[var(--glass-cizgi)] px-4 py-3 text-base font-semibold text-white">
@@ -166,6 +166,7 @@ export default async function IslerSayfasi({ searchParams }: { searchParams: Pro
           dosyaId: i.dosyaId ?? "",
           tur: i.tur,
           sinif: i.sinif ?? "",
+          oncelik: i.oncelik ?? "",
           hedef: i.haftalikHedef ?? 0,
           periyot: i.periyot,
           zamanBaskisi: i.zamanBaskisi ?? "",

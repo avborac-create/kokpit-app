@@ -52,7 +52,7 @@ export function HaberSekmeleri({ kaynaklar, onemli = [] }: { kaynaklar: HaberKay
       </div>
       {onemli.length > 0 && (
         <div className="mb-2 border-b border-white/[0.07] pb-2" aria-label="Önemli mevzuat değişiklikleri">
-          <p className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-[#ff8a80]">
+          <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-[#ff8a80]">
             <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#ff5f56]" />
             Önemli değişiklik
           </p>
@@ -68,11 +68,11 @@ export function HaberSekmeleri({ kaynaklar, onemli = [] }: { kaynaklar: HaberKay
                     title={h.baslik}
                     className="block px-3 py-1.5 hover:bg-white/[0.06]"
                   >
-                    <span className="mb-0.5 block text-[11px]" style={{ color: renk.yazi }}>
+                    <span className="mb-0.5 block text-xs" style={{ color: renk.yazi }}>
                       {i === 0 ? "Yeni" : renk.etiket}
                       {h.ek ? ` · ${h.ek}` : ""}
                     </span>
-                    <span className={`line-clamp-2 block text-[13px] leading-snug text-white/90 ${i === 0 ? "font-medium" : ""}`}>
+                    <span className={`line-clamp-2 block text-sm leading-snug text-white/90 ${i === 0 ? "font-medium" : ""}`}>
                       {h.baslik}
                     </span>
                   </a>

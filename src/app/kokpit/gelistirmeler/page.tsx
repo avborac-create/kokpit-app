@@ -55,7 +55,7 @@ export default async function GelistirmelerSayfasi() {
           return (
             <div key={a.k}>
               <h2 className="mb-2 flex items-center gap-2 text-sm font-medium text-white/70">
-                <span className={`rounded-full px-2 py-0.5 text-[11px] ${a.sinif}`}>{a.ad}</span>
+                <span className={`rounded-full px-2 py-0.5 text-xs ${a.sinif}`}>{a.ad}</span>
                 <span className="text-white/35">{liste.length}</span>
               </h2>
               <div className="flex flex-col gap-2">

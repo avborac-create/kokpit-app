@@ -97,6 +97,7 @@ model Kullanici {
   // Uygulama logosu: k2 / k1 / k5 / s4. Bos = k2.
   gorunumLogo  String?
 
+  hizliDosyalari                 HizliDosya[]
   sorumluOlduguMusteriler        Musteri[]          @relation("MusteriSorumluAvukat")
   sorumluOlduguDosyalar          DavaDosyasi[]      @relation("DavaDosyasiSorumluAvukat")
   gonderdigiOneriler             Oneri[]
@@ -205,6 +206,7 @@ model SecenekDegeri {
 model Musteri {
   id               String        @id @default(cuid())
   hesapOzetleri    HesapOzetiKaydi[]
+  odemeTalepleri   OdemeTalebi[]
   adSoyadUnvan     String
   // T.C. kimlik no (gercek kisi) ya da vergi no (tuzel kisi); iz: son giren ve tarih.
   kimlikNo         String?
@@ -235,9 +237,21 @@ model Musteri {
   anlasmalar         MuvekkilAnlasma[]
   telefonlar         MusteriTelefonu[]
   telefonErisimTalepleri TelefonErisimTalebi[]
+  yabanciBilgi       MusteriYabanciBilgi?
+
+  // "Kisi ve sirketleri": bu kayit (ör. sirket) bir kisiye bagliysa bagliKisiId o kisinin
+  // Musteri kaydidir; bagliSifat serbest metin (sirket yetkilisi, ortak vb.). Silinirse bag kopar.
+  bagliKisiId   String?
+  bagliKisi     Musteri?  @relation("MusteriBaglilik", fields: [bagliKisiId], references: [id], onDelete: SetNull)
+  bagliKayitlar Musteri[] @relation("MusteriBaglilik")
+  bagliSifat    String?
+
+  ilgiliOlduguDosyalar DosyaIlgiliKisi[]
+  catiUyelikleri       CatiKavramUyesi[]
 
   @@index([durumId])
   @@index([sorumluAvukatId])
+  @@index([bagliKisiId])
   @@map("musteriler")
 }
 
@@ -487,6 +501,14 @@ model UyusmazlikGrubu {
 
   olusturmaTarihi DateTime @default(now())
 
+  // Dosya Kumesi LIDERI: kumenin gundemdeki (guncel tutulan) dosyasi. Bos olabilir
+  // (eski kumeler); uye dosyalar `dosyalar` listesidir. Lider kume uyesi olmali.
+  liderDosyaId         String?
+  liderDosya           DavaDosyasi?     @relation("KumeLideri", fields: [liderDosyaId], references: [id], onDelete: SetNull)
+  // Kume bazinda mi (KUME) munferit mi (MUNFERIT) dosya ekonomisi. Yalniz bundan sonraki giris davranisini
+  // belirler; gecmis kayitlari DEGISTIRMEZ.
+  ekonomiModu          KumeEkonomiModu  @default(MUNFERIT)
+  liderGecmisi         KumeLiderGecmisi[]
   dosyalar             DavaDosyasi[]
   paraTrafigiKayitlari MusteriParaTrafigi[]
   // Kumenin "genel/bilinen" karsi taraflari - her yargisal dosyanin KENDI
@@ -498,7 +520,28 @@ model UyusmazlikGrubu {
 
   @@index([musteriId])
   @@index([durumId])
+  @@index([liderDosyaId])
   @@map("uyusmazlik_gruplari")
+}
+
+enum KumeEkonomiModu {
+  MUNFERIT
+  KUME
+}
+
+// Lider degisikliginin izi (kim, ne zaman, eski -> yeni). Geri almak da yeni bir satir olarak yazilir.
+model KumeLiderGecmisi {
+  id                String          @id @default(cuid())
+  uyusmazlikGrubuId String
+  uyusmazlikGrubu   UyusmazlikGrubu @relation(fields: [uyusmazlikGrubuId], references: [id], onDelete: Cascade)
+  eskiLiderId       String?
+  yeniLiderId       String?
+  kullaniciAdi      String
+  not               String?
+  tarih             DateTime        @default(now())
+
+  @@index([uyusmazlikGrubuId])
+  @@map("kume_lider_gecmisi")
 }
 
 // UyusmazlikGrubu <-> KarsiTaraf coka-cok - DosyaKarsiTarafi ile ayni sekil.
@@ -519,6 +562,27 @@ model UyusmazlikGrubuKarsiTarafi {
 // Bir dava dosyasina birden fazla musteri baglanabilir (ortak davacilar,
 // veraset vb.); bu yuzden Musteri <-> DavaDosyasi iliskisi DosyaMuvekkili
 // ara tablosu uzerinden coka-cok kurulur (bkz. semanin en ustundeki not).
+// Kisiye ozel "Canta": iki liste - HIZLI (gecici, orn. yarinki durusma) ve SIK (kalici). Sol menude gorunur.
+// Listeden cikarinca yalniz bu kayit silinir; dosyaya dokunulmaz. Dosya silinirse kayit da duser.
+enum CantaListesi {
+  HIZLI
+  SIK
+}
+
+model HizliDosya {
+  id              String      @id @default(cuid())
+  kullaniciId     String
+  kullanici       Kullanici   @relation(fields: [kullaniciId], references: [id], onDelete: Cascade)
+  dosyaId         String
+  dosya           DavaDosyasi @relation(fields: [dosyaId], references: [id], onDelete: Cascade)
+  liste           CantaListesi @default(HIZLI)
+  olusturmaTarihi DateTime    @default(now())
+
+  @@unique([kullaniciId, dosyaId, liste])
+  @@index([kullaniciId, olusturmaTarihi])
+  @@map("hizli_dosyalar")
+}
+
 model DavaDosyasi {
   id                   String           @id @default(cuid())
   // Kokpit'in kendi ic kayit numarasi - "Dosya No" (mahkeme/icra
@@ -590,6 +654,7 @@ model DavaDosyasi {
   durusmaTarihi        DateTime?
   uyusmazlikGrubuId    String?
   uyusmazlikGrubu      UyusmazlikGrubu? @relation(fields: [uyusmazlikGrubuId], references: [id])
+  liderOlduguKumeler   UyusmazlikGrubu[] @relation("KumeLideri")
   // Talimat dosyasi gibi baska bir dosyaya siki sikiya bagli (o dosyanin
   // bir uzantisi olan) dosyalar icin: hangi ESAS dosyaya bagli oldugu.
   // UyusmazlikGrubu'ndan farki: grup gevsek bir gruplamadir (ayni alacagin
@@ -611,6 +676,7 @@ model DavaDosyasi {
   // Liste tabanli (admin duzenleyebilir) sifat; `muvekkilSifati` enum'u bundan TURETILIR
   // (alacakli/borclu degilse DIGER) - listede olmayan eski mantik/rozetler bozulmasin diye.
   muvekkilSifatiId     String?
+  ilgiliKisiler        DosyaIlgiliKisi[]
   muvekkilSifatiDegeri SecenekDegeri?   @relation("DavaDosyasiMuvekkilSifati", fields: [muvekkilSifatiId], references: [id])
   // Ekonomi (cari hesap) disinda tutulan dosya: muvekkil toplamlarina, sayfa
   // sekmelerine ve secim kutularina girmez; kayitlari SILINMEZ (ör. muvekkilin
@@ -655,6 +721,7 @@ model DavaDosyasi {
   sonKontrolSonucu     String?
 
   muvekkiller            DosyaMuvekkili[]
+  hizliDosyaKayitlari    HizliDosya[]
   karsiTaraflar          DosyaKarsiTarafi[]
   paraTrafigiKayitlari   ParaTrafigiDosyasi[]
   masraflar              DosyaMasrafi[]
@@ -684,6 +751,7 @@ model DavaDosyasi {
   cmkEki                 CMKDosyaEki?
   cmkNufusKisileri       CMKNufusKisisi[]
 
+  genelAlanDegerleri GenelAlanDegeri[]
   @@index([buroNo])
   @@index([durumId])
   @@index([sorumluAvukatId])
@@ -699,6 +767,7 @@ model DavaDosyasi {
   @@index([dosyaEvresi])
   @@index([anaDosyaId])
   @@map("dava_dosyalari")
+  receteler            Recete[]
 }
 
 // Dosyada UYAP'ta vekil olarak kayitli avukatlar (dosya kartindaki onay kutusu paneli).
@@ -781,8 +850,13 @@ model DosyaMasrafi {
   kalem   SecenekDegeri? @relation("DosyaMasrafiKalemi", fields: [kalemId], references: [id])
 
   tarih    DateTime
+  // Tarih kesin bilinmiyorsa işaretlenir; netleşince Düzenle'den kaldırılır.
+  tarihTeyitGerekli Boolean @default(false)
   aciklama String
   tutar    Decimal  @db.Decimal(14, 2)
+  // Masrafın yapıldığı mecra (UYAP, haciz esnası...) ve yapan personel.
+  mecra    String?
+  personel String?
 
   // Masraf hangi PARA HESABINDAN cikti (buro hesabi / nakit kasa / sigortali avukatin hesabi...).
   // Bos = varsayilan buro hesabi. Bkz. ParaHesabi.
@@ -895,6 +969,60 @@ model DosyaMuvekkili {
   @@unique([dosyaId, musteriId])
   @@index([musteriId])
   @@map("dosya_muvekkilleri")
+}
+
+// Dosyanin tarafi olmayan ama buro acisindan ilgili kisi (ör. muşteki sirketin yetkilisi).
+// Sifat serbest metin; kaldirma kaydi silmek yerine kaldirmaTarihi ile yapilir (geri alinabilir).
+model DosyaIlgiliKisi {
+  id        String      @id @default(cuid())
+  dosyaId   String
+  dosya     DavaDosyasi @relation(fields: [dosyaId], references: [id], onDelete: Cascade)
+  musteriId String
+  musteri   Musteri     @relation(fields: [musteriId], references: [id], onDelete: Cascade)
+
+  sifat          String?
+  ekleyenId      String?
+  kaldirmaTarihi DateTime?
+  kaldiranId     String?
+
+  olusturmaTarihi DateTime @default(now())
+
+  @@index([dosyaId])
+  @@index([musteriId])
+  @@map("dosya_ilgili_kisileri")
+}
+
+// "Cati Kavram": kisi ve sirketleri tek ad altinda toplar (ör. bir soyadi); ad bir kisi olmak zorunda degil.
+model CatiKavram {
+  id               String    @id @default(cuid())
+  ad               String
+  olusturanId      String?
+  guncelleyenId    String?
+  guncellemeTarihi DateTime?
+  kaldirmaTarihi   DateTime?
+  kaldiranId       String?
+  olusturmaTarihi  DateTime  @default(now())
+
+  uyeler CatiKavramUyesi[]
+
+  @@map("cati_kavramlar")
+}
+
+model CatiKavramUyesi {
+  id        String     @id @default(cuid())
+  catiId    String
+  cati      CatiKavram @relation(fields: [catiId], references: [id], onDelete: Cascade)
+  musteriId String
+  musteri   Musteri    @relation(fields: [musteriId], references: [id], onDelete: Cascade)
+
+  ekleyenId       String?
+  kaldirmaTarihi  DateTime?
+  kaldiranId      String?
+  olusturmaTarihi DateTime  @default(now())
+
+  @@unique([catiId, musteriId])
+  @@index([musteriId])
+  @@map("cati_kavram_uyeleri")
 }
 
 // ============================================================
@@ -1586,9 +1714,25 @@ model CariHesap {
   aktifMi         Boolean  @default(true)
   olusturmaTarihi DateTime @default(now())
 
+  // Hesabin NEYI yonettigi: BORCLANDIRICI = muvekkilin buroya borclari (aktif; Akdi Vekalet, Harcama),
+  // MUVEKKIL_VARLIGI = buronun muvekkile borclari (pasif; Avans, Iade, Hakedis, Bloke, Emanet), OZEL = Para Trafigi.
+  // Bos (null) = henuz secilmemis; yeni hesapta secim zorunludur. Hareketi olan hesabin turu degismez.
+  tur            CariTur?
+  // Muvekkil varligi alt turu (serbest): avans, iade, hakedis, bloke, emanet ...
+  varlikTuru     String?
+  // Kimin ne zaman degistirdigi (iz).
+  turDegistiren  String?
+  turDegisimi    DateTime?
+
   hareketler CariHareketi[]
 
   @@map("cari_hesaplar")
+}
+
+enum CariTur {
+  OZEL
+  BORCLANDIRICI
+  MUVEKKIL_VARLIGI
 }
 
 enum CariGrup {
@@ -1616,6 +1760,8 @@ model CariHareketi {
 
   yon      CariYon
   tarih    DateTime
+  // Tarih kesin bilinmiyorsa (bila tarihli kayit) giris tarihi yazilir ve bu isaret konur; tarih duzeltilince kaldirilir.
+  tarihTeyitGerekli Boolean @default(false)
   tutar    Decimal  @db.Decimal(14, 2)
   aciklama String?
 
@@ -1821,6 +1967,8 @@ model Is {
   tur              String       @default("PARCA")
   // Sinif (tasnif): ANA / YAN / bos. Kullanici gorevlerini onem sirasina gore ayirir.
   sinif            String?
+  // Oncelik (A / B / C): bos = belirlenmemis. Siniftan bagimsiz; Notion'daki "!!!" alaninin karsiligi.
+  oncelik          String?
   haftalikHedef    Int?
   // Periyodik gorevde donem: HAFTA / AY / YIL (haftalikHedef = donemdeki hedef kez).
   periyot          String       @default("HAFTA")
@@ -2654,4 +2802,247 @@ model DosyaNotSurumu {
 
   @@index([notId, createdAt])
   @@map("dosya_not_surumleri")
+}
+
+// Recete: isaretlenebilir kontrol listesi (Araclar > Receteler). sablonMu=true ise buronun ortak kalibi;
+// dosyaId doluysa dosyaya bagli, bossa serbest recete. Silinmez, arsive alinir (geri getirilebilir).
+model Recete {
+  id               String          @id @default(cuid())
+  ad               String
+  sablonMu         Boolean         @default(false)
+  dosyaId          String?
+  dosya            DavaDosyasi?    @relation(fields: [dosyaId], references: [id], onDelete: SetNull)
+  kaynakSablonId   String?
+  arsivde          Boolean         @default(false)
+  olusturanId      String?
+  olusturmaTarihi  DateTime        @default(now())
+  guncellemeTarihi DateTime        @default(now())
+  maddeler         ReceteMaddesi[]
+
+  @@index([dosyaId])
+  @@index([sablonMu, arsivde])
+  @@map("receteler")
+}
+
+model ReceteMaddesi {
+  id            String    @id @default(cuid())
+  receteId      String
+  recete        Recete    @relation(fields: [receteId], references: [id], onDelete: Cascade)
+  // Alt madde ise ust maddenin id'si (tek kademe).
+  ustId         String?
+  metin         String
+  sira          Int       @default(0)
+  tamam         Boolean   @default(false)
+  uygulanmaz    Boolean   @default(false)
+  not           String?
+  isaretleyenAd String?
+  isaretTarihi  DateTime?
+
+  @@index([receteId, sira])
+  @@map("recete_maddeleri")
+}
+
+// Muvekkil Odeme Talebi: dosya acilmadan once (dosyadan bagimsiz) muvekkilden para istemek.
+// Excel'deki "Muvekkil Masraf Talep Formu"nun karsiligi. Cari kayitlara YAZMAZ; yalniz takip kaydidir.
+// Durum: TASLAK -> GONDERILDI -> GELDI; IPTAL silmek yerine isaretlenir (geri acilabilir).
+model OdemeTalebi {
+  id              String   @id @default(cuid())
+  no              Int      @unique @default(autoincrement())
+  musteriId       String
+  musteri         Musteri  @relation(fields: [musteriId], references: [id], onDelete: Restrict)
+  talepTarihi     DateTime @db.Date
+  karsiTaraf      String?
+  konu            String?
+  // Odeme yapilacak hesap: secildigi andaki metin (hesap sonradan degisse de belge ayni kalir).
+  hesapMetni      String?
+  durum           String   @default("TASLAK")
+  gonderimTarihi  DateTime? @db.Date
+  gonderimYolu    String?
+  // "Su kadar gun icinde gelmezse hatirlat": Is kaydi kaynak = "odemetalebi:<id>"
+  hatirlatmaGun   Int?
+  geldiTarihi     DateTime? @db.Date
+  geldiBanka      String?
+  iptalNedeni     String?
+  olusturanId     String?
+  olusturmaTarihi DateTime @default(now())
+  guncellemeTarihi DateTime @default(now()) @updatedAt
+
+  kalemler OdemeTalebiKalemi[]
+  izler    OdemeTalebiIzi[]
+
+  @@index([musteriId])
+  @@index([durum])
+  @@map("odeme_talepleri")
+}
+
+model OdemeTalebiKalemi {
+  id         String      @id @default(cuid())
+  talepId    String
+  talep      OdemeTalebi @relation(fields: [talepId], references: [id], onDelete: Cascade)
+  sira       Int         @default(0)
+  dosyaTuru  String
+  masrafCesidi String
+  dosyaNo    String?
+  // Iade edilecek kalem (ör. ihtiyati haciz teminati)
+  iadeVar    Boolean     @default(false)
+  tutar      Decimal     @db.Decimal(14, 2)
+
+  @@index([talepId])
+  @@map("odeme_talebi_kalemleri")
+}
+
+// Kim, ne zaman, ne yapti (olusturma, duzeltme, gonderme, geldi, iptal, geri acma).
+model OdemeTalebiIzi {
+  id       String      @id @default(cuid())
+  talepId  String
+  talep    OdemeTalebi @relation(fields: [talepId], references: [id], onDelete: Cascade)
+  tarih    DateTime    @default(now())
+  kim      String
+  ozet     String
+
+  @@index([talepId])
+  @@map("odeme_talebi_izleri")
+}
+
+// Dosya kartı "Genel" ekranı: yapboz (yerinde düzenlenen) özel paneller ve alanlar.
+// Yalnız ekleme: mevcut dosya verisine dokunmaz; özel alan değerleri ayrı tabloda tutulur.
+enum AlanZorunlulugu {
+  ISTEGE_BAGLI
+  ENGELLER
+  GOREV
+}
+
+model GenelPanelTanimi {
+  id            String            @id @default(cuid())
+  dosyaTuruKodu String? // boş = tüm dosya türleri
+  ad            String
+  sira          Int               @default(0)
+  gizli         Boolean           @default(false)
+  olusturan     String?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  alanlar       GenelAlanTanimi[]
+
+  @@index([dosyaTuruKodu])
+  @@map("genel_panel_tanimlari")
+}
+
+model GenelAlanTanimi {
+  id         String            @id @default(cuid())
+  panelId    String
+  panel      GenelPanelTanimi  @relation(fields: [panelId], references: [id], onDelete: Cascade)
+  ad         String
+  veriTuru   String            @default("metin") // metin | uzun | tarih | sayi | tutar | evethayir | liste
+  secenekler String?           // yalnız "liste" türü: JSON dizi. Tür değişse de saklanır.
+  zorunluluk AlanZorunlulugu   @default(ISTEGE_BAGLI)
+  sira       Int               @default(0)
+  gizli      Boolean           @default(false)
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+  degerler   GenelAlanDegeri[]
+
+  @@index([panelId])
+  @@map("genel_alan_tanimlari")
+}
+
+model GenelAlanDegeri {
+  id          String          @id @default(cuid())
+  alanId      String
+  alan        GenelAlanTanimi @relation(fields: [alanId], references: [id], onDelete: Cascade)
+  dosyaId     String
+  dosya       DavaDosyasi     @relation(fields: [dosyaId], references: [id], onDelete: Cascade)
+  deger       String
+  guncelleyen String
+  updatedAt   DateTime        @updatedAt
+
+  @@unique([alanId, dosyaId])
+  @@index([dosyaId])
+  @@map("genel_alan_degerleri")
+}
+
+model GenelDuzenIzi {
+  id           String   @id @default(cuid())
+  islem        String
+  nesne        String
+  onceki       String?
+  yeni         String?
+  kullaniciAdi String
+  tarih        DateTime @default(now())
+
+  @@map("genel_duzen_izi")
+}
+
+// Aşama (durum çizgisi) renkleri: büro standardı. Aşama kodu başına bir renk; yoksa varsayılan görünüm.
+model AsamaRengi {
+  id          String   @id @default(cuid())
+  kod         String   @unique
+  renk        String
+  guncelleyen String
+  updatedAt   DateTime @updatedAt
+
+  @@map("asama_renkleri")
+}
+
+// Dosya vitrini (sağ panel): hangi bilgilerin hangi sırayla hep görüneceği.
+// kapsam: "STANDART" = büro standardı (yönetici belirler), "K:<kullaniciId>" = kişisel. anahtarlar: JSON dizi (sıralı).
+model VitrinTercihi {
+  id          String   @id @default(cuid())
+  kapsam      String   @unique
+  anahtarlar  String
+  guncelleyen String
+  updatedAt   DateTime @updatedAt
+
+  @@map("vitrin_tercihleri")
+}
+
+// Otopilot: UYAP Excel'inden toplu dava/muvekkil/masraf girisi. Her yukleme bir
+// "parti"dir; olusan kayit kimlikleri `kayitlar`da tutulur, boylece tum parti tek
+// tusla geri alinabilir (bkz. src/modules/otopilot).
+model OtopilotPartisi {
+  id              String    @id @default(cuid())
+  kullaniciId     String
+  kullaniciAdi    String
+  dosyaAdi        String?
+  ozet            String
+  // { musteriIdleri, karsiTarafIdleri, dosyaIdleri, masrafIdleri, kumeIdleri, gorevIdleri }
+  kayitlar        Json
+  // UYGULANDI | GERI_ALINDI
+  durum           String    @default("UYGULANDI")
+  geriAlmaNotu    String?
+  geriAlmaTarihi  DateTime?
+  olusturmaTarihi DateTime  @default(now())
+
+  @@index([olusturmaTarihi])
+  @@map("otopilot_partileri")
+}
+
+// "Yabanci Kimlik Kunyesi": yalniz musteri tipi "Yabanci" olan kayitlarda kullanilir.
+// Tum alanlar istege baglidir. Tarihler gg.aa.yyyy metni. "onceki": son kayittan onceki
+// degerlerin JSON'u (tek adim geri alma); "guncelleyen": kim, ne zaman.
+model MusteriYabanciBilgi {
+  id        String  @id @default(cuid())
+  musteriId String  @unique
+  musteri   Musteri @relation(fields: [musteriId], references: [id], onDelete: Cascade)
+
+  kizlikSoyadi       String?
+  yabanciKimlikNo    String?
+  dogumTarihi        String?
+  uyruk              String?
+  pasaportSahsiNo    String?
+  pasaportNo         String?
+  pasaportDuzenleme  String?
+  pasaportGecerlilik String?
+  babaAdi            String?
+  anaAdi             String?
+  medeniHal          String?
+  esTcVatandasi      String?
+  basvuruNo          String?
+  turkiyeAdresi      String?
+  cepTelefonu        String?
+
+  onceki      String?
+  guncelleyen String?
+  updatedAt   DateTime @updatedAt
+
+  @@map("musteri_yabanci_bilgileri")
 }

@@ -1,0 +1,1 @@
+ALTER TABLE "dosya_masraflari" ADD COLUMN IF NOT EXISTS "mecra" TEXT, ADD COLUMN IF NOT EXISTS "personel" TEXT;

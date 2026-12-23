@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/core/db/prisma";
 import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
-import { ekonomiYetkisiniDogrula } from "@/core/auth/finans-yetki";
+import { ekonomiDuzenleyebilirMi, ekonomiYetkisiniDogrula } from "@/core/auth/finans-yetki";
 import { silmeSifresiniDogrula } from "@/core/auth/silme-dogrulama";
 import { dosyaMasrafiEkle } from "@/modules/dava-dosyasi/lib/actions";
 import { dosyaEtiketiYaz, kapsamOzeti, virmanBasligiYenile } from "@/modules/dava-dosyasi/lib/cari-sistem";
@@ -62,6 +62,9 @@ function tarihAl(formData: FormData): Date {
 }
 
 const metin = (formData: FormData, alan: string) => String(formData.get(alan) ?? "").trim();
+
+// "Tarih teyidi gerekli" isareti: tarihi kesin bilinmeyen kayitlarda formdaki kutu isaretlenir.
+const teyitAl = (formData: FormData) => formData.get("tarihTeyit") === "1";
 
 // Para Trafigi hesabi grubu: formdaki gizli "paraGrup" alani BORCLU ise 201 (karsi taraf), degilse musteri para trafigi.
 function paraGrubuAl(formData: FormData): "MUVEKKIL" | "BORCLU" {
@@ -123,6 +126,7 @@ async function odemeEkle_(musteriId: string, formData: FormData) {
       tutar: Math.round(t * 100) / 100,
       aciklama,
       odemeYontemiId: yontemler[i] || null,
+      tarihTeyitGerekli: teyitAl(formData),
       borcludanMi: paraGrup === "MUVEKKIL" && metin(formData, "paraKaynagi") === "borclu",
     })),
   });
@@ -134,6 +138,7 @@ async function odemeEkle_(musteriId: string, formData: FormData) {
       vf.set("kaynak", "dosya");
       vf.set("paraGrup", paraGrup);
       vf.set("tarih", String(formData.get("tarih") ?? ""));
+      if (teyitAl(formData)) vf.set("tarihTeyit", "1");
       vf.set("tutar", String(v.tutar));
       if (v.borc) vf.set("borcTutari", v.borc);
       if (aciklama !== "GELEN ÖDEME") vf.set("aciklama", aciklama);
@@ -173,6 +178,7 @@ async function borcEkle_(musteriId: string, formData: FormData) {
       hesapId,
       yon: "BORC",
       tarih: tarihAl(formData),
+      tarihTeyitGerekli: teyitAl(formData),
       tutar,
       aciklama: hesap.iadeHesabiMi ? (aciklama ? `MÜVEKKİLE İADE EDİLDİ — ${aciklama}` : "MÜVEKKİLE İADE EDİLDİ") : aciklama || null,
     },
@@ -208,7 +214,7 @@ async function borcAzalt_(musteriId: string, formData: FormData) {
   const not = metin(formData, "aciklama");
   if (kaynak === "indirim") {
     await prisma.cariHareketi.create({
-      data: { musteriId, dosyaId, hesapId: hesap.id, yon: "ALACAK", tarih, tutar, aciklama: not ? `İNDİRİM — ${not}` : "İNDİRİM" },
+      data: { musteriId, dosyaId, hesapId: hesap.id, yon: "ALACAK", tarih, tarihTeyitGerekli: teyitAl(formData), tutar, aciklama: not ? `İNDİRİM — ${not}` : "İNDİRİM" },
     });
     yenile();
     return;
@@ -217,6 +223,7 @@ async function borcAzalt_(musteriId: string, formData: FormData) {
   fd.set("dosyaId", dosyaId);
   fd.set("tarih", String(formData.get("tarih") ?? ""));
   fd.set("tutar", String(tutar));
+  if (teyitAl(formData)) fd.set("tarihTeyit", "1");
   fd.set("yontemId", "");
   fd.set("aciklama", kaynak === "karsi" ? (not ? `KARŞI TARAF TAHSİLATI — ${not}` : "KARŞI TARAF TAHSİLATI") : not ? `MÜVEKKİL ÖDEMESİ — ${not}` : "MÜVEKKİL ÖDEMESİ");
   fd.set("paraGrup", kaynak === "karsi" ? "BORCLU" : "MUVEKKIL");
@@ -251,6 +258,7 @@ async function virmanYap_(musteriId: string, kapsamDosyaId: string, formData: Fo
   await dosyaMuvekkilinMi(musteriId, dosyaId);
   const tutar = tutarAl(formData);
   const tarih = tarihAl(formData);
+  const teyit = teyitAl(formData);
   // Kullanicinin notu varsa otomatik virman metninin sonuna eklenir.
   const not = metin(formData, "aciklama");
   const acik = (oto: string) => (not ? `${oto} — ${not}` : oto);
@@ -274,7 +282,7 @@ async function virmanYap_(musteriId: string, kapsamDosyaId: string, formData: Fo
     const borcYaz = async () => {
       if (borcTutari > 0) {
         await tx.cariHareketi.create({
-          data: { musteriId, dosyaId, hesapId: hedef.id, yon: "BORC", tarih, tutar: borcTutari, aciklama: borcAciklamaVar ? (borcAciklama ? `BORÇLANDIRMA — ${borcAciklama}` : "BORÇLANDIRMA") : acik("BORÇLANDIRMA") },
+          data: { musteriId, dosyaId, hesapId: hedef.id, yon: "BORC", tarih, tarihTeyitGerekli: teyit, tutar: borcTutari, aciklama: borcAciklamaVar ? (borcAciklama ? `BORÇLANDIRMA — ${borcAciklama}` : "BORÇLANDIRMA") : acik("BORÇLANDIRMA") },
         });
       }
     };
@@ -295,13 +303,13 @@ async function virmanYap_(musteriId: string, kapsamDosyaId: string, formData: Fo
       const virmanId = randomUUID();
       await tx.cariHareketi.create({
         data: {
-          musteriId, dosyaId, hesapId: kaynakHesap.id, yon: "BORC", tarih, tutar, virmanId,
+          musteriId, dosyaId, hesapId: kaynakHesap.id, yon: "BORC", tarih, tarihTeyitGerekli: teyit, tutar, virmanId,
           aciklama: acik(`${hedef.no}-${hedef.ad.toLocaleUpperCase("tr-TR")} VİRMAN`),
         },
       });
       await tx.cariHareketi.create({
         data: {
-          musteriId, dosyaId, hesapId: hedef.id, yon: "ALACAK", tarih, tutar, virmanId,
+          musteriId, dosyaId, hesapId: hedef.id, yon: "ALACAK", tarih, tarihTeyitGerekli: teyit, tutar, virmanId,
           aciklama: acik(`${kaynakHesap.no}-${kaynakHesap.ad.toLocaleUpperCase("tr-TR")} VİRMAN`),
         },
       });
@@ -327,14 +335,14 @@ async function virmanYap_(musteriId: string, kapsamDosyaId: string, formData: Fo
     const virmanId = randomUUID();
     await tx.cariHareketi.create({
       data: {
-        musteriId, dosyaId, hesapId: para.id, yon: "BORC", tarih, tutar, virmanId, kaynakHareketId,
+        musteriId, dosyaId, hesapId: para.id, yon: "BORC", tarih, tarihTeyitGerekli: teyit, tutar, virmanId, kaynakHareketId,
         havuzKaynakli: havuzdan,
         aciklama: acik(`${hedef.no}-${hedef.ad.toLocaleUpperCase("tr-TR")} VİRMAN`),
       },
     });
     await tx.cariHareketi.create({
       data: {
-        musteriId, dosyaId, hesapId: hedef.id, yon: "ALACAK", tarih, tutar, virmanId, kaynakHareketId,
+        musteriId, dosyaId, hesapId: hedef.id, yon: "ALACAK", tarih, tarihTeyitGerekli: teyit, tutar, virmanId, kaynakHareketId,
         aciklama: acik(`${para.no}-${para.ad.toLocaleUpperCase("tr-TR")} VİRMAN`),
       },
     });
@@ -395,13 +403,14 @@ async function hareketGuncelle_(id: string, formData: FormData) {
   const tarih = tarihAl(formData);
   const aciklama = metin(formData, "aciklama") || null;
   const yontemId = formData.has("yontemId") ? metin(formData, "yontemId") || null : undefined;
+  const teyitVar = formData.has("tarihTeyitForm");
   const donus = await prisma.$transaction(async (tx) => {
     const h = await tx.cariHareketi.findUnique({ where: { id }, include: { hesap: true } });
     if (!h) throw new Error("Kayıt bulunamadı.");
     if (h.virmanId) throw new Error("Mahsup kayıtları düzenlenemez; silip yeniden yapın.");
     await tx.cariHareketi.update({
       where: { id },
-      data: { tarih, tutar, aciklama, ...(yontemId !== undefined ? { odemeYontemiId: yontemId } : {}) },
+      data: { tarih, tutar, aciklama, ...(yontemId !== undefined ? { odemeYontemiId: yontemId } : {}), ...(teyitVar ? { tarihTeyitGerekli: teyitAl(formData) } : {}) },
     });
     await eksiyeDusmeKontrolu(tx, h.musteriId, h.dosyaId);
     return { musteriId: h.musteriId, dosyaId: h.dosyaId, hesapNo: h.hesap.no };
@@ -426,7 +435,7 @@ async function satirGuncelle_(tip: "hareket" | "virman", id: string, formData: F
       await prisma.$transaction(async (tx) => {
         let satirlar = await tx.cariHareketi.findMany({ where: { virmanId: id } });
         if (satirlar.length === 0) throw new Error("Mahsup bulunamadı.");
-        await tx.cariHareketi.updateMany({ where: { virmanId: id }, data: { tarih, tutar } });
+        await tx.cariHareketi.updateMany({ where: { virmanId: id }, data: { tarih, tutar, ...(formData.has("tarihTeyitForm") ? { tarihTeyitGerekli: teyitAl(formData) } : {}) } });
         // Hedef hesap yerinde degistirilebilir: ALACAK satiri yeni hesaba tasinir, BORC satirinin metni yeni hesabi gosterir.
         const yeniHedefId = metin(formData, "hedefHesapId");
         const alacakSatiri = satirlar.find((s) => s.yon === "ALACAK");
@@ -468,6 +477,7 @@ async function satirGuncelle_(tip: "hareket" | "virman", id: string, formData: F
           where: { id },
           data: {
             tarih, tutar, aciklama,
+            ...(formData.has("tarihTeyitForm") ? { tarihTeyitGerekli: teyitAl(formData) } : {}),
             ...(yontemId !== undefined ? { odemeYontemiId: yontemId } : {}),
             ...(formData.has("borcludanForm") ? { borcludanMi: formData.get("borcludan") === "1" } : {}),
           },
@@ -629,9 +639,33 @@ export async function hesapEkle(formData: FormData) {
   // Adliye hesaplari varsayilan olarak "tutulan" (adliyede duran para) hesabidir.
   const tur = metin(formData, "tur");
   const tutulan = tur ? tur === "tutulan" : grup === "ADLIYE";
+  // Hesap turu zorunlu: "Bu hesap neyi yonetecek?"
+  const hesapTuru = metin(formData, "hesapTuru");
+  if (hesapTuru !== "BORCLANDIRICI" && hesapTuru !== "MUVEKKIL_VARLIGI") throw new Error("Bu hesabın neyi yöneteceğini seçin (müvekkilin büroya borçları ya da büronun müvekkile borçları).");
+  const kullanici = await mevcutKullanici();
   if (await prisma.cariHesap.findUnique({ where: { no } })) throw new Error(`${no} kodlu bir hesap zaten var.`);
-  await prisma.cariHesap.create({ data: { no, ad, grup, tutulanHesapMi: tutulan } });
+  await prisma.cariHesap.create({
+    data: { no, ad, grup, tutulanHesapMi: tutulan, tur: hesapTuru, varlikTuru: hesapTuru === "MUVEKKIL_VARLIGI" ? metin(formData, "varlikTuru") || null : null, turDegistiren: kullanici?.adSoyad ?? null, turDegisimi: new Date() },
+  });
   yenile();
+}
+
+// Hesap turu degistirme: yalniz hareketi olmayan hesapta; kim/ne zaman izi tutulur; sonuc eski turu dondurur (Geri al icin).
+export async function hesapTuruKaydet(id: string, tur: "BORCLANDIRICI" | "MUVEKKIL_VARLIGI", varlikTuru: string | null) {
+  return hesapSonucuyla(async () => {
+    const hesap = await prisma.cariHesap.findUnique({ where: { id } });
+    if (!hesap) return { hata: "Hesap bulunamadı." };
+    if (hesap.tur === "OZEL" || hesap.paraHesabiMi) return { hata: "Para Trafiği özel hesaptır; türü değişmez." };
+    if (hesap.tur === tur && (hesap.varlikTuru ?? null) === (varlikTuru ?? null)) return {};
+    if (hesap.tur && hesap.tur !== tur) {
+      const kayit = await prisma.cariHareketi.count({ where: { hesapId: id } });
+      if (kayit > 0) return { hata: `"${hesap.ad}" hesabında ${kayit} kayıt var; türü değiştirilemez. Gerekirse yeni bir hesap açıp kayıtları virmanla taşıyın.` };
+    }
+    const kullanici = await mevcutKullanici();
+    await prisma.cariHesap.update({ where: { id }, data: { tur, varlikTuru: tur === "MUVEKKIL_VARLIGI" ? varlikTuru : null, turDegistiren: kullanici?.adSoyad ?? null, turDegisimi: new Date() } });
+    yenile();
+    return {};
+  });
 }
 
 type HesapSonucu = { hata?: string; dolu?: string };
@@ -722,10 +756,12 @@ export async function hesapYerindeKaydet(id: string, no: number, ad: string, tak
   return hesapSonucuyla(() => hesapKodAdKaydet(id, no, ad.trim(), takas));
 }
 
-export async function hesapYerindeEkle(no: number, ad: string) {
+export async function hesapYerindeEkle(no: number, ad: string, hesapTuru: string, varlikTuru = "") {
   const formData = new FormData();
   formData.set("no", String(no));
   formData.set("ad", ad);
+  formData.set("hesapTuru", hesapTuru);
+  formData.set("varlikTuru", varlikTuru);
   return hesapSonucuyla(() => hesapEkle(formData));
 }
 
@@ -864,7 +900,8 @@ async function topluTasnif_(musteriId: string, kapsamDosyaId: string, formData: 
 // B dosyasindaki bir hesaba aktarir. Iki satir (ayni virmanId): kaynakta BORC, hedefte ALACAK.
 // Kaynakta aktarilabilir tutar: Para Trafigi'nde dosyanin kendi bakiyesi, normal hesapta fazla odeme
 // (= -bakiye), tutulan (adliye) hesapta orada duran tutar (= +bakiye).
-async function dosyalarArasiVirman_(musteriId: string, formData: FormData) {
+// grupId verilirse (Grup Dosya ekonomisinden gelindiyse) iki dosya da o gruba ait olmak zorunda.
+async function dosyalarArasiVirman_(musteriId: string, formData: FormData, grupId?: string | null) {
   const kaynakDosyaId = metin(formData, "kaynakDosyaId");
   const hedefDosyaId = metin(formData, "hedefDosyaId");
   const kaynakHesapId = metin(formData, "kaynakHesapId");
@@ -872,6 +909,12 @@ async function dosyalarArasiVirman_(musteriId: string, formData: FormData) {
   if (!kaynakDosyaId || !hedefDosyaId || !kaynakHesapId) throw new Error("Kaynak dosya, hedef dosya ve hesap seçilmelidir.");
   if (kaynakDosyaId === hedefDosyaId) throw new Error("Kaynak ve hedef dosya aynı olamaz; aynı dosyada hesaplar arası mahsup kullanın.");
   await Promise.all([dosyaMuvekkilinMi(musteriId, kaynakDosyaId), dosyaMuvekkilinMi(musteriId, hedefDosyaId)]);
+  if (grupId) {
+    const gruptaMi = await prisma.davaDosyasi.count({
+      where: { id: { in: [kaynakDosyaId, hedefDosyaId] }, uyusmazlikGrubuId: grupId },
+    });
+    if (gruptaMi !== 2) throw new Error("Grup dosya ekonomisinde yalnızca gruptaki dosyalar arasında mahsup yapılabilir.");
+  }
   const tutar = tutarAl(formData);
   const tarih = tarihAl(formData);
   const aciklamaEk = metin(formData, "aciklama");
@@ -944,9 +987,9 @@ export async function karsiOdemeEkleSonuclu(musteriId: string, formData: FormDat
     await karsiOdemeEkle(musteriId, formData);
   });
 }
-export async function dosyalarArasiVirmanSonuclu(musteriId: string, formData: FormData): Promise<{ hata?: string }> {
+export async function dosyalarArasiVirmanSonuclu(musteriId: string, grupId: string | null, formData: FormData): Promise<{ hata?: string }> {
   return hataDondur(async () => {
-    await dosyalarArasiVirman(musteriId, formData);
+    await dosyalarArasiVirman(musteriId, formData, grupId);
   });
 }
 export async function topluTasnifSonuclu(karsi: boolean, musteriId: string, kapsamDosyaId: string, formData: FormData): Promise<{ hata?: string }> {
@@ -1036,6 +1079,10 @@ export async function karsiTopluTasnif(musteriId: string, kapsamDosyaId: string,
 }
 
 export async function odemeEkle(...a: Parameters<typeof odemeEkle_>): ReturnType<typeof odemeEkle_> {
+  // Tahsilat (para girisi) yalniz finans yetkilisi/yonetici: ekip uyesi "Tahsilat Bildirimi" (Hizli Veri Girisi > Para Trafigi Kaydet) yapar.
+  if (!(await ekonomiDuzenleyebilirMi())) {
+    throw new Error("Tahsilat kaydını yalnızca finans yetkilisi girebilir. Lütfen Hızlı Veri Girişi › Para Trafiği Kaydet ekranından Tahsilat Bildirimi yapın; finans yetkilisi teyit edince kayıt oluşur.");
+  }
   return cariGunlukle("Ödeme kaydı eklendi", [a[0]], () => odemeEkle_(...a));
 }
 export async function borcEkle(...a: Parameters<typeof borcEkle_>): ReturnType<typeof borcEkle_> {
@@ -1079,6 +1126,6 @@ export async function topluVirman(...a: Parameters<typeof topluVirman_>): Return
 export async function topluTasnif(...a: Parameters<typeof topluTasnif_>): ReturnType<typeof topluTasnif_> {
   return cariGunlukle("Toplu tasnif yapıldı", [a[0]], () => topluTasnif_(...a));
 }
-export async function dosyalarArasiVirman(...a: Parameters<typeof dosyalarArasiVirman_>): ReturnType<typeof dosyalarArasiVirman_> {
-  return cariGunlukle("Dosyalar arası mahsup yapıldı", [a[0]], () => dosyalarArasiVirman_(...a));
+export async function dosyalarArasiVirman(musteriId: string, formData: FormData, grupId?: string | null) {
+  return cariGunlukle("Dosyalar arası mahsup yapıldı", [musteriId], () => dosyalarArasiVirman_(musteriId, formData, grupId));
 }

@@ -1,10 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { dosyaDurusmasiniOtele } from "../takvim-actions";
 import { durumDegistir, isBilgisiniGuncelle, sorumluDegistir, vadeGuncelle } from "../isler/actions";
 import { ogeDurumuYaz, ogeKaydet, ogeKaydir, ogeSil, ogeTamamla, sirayiKaydet } from "./actions";
 import { OgePenceresi } from "./oge-penceresi";
+import { MiniAy } from "./mini-ay";
+import { hizliAyristir } from "./hizli-ekle";
+import { KomutMenusu, type Komut } from "./komut-menusu";
 import {
   AY_ADLARI,
   DURUMLAR,
@@ -33,10 +36,20 @@ import {
 } from "./tipler";
 
 type Gorunum = "AY" | "HAFTA" | "AJANDA" | "TABLO" | "PANO";
+const TELEFON_SORGUSU = "(max-width: 767px)";
+function telefonAbone(dinleyici: () => void) {
+  const m = window.matchMedia(TELEFON_SORGUSU);
+  m.addEventListener("change", dinleyici);
+  return () => m.removeEventListener("change", dinleyici);
+}
+function telefonOku() {
+  return window.matchMedia(TELEFON_SORGUSU).matches;
+}
+
 const GORUNUMLER: { kod: Gorunum; ad: string }[] = [
   { kod: "AY", ad: "Ay" },
   { kod: "HAFTA", ad: "Hafta" },
-  { kod: "AJANDA", ad: "Ajanda" },
+  { kod: "AJANDA", ad: "Liste" },
   { kod: "TABLO", ad: "Tablo" },
   { kod: "PANO", ad: "Pano" },
 ];
@@ -60,7 +73,10 @@ export function TakvimUygulamasi({
   benimId: string | null;
 }) {
   const [ogeler, setOgeler] = useState<Oge[]>(ilkOgeler);
-  const [gorunum, setGorunum] = useState<Gorunum>("AY");
+  const [gorunumSecimi, setGorunum] = useState<Gorunum>("AY");
+  // Telefonda 7 sutunlu ay/tablo/pano sigmaz: hafta (gun gun alt alta) ile acilir; bu uc gorunum telefonda gizlidir.
+  const telefon = useSyncExternalStore(telefonAbone, telefonOku, () => false);
+  const gorunum: Gorunum = telefon && (gorunumSecimi === "AY" || gorunumSecimi === "TABLO" || gorunumSecimi === "PANO") ? "HAFTA" : gorunumSecimi;
   const [imlec, setImlec] = useState(bugun);
   const [siralama, setSiralama] = useState<SiralamaModu>("elle");
   const [filtre, setFiltre] = useState<Filtre>({ gizliTakvimler: [], sorumlu: "", etiket: "", arama: "", tamamGizle: false });
@@ -154,6 +170,14 @@ export function TakvimUygulamasi({
     return harita;
   }, [filtreliOgeler, bas, son, siralama]);
 
+  // Küçük ay takvimi için: görünen ayın günlerinden hangilerinde kayıt var (nokta)
+  const miniDoluGunler = useMemo(() => {
+    const b = haftaBasi(ayBasi(imlec));
+    const dolu = new Set<string>();
+    for (const o of ornekleriUret(filtreliOgeler, b, gunEkle(b, 41))) dolu.add(o.gun);
+    return dolu;
+  }, [filtreliOgeler, imlec]);
+
   // ---- Degisiklikler: ekranda aninda, sunucuya arka planda ----
   function iyimser(uygula: (l: Oge[]) => Oge[], is: () => Promise<unknown>) {
     const onceki = ogeler;
@@ -200,6 +224,72 @@ export function TakvimUygulamasi({
         setHata(e instanceof Error ? e.message : "Kaydedilemedi.");
       });
   }
+
+  // Hızlı ekleme: tek satır yaz, Enter ile ekle. Yanlışsa "Geri al" ile silinir; kayıt sonradan düzenlenebilir.
+  const [hizliMetin, setHizliMetin] = useState("");
+  const [sonEklenen, setSonEklenen] = useState<{ id: string; baslik: string } | null>(null);
+  const hizliOnizleme = hizliMetin.trim() ? hizliAyristir(hizliMetin, bugun) : null;
+  function hizliEkle() {
+    const s = hizliAyristir(hizliMetin, bugun);
+    if (!s) {
+      setHata("Başlık yazın, örneğin: Yarın 10:00 müvekkil görüşmesi");
+      return;
+    }
+    const girdi: OgeGirdisi = {
+      id: null,
+      baslik: s.baslik,
+      tur: s.tur,
+      takvim: s.takvim,
+      tarih: s.tarih,
+      saat: s.saat,
+      bitisTarihi: null,
+      bitisSaati: null,
+      yer: null,
+      meet: null,
+      sorumluId: benimId,
+      etiketler: [],
+      durum: "BEKLIYOR",
+      tamam: false,
+      icerik: "",
+      tekrar: null,
+      tekrarBitis: null,
+      dosya: null,
+    };
+    setHata("");
+    setHizliMetin("");
+    const gecici = `t-${Date.now()}`;
+    const yeni: Oge = { ...girdi, id: gecici, sira: Math.max(0, ...ogeler.map((o) => o.sira)) + 1, dosyaEtiketi: null, turetilmis: null };
+    const onceki = ogeler;
+    setOgeler((l) => [...l, yeni]);
+    ogeKaydet(girdi)
+      .then((k) => {
+        setOgeler((l) => l.map((o) => (o.id === gecici ? { ...o, id: k.id, sira: k.sira } : o)));
+        setSonEklenen({ id: k.id, baslik: s.baslik });
+      })
+      .catch((e) => {
+        setOgeler(onceki);
+        setHata(e instanceof Error ? e.message : "Kaydedilemedi.");
+      });
+  }
+
+  // Komut menüsü: işlemler ve kayıt arama (yalnız gezinti)
+  const komutlar: Komut[] = [
+    { id: "k-bugun", ad: "Bugüne git", ipucu: "T", calistir: () => setImlec(bugun) },
+    { id: "k-yeni", ad: "Yeni kayıt ekle", ipucu: "N", calistir: () => setPencere({ oge: null, tarih: imlec }) },
+    { id: "k-hafta", ad: "Hafta görünümü", calistir: () => setGorunum("HAFTA") },
+    { id: "k-liste", ad: "Liste görünümü", calistir: () => setGorunum("AJANDA") },
+    ...(telefon ? [] : [
+      { id: "k-ay", ad: "Ay görünümü", calistir: () => setGorunum("AY") },
+      { id: "k-tablo", ad: "Tablo görünümü", calistir: () => setGorunum("TABLO") },
+      { id: "k-pano", ad: "Pano görünümü", calistir: () => setGorunum("PANO") },
+    ]),
+    { id: "k-onceki", ad: "Önceki dönem", ipucu: "←", calistir: () => ilerle(-1) },
+    { id: "k-sonraki", ad: "Sonraki dönem", ipucu: "→", calistir: () => ilerle(1) },
+    ...(telefon ? [] : [{ id: "k-ics", ad: "Takvimi .ics olarak indir", calistir: icsIndir }]),
+  ];
+  const kayitKomutlari: Komut[] = ogeler
+    .filter((o) => !o.turetilmis || o.turetilmis === "is")
+    .map((o) => ({ id: `o-${o.id}`, ad: o.baslik, ipucu: kisaTarih(o.tarih), calistir: () => { setImlec(o.tarih); setPencere({ oge: o, tarih: o.tarih }); } }));
 
   function sil(id: string) {
     setPencere(null);
@@ -373,7 +463,7 @@ export function TakvimUygulamasi({
         }}
         title={[o.oge.baslik, o.oge.yer, sorumlu && `Sorumlu: ${sorumlu}`].filter(Boolean).join(" · ")}
         className={`flex cursor-grab items-start gap-1.5 rounded-md border-l-[4px] px-2 font-medium text-white hover:brightness-125 active:cursor-grabbing ${
-          kompakt ? "py-1 text-[13px] leading-tight" : "py-1.5 text-sm"
+          kompakt ? "py-1 text-sm leading-tight" : "py-1.5 text-sm"
         } ${ustunde === o.key ? "ring-1 ring-[var(--accent)]" : ""} ${o.oge.tamam ? "opacity-65" : ""}`}
         style={{ borderLeftColor: renk, background: `color-mix(in srgb, ${renk} 26%, transparent)` }}
       >
@@ -393,8 +483,8 @@ export function TakvimUygulamasi({
           {o.oge.baslik}
         </span>
         {!kompakt && sorumlu && <span className="shrink-0 pt-0.5 text-xs text-white/70">{sorumlu}</span>}
-        {o.oge.tekrar && <span className="shrink-0 text-[10px] text-white/40" title="Tekrarlanan">↻</span>}
-        {!o.ilkGun && <span className="shrink-0 text-[10px] text-white/40">↦</span>}
+        {o.oge.tekrar && <span className="shrink-0 text-xs text-white/40" title="Tekrarlanan">↻</span>}
+        {!o.ilkGun && <span className="shrink-0 text-xs text-white/40">↦</span>}
       </div>
     );
   }
@@ -427,7 +517,7 @@ export function TakvimUygulamasi({
 
   // ---- Gorunumler ----
   const ayGorunumu = (
-    <div className="grid grid-cols-7 gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10">
+    <div className="grid grid-cols-7 gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 max-md:hidden">
       {GUN_ADLARI.map((g) => (
         <div key={g} className="bg-[var(--yuzey,#1c2432)] py-2 text-center text-sm font-medium text-white/75">
           {g}
@@ -638,8 +728,50 @@ export function TakvimUygulamasi({
 
   return (
     <div className="mt-3 flex flex-col gap-4">
-      <div className="glass flex flex-wrap items-center gap-x-4 gap-y-2 rounded-3xl px-5 py-3">
-        <h1 className="text-xl font-semibold tracking-tight text-white">Büro takvimi</h1>
+      <div className="glass rounded-2xl p-3">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            hizliEkle();
+          }}
+          className="flex gap-2"
+        >
+          <input
+            value={hizliMetin}
+            onChange={(e) => setHizliMetin(e.target.value)}
+            placeholder="Hızlı ekle: Yarın 10:00 müvekkil görüşmesi"
+            aria-label="Hızlı ekle"
+            className={`${kutu} min-w-0 flex-1 max-md:!h-12 max-md:!text-base`}
+          />
+          <KomutMenusu komutlar={komutlar} kayitlar={kayitKomutlari} />
+          <button type="submit" className="shrink-0 rounded-lg bg-[var(--accent)] px-4 text-sm font-medium text-white max-md:h-12">
+            Ekle
+          </button>
+        </form>
+        {hizliOnizleme && (
+          <p className="mt-1.5 text-xs text-white/65">
+            → {hizliOnizleme.baslik} · {kisaTarih(hizliOnizleme.tarih)}
+            {hizliOnizleme.saat ? ` · ${hizliOnizleme.saat}` : ""} · {hizliOnizleme.tur === "TOPLANTI" ? "Toplantı" : "Görev"}
+          </p>
+        )}
+        {sonEklenen && !hizliMetin && (
+          <p className="mt-1.5 text-xs text-white/70">
+            Eklendi: {sonEklenen.baslik}{" "}
+            <button
+              type="button"
+              className="text-[var(--link)] underline"
+              onClick={() => {
+                sil(sonEklenen.id);
+                setSonEklenen(null);
+              }}
+            >
+              Geri al
+            </button>
+          </p>
+        )}
+      </div>
+      <div className="glass flex flex-wrap items-center gap-x-4 gap-y-2 rounded-3xl px-5 py-3 max-md:!rounded-none max-md:!border-0 max-md:!bg-transparent max-md:!px-0 max-md:!shadow-none max-md:![backdrop-filter:none]">
+        <h1 className="text-3xl font-bold tracking-tight text-white max-md:w-full md:text-xl md:font-semibold">Büro Takvimi</h1>
         <div className="flex items-center gap-1">
           {gorunum !== "TABLO" && gorunum !== "PANO" && (
             <>
@@ -659,22 +791,22 @@ export function TakvimUygulamasi({
                 role="tab"
                 aria-selected={gorunum === g.kod}
                 onClick={() => setGorunum(g.kod)}
-                className={`rounded-full px-3 py-1 text-sm ${gorunum === g.kod ? "bg-[var(--accent)] font-medium text-white" : "text-white/65 hover:text-white"}`}
+                className={`rounded-full px-3 py-1 text-sm ${g.kod === "AY" || g.kod === "TABLO" || g.kod === "PANO" ? "max-md:hidden" : ""} ${gorunum === g.kod ? "bg-[var(--accent)] font-medium text-white" : "text-white/65 hover:text-white"}`}
               >
                 {g.ad}
               </button>
             ))}
           </div>
           {(gorunum === "AY" || gorunum === "HAFTA" || gorunum === "AJANDA") && (
-            <select value={siralama} onChange={(e) => setSiralama(e.target.value as SiralamaModu)} className={kutu} aria-label="Gün içi sıralama">
+            <select value={siralama} onChange={(e) => setSiralama(e.target.value as SiralamaModu)} className={`${kutu} max-md:hidden`} aria-label="Gün içi sıralama">
               <option value="elle">Elle sıra</option>
               <option value="saat">Saate göre</option>
             </select>
           )}
-          <button type="button" onClick={icsIndir} className={dugme} title="Telefon / Google / Outlook takvimine aktarılabilir dosya">
+          <button type="button" onClick={icsIndir} className={`${dugme} max-md:hidden`} title="Telefon / Google / Outlook takvimine aktarılabilir dosya">
             Dışa aktar (.ics)
           </button>
-          <button type="button" onClick={() => setPencere({ oge: null, tarih: imlec })} className="rounded-full bg-[var(--accent)] px-4 py-1 text-sm font-medium text-white">
+          <button type="button" onClick={() => setPencere({ oge: null, tarih: imlec })} className="rounded-full bg-[var(--accent)] px-4 py-1 text-sm font-medium text-white max-md:min-h-11 max-md:px-5">
             + Yeni
           </button>
         </div>
@@ -683,7 +815,19 @@ export function TakvimUygulamasi({
       {hata && <p className="rounded-xl bg-red-500/15 px-4 py-2 text-sm text-red-200">{hata}</p>}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[14rem_minmax(0,1fr)]">
-        <aside className="glass flex flex-col gap-4 self-start rounded-3xl p-4 text-sm">
+        <aside className="glass flex flex-col gap-4 self-start rounded-3xl p-4 text-sm max-md:order-last">
+          <MiniAy
+            imlec={imlec}
+            bugun={bugun}
+            doluGunler={miniDoluGunler}
+            secili={imlec}
+            onSec={(g) => {
+              setImlec(g);
+              if (gorunum === "AY" && !telefon) return;
+              if (gorunum === "TABLO" || gorunum === "PANO") setGorunum("HAFTA");
+            }}
+            onAyDegis={setImlec}
+          />
           <div>
             <h2 className="mb-2 text-xs font-semibold uppercase tracking-widest text-white/70">Takvimler</h2>
             <div className="flex flex-col gap-1.5">

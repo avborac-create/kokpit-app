@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "prisma migrate deploy && tsx prisma/seed.ts && next build",
+    "build": "(prisma migrate resolve --rolled-back 20261223110500_otopilot_partisi || true) && prisma migrate deploy && tsx prisma/seed.ts && next build",
     "start": "next start",
     "lint": "eslint",
     "postinstall": "prisma generate",
@@ -30,6 +30,7 @@
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "resend": "^6.28.1",
+    "tesseract.js": "^5.1.1",
     "web-push": "^3.6.7"
   },
   "devDependencies": {

@@ -1,7 +1,8 @@
 import { MetinDuzeniDinleyici } from "@/core/metin/metin-duzeni-dinleyici";
 import { Suspense } from "react";
 import { KokpitKabuk } from "./kokpit-kabuk";
-import { KenarCubuguVerisi, UstBilgiVerisi } from "./kokpit-kabuk-verisi";
+import { KenarCubuguVerisi, UstBilgiVerisi, EmpatiYapVerisi } from "./kokpit-kabuk-verisi";
+import { AltSekmelerVerisi } from "./alt-sekmeler-verisi";
 import { GunlukBasligi, GunlukCubugu } from "@/core/gunluk/gunluk-verisi";
 
 // DIKKAT: bu layout artik BILEREK async DEGIL ve cookies()/DB okuyan hicbir
@@ -25,6 +26,16 @@ export default function KokpitLayout({ children }: { children: React.ReactNode }
       geriAl={
         <Suspense fallback={null}>
           <GunlukBasligi />
+        </Suspense>
+      }
+      empati={
+        <Suspense fallback={null}>
+          <EmpatiYapVerisi />
+        </Suspense>
+      }
+      altSekmeler={
+        <Suspense fallback={null}>
+          <AltSekmelerVerisi />
         </Suspense>
       }
       ustBilgi={

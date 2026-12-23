@@ -57,7 +57,7 @@ export async function KapakHesabi({
   return (
     <div>
       <div className="mb-4 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-white/50">Dosya kapak hesabı</p>
+        <p className="text-xs font-semibold uppercase tracking-wider text-white/50">Dosya kapak hesabı</p>
         <p className="mt-1 text-lg font-semibold text-white md:text-xl">
           {toplamKalan > 0.001 ? (
             <>
@@ -67,6 +67,9 @@ export async function KapakHesabi({
             "Dosyada açık borç yok"
           )}
         </p>
+        {satirlar.some((x) => x.kalan < -0.001) && (
+          <p className="text-xs text-[#ffb340]">Bazı kalemlerde fazla ödeme var (aşağıda turuncu); toplam kalan borç, bu fazlalık düşülerek gösterilir.</p>
+        )}
         <p className="text-xs text-white/55">
           Toplam borçlandırılan {tl.format(toplamBorc)}. Borcu azaltan her şey (karşı taraf tahsilatı, müvekkil ödemesi, indirim) buradan girilir.
         </p>
@@ -95,7 +98,10 @@ export async function KapakHesabi({
                   </td>
                   <td className="px-2 py-2 text-right tabular-nums text-white/85 md:px-4">{tl.format(h.borc)}</td>
                   <td className="px-2 py-2 text-right tabular-nums text-[#32d74b] md:px-4">{tl.format(h.alacak)}</td>
-                  <td className={`px-2 py-2 text-right font-semibold tabular-nums md:px-4 ${kalan > 0.001 ? "text-[#ff7a70]" : "text-white/50"}`}>{tl.format(kalan)}</td>
+                  <td className={`px-2 py-2 text-right font-semibold tabular-nums md:px-4 ${kalan > 0.001 ? "text-[#ff7a70]" : kalan < -0.001 ? "text-[#ffb340]" : "text-white/50"}`}>
+                    {tl.format(kalan)}
+                    {kalan < -0.001 && <span className="block text-[10px] font-normal">fazla ödeme</span>}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -103,7 +109,7 @@ export async function KapakHesabi({
         </div>
       )}
 
-      <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-white/45">Borcu azaltan kayıt ekle</p>
+      <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-white/45">Borcu azaltan kayıt ekle</p>
       {acik.length === 0 ? (
         <p className="mb-4 text-sm text-white/55">Düşülecek açık borç yok.</p>
       ) : (
@@ -112,7 +118,7 @@ export async function KapakHesabi({
         </div>
       )}
 
-      <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-white/45">Borcu azaltan kayıtlar</p>
+      <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-white/45">Borcu azaltan kayıtlar</p>
       {hareketler.length === 0 ? (
         <p className="text-sm text-white/55">Henüz borcu azaltan kayıt yok.</p>
       ) : (

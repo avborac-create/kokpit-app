@@ -177,7 +177,7 @@ export function EkBelgePaneli({ onDurum }: { onDurum?: (durum: { hazir: boolean 
         <ul className="mt-3 divide-y divide-white/[0.08] overflow-hidden rounded-2xl border border-white/10 bg-black/10">
           {ekler.map((e, i) => (
             <li key={e.id} className="flex items-center gap-3 px-4 py-3">
-              <span className="shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-semibold text-white/80">EK-{i + 1}</span>
+              <span className="shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-xs font-semibold text-white/80">EK-{i + 1}</span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm text-white">{ekGorunenAd(e.ad)}</p>
                 <p className={`text-xs ${e.durum === "hata" ? "text-[#ff7a70]" : "text-white/45"}`}>

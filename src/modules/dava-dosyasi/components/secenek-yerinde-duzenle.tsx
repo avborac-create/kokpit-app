@@ -41,7 +41,7 @@ export function SecenekYerindeDuzenle({
           {secenekler.map((s) => (
             <SecenekSatiri key={s.id} secenek={s} etiketDegisti={etiketDegisti} />
           ))}
-          <p className="text-[11px] text-white/35">
+          <p className="text-xs text-white/35">
             Ad değişikliği bu seçeneği kullanan tüm dosyalarda görünür.
           </p>
         </div>

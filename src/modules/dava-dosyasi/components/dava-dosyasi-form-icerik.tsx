@@ -1,5 +1,6 @@
 "use client";
 
+import { konuTuru } from "@/modules/dava-dosyasi/lib/davanin-konusu";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Alan, Etiket, Girdi, Secim } from "@/core/ui/form";
 import { FormKarti } from "@/core/ui/form-karti";
@@ -69,6 +70,7 @@ export function DavaDosyasiFormIcerik({
   dosya,
   dosyaId,
   anaDosyaBilgisi,
+  kumeBilgisi,
   baslangicKarsiTaraflar,
   alanSirasi,
   etiketler,
@@ -81,6 +83,8 @@ export function DavaDosyasiFormIcerik({
   gonderButonuMetni: string;
   dosyaId?: string;
   anaDosyaBilgisi?: { id: string; etiket: string; altOlabilir: boolean; ustOlabilir: boolean };
+  // Dosya Kümesine yeni üye olarak açılıyorsa kümenin bilgisi (eski ana/alt bağlantısı kurulmaz).
+  kumeBilgisi?: { id: string; ad: string };
   musteriler: { id: string; adSoyadUnvan: string }[];
   seciliIdler: string[];
   hukukDallari: { id: string; etiket: string }[];
@@ -108,7 +112,7 @@ export function DavaDosyasiFormIcerik({
   // Normal bir gezinmeden sonra acilan form bos baslar. Gonderimde taslak silinir.
   const formRef = useRef<HTMLFormElement>(null);
   const [taslak, setTaslak] = useState<[string, string][] | null>(null);
-  const taslakAnahtari = `kokpit_form_taslagi:${dosyaId ?? (anaDosyaBilgisi ? `yeni-alt-${anaDosyaBilgisi.id}` : "yeni")}`;
+  const taslakAnahtari = `kokpit_form_taslagi:${dosyaId ?? (anaDosyaBilgisi ? `yeni-alt-${anaDosyaBilgisi.id}` : kumeBilgisi ? `yeni-kume-${kumeBilgisi.id}` : "yeni")}`;
   useEffect(() => {
     const form = formRef.current;
     if (!form) return;
@@ -226,13 +230,19 @@ export function DavaDosyasiFormIcerik({
     ),
     davaKonusu: () => (
       <Alan>
-        <Etiket htmlFor="davaKonusu">{bilgi("davaKonusu", "Konu Açıklaması (isteğe bağlı)")}</Etiket>
+        <Etiket htmlFor="davaKonusu">{bilgi("davaKonusu", konuSecimi.ad)}</Etiket>
         <Girdi
           id="davaKonusu"
           name="davaKonusu"
-          placeholder="ör. 1.000.000 TL para alacağı"
+          required
+          maxLength={120}
+          list="dava-konusu-onerileri"
+          placeholder="Seçin ya da kısaca yazın"
           defaultValue={g?.davaKonusu ?? dosya?.davaKonusu ?? ""}
         />
+        <datalist id="dava-konusu-onerileri">
+          {konuSecimi.oneriler.map((o) => <option key={o} value={o} />)}
+        </datalist>
       </Alan>
     ),
     buroNo: () => (
@@ -268,6 +278,10 @@ export function DavaDosyasiFormIcerik({
   const [sinifTurId, setSinifTurId] = useState(dosya?.turId ?? g?.turId ?? dosyaTurleri.find((t) => t.kod === "dava_dosyasi")?.id ?? "");
   const [sinifKolId, setSinifKolId] = useState(g?.yargiKoluId ?? dosya?.yargiKoluId ?? "");
   const sinifSecim = { turId: sinifTurId, setTurId: setSinifTurId, kolId: sinifKolId, setKolId: setSinifKolId };
+  const turKodu = dosyaTurleri.find((t) => t.id === sinifTurId)?.kod;
+  const konuSecimi = konuTuru(
+    turKodu === "icra_dosyasi" ? "İcra" : turKodu === "cmk_dosyasi" ? "CMK" : (yargiKollari.find((k) => k.id === sinifKolId)?.etiket ?? ""),
+  );
   const sinifOzellikleri = {
     turler: dosyaTurleri,
     yargiKollari,
@@ -303,6 +317,15 @@ export function DavaDosyasiFormIcerik({
         } catch {}
       }}
     >
+      {kumeBilgisi && (
+        <fieldset className="mb-4 rounded-xl border border-amber-400/50 bg-amber-400/10 px-3 py-2.5 text-sm text-white">
+          <input type="hidden" name="kumeId" value={kumeBilgisi.id} />
+          <legend className="rounded bg-amber-400 px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-black">Dosya Kümesi</legend>
+          <p>
+            Bu dosya <b>{kumeBilgisi.ad}</b> kümesinin <b>üyesi</b> olarak açılıyor. Müvekkil ve karşı taraf kümedeki dosyadan geldi, değiştirebilirsiniz. Lideri sonra kümeden değiştirebilirsiniz.
+          </p>
+        </fieldset>
+      )}
       {anaDosyaBilgisi && (
         <fieldset className="mb-4 rounded-xl border-2 border-[#e7222e] bg-[#e7222e]/15 px-3 py-2.5 text-sm text-white">
           <input type="hidden" name="bagliDosyaId" value={anaDosyaBilgisi.id} />

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Alan, Etiket, Girdi, MetinAlani, Secim } from "@/core/ui/form";
 import { Dugme } from "@/core/ui/button";
 import { akisAsamaAdiDegistir, akisAsamaEkle, akisAsamaGeriAl, akisAsamaGorevAc, akisAsamaGorunurluk, akisAsamaKaydet, akisAsamaTasi } from "../lib/actions";
+import { asamaNoktaStili } from "@/modules/dava-dosyasi/lib/asama-rengi";
 import { IHTAR, sureSonu, type AkisAsamasi, type AkisIzi, type IhtarVerisi } from "../lib/tanim";
 
 const trTarih = (g: string) => new Date(`${g.slice(0, 10)}T12:00:00`).toLocaleDateString("tr-TR");
@@ -26,6 +27,7 @@ export function AkisBandi({
   yonetici,
   acikGorevler,
   bugun,
+  renkler,
 }: {
   dosyaId: string;
   akis: string; // akis anahtari
@@ -40,6 +42,7 @@ export function AkisBandi({
   yonetici: boolean;
   acikGorevler: string[]; // acik gorevi olan asama id'leri
   bugun: string; // yyyy-mm-dd
+  renkler?: Record<string, string>;
 }) {
   const router = useRouter();
   const [bekliyor, baslat] = useTransition();
@@ -103,12 +106,12 @@ export function AkisBandi({
     <div className={`glass mb-3 rounded-2xl border border-[var(--accent)]/30 bg-gradient-to-r from-[var(--accent-soft)] to-transparent px-3 py-2.5 sm:px-4 sm:py-3 ${bekliyor ? "opacity-80" : ""}`}>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
         <div className="min-w-[9rem]">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8fb4e8]">{baslik}</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#8fb4e8]">{baslik}</p>
           <p className={`text-lg font-bold leading-tight sm:text-xl ${secili ? "text-white" : "text-white/40"}`}>{secili?.etiket ?? "Başlamadı"}</p>
           {veri?.cevapGeldi ? (
-            <p className="text-[11px] font-semibold text-emerald-300">Cevap geldi</p>
+            <p className="text-xs font-semibold text-emerald-300">Cevap geldi</p>
           ) : kalan !== null && !sureAsamasiGecildi ? (
-            <p className={`text-[11px] font-semibold ${kalan < 0 ? "text-emerald-300" : "text-amber-200"}`}>
+            <p className={`text-xs font-semibold ${kalan < 0 ? "text-emerald-300" : "text-amber-200"}`}>
               {kalan > 0 ? `Cevap süresine ${kalan} gün` : kalan === 0 ? "Cevap süresinin son günü" : "● Süre doldu — harekete geçilebilir"}
             </p>
           ) : null}
@@ -132,9 +135,9 @@ export function AkisBandi({
                   aria-expanded={acikId === a.id}
                   className="group relative flex w-full flex-col items-center gap-1 px-1 text-center"
                 >
-                  <span className={`relative z-[1] h-[17px] w-[17px] rounded-full border-[3px] ${yesilIsik && a.kod === "sure_doldu" ? "border-emerald-400 bg-emerald-400 shadow-[0_0_0_4px_rgba(52,211,153,0.3)]" : aktif ? "border-[var(--accent)] bg-[var(--accent)] shadow-[0_0_0_4px_rgba(143,180,232,0.25)]" : gecildi ? "border-[var(--accent)] bg-[var(--accent)]" : "border-white/25 bg-[#2f343c] group-hover:border-[#8fb4e8]"}`} />
-                  <span className={`text-[11px] leading-tight sm:text-xs ${aktif ? "font-bold text-white" : "font-medium text-white/60 group-hover:text-white"} ${acikId === a.id ? "underline underline-offset-4" : ""}`}>{a.etiket}</span>
-                  <span className="text-[10px] leading-tight text-white/45">
+                  <span style={!(yesilIsik && a.kod === "sure_doldu") ? asamaNoktaStili(renkler?.[a.kod], aktif, gecildi) ?? undefined : undefined} className={`relative z-[1] h-[17px] w-[17px] rounded-full border-[3px] ${renkler?.[a.kod] && !(yesilIsik && a.kod === "sure_doldu") ? "" : yesilIsik && a.kod === "sure_doldu" ? "border-emerald-400 bg-emerald-400 shadow-[0_0_0_4px_rgba(52,211,153,0.3)]" : aktif ? "border-[var(--accent)] bg-[var(--accent)] shadow-[0_0_0_4px_rgba(143,180,232,0.25)]" : gecildi ? "border-[var(--accent)] bg-[var(--accent)]" : "border-white/25 bg-[#2f343c] group-hover:border-[#8fb4e8]"}`} />
+                  <span className={`text-xs leading-tight sm:text-xs ${aktif ? "font-bold text-white" : "font-medium text-white/60 group-hover:text-white"} ${acikId === a.id ? "underline underline-offset-4" : ""}`}>{a.etiket}</span>
+                  <span className="text-xs leading-tight text-white/45">
                     {altBilgi(a)}
                     {acikGorevler.includes(a.id) ? " · görevde" : ""}
                   </span>

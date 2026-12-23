@@ -1,5 +1,7 @@
 "use server";
 
+import { durusmaTarihiHatasi } from "@/modules/dava-dosyasi/lib/durusma-tarihi-denetimi";
+import { zorunluGorevleriniEsitle, zorunluIlerlemeHatasi } from "@/modules/dava-dosyasi/lib/genel-zorunlu";
 import { hesapIdAl } from "@/core/hesap/hesaplar";
 import { silmeSifresiniDogrula } from "@/core/auth/silme-dogrulama";
 import { revalidatePath, updateTag } from "next/cache";
@@ -272,6 +274,15 @@ export async function davaDosyasiOlustur(
     };
   }
 
+  if (!metinYaAlNull(formData, "davaKonusu")) {
+    return {
+      hata: "Dava konusu kısaca yazılmalıdır (ör. Tasarrufun iptali, Kira tespit, Menfi tespit, İstirdat).",
+      gonderilenAlanlar,
+      gonderilenMusteriIdleri: musteriIdleri,
+      gonderilenTalepMaddeleri,
+    };
+  }
+
   const kimlikHatasi =
     dosyaKimligiHatasi(metinYaAlNull(formData, "birimAdi"), metinYaAlNull(formData, "dosyaNo")) ??
     ekNumaraHatasi(ekNumaralariniOku(metinYaAlNull(formData, EK_NUMARA_ANAHTARI))) ??
@@ -293,7 +304,7 @@ export async function davaDosyasiOlustur(
     varsayilanDurumIdGetir(),
     dosyaSinifiniAl(formData),
     davaTuruId ? prisma.secenekDegeri.findUnique({ where: { id: davaTuruId } }) : null,
-    uyusmazlikGrubuOtomatikCozumle(musteriIdleri[0]),
+    metinYaAlNull(formData, "kumeId") ?? uyusmazlikGrubuOtomatikCozumle(musteriIdleri[0]),
   ]);
   // Konu artik ayrica sorulmuyor - Dava Turu'nden otomatik uretilir
   // (liste/detay basliklarinda TEK SATIRLIK kisa bir etiket olarak
@@ -379,6 +390,15 @@ export async function davaDosyasiGuncelle(
   if (musteriIdleri.length === 0) {
     return {
       hata: "En az bir müvekkil seçilmelidir.",
+      gonderilenAlanlar,
+      gonderilenMusteriIdleri: musteriIdleri,
+      gonderilenTalepMaddeleri,
+    };
+  }
+
+  if (!metinYaAlNull(formData, "davaKonusu")) {
+    return {
+      hata: "Dava konusu kısaca yazılmalıdır (ör. Tasarrufun iptali, Kira tespit, Menfi tespit, İstirdat).",
       gonderilenAlanlar,
       gonderilenMusteriIdleri: musteriIdleri,
       gonderilenTalepMaddeleri,
@@ -684,9 +704,28 @@ const DETAY_DUZENLENEBILIR_ALANLAR = [
   "birimAdi", "davaKonusu", "buroNo", "dosyaNo", "talepSonucu", "durusmaTarihi",
 ];
 
+// Listeden sıfat seçme ya da yeni sıfat yazma (yeni yazılan listeye kalıcı eklenir; Ayarlar > Seçenek
+// Listeleri'nden düzeltilebilir). Eski sıfat değişikliği kayıtlı veriyi bozmaz; yalnız bu dosyanın sıfatı değişir.
+export async function muvekkilSifatiniAyarla(dosyaId: string, secimId: string, yeniEtiket: string) {
+  const fd = new FormData();
+  fd.set("muvekkilSifatiId", secimId);
+  fd.set("yeniEtiket", yeniEtiket);
+  const id = await manuelSecenekIdCozumle(fd, "muvekkilSifatiId", "yeniEtiket", "muvekkil_sifati");
+  if (!id) throw new Error("Sıfat seçin ya da yazın.");
+  await dosyaAlanlariniGuncelle(dosyaId, { muvekkilSifatiId: id });
+  revalidatePath("/kokpit/dava-dosyalari");
+}
+
 export async function dosyaAlanlariniGuncelle(dosyaId: string, degerler: Record<string, string>) {
   const kullanici = await mevcutKullanici();
   if (!kullanici) throw new Error("Bu işlem için yetkiniz yok.");
+
+  // Yapboz zorunlu alanlar: aşama değişiyorsa engelleyen boş alan varsa durdur, görev alanları için görev aç.
+  if (degerler.durumKoduId !== undefined && degerler.durumKoduId.trim()) {
+    const engel = await zorunluIlerlemeHatasi(dosyaId);
+    if (engel) throw new Error(engel);
+    await zorunluGorevleriniEsitle(dosyaId, true);
+  }
 
   const data: Record<string, unknown> = {};
   for (const [alan, ham] of Object.entries(degerler)) {
@@ -739,6 +778,16 @@ export async function dosyaAlanlariniGuncelle(dosyaId: string, degerler: Record<
       case "davaKonusu":
         data.davaKonusu = deger || null;
         if (deger) data.konu = deger;
+        else {
+          // Konu kaldırılıyorsa (yanlış giriş) başlıkta eski metin kalmasın.
+          const eski = await prisma.davaDosyasi.findUnique({
+            where: { id: dosyaId },
+            select: { davaKonusu: true, konu: true, hukukiIliskiTuru: { select: { etiket: true } }, davaTuru: { select: { etiket: true } }, tur: { select: { etiket: true } } },
+          });
+          if (eski?.davaKonusu && eski.konu === eski.davaKonusu) {
+            data.konu = eski.hukukiIliskiTuru?.etiket ?? eski.davaTuru?.etiket ?? eski.tur?.etiket ?? "—";
+          }
+        }
         break;
       case "hukukiIliskiTuruId": {
         data.hukukiIliskiTuruId = deger || null;
@@ -761,6 +810,10 @@ export async function dosyaAlanlariniGuncelle(dosyaId: string, degerler: Record<
         break;
       case "durusmaTarihi":
         data.durusmaTarihi = deger ? new Date(deger) : null;
+        if (data.durusmaTarihi) {
+          const engel = durusmaTarihiHatasi(data.durusmaTarihi as Date);
+          if (engel) throw new Error(engel);
+        }
         break;
       case "talepSonucu":
         data.talepSonucu =
@@ -982,6 +1035,9 @@ export async function dosyaMasrafiEkle(dosyaId: string, formData: FormData) {
       cariKodId,
       turId,
       tarih: new Date(tarih),
+      tarihTeyitGerekli: formData.get("tarihTeyit") === "1",
+      mecra: String(formData.get("mecra") ?? "").trim() || null,
+      personel: String(formData.get("personel") ?? "").trim() || null,
       aciklama,
       tutar,
       yansitmaHedefi: yansitmaHedefiAl(formData),
@@ -1015,6 +1071,9 @@ export async function dosyaMasrafiGuncelle(dosyaId: string, masrafId: string, fo
       cariKodId,
       turId,
       tarih: new Date(tarih),
+      ...(formData.has("tarihTeyitForm") ? { tarihTeyitGerekli: formData.get("tarihTeyit") === "1" } : {}),
+      ...(formData.has("mecra") ? { mecra: String(formData.get("mecra") ?? "").trim() || null } : {}),
+      ...(formData.has("personel") ? { personel: String(formData.get("personel") ?? "").trim() || null } : {}),
       aciklama,
       tutar,
       yansitmaHedefi: yansitmaHedefiAl(formData),
