@@ -41,7 +41,7 @@ export default async function DavaDosyalariSayfasi({
   }
   // CMK ayri tutulur; ama arama yazilinca ya da muvekkil suzgeci varken kaybolmasin.
   const cmkDahil = params.cmk === "1" || Boolean(params.arama?.trim()) || Boolean(params.musteri) || Boolean(params.cati);
-  const [avukatlar, dosyalar, durumlar, kullanici, sutunDuzeni, filtreMusteri, etiketDegisiklikleri, sifatlar] = await Promise.all([
+  const [avukatlar, dosyalar, durumlar, kullanici, sutunDuzeni, filtreMusteri, etiketDegisiklikleri, sifatlar, asamalar] = await Promise.all([
     vekilAdaylariniGetir(),
     davaDosyalariniListele({ arama: params.arama, durumKod: params.durum, musteriId: params.musteri, kisiGrubu: params.grup === "1", catiId: params.cati, cmkDahil: cmkDahil }),
     secenekleriGetir("dava_dosyasi_durumu"),
@@ -50,6 +50,7 @@ export default async function DavaDosyalariSayfasi({
     params.musteri ? musteriGetir(params.musteri) : null,
     etiketleriGetir(),
     secenekleriGetir("muvekkil_sifati"),
+    secenekleriGetir("dosya_durum_kodu"),
   ]);
   const catilar = await catiSecenekleri();
   // Yonetici basliga tiklayip adini degistirebilir (bkz. dosyalar-tablosu.tsx); degisiklikler arayuz_etiketleri'nde durur.
@@ -169,6 +170,7 @@ export default async function DavaDosyalariSayfasi({
         etiketDuzenlenebilir={silmeYetkisiVar}
         silmeYetkisiVar={silmeYetkisiVar}
         durumlar={durumlar.map((d) => ({ id: d.id, etiket: d.etiket }))}
+        asamalar={asamalar.filter((a) => !a.kod.startsWith("yeni_esas")).map((a) => ({ id: a.id, etiket: a.etiket }))}
         avukatlar={avukatlar.map((a) => ({ id: a.id, adSoyad: a.adSoyad }))}
         sifatlar={sifatlar.map((s) => ({ id: s.id, etiket: s.etiket }))}
       />
