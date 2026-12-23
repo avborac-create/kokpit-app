@@ -21,6 +21,7 @@ import { SifatHucresi, type SifatSecenegi } from "./sifat-hucresi";
 import { TopluIslemCubugu } from "./toplu-islem-cubugu";
 import { torbaKumeMi } from "@/modules/dava-dosyasi/lib/kume-torba";
 import { kumeLideriniBelirle } from "@/modules/dava-dosyasi/lib/kume-actions";
+import { birimAdiniKisalt } from "@/modules/dava-dosyasi/lib/birim-kisaltma";
 import { CMKDurumSecici } from "@/modules/cmk-dosyalari/components/cmk-durum-secici";
 import { BOS_FILTRE, SutunFiltresi, filtreleriAbone, filtreleriOku, filtreleriYaz } from "./sutun-filtresi";
 
@@ -64,7 +65,7 @@ function dosyaTipiMetni(dosya: Dosya): string {
 }
 
 // Her zaman içeriğinin tamamı görünecek kadar geniş olan sütunlar (elle daraltılamaz).
-const HER_ZAMAN_SIGAN_SUTUNLAR = ["dosyaNo", "birimAdi", "dosyaTipi"];
+const HER_ZAMAN_SIGAN_SUTUNLAR = ["dosyaNo", "dosyaTipi"];
 
 // Genişlik ölçümü için sütunun düz metni (otomatik daralma).
 const OLCU_METINLERI: Record<string, (dosya: Dosya) => string> = {
@@ -73,7 +74,7 @@ const OLCU_METINLERI: Record<string, (dosya: Dosya) => string> = {
   dosyaNo: (d) => dosyaNoMetni(d),
   dosyaTipi: (d) => dosyaTipiMetni(d),
   tur: (d) => turMetni(d),
-  birimAdi: (d) => d.birimAdi ?? "—",
+  birimAdi: (d) => (d.birimAdi ? birimAdiniKisalt(d.birimAdi) : "—"),
   konu: (d) => d.konu ?? "",
   karsiTaraflar: (d) =>
     (d.karsiTaraflar[0]?.karsiTaraf.ad ?? "—") + (d.karsiTaraflar.length > 1 ? ` +${d.karsiTaraflar.length - 1}` : ""),
@@ -121,7 +122,8 @@ const SUTUN_HUCRELERI: Record<string, (dosya: Dosya, sifatlar: SifatSecenegi[], 
     const metin = borcluIcra ? "Borçlu İcra" : turMetni(dosya);
     return <span className="truncate">{metin}</span>;
   },
-  birimAdi: (dosya) => dosya.birimAdi ?? "—",
+  // Görünüm kısaltması ("Mahkemesi" → "Mah."): kayıtlı ad, arama ve süzgeç değerleri aynen kalır.
+  birimAdi: (dosya) => (dosya.birimAdi ? birimAdiniKisalt(dosya.birimAdi) : "—"),
   // Listede yalnız ilk kaydedilen karşı taraf; fazlası "+N" ile, tamamı imleç üstüne gelince.
   karsiTaraflar: (dosya) => {
     const adlar = dosya.karsiTaraflar.map((kt) => kt.karsiTaraf.ad);
@@ -190,7 +192,9 @@ const MIN_GENISLIK = 56;
 // Bu ekrana ozel, tarayici basina (localStorage) bir tercih - "kullanici
 // sutun genisliklerini elle ayarlayabilsin" talebi geregi kisiye ozel kalir
 // (admin tarafindaki sutun SIRASI/gorunurlugu ise ayri, ortak bir ayardir).
-const GENISLIK_ANAHTARI = "kokpit-dava-dosyalari-sutun-genislikleri";
+// v2: eski kayıtlar sürüklemede TÜM sütunların varsayılan genişliğini de saklıyordu; bu da otomatik
+// sıkışmayı engelliyordu. Artık yalnızca elle ayarlanan sütun saklanır, eski kayıtlar yok sayılır.
+const GENISLIK_ANAHTARI = "kokpit-dava-dosyalari-sutun-genislikleri-v2";
 const dinleyiciler = new Set<() => void>();
 
 // KRITIK: useSyncExternalStore, getSnapshot'un referansca AYNI kalan bir
@@ -516,7 +520,7 @@ function KumeBaslikSatiri({ baslik, kolonSayisi, degistir, yenile }: { baslik: K
     });
   }
   return (
-    <tr className={`bg-amber-300/[0.07] ${CERCEVE_BASLIK} ${baslik.daraltik ? CERCEVE_ALT_BASLIK : ""}`}>
+    <tr className={`bg-amber-300/[0.035] ${CERCEVE_BASLIK} ${baslik.daraltik && !lider ? CERCEVE_ALT_BASLIK : ""}`}>
       <td colSpan={kolonSayisi + 1} className="px-3 py-0.5 text-xs">
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={degistir} aria-label={baslik.daraltik ? "Kümeyi aç" : "Kümeyi daralt"} className="text-xs text-white/60">{baslik.daraltik ? "▶" : "▼"}</button>
@@ -566,7 +570,10 @@ function kumeliSatirlar(dosyalar: Dosya[], daraltilmis: Set<string>): Satir[] {
     const sirali = [...uyeler].sort((a, b) => (a.id === g.liderDosyaId ? -1 : b.id === g.liderDosyaId ? 1 : (sira.get(a.id) ?? 0) - (sira.get(b.id) ?? 0)));
     const daraltik = daraltilmis.has(`k:${id}`);
     const baslik: KumeBasligi = { id, ad: g.ad, liderId: g.liderDosyaId, ekonomiModu: g.ekonomiModu, uyeler: sirali, daraltik };
-    return { ilk: Math.min(...uyeler.map((d) => sira.get(d.id) ?? 0)), satirlar: sirali.map((d, i): Satir => ({ dosya: d, seviye: 1, altSayisi: 0, kumeUyesi: true, kumeSon: i === sirali.length - 1, gizli: daraltik, kumeBasligi: i === 0 ? baslik : undefined })) };
+    return { ilk: Math.min(...uyeler.map((d) => sira.get(d.id) ?? 0)), satirlar: sirali.map((d, i): Satir => {
+      const liderGorunur = daraltik && g.liderDosyaId === d.id; // katlaninca lider gorunur kalir
+      return { dosya: d, seviye: 1, altSayisi: 0, kumeUyesi: true, kumeSon: liderGorunur || i === sirali.length - 1, gizli: daraltik && !liderGorunur, kumeBasligi: i === 0 ? baslik : undefined };
+    }) };
   }).sort((a, b) => a.ilk - b.ilk);
   const sonuc: Satir[] = [];
   let bi = 0;
@@ -826,19 +833,22 @@ export function DosyalarTablosu({
   const sigmaGenisligi: Record<string, number> = {};
   gorunurSutunlar.forEach((anahtar, i) => {
     const olcu = OLCU_METINLERI[anahtar];
-    const ust = (VARSAYILAN_GENISLIKLER[anahtar] ?? VARSAYILAN_GENISLIK) + (i === 0 ? ilkEk : 0);
     if (!olcu) return;
-    let enUzun = (sutunEtiketleri[anahtar] ?? anahtar).length;
-    for (const { dosya } of satirlar)
-      enUzun = Math.max(enUzun, olcu(dosya).length);
-    const ek = 22 + (i === 0 ? 30 + ilkEk : 0) + (anahtar === "durum" || anahtar === "asama" ? 40 : 0);
-    const tam = Math.max(anahtar === "durum" || anahtar === "asama" ? 110 : MIN_GENISLIK, Math.ceil(enUzun * KARAKTER_GENISLIGI + ek));
-    if (HER_ZAMAN_SIGAN_SUTUNLAR.includes(anahtar)) {
-      // Üst sınır yok: içerik neyse sütun o kadar geniş olur.
+    const baslik = sutunEtiketleri[anahtar] ?? anahtar;
+    let enUzun = 0;
+    for (const { dosya } of satirlar) enUzun = Math.max(enUzun, olcu(dosya).length);
+    const secici = anahtar === "durum" || anahtar === "asama";
+    // İçerik: kısa veri asla kesilmez. İlk sütunda yıldız, ağaç girintisi ve "N alt" rozeti için pay var.
+    const icerik = Math.ceil(enUzun * (secici ? 6.6 : KARAKTER_GENISLIGI) + (i === 0 ? 112 : secici ? 30 : 18));
+    // Başlık: yazı + süzgeç simgesi her zaman görünür.
+    const baslikMin = Math.ceil(baslik.length * KARAKTER_GENISLIGI + 44);
+    // Çok uzun metinler (müvekkil listesi vb.) 380 px'te kesilir; kalanı imleçle ya da elle genişletilerek görülür.
+    const tam = Math.max(baslikMin, Math.min(icerik, secici ? 600 : 380));
+    if (secici || HER_ZAMAN_SIGAN_SUTUNLAR.includes(anahtar)) {
       otomatik[anahtar] = tam;
       sigmaGenisligi[anahtar] = tam;
     } else {
-      otomatik[anahtar] = Math.min(ust, tam);
+      otomatik[anahtar] = tam;
     }
   });
   const genislikler: Record<string, number> = {
@@ -883,7 +893,7 @@ export function DosyalarTablosu({
       window.removeEventListener("pointerup", birak);
       window.removeEventListener("pointercancel", birak);
       setTaslakGenislikler((guncel) => {
-        if (guncel) genislikleriYaz({ ...temel, ...guncel });
+        if (guncel && guncel[anahtar] !== undefined) genislikleriYaz({ ...kayitliGenislikler, [anahtar]: guncel[anahtar] });
         return null;
       });
     }
@@ -964,6 +974,11 @@ export function DosyalarTablosu({
             {kisiSirasi.length > 0 && (
               <button type="button" onClick={() => siraYaz([])} className="mt-1 w-full rounded-lg px-2 py-2 text-left text-sm text-[var(--link)] hover:bg-white/10">
                 Sıralamayı varsayılana döndür
+              </button>
+            )}
+            {kayitliGenislikler && Object.keys(kayitliGenislikler).length > 0 && (
+              <button type="button" onClick={() => genislikleriYaz({})} className="mt-1 w-full rounded-lg px-2 py-2 text-left text-sm text-[var(--link)] hover:bg-white/10">
+                Sütun genişliklerini otomatiğe döndür
               </button>
             )}
             {gizliSutunlar.length > 0 && (

@@ -193,7 +193,7 @@ export function KokpitKabuk({
             </form>
           </div>
         </header>
-        <main ref={anaAlanRef} className={`min-w-0 ${modulSeciliMi ? "" : "max-md:order-3 max-md:shrink-0 max-md:overflow-visible"} flex-1 overflow-y-auto overscroll-y-contain px-3 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] md:px-6 md:pb-6`}>
+        <main ref={anaAlanRef} className={`min-w-0 ${modulSeciliMi ? "" : "max-md:order-3 max-md:shrink-0 max-md:overflow-visible"} flex-1 overflow-y-auto overscroll-y-contain px-3 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] md:pl-3 md:pr-0 md:pb-6 md:[scrollbar-gutter:stable] md:[scrollbar-width:thin]`}>
           {children}
         </main>
         <OneriButonu yuzen />

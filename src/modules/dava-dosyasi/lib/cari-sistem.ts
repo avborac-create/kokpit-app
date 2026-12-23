@@ -462,6 +462,7 @@ export async function hesapDefteri(kapsam: Kapsam, hesap: { id: string; paraHesa
       dosyaId: m.dosyaId,
       dosyaEtiketi: etiket(m.dosya),
       aciklama: `${m.tur.etiket} — ${m.aciklama}`,
+      tarihTeyit: m.tarihTeyitGerekli,
       borc: sayi(m.tutar),
       alacak: 0,
       silme: { tip: "masraf", id: m.id },
