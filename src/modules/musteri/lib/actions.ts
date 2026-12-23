@@ -31,11 +31,13 @@ async function eksikBilgiler(formData: FormData, tipId: string): Promise<string[
     if (["adres", "il", "ilce"].some((a) => String(formData.get(a) ?? "").trim() === "")) eksik.push("Adres (il, ilçe, açık adres)");
   }
   if (formData.has("kimlikNo")) {
-    const tuzel = (await prisma.secenekDegeri.findUnique({ where: { id: tipId }, select: { kod: true } }))?.kod === "tuzel_kisi";
+    const tipKodu = (await prisma.secenekDegeri.findUnique({ where: { id: tipId }, select: { kod: true } }))?.kod;
+    const tuzel = tipKodu === "tuzel_kisi";
     const no = String(formData.get("kimlikNo") ?? "").trim();
     const hata = kimlikNoHatasi(no, tuzel);
-    if (hata) throw new Error(hata);
-    if (!no) eksik.push(kimlikNoAdi(tuzel));
+    if (hata && tipKodu !== "yabanci") throw new Error(hata);
+    // Yabancı müvekkilde kimlik bilgisi "Yabancı Kimlik Künyesi"nde tutulur; T.C. no eksik sayılmaz.
+    if (!no && tipKodu !== "yabanci") eksik.push(kimlikNoAdi(tuzel));
   }
   if (eksik.length > 0 && formData.get("eksikBilgiOnayi") !== "1") throw new Error(eksikBilgiUyarisi(eksik));
   return eksik;
@@ -519,7 +521,7 @@ export async function hizliMusteriOlustur(girdi: {
   }
 
   // Hizli formda adres sorulmaz: adres her zaman gorevle takip edilir; telefon bossa ayrica onay gerekir.
-  const eksikler = [...(telefonSatiri ? ["Adres"] : ["Telefon", "Adres"]), kimlikNoAdi(tip?.kod === "tuzel_kisi")];
+  const eksikler = [...(telefonSatiri ? ["Adres"] : ["Telefon", "Adres"]), ...(tip?.kod === "yabanci" ? [] : [kimlikNoAdi(tip?.kod === "tuzel_kisi")])];
   if (!telefonSatiri && !girdi.eksikOnay) return { hata: eksikBilgiUyarisi(["Telefon"]) };
 
   const musteri = await prisma.musteri.create({ data: { adSoyadUnvan: ad, tipId: girdi.tipId, durumId: durum.id } });
