@@ -14,6 +14,7 @@ import {
 import { dosyaNoAyristir, sorusturmaMi } from "@/modules/dava-dosyasi/lib/dosya-kimligi";
 import { etiketleriKaydet } from "@/core/arayuz-etiketi/actions";
 import { sutunSirasiniVarsayilanYap } from "@/core/tablo-duzeni/actions";
+import { MuvekkilHucresi, IlgiliKisiGorunumSecici } from "./ilgili-kisi-gorunumu";
 import { KonuHucresi } from "./konu-hucresi";
 import { konuTuru } from "@/modules/dava-dosyasi/lib/davanin-konusu";
 import { SifatHucresi, type SifatSecenegi } from "./sifat-hucresi";
@@ -136,8 +137,12 @@ const SUTUN_HUCRELERI: Record<string, (dosya: Dosya, sifatlar: SifatSecenegi[]) 
     const tur = konuTuru(turMetni(dosya));
     return <KonuHucresi dosyaId={dosya.id} konu={dosya.davaKonusu?.trim() ?? ""} kutuAdi={tur.ad} oneriler={tur.oneriler} />;
   },
-  muvekkiller: (dosya) =>
-    dosya.muvekkiller.map((m) => m.musteri.adSoyadUnvan).join(", ") || "—",
+  muvekkiller: (dosya) => (
+    <MuvekkilHucresi
+      muvekkiller={dosya.muvekkiller.map((m) => m.musteri.adSoyadUnvan)}
+      ilgiliKisiler={dosya.ilgiliKisiler.map((k) => ({ ad: k.musteri.adSoyadUnvan, sifat: k.sifat }))}
+    />
+  ),
   durum: (dosya) => (
     <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${dosyaDurumSinifi(dosya.durum.kod)}`}>
       {dosya.durum.etiket}
@@ -932,6 +937,7 @@ export function DosyalarTablosu({
             )}
           </div>
         </details>
+        <IlgiliKisiGorunumSecici />
         {anaDosyaIdleri.length > 0 && (
           <>
             <button
