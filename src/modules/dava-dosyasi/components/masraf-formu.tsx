@@ -1,4 +1,5 @@
 import { TarihYaziAlani } from "@/core/ui/tarih-yazi-alani";
+import { cariKodSecenekleri } from "@/modules/dava-dosyasi/lib/cari-kod-secenekleri";
 import { TarihTeyitKutusu } from "@/modules/dava-dosyasi/components/ekonomi/tarih-teyit";
 import { prisma } from "@/core/db/prisma";
 import { Alan, Etiket, Girdi, MetinAlani, Secim } from "@/core/ui/form";
@@ -20,6 +21,7 @@ export type MasrafDuzenlemeVerisi = {
   personel?: string | null;
   cariKodId: string;
   turId: string;
+  turElle?: string | null;
   tutar: number;
   aciklama: string;
   yansitmaHedefi?: "MUVEKKIL" | "BURO" | "BORCLU";
@@ -61,7 +63,7 @@ export async function MasrafFormu({
 }) {
   const [hesaplar, cariKodlar, turler] = await Promise.all([
     aktifHesaplar(),
-    secenekleriGetir("cari_kod"),
+    cariKodSecenekleri(duzenlemeVerisi?.cariKodId),
     secenekleriGetir("masraf_turu"),
   ]);
 
@@ -174,6 +176,7 @@ export async function MasrafFormu({
       <MasrafTuruTutarAlani
         turler={turler}
         defaultTurId={duzenlemeVerisi?.turId}
+        defaultTurElle={duzenlemeVerisi?.turElle}
         defaultTutar={duzenlemeVerisi?.tutar}
         turDuzenleyici={turDuzenleyici}
         idOnEki={idOnEki}
@@ -198,7 +201,7 @@ export async function MasrafFormu({
       <div className="col-span-1 sm:col-span-2 md:col-span-4">
         <Alan>
           <Etiket htmlFor={`${idOnEki}aciklama`}>Açıklama</Etiket>
-          <MetinAlani id={`${idOnEki}aciklama`} name="aciklama" rows={sade ? 1 : 2} required defaultValue={duzenlemeVerisi?.aciklama ?? ""} />
+          <MetinAlani id={`${idOnEki}aciklama`} name="aciklama" rows={sade ? 1 : 2} required={duzenlemeVerisi?.turElle !== "Açıklama yok"} defaultValue={duzenlemeVerisi?.aciklama ?? ""} />
         </Alan>
       </div>
       <div className="col-span-1 sm:col-span-2 md:col-span-4">

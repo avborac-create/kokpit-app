@@ -64,6 +64,8 @@ import { TebligatPaneli, type TebligatKaydi } from "@/modules/tebligat/component
 import { HarcamaListesi } from "@/modules/dava-dosyasi/components/harcama-listesi";
 import { aktifHesaplar } from "@/core/hesap/hesaplar";
 import { talepNo } from "@/modules/odeme-talebi/lib/ortak";
+import { turAdi } from "@/modules/dava-dosyasi/lib/harcama-turu";
+import { masrafTuruDuzenleyici } from "@/modules/dava-dosyasi/components/masraf-turu-duzenleyici";
 import { MasrafFormu } from "@/modules/dava-dosyasi/components/masraf-formu";
 import { masrafEkle } from "@/modules/dava-dosyasi/lib/cari-sistem-actions";
 
@@ -603,6 +605,7 @@ export default async function DavaDosyasiDetaySayfasi({
       satir
       varsayilanPersonel={kullanici?.adSoyad ?? ""}
       idOnEki="panel-"
+      turDuzenleyici={await masrafTuruDuzenleyici()}
       action={masrafEkle.bind(null, musteriId)}
       varsayilanCariKod={masrafHesabi?.eskiKod ?? undefined}
       dosyaSecimi={{ sabitDosyaId: id }}
@@ -643,7 +646,7 @@ export default async function DavaDosyasiDetaySayfasi({
       id: m.id,
       tarih: m.tarih.toLocaleDateString("tr-TR", { timeZone: "UTC" }),
       tarihTeyit: m.tarihTeyitGerekli,
-      tur: m.tur.etiket,
+      tur: turAdi(m),
       aciklama: m.aciklama,
       ek: [m.mecra, m.personel].filter(Boolean).join(" · "),
       tutar: Number(m.tutar),

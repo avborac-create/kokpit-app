@@ -105,7 +105,7 @@ function Satir({ s, dosyaId }: { s: HarcamaSatiri; dosyaId: string }) {
         </span>
         <span className="min-w-0 flex-1 max-sm:order-last max-sm:basis-full">
           <span className="block text-white">
-            {s.tur} · {s.aciklama}
+            {[s.tur, s.aciklama].filter(Boolean).join(" · ")}
             {s.iptal && " (iptal)"}
           </span>
           <span className="block text-xs text-white/50">{[`Ödeyen: ${s.odeyen}`, s.ek].filter(Boolean).join(" · ")}</span>

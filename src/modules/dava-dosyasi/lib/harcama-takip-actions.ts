@@ -7,6 +7,7 @@ import { prisma } from "@/core/db/prisma";
 import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
 import { talepOlustur } from "@/modules/odeme-talebi/lib/actions";
 import { talepNo } from "@/modules/odeme-talebi/lib/ortak";
+import { turAdi } from "./harcama-turu";
 import { dekontGoreviniEsitle, izSatiri, KARSI_TAHSIL, karsiKararGoreviniEsitle } from "./harcama-takip";
 
 async function girisli() {
@@ -78,7 +79,7 @@ export async function harcamadanOdemeTalebi(id: string, dosyaId: string) {
     karsiTaraf: m.dosya.karsiTaraflar.map((x) => x.karsiTaraf.ad).join(", "),
     konu: m.dosya.konu ?? "",
     hesapMetni: "",
-    kalemler: [{ dosyaTuru: m.dosya.tur?.etiket ?? "Dava", masrafCesidi: m.tur.etiket, dosyaNo: m.dosya.dosyaNo ?? "", iadeVar: false, tutar: Number(m.tutar) }],
+    kalemler: [{ dosyaTuru: m.dosya.tur?.etiket ?? "Dava", masrafCesidi: turAdi(m), dosyaNo: m.dosya.dosyaNo ?? "", iadeVar: false, tutar: Number(m.tutar) }],
   });
   const t = await prisma.odemeTalebi.findUniqueOrThrow({ where: { id: talepId }, select: { no: true, talepTarihi: true } });
   await prisma.dosyaMasrafi.update({

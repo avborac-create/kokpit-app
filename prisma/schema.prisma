@@ -877,6 +877,8 @@ model DosyaMasrafi {
   karsiTarafId   String?
   karsiTaraf     KarsiTaraf?          @relation(fields: [karsiTarafId], references: [id], onDelete: SetNull)
 
+  // "Elle gir" / "Açıklama yok" ile girilen tür adı (turId "Diğer"e bağlı kalır).
+  turElle           String?
   // Harcama takibi (hepsi isteğe bağlı; eski kayıtlar boş kalır).
   // Müvekkilden isteme: Ödeme Talebi bağı ya da talep dışı "zaten istedim" notu.
   odemeTalebiId     String?

@@ -1,3 +1,4 @@
+import { turAdi } from "@/modules/dava-dosyasi/lib/harcama-turu";
 import { prisma } from "@/core/db/prisma";
 import { dosyaKisaNo } from "@/modules/dava-dosyasi/lib/kokpit-no";
 
@@ -118,7 +119,7 @@ export async function muvekkilDefteri(dosyaId: string): Promise<DefterSatiri[]> 
     satirlar.push({
       id: `masraf-${m.id}`,
       tarih: m.tarih,
-      aciklama: `${m.tur.etiket} — ${m.aciklama}`,
+      aciklama: `${[turAdi(m), m.aciklama].filter(Boolean).join(" — ")}`,
       borc: Number(m.tutar),
       alacak: 0,
       silme: { tip: "masraf", id: m.id },
@@ -173,7 +174,7 @@ export async function borcluDefteri(dosyaId: string): Promise<DefterSatiri[]> {
     satirlar.push({
       id: `masraf-${m.id}`,
       tarih: m.tarih,
-      aciklama: `Karşı tarafa yansıtılan masraf: ${m.tur.etiket} — ${m.aciklama}`,
+      aciklama: `Karşı tarafa yansıtılan masraf: ${[turAdi(m), m.aciklama].filter(Boolean).join(" — ")}`,
       borc: Number(m.tutar),
       alacak: 0,
       silme: { tip: "masraf", id: m.id },
@@ -181,7 +182,7 @@ export async function borcluDefteri(dosyaId: string): Promise<DefterSatiri[]> {
     });
     // Harcamalar sekmesinde "tahsil edildi" işaretlenen masraf alacak olarak kapanır.
     if (m.karsiTahsilTarihi) {
-      satirlar.push({ id: `masraf-tahsil-${m.id}`, tarih: m.karsiTahsilTarihi, aciklama: `Tahsil edildi — ${m.tur.etiket} — ${m.aciklama}`, borc: 0, alacak: Number(m.tutar) });
+      satirlar.push({ id: `masraf-tahsil-${m.id}`, tarih: m.karsiTahsilTarihi, aciklama: `Tahsil edildi — ${[turAdi(m), m.aciklama].filter(Boolean).join(" — ")}`, borc: 0, alacak: Number(m.tutar) });
     }
   }
   return siraliSatirlar(satirlar);
