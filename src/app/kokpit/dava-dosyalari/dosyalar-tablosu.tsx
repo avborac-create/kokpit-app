@@ -473,11 +473,11 @@ function SutunBasligi({
   );
 }
 
-// Kume blogunun ince sari cercevesi (tablo satirlarinda kenarlik yerine ic golge).
-const CERCEVE_BASLIK = "[&>td]:shadow-[inset_1.5px_0_0_0_rgb(251_191_36/0.55),inset_-1.5px_0_0_0_rgb(251_191_36/0.55),inset_0_1.5px_0_0_0_rgb(251_191_36/0.55)]";
-const CERCEVE_ALT_BASLIK = "[&>td]:shadow-[inset_1.5px_0_0_0_rgb(251_191_36/0.55),inset_-1.5px_0_0_0_rgb(251_191_36/0.55),inset_0_1.5px_0_0_0_rgb(251_191_36/0.55),inset_0_-1.5px_0_0_0_rgb(251_191_36/0.55)]";
-const CERCEVE_UYE = "[&>td:first-child]:shadow-[inset_1.5px_0_0_0_rgb(251_191_36/0.55)] [&>td:last-child]:shadow-[inset_-1.5px_0_0_0_rgb(251_191_36/0.55)]";
-const CERCEVE_SON = "[&>td]:shadow-[inset_0_-1.5px_0_0_0_rgb(251_191_36/0.55)] [&>td:first-child]:shadow-[inset_1.5px_0_0_0_rgb(251_191_36/0.55),inset_0_-1.5px_0_0_0_rgb(251_191_36/0.55)] [&>td:last-child]:shadow-[inset_-1.5px_0_0_0_rgb(251_191_36/0.55),inset_0_-1.5px_0_0_0_rgb(251_191_36/0.55)]";
+// Kume blogunun ince sari cercevesi: globals.css icindeki .kume-cerceve-* siniflari.
+const CERCEVE_BASLIK = "kume-cerceve-baslik";
+const CERCEVE_ALT_BASLIK = "kume-cerceve-alt";
+const CERCEVE_UYE = "kume-cerceve-uye";
+const CERCEVE_SON = "kume-cerceve-uye kume-cerceve-son";
 
 function KumeBaslikSatiri({ baslik, kolonSayisi, degistir, yenile }: { baslik: KumeBasligi; kolonSayisi: number; degistir: () => void; yenile: () => void }) {
   const [yonet, setYonet] = useState(false);
