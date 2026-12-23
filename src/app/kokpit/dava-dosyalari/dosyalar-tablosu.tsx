@@ -492,6 +492,17 @@ function KumeBaslikSatiri({ baslik, kolonSayisi, degistir, yenile }: { baslik: K
           )}
           <button type="button" onClick={() => setYonet(!yonet)} className="rounded-full border border-white/20 px-2 py-0.5 text-xs text-white/80 hover:bg-white/10">{lider ? "Lideri değiştir" : "Lider seç"}</button>
         </div>
+        {!baslik.daraltik && (
+          <ul className="mt-1 space-y-0.5 text-xs text-white/70">
+            {baslik.uyeler.map((d) => (
+              <li key={d.id} className="truncate">
+                <span className="font-medium text-white/85">{d.id === baslik.liderId ? "★ " : ""}{kokpitNoGoster(d)}</span>
+                <span className="text-white/45"> · Davanın konusu: </span>
+                {d.konu?.trim() || "belirtilmemiş"}
+              </li>
+            ))}
+          </ul>
+        )}
         {yonet && (
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {baslik.uyeler.map((d) => (
