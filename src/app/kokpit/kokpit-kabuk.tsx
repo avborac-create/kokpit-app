@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useSyncExternalStore } from "react";
+import { useRef, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cikisYap } from "@/core/auth/actions";
@@ -38,6 +38,38 @@ function darYaz(deger: boolean) {
   darDinleyicileri.forEach((d) => d());
 }
 
+// Menu genisligi: kenar cizgisi surukleyerek ayarlanir (kisiye gore localStorage'da hatirlanir),
+// cift tiklayinca varsayilana (240px) doner. Yalniz masaustu; dar (ikon seridi) modda gecersiz.
+const MENU_GENISLIK_ANAHTARI = "kokpit-menu-genislik";
+const MENU_VARSAYILAN_GENISLIK = 240;
+const MENU_EN_AZ = 200;
+const MENU_EN_COK = 420;
+const genislikDinleyicileri = new Set<() => void>();
+function genislikSinirla(deger: number) {
+  return Math.min(MENU_EN_COK, Math.max(MENU_EN_AZ, Math.round(deger)));
+}
+function genislikOku(): number {
+  try {
+    const kayit = Number(localStorage.getItem(MENU_GENISLIK_ANAHTARI));
+    return Number.isFinite(kayit) && kayit > 0 ? genislikSinirla(kayit) : MENU_VARSAYILAN_GENISLIK;
+  } catch {
+    return MENU_VARSAYILAN_GENISLIK;
+  }
+}
+function genislikAbone(dinleyici: () => void) {
+  genislikDinleyicileri.add(dinleyici);
+  return () => genislikDinleyicileri.delete(dinleyici);
+}
+function genislikYaz(deger: number | null) {
+  try {
+    if (deger === null) localStorage.removeItem(MENU_GENISLIK_ANAHTARI);
+    else localStorage.setItem(MENU_GENISLIK_ANAHTARI, String(genislikSinirla(deger)));
+  } catch {
+    // localStorage erisilemez - sessizce yok say
+  }
+  genislikDinleyicileri.forEach((d) => d());
+}
+
 // Apple'in kendi uygulamalarindaki (Ayarlar, Mail) master-detail deseni:
 // telefon genisliginde (md altinda) tek seferde tek panel gorunur - modul
 // listesi ya da secilen modulun icerigi, ikisi birden degil. md ve ustunde
@@ -68,13 +100,32 @@ export function KokpitKabuk({
   const anaAlanRef = useRef<HTMLElement>(null);
   const modulSeciliMi = pathname !== "/kokpit";
   const dar = useSyncExternalStore(darAbone, darOku, () => false);
+  const genislik = useSyncExternalStore(genislikAbone, genislikOku, () => MENU_VARSAYILAN_GENISLIK);
+
+  function surukleBasla(olay: ReactPointerEvent<HTMLDivElement>) {
+    if (olay.button !== 0) return;
+    const baslangicX = olay.clientX;
+    const baslangicGenislik = genislik;
+    const hedef = olay.currentTarget;
+    hedef.setPointerCapture(olay.pointerId);
+    const tasi = (e: PointerEvent) => genislikYaz(baslangicGenislik + e.clientX - baslangicX);
+    const bitir = () => {
+      hedef.removeEventListener("pointermove", tasi);
+      hedef.removeEventListener("pointerup", bitir);
+      hedef.removeEventListener("pointercancel", bitir);
+    };
+    hedef.addEventListener("pointermove", tasi);
+    hedef.addEventListener("pointerup", bitir);
+    hedef.addEventListener("pointercancel", bitir);
+  }
 
   return (
     <div className={`flex min-h-0 flex-1 ${modulSeciliMi ? "" : "max-md:flex-col max-md:overflow-y-auto"}`}>
       <aside
         data-dar={dar ? "true" : "false"}
+        style={dar ? undefined : ({ "--menu-genislik": `${genislik}px` } as CSSProperties)}
         className={`sol-panel glass group/menu m-3 max-md:mb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] grow min-h-0 shrink-0 flex-col rounded-[20px] max-md:!rounded-none max-md:!border-0 max-md:!bg-transparent max-md:!shadow-none max-md:![backdrop-filter:none] md:mr-0 md:flex md:rounded-[10px] md:grow-0 ${
-          dar ? "md:w-[76px]" : "md:w-60"
+          dar ? "md:w-[76px]" : "md:w-[var(--menu-genislik,15rem)]"
         } ${modulSeciliMi ? "hidden" : "flex max-md:order-2 max-md:grow-0"}`}
       >
         <h1 className="px-3 pb-2 pt-4 text-3xl font-bold tracking-tight text-white md:hidden">Ana Sayfa</h1>
@@ -95,6 +146,21 @@ export function KokpitKabuk({
         </div>
         {kenarCubugu}
       </aside>
+      {!dar && (
+        <div className="relative hidden w-0 shrink-0 md:block">
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Menü genişliğini ayarla (çift tıklayınca varsayılana döner)"
+            title="Sürükleyerek genişlet/daralt · çift tıkla: varsayılan"
+            onPointerDown={surukleBasla}
+            onDoubleClick={() => genislikYaz(null)}
+            className="group/tutac absolute -left-1 top-3 bottom-3 z-20 w-3 cursor-col-resize touch-none select-none"
+          >
+            <div className="mx-auto h-full w-px bg-transparent transition-colors group-hover/tutac:bg-white/40 group-active/tutac:bg-[var(--link)]" />
+          </div>
+        </div>
+      )}
       <div className={`min-h-0 min-w-0 flex-1 flex-col md:flex ${modulSeciliMi ? "flex" : "max-md:contents"}`}>
         <header className={`glass-strong z-[45] flex h-12 shrink-0 items-center justify-between max-md:!rounded-none max-md:!border-x-0 max-md:!border-t-0 px-3 md:m-3 md:h-auto md:rounded-[10px] md:px-6 md:py-3 ${modulSeciliMi ? "relative" : "relative max-md:sticky max-md:top-0 max-md:order-1 max-md:shrink-0"}`}>
           <div className="flex min-w-0 items-center gap-1.5 md:gap-3">
