@@ -17,6 +17,7 @@ import { KumeKarti, KumesizKart } from "@/modules/dava-dosyasi/components/kume-k
 import { torbaKumeMi } from "@/modules/dava-dosyasi/lib/kume-torba";
 import { AsamaRenkAyari } from "@/modules/dava-dosyasi/components/asama-renk-ayari";
 import { tarihDegeriYaz, tarihSaatYaz } from "@/modules/dava-dosyasi/lib/tarih-yazimi";
+import { HarcamaBelgeleri } from "@/modules/dava-dosyasi/components/harcama-belgeleri";
 import { KapakYerlesimi } from "@/modules/dava-dosyasi/components/kapak-yerlesimi";
 import { kapakYerlesimiGetir } from "@/modules/dava-dosyasi/lib/kapak-yerlesim-actions";
 import { VitrinListesi } from "@/modules/dava-dosyasi/components/vitrin-listesi";
@@ -596,6 +597,7 @@ export default async function DavaDosyasiDetaySayfasi({
   const masrafFormu = musteriId ? (
     <MasrafFormu
       kompakt
+      satirli
       idOnEki="panel-"
       action={masrafEkle.bind(null, musteriId)}
       varsayilanCariKod={masrafHesabi?.eskiKod ?? undefined}
@@ -603,6 +605,14 @@ export default async function DavaDosyasiDetaySayfasi({
       karsiTaraflar={dosya.karsiTaraflar.map((kt) => ({ id: kt.karsiTarafId, ad: kt.karsiTaraf.ad }))}
     />
   ) : null;
+
+  const harcamaBelgeleri = aktifSekme === "harcamalar"
+    ? await prisma.cMKEvrak.findMany({
+        where: { davaDosyasiId: id, klasor: "Harcama Belgeleri", OR: [{ ozelKullaniciId: null }, { ozelKullaniciId: kullanici?.kullaniciId ?? "-" }] },
+        orderBy: { createdAt: "desc" },
+        select: { id: true, ad: true, createdAt: true },
+      })
+    : [];
 
   const kapakYerlesimi = await kapakYerlesimiGetir();
 
@@ -837,10 +847,13 @@ export default async function DavaDosyasiDetaySayfasi({
       ) : aktifSekme === "receteler" ? (
         <DosyaReceteleri dosyaId={id} yoneticiMi={!!kullanici && silebilirMi(kullanici.rol)} />
       ) : aktifSekme === "harcamalar" ? (
-        <div className="glass max-w-xl rounded-2xl p-5">
+        <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,34rem)_minmax(16rem,1fr)]">
+        <div className="glass rounded-2xl p-4">
           <h2 className="mb-1 text-base font-semibold text-white">Para Çıkışı Oluştur</h2>
           <Link href={`/kokpit/dava-dosyalari/${id}?sekme=ekonomi`} className="mb-3 inline-block text-xs text-[var(--link)] hover:underline">Kayıtlar ve düzeltme →</Link>
           {masrafFormu ?? <p className="text-sm text-white/55">Harcama girebilmek için dosyaya önce müvekkil ekleyin.</p>}
+        </div>
+        <HarcamaBelgeleri dosyaId={id} hedef={cmkMi ? "cmk" : "dava"} belgeler={harcamaBelgeleri.map((b) => ({ id: b.id, ad: b.ad, tarih: b.createdAt.toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" }) }))} />
         </div>
       ) : aktifSekme === "notlar" ? (
         <NotlarPaneli dosyaId={id} bolumler={notBolumleri} />

@@ -27,7 +27,7 @@ export function MasrafYansitmaSecici({
   const [hedef, setHedef] = useState<Hedef>(varsayilanHedef);
 
   return (
-    <div className="col-span-1 sm:col-span-2 md:col-span-4">
+    <div className="satir-alani col-span-1 sm:col-span-2 md:col-span-4" title="Yalnızca Müvekkile yansıtılan masraf müvekkil cari hesabından düşer.">
       <Etiket>Masraf Kime Yansıtılsın?</Etiket>
       <div className="flex flex-wrap gap-2">
         {SECENEKLER.map((secenek) => (
@@ -61,10 +61,6 @@ export function MasrafYansitmaSecici({
           </Alan>
         </div>
       )}
-      <p className="mt-1 text-xs text-white/35">
-        Yalnızca &quot;Müvekkile&quot; yansıtılan masraflar müvekkil cari hesabından düşer. Büro ustlenirse ya da
-        karşı taraftan/borçludan tahsil edilecekse müvekkil bakiyesini etkilemez.
-      </p>
     </div>
   );
 }

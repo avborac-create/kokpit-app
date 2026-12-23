@@ -32,7 +32,10 @@ export async function MasrafFormu({
   kompakt = false,
   idOnEki = "",
   sade = false,
+  satirli = false,
 }: {
+  // Yukaridan asagi, etiket solda alan sagda dizilis.
+  satirli?: boolean;
   // Sade: yalniz tarih, tur, tutar, aciklama; cari kod otomatik, yansitma Muvekkil, hesap bos.
   sade?: boolean;
   // Dar yan panel: tek sutun. idOnEki: sayfada baska masraf formu da varsa kimlikler cakismasin.
@@ -57,7 +60,7 @@ export async function MasrafFormu({
   const bugun = new Date().toISOString().slice(0, 10);
 
   return (
-    <HataliForm action={action} className={kompakt ? "flex w-full min-w-0 flex-col gap-1 [&>*]:min-w-0 [&_.col-span-1]:w-full" : "glass grid grid-cols-1 gap-3 rounded-2xl p-4 sm:grid-cols-2 md:grid-cols-4"}>
+    <HataliForm action={action} className={kompakt ? `${satirli ? "form-satirli " : ""}flex w-full min-w-0 flex-col gap-1 [&>*]:min-w-0 [&_.col-span-1]:w-full` : "glass grid grid-cols-1 gap-3 rounded-2xl p-4 sm:grid-cols-2 md:grid-cols-4"}>
       {dosyaSecimi?.sabitDosyaId && <input type="hidden" name="dosyaId" value={dosyaSecimi.sabitDosyaId} />}
       {dosyaSecimi && !dosyaSecimi.sabitDosyaId && (
         <Alan>
@@ -116,7 +119,7 @@ export async function MasrafFormu({
           <MetinAlani id={`${idOnEki}aciklama`} name="aciklama" rows={sade ? 1 : 2} required defaultValue={duzenlemeVerisi?.aciklama ?? ""} />
         </Alan>
       </div>
-      <div className="col-span-1 sm:col-span-2 md:col-span-4">
+      <div className={`col-span-1 sm:col-span-2 md:col-span-4 ${satirli ? "mt-2 flex justify-end" : ""}`}>
         <GonderButonu>{duzenlemeVerisi ? "Para Çıkışını Güncelle" : sade ? "Masraf Ekle" : "Para Çıkışı Ekle"}</GonderButonu>
       </div>
     </HataliForm>

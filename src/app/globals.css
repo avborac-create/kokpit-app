@@ -618,3 +618,14 @@ html:not([data-sol="normal"]) .eko-grup { padding: 0.5rem 0.375rem 0.125rem; fon
   .kume-cerceve-son > td:nth-last-child(2) { box-shadow: inset 0 -1px 0 var(--kume-cerceve); }
   .kume-cerceve-son > td:last-child { box-shadow: inset -1px 0 0 var(--kume-cerceve), inset 0 -1px 0 var(--kume-cerceve); }
 }
+
+/* Harcama formu: yukarıdan aşağı, etiket solda alan sağda. */
+.form-satirli .mb-4, .form-satirli .satir-alani { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); column-gap: 0.75rem; align-items: start; margin-bottom: 0.25rem; }
+.form-satirli .mb-4 > *, .form-satirli .satir-alani > * { grid-column: 2; }
+.form-satirli .mb-4 > :first-child, .form-satirli .satir-alani > :first-child { grid-column: 1; grid-row: 1; margin: 0; padding-top: 0.5rem; flex-wrap: wrap; }
+.form-satirli label { letter-spacing: 0; text-transform: none; }
+.form-satirli .alan-bmw { min-height: 0; padding-top: 0.375rem; padding-bottom: 0.375rem; }
+@media (max-width: 480px) {
+  .form-satirli .mb-4, .form-satirli .satir-alani { grid-template-columns: minmax(0, 1fr); }
+  .form-satirli .mb-4 > *, .form-satirli .mb-4 > :first-child, .form-satirli .satir-alani > *, .form-satirli .satir-alani > :first-child { grid-column: 1; grid-row: auto; padding-top: 0; }
+}
