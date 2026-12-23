@@ -26,7 +26,8 @@ const ALANLAR: TelefonAlan[] = [
   { anahtar: "karsiTaraf", etiket: "Karşı Taraf", varsayilan: false },
   { anahtar: "davaKonusu", etiket: "Davanın konusu", varsayilan: true },
   { anahtar: "birim", etiket: "Birim", varsayilan: true },
-  { anahtar: "durum", etiket: "Durum", varsayilan: true },
+  { anahtar: "durum", etiket: "Durum Kodu", varsayilan: true },
+  { anahtar: "asama", etiket: "Aşama", varsayilan: true },
 ];
 
 export function DosyalarTelefonListesi({ dosyalar }: { dosyalar: Dosya[] }) {
@@ -44,7 +45,8 @@ export function DosyalarTelefonListesi({ dosyalar }: { dosyalar: Dosya[] }) {
         karsiTaraf: karsi ? { metin: `Karşı Taraf: ${karsi}` } : null,
         davaKonusu: d.davaKonusu?.trim() ? { metin: `Konu: ${d.davaKonusu.trim()}` } : null,
         birim: d.birimAdi ? { metin: `Birim: ${birimAdiniKisalt(d.birimAdi)}` } : null,
-        durum: { metin: `Durum: ${d.durum.etiket}` },
+        durum: { metin: `Durum Kodu: ${d.durum.etiket}` },
+        asama: d.durumKodu ? { metin: `Aşama: ${d.durumKodu.etiket}` } : null,
       },
     };
   });

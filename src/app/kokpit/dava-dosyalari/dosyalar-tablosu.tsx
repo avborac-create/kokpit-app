@@ -21,7 +21,7 @@ import { SifatHucresi, type SifatSecenegi } from "./sifat-hucresi";
 import { TopluIslemCubugu } from "./toplu-islem-cubugu";
 import { torbaKumeMi } from "@/modules/dava-dosyasi/lib/kume-torba";
 import { kumeLideriniBelirle } from "@/modules/dava-dosyasi/lib/kume-actions";
-import { dosyaDurumSinifi } from "@/modules/dava-dosyasi/lib/durum-rengi";
+import { CMKDurumSecici } from "@/modules/cmk-dosyalari/components/cmk-durum-secici";
 import { BOS_FILTRE, SutunFiltresi, filtreleriAbone, filtreleriOku, filtreleriYaz } from "./sutun-filtresi";
 
 type Dosya = Awaited<ReturnType<typeof davaDosyalariniListele>>[number];
@@ -82,6 +82,7 @@ const OLCU_METINLERI: Record<string, (dosya: Dosya) => string> = {
   muvekkiller: (d) =>
     d.muvekkiller.map((m) => m.musteri.adSoyadUnvan).join(", ") || "—",
   durum: (d) => d.durum.etiket,
+  asama: (d) => d.durumKodu?.etiket ?? "—",
   sorumluAvukat: (d) => d.sorumluAvukat?.adSoyad ?? "—",
 };
 
@@ -95,12 +96,15 @@ const FILTRE_DEGERLERI: Record<string, (dosya: Dosya) => string[]> = {
   davaKonusu: (d) => [d.davaKonusu?.trim() || "—"],
   muvekkiller: (d) => (d.muvekkiller.length > 0 ? d.muvekkiller.map((m) => m.musteri.adSoyadUnvan) : ["—"]),
   durum: (d) => [d.durum.etiket],
+  asama: (d) => [d.durumKodu?.etiket ?? "—"],
   sorumluAvukat: (d) => [d.sorumluAvukat?.adSoyad ?? "—"],
 };
 
 const KARAKTER_GENISLIGI = 7.4;
 
-const SUTUN_HUCRELERI: Record<string, (dosya: Dosya, sifatlar: SifatSecenegi[]) => ReactNode> = {
+type DurumSecenekleri = { durumKodlari: { deger: string; etiket: string }[]; asamalar: { deger: string; etiket: string }[] };
+
+const SUTUN_HUCRELERI: Record<string, (dosya: Dosya, sifatlar: SifatSecenegi[], durumSec: DurumSecenekleri) => ReactNode> = {
   kayitNo: (dosya) => (
     <Link
       href={`/kokpit/dava-dosyalari/${dosya.id}`}
@@ -143,17 +147,29 @@ const SUTUN_HUCRELERI: Record<string, (dosya: Dosya, sifatlar: SifatSecenegi[]) 
       ilgiliKisiler={dosya.ilgiliKisiler.map((k) => ({ ad: k.musteri.adSoyadUnvan, sifat: k.sifat }))}
     />
   ),
-  durum: (dosya) => (
-    <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${dosyaDurumSinifi(dosya.durum.kod)}`}>
-      {dosya.durum.etiket}
-    </span>
+  // Durum Kodu (dış durum: Açık/Kapalı) ve Aşama (iç durum: durum çizgisi): satırda yerinde değişir, geri alınabilir.
+  durum: (dosya, _s, sec) => (
+    <CMKDurumSecici
+      id={dosya.id}
+      alan="durumKodu"
+      deger={dosya.durumId}
+      secenekler={sec.durumKodlari.some((x) => x.deger === dosya.durumId) ? sec.durumKodlari : [...sec.durumKodlari, { deger: dosya.durumId, etiket: `${dosya.durum.etiket} (pasif)` }]}
+    />
+  ),
+  asama: (dosya, _s, sec) => (
+    <CMKDurumSecici
+      id={dosya.id}
+      alan="asama"
+      deger={dosya.durumKoduId ?? ""}
+      secenekler={!dosya.durumKoduId || !dosya.durumKodu || sec.asamalar.some((x) => x.deger === dosya.durumKoduId) ? sec.asamalar : [...sec.asamalar, { deger: dosya.durumKoduId, etiket: `${dosya.durumKodu.etiket} (pasif)` }]}
+    />
   ),
   sorumluAvukat: (dosya) => dosya.sorumluAvukat?.adSoyad ?? "—",
 };
 
 const VARSAYILAN_GENISLIK = 130;
 const VARSAYILAN_GENISLIKLER: Record<string, number> = {
-  kayitNo: 150,
+  kayitNo: 110,
   buroNo: 60,
   tur: 90,
   birimAdi: 232,
@@ -165,7 +181,8 @@ const VARSAYILAN_GENISLIKLER: Record<string, number> = {
   muvekkiller: 175,
   karsiTaraflar: 219,
   sorumluAvukat: 120,
-  durum: 96,
+  durum: 120,
+  asama: 170,
 };
 
 const MIN_GENISLIK = 56;
@@ -388,7 +405,7 @@ function SutunBasligi({
 
   return (
     <th
-      className={`group/baslik relative select-none whitespace-nowrap py-2 text-left text-sm font-medium ${ilk ? "pl-3 pr-2.5" : "px-2.5"} ${siralanabilir && !duzenliyor ? "cursor-grab" : ""} ${suruklenen ? "opacity-40" : ""} ${hedefMi ? (hedefSag ? "shadow-[inset_-3px_0_0_var(--accent)]" : "shadow-[inset_3px_0_0_var(--accent)]") : ""}`}
+      className={`group/baslik relative select-none whitespace-nowrap py-2 text-left text-sm font-medium ${ilk ? "pl-2.5 pr-2" : "px-2"} ${siralanabilir && !duzenliyor ? "cursor-grab" : ""} ${suruklenen ? "opacity-40" : ""} ${hedefMi ? (hedefSag ? "shadow-[inset_-3px_0_0_var(--accent)]" : "shadow-[inset_3px_0_0_var(--accent)]") : ""}`}
       style={{ width: genislik }}
       draggable={siralanabilir && !duzenliyor}
       onDragStart={(e) => {
@@ -478,11 +495,11 @@ function SutunBasligi({
   );
 }
 
-// Kume blogunun ince sari cercevesi (tablo satirlarinda kenarlik yerine ic golge).
-const CERCEVE_BASLIK = "[&>td]:shadow-[inset_1.5px_0_0_0_rgb(251_191_36/0.55),inset_-1.5px_0_0_0_rgb(251_191_36/0.55),inset_0_1.5px_0_0_0_rgb(251_191_36/0.55)]";
-const CERCEVE_ALT_BASLIK = "[&>td]:shadow-[inset_1.5px_0_0_0_rgb(251_191_36/0.55),inset_-1.5px_0_0_0_rgb(251_191_36/0.55),inset_0_1.5px_0_0_0_rgb(251_191_36/0.55),inset_0_-1.5px_0_0_0_rgb(251_191_36/0.55)]";
-const CERCEVE_UYE = "[&>td:first-child]:shadow-[inset_1.5px_0_0_0_rgb(251_191_36/0.55)] [&>td:last-child]:shadow-[inset_-1.5px_0_0_0_rgb(251_191_36/0.55)]";
-const CERCEVE_SON = "[&>td]:shadow-[inset_0_-1.5px_0_0_0_rgb(251_191_36/0.55)] [&>td:first-child]:shadow-[inset_1.5px_0_0_0_rgb(251_191_36/0.55),inset_0_-1.5px_0_0_0_rgb(251_191_36/0.55)] [&>td:last-child]:shadow-[inset_-1.5px_0_0_0_rgb(251_191_36/0.55),inset_0_-1.5px_0_0_0_rgb(251_191_36/0.55)]";
+// Kume blogunun ince sari cercevesi: globals.css icindeki .kume-cerceve-* siniflari.
+const CERCEVE_BASLIK = "kume-cerceve-baslik";
+const CERCEVE_ALT_BASLIK = "kume-cerceve-alt";
+const CERCEVE_UYE = "kume-cerceve-uye";
+const CERCEVE_SON = "kume-cerceve-uye kume-cerceve-son";
 
 function KumeBaslikSatiri({ baslik, kolonSayisi, degistir, yenile }: { baslik: KumeBasligi; kolonSayisi: number; degistir: () => void; yenile: () => void }) {
   const [yonet, setYonet] = useState(false);
@@ -598,6 +615,7 @@ export function DosyalarTablosu({
   etiketDuzenlenebilir,
   silmeYetkisiVar,
   durumlar,
+  asamalar,
   avukatlar,
   sifatlar,
 }: {
@@ -608,12 +626,31 @@ export function DosyalarTablosu({
   etiketDuzenlenebilir: boolean;
   silmeYetkisiVar: boolean;
   durumlar: { id: string; etiket: string }[];
+  asamalar: { id: string; etiket: string }[];
   avukatlar: { id: string; adSoyad: string }[];
   sifatlar: SifatSecenegi[];
 }) {
+  const durumSec: DurumSecenekleri = {
+    durumKodlari: durumlar.map((d) => ({ deger: d.id, etiket: d.etiket })),
+    asamalar: asamalar.map((d) => ({ deger: d.id, etiket: d.etiket })),
+  };
+  // Görünüm: A = sade liste (varsayılan), C = satır kenarında Açık/Kapalı rengi + üstte Hepsi/Açık/Kapalı çipleri.
+  // Seçim bu cihazda hatırlanır; kayıtlı veriye dokunmaz.
+  const [gorunum, setGorunum] = useState<"A" | "C">("A");
+  const [acikKapali, setAcikKapali] = useState<"hepsi" | "acik" | "kapali">("hepsi");
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- cihazda saklanan seçim yalnızca istemcide okunabilir
+    if (window.localStorage.getItem("dosyalar-liste-gorunumu") === "C") setGorunum("C");
+  }, []);
+  function gorunumDegistir(g: "A" | "C") {
+    setGorunum(g);
+    if (g === "A") setAcikKapali("hepsi");
+    window.localStorage.setItem("dosyalar-liste-gorunumu", g);
+  }
   const sutunFiltreleri = useSyncExternalStore(filtreleriAbone, filtreleriOku, () => BOS_FILTRE);
   const etkinFiltreSayisi = Object.keys(sutunFiltreleri).length;
-  const dosyalar = tumDosyalar.filter((d) =>
+  const kapaliSayi = tumDosyalar.filter((d) => d.durum.kod === "kapali").length;
+  const dosyalar = tumDosyalar.filter((d) => gorunum === "A" || acikKapali === "hepsi" || (acikKapali === "kapali") === (d.durum.kod === "kapali")).filter((d) =>
     Object.entries(sutunFiltreleri).every(([sutun, gizli]) => {
       const al = FILTRE_DEGERLERI[sutun];
       return !al || al(d).some((v) => !gizli.includes(v));
@@ -625,7 +662,6 @@ export function DosyalarTablosu({
     for (const d of tumDosyalar) for (const v of al(d)) kume.add(v);
     return [...kume].sort((a, b) => a.localeCompare(b, "tr-TR"));
   }
-  const durumKodlari = new Map(tumDosyalar.map((d) => [d.durum.etiket, d.durum.kod]));
   function filtreDegistir(sutun: string, gizli: string[]) {
     const yeni = { ...sutunFiltreleri };
     if (gizli.length === 0) delete yeni[sutun];
@@ -795,8 +831,8 @@ export function DosyalarTablosu({
     let enUzun = (sutunEtiketleri[anahtar] ?? anahtar).length;
     for (const { dosya } of satirlar)
       enUzun = Math.max(enUzun, olcu(dosya).length);
-    const ek = 28 + (i === 0 ? 44 + ilkEk : 0) + (anahtar === "durum" ? 16 : 0);
-    const tam = Math.max(MIN_GENISLIK, Math.ceil(enUzun * KARAKTER_GENISLIGI + ek));
+    const ek = 22 + (i === 0 ? 30 + ilkEk : 0) + (anahtar === "durum" || anahtar === "asama" ? 40 : 0);
+    const tam = Math.max(anahtar === "durum" || anahtar === "asama" ? 110 : MIN_GENISLIK, Math.ceil(enUzun * KARAKTER_GENISLIGI + ek));
     if (HER_ZAMAN_SIGAN_SUTUNLAR.includes(anahtar)) {
       // Üst sınır yok: içerik neyse sütun o kadar geniş olur.
       otomatik[anahtar] = tam;
@@ -938,6 +974,33 @@ export function DosyalarTablosu({
           </div>
         </details>
         <IlgiliKisiGorunumSecici />
+        <span className="ml-auto flex flex-wrap items-center gap-1 text-white/50" role="group" aria-label="Liste görünümü">
+          Görünüm:
+          {(["A", "C"] as const).map((g) => (
+            <button
+              key={g}
+              type="button"
+              onClick={() => gorunumDegistir(g)}
+              aria-pressed={gorunum === g}
+              title={g === "A" ? "Sade liste" : "Kenar rengi ve süzgeç çipleri"}
+              className={`rounded-full px-3 py-1 font-medium ${gorunum === g ? "bg-[var(--accent-soft)] text-[#6db8ff]" : "bg-white/[0.06] text-white/70 hover:bg-white/10"}`}
+            >
+              {g}
+            </button>
+          ))}
+          {gorunum === "C" &&
+            ([["hepsi", `Hepsi ${tumDosyalar.length}`], ["acik", `Açık ${tumDosyalar.length - kapaliSayi}`], ["kapali", `Kapalı ${kapaliSayi}`]] as const).map(([k, e]) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => setAcikKapali(k)}
+                aria-pressed={acikKapali === k}
+                className={`rounded-full px-3 py-1 font-medium ${acikKapali === k ? "bg-[var(--accent-soft)] text-[#6db8ff]" : "bg-white/[0.06] text-white/70 hover:bg-white/10"}`}
+              >
+                {e}
+              </button>
+            ))}
+        </span>
         {anaDosyaIdleri.length > 0 && (
           <>
             <button
@@ -1008,7 +1071,7 @@ export function DosyalarTablosu({
                         degerler={filtreDegerleri(anahtar)}
                         gizli={sutunFiltreleri[anahtar] ?? []}
                         degistir={(g) => filtreDegistir(anahtar, g)}
-                        rozetSinifi={anahtar === "durum" ? (d) => dosyaDurumSinifi(durumKodlari.get(d)) : undefined}
+                        
                       />
                     ) : undefined
                   }
@@ -1075,7 +1138,7 @@ export function DosyalarTablosu({
                 onDoubleClick={(e) => {
                   if (!window.matchMedia("(pointer: coarse)").matches) satirdanAc(e, dosya.id, false);
                 }}
-                className={`group/satir border-t border-white/[0.06] ${kumeSon ? CERCEVE_SON : kumeUyesi ? CERCEVE_UYE : ""} hover:bg-white/[0.04] [@media(pointer:fine)]:cursor-pointer ${secim.has(dosya.id) ? "bg-[var(--accent-soft)]" : ""} ${aktifId === dosya.id ? "bg-[color-mix(in_srgb,var(--accent)_16%,transparent)] shadow-[inset_3px_0_0_var(--accent)]" : ""}`}
+                className={`group/satir border-t border-white/[0.06] ${kumeSon ? CERCEVE_SON : kumeUyesi ? CERCEVE_UYE : ""} hover:bg-white/[0.04] [@media(pointer:fine)]:cursor-pointer ${secim.has(dosya.id) ? "bg-[var(--accent-soft)]" : ""} ${aktifId === dosya.id ? "bg-[color-mix(in_srgb,var(--accent)_16%,transparent)] shadow-[inset_3px_0_0_var(--accent)]" : gorunum === "C" ? (dosya.durum.kod === "kapali" ? "opacity-60 shadow-[inset_4px_0_0_#ff6b60]" : "shadow-[inset_4px_0_0_#3ecf8e]") : ""}`}
               >
                 {secimModu && (
                   <td className={`sticky left-0 z-10 p-0 ${secim.has(dosya.id) ? "bg-[color-mix(in_srgb,var(--yuzey,#1c2432),var(--accent)_22%)]" : "bg-[var(--yuzey,#1c2432)]"}`}>
@@ -1093,7 +1156,7 @@ export function DosyalarTablosu({
                 {gorunurSutunlar.map((anahtar, sutunIndex) => (
                   <td
                     key={anahtar}
-                    className={`${sutunIndex === 0 ? "pl-3 pr-2.5" : "px-2.5"} py-1.5 ${anahtar === "konu" ? "text-white/85" : "text-white/60"}`}
+                    className={`${sutunIndex === 0 ? "pl-2.5 pr-2" : "px-2"} py-1 [@media(pointer:coarse)]:py-1.5 ${anahtar === "konu" ? "text-white/85" : "text-white/60"}`}
                   >
                     {sutunIndex === 0 ? (
                       <div className="flex items-center gap-1">
@@ -1126,7 +1189,7 @@ export function DosyalarTablosu({
                         )}
                         <SatirYildizi dosyaId={dosya.id} />
                         <div className="min-w-0 flex-1">
-                          <Hucre>{SUTUN_HUCRELERI[anahtar]?.(dosya, sifatlar)}</Hucre>
+                          <Hucre>{SUTUN_HUCRELERI[anahtar]?.(dosya, sifatlar, durumSec)}</Hucre>
                         </div>
                         {altSayisi > 0 && (
                           <span className="shrink-0 text-xs text-white/40">
@@ -1135,7 +1198,7 @@ export function DosyalarTablosu({
                         )}
                       </div>
                     ) : (
-                      <Hucre>{SUTUN_HUCRELERI[anahtar]?.(dosya, sifatlar)}</Hucre>
+                      <Hucre>{SUTUN_HUCRELERI[anahtar]?.(dosya, sifatlar, durumSec)}</Hucre>
                     )}
                   </td>
                 ))}

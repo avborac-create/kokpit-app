@@ -18,7 +18,6 @@ export async function IlgiliKisilerKarti({ dosyaId }: { dosyaId: string }) {
   return (
     <div className="glass mb-3 rounded-2xl px-4 py-3 text-sm">
       <h2 className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-white/85">İlgili Kişiler</h2>
-      <p className="mb-2 text-xs text-white/50">Dosyanın tarafı değil, büro açısından ilgili kişiler (ör. şirket yetkilisi).</p>
       {aktif.length === 0 && <p className="text-white/50">Kayıt yok.</p>}
       {aktif.map((k) => (
         <div key={k.id} className="flex flex-wrap items-center gap-2 py-0.5">

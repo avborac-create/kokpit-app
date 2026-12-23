@@ -154,7 +154,6 @@ export function DurusmaHizliGiris({ dosyaId, durusmaTarihi }: { dosyaId: string;
         </p>
       )}
       {hata && <p className="mt-2 text-sm text-red-300">{hata}</p>}
-      <p className="mt-1 text-xs text-white/40">Girilen gün takvime otomatik işlenir.</p>
     </div>
   );
 }
