@@ -854,6 +854,9 @@ model DosyaMasrafi {
   tarihTeyitGerekli Boolean @default(false)
   aciklama String
   tutar    Decimal  @db.Decimal(14, 2)
+  // Masrafın yapıldığı mecra (UYAP, haciz esnası...) ve yapan personel.
+  mecra    String?
+  personel String?
 
   // Masraf hangi PARA HESABINDAN cikti (buro hesabi / nakit kasa / sigortali avukatin hesabi...).
   // Bos = varsayilan buro hesabi. Bkz. ParaHesabi.

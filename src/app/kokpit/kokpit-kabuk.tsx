@@ -11,6 +11,7 @@ import { GeriButonu } from "@/core/ui/geri-butonu";
 import { GorunumMenusu } from "@/core/gorunum/gorunum-menusu";
 import { AsagiCekYenile } from "@/core/ui/asagi-cek-yenile";
 import { YenileButonu } from "@/core/ui/yenile-butonu";
+import { UstCubukSagTaraf } from "./ust-cubuk-duzeni";
 import { MarkaLogosu } from "@/core/ui/marka-logosu";
 import { SutunBoyutlandirici } from "@/core/ui/sutun-boyutlandirici";
 
@@ -87,12 +88,15 @@ export function KokpitKabuk({
   kenarCubugu,
   ustBilgi,
   geriAl,
+  empati,
   altSekmeler,
 }: {
   children: React.ReactNode;
   kenarCubugu: React.ReactNode;
   ustBilgi: React.ReactNode;
   geriAl?: React.ReactNode;
+  // Yalniz yoneticiye (Empati Yap) dolu gelir; digerlerinde bos.
+  empati?: React.ReactNode;
   // Yalniz telefonda gorunen alt sekme cubugu.
   altSekmeler?: React.ReactNode;
 }) {
@@ -169,29 +173,31 @@ export function KokpitKabuk({
             </div>
             {ustBilgi}
           </div>
-          <div className="flex items-center gap-1.5 md:gap-2">
-            {geriAl}
-            <span className="max-md:hidden">
-              <YenileButonu />
-            </span>
-            <Link
-              href="/kokpit/bildirimler"
-              aria-label="Bildirimler"
-              title="Bildirimler"
-              className="glass inline-flex h-8 w-8 items-center justify-center rounded-full text-white/85 outline-none transition-colors hover:bg-white/10 md:h-9 md:w-9"
-            >
-              <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 6 2 7.5 2 7.5H4S6 15 6 9ZM10 20a2 2 0 0 0 4 0" /></svg>
-            </Link>
-            <UstCubukYildizi yol={pathname} />
-            <OneriButonu />
-            <GorunumMenusu />
-            <form action={cikisYap} className="max-md:hidden">
-              <Dugme type="submit" varyant="ikincil" aria-label="Çıkış Yap" title="Çıkış Yap" className="!h-8 !w-8 !p-0  md:!h-auto md:!w-auto md:!px-4 md:!py-2">
-                <svg viewBox="0 0 24 24" className="h-[18px] w-[18px] md:hidden" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11" /></svg>
-                <span className="hidden md:inline">Çıkış Yap</span>
-              </Dugme>
-            </form>
-          </div>
+          <UstCubukSagTaraf
+            geriAl={geriAl}
+            yenile={<YenileButonu />}
+            bildirim={
+              <Link
+                href="/kokpit/bildirimler"
+                aria-label="Bildirimler"
+                title="Bildirimler"
+                className="glass inline-flex h-8 w-8 items-center justify-center rounded-full text-white/85 outline-none transition-colors hover:bg-white/10 md:h-9 md:w-9"
+              >
+                <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 6 2 7.5 2 7.5H4S6 15 6 9ZM10 20a2 2 0 0 0 4 0" /></svg>
+              </Link>
+            }
+            yildiz={<UstCubukYildizi yol={pathname} />}
+            oneri={<OneriButonu />}
+            gorunum={<GorunumMenusu />}
+            empati={empati}
+            cikis={
+              <form action={cikisYap}>
+                <Dugme type="submit" varyant="ikincil" aria-label="Çıkış Yap" title="Çıkış Yap" className="!px-4 !py-2">
+                  Çıkış Yap
+                </Dugme>
+              </form>
+            }
+          />
         </header>
         <main ref={anaAlanRef} className={`min-w-0 ${modulSeciliMi ? "" : "max-md:order-3 max-md:shrink-0 max-md:overflow-visible"} flex-1 overflow-y-auto overscroll-y-contain px-3 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] md:pl-3 md:pr-0 md:pb-6 md:[scrollbar-gutter:stable] md:[scrollbar-width:thin]`}>
           {children}
