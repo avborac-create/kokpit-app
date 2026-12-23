@@ -4,6 +4,7 @@ import { useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Dugme } from "@/core/ui/button";
 import { otopilotOnizle, otopilotUygula, type OnizlemeSonucu } from "@/modules/otopilot/lib/actions";
+import { GoruntuYolu } from "./goruntu-yolu";
 import { KALEM_ETIKETI, VARSAYILAN_DAVA_KONUSU, type DosyaPlani, type KalemTuru } from "@/modules/otopilot/lib/tipler";
 
 type Gorunum = "tablo" | "kartlar" | "havuz";
@@ -61,10 +62,20 @@ export function OtopilotEkrani() {
     window.dispatchEvent(new Event(GORUNUM_OLAYI));
   }
 
-  function yukle(form: HTMLFormElement) {
+  const [goruntu, setGoruntu] = useState<File | null>(null);
+
+  // Tür seçtirilmez: dosyaya bakılır (görüntü mü, Excel mi) ve uygun yola gönderilir.
+  function yukle(dosya: File) {
     setHata(null);
     setBitti(null);
-    const veri = new FormData(form);
+    setSonuc(null);
+    setGoruntu(null);
+    if (dosya.type.startsWith("image/")) {
+      setGoruntu(dosya);
+      return;
+    }
+    const veri = new FormData();
+    veri.set("excel", dosya);
     basla(async () => {
       const s = await otopilotOnizle(veri);
       if ("hata" in s) {
@@ -125,22 +136,41 @@ export function OtopilotEkrani() {
 
   return (
     <div>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          yukle(e.currentTarget);
-        }}
+      <div
         className="glass rounded-2xl p-4"
+        onPaste={(e) => {
+          const d = e.clipboardData.files[0];
+          if (d) yukle(d);
+        }}
       >
-        <label className="block rounded-xl border-2 border-dashed border-white/20 p-5 text-center text-sm text-white/60 hover:border-white/35">
-          <span className="block text-white/85">UYAP &quot;Ödeme İşlemlerim&quot; Excel dosyasını seçin (.xlsx)</span>
-          <input type="file" name="excel" accept=".xlsx" required className="mt-2 text-xs" />
+        <label
+          tabIndex={0}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            const d = e.dataTransfer.files[0];
+            if (d) yukle(d);
+          }}
+          className="block cursor-pointer rounded-xl border-2 border-dashed border-white/20 p-6 text-center text-sm text-white/60 hover:border-white/35"
+        >
+          <span className="block text-white/85">{bekliyor && !sonuc ? "Okunuyor…" : "Dosyayı buraya bırakın, yapıştırın ya da dokunup seçin"}</span>
+          <span className="mt-1 block text-xs">Excel listesi ya da UYAP ekran görüntüsü. Türünü siz seçmezsiniz.</span>
+          <input
+            type="file"
+            accept=".xlsx,image/*"
+            className="sr-only"
+            onChange={(e) => {
+              const d = e.target.files?.[0];
+              if (d) yukle(d);
+              e.target.value = "";
+            }}
+          />
         </label>
-        <div className="mt-3 flex items-center gap-3">
-          <Dugme type="submit" disabled={bekliyor}>{bekliyor && !sonuc ? "Okunuyor…" : "Oku ve göster"}</Dugme>
-          <span className="text-xs text-white/45">Bu adımda hiçbir şey kaydedilmez.</span>
-        </div>
-      </form>
+        <p className="mt-2 text-xs text-white/45">Okuma adımında hiçbir şey kaydedilmez.</p>
+      </div>
+
+      {goruntu && <GoruntuYolu key={`${goruntu.name}-${goruntu.lastModified}-${goruntu.size}`} goruntu={goruntu} />}
+      {sonuc && <p className="mt-3 text-sm text-[#5fd38d]">Tanıdım: UYAP &quot;Ödeme İşlemlerim&quot; listesi.</p>}
 
       {hata && <p role="alert" className="mt-3 rounded-lg bg-[var(--danger-soft)] px-3 py-2 text-sm text-[#ff7a70]">{hata}</p>}
 

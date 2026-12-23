@@ -24,7 +24,7 @@ export async function otopilotOnizle(formData: FormData): Promise<OnizlemeSonucu
   const dosya = formData.get("excel");
   if (!(dosya instanceof File) || dosya.size === 0) return { hata: "Bir Excel dosyası seçin." };
   if (dosya.size > EN_BUYUK_DOSYA) return { hata: "Dosya çok büyük (en çok 5 MB)." };
-  if (!/\.xlsx$/i.test(dosya.name)) return { hata: "Yalnız .xlsx (Excel) dosyası yüklenebilir. UYAP'tan Excel olarak indirin." };
+  if (!/\.xlsx$/i.test(dosya.name)) return { hata: "Bu dosya türünü tanıyamadım. Şimdilik Excel (.xlsx) listeleri ve UYAP ekran görüntüleri okunuyor." };
 
   const wb = new ExcelJS.Workbook();
   try {
@@ -41,7 +41,9 @@ export async function otopilotOnizle(formData: FormData): Promise<OnizlemeSonucu
   });
   const gerekli = ["dosyaNo", "birim", "tutar", "tarih", "taraf"];
   if (!gerekli.every((g) => anahtarlar.includes(g))) {
-    return { hata: "Bu Excel UYAP'ın 'Ödeme İşlemlerim' listesine benzemiyor (Dosya No, Birim Adı, Ödeme Tutarı, Taraf Bilgisi, İşlem Tarihi sütunları gerekli)." };
+    const bulunan: string[] = [];
+    ws.getRow(1).eachCell((c) => bulunan.push(String(c.text).slice(0, 40)));
+    return { hata: `Bu Excel'i tanıyamadım; hiçbir şey kaydedilmedi. Tanıdığım liste: UYAP "Ödeme İşlemlerim". Dosyanızdaki sütunlar: ${bulunan.slice(0, 15).join(", ") || "yok"}.` };
   }
   const satirlar: HamSatir[] = [];
   ws.eachRow((row, n) => {
@@ -58,6 +60,29 @@ export async function otopilotOnizle(formData: FormData): Promise<OnizlemeSonucu
   const { dosyalar, atlanan } = dosyalaraTopla(satirlar);
   if (dosyalar.length === 0) return { hata: "Okunabilir satır bulunamadı." };
   return { dosyaAdi: dosya.name, atlananSatir: atlanan, planlar: await planOlustur(dosyalar) };
+}
+
+export type BulunanDosya = { id: string; etiket: string; muvekkiller: string[] };
+
+// Ekran görüntüsündeki (ya da kullanıcının yazdığı) esas numaralarına uyan dosyalar ve masraf türleri.
+export async function otopilotDosyaBul(numaralar: string[]): Promise<{ dosyalar: BulunanDosya[]; turler: { id: string; etiket: string }[] } | { hata: string }> {
+  if (!(await mevcutKullanici())) return { hata: "Oturum bulunamadı." };
+  const temiz = [...new Set(numaralar.map((n) => n.replace(/\s/g, "")).filter((n) => /^\d{4}\/\d+$/.test(n)))].slice(0, 5);
+  const turler = (await secenekleriGetir("masraf_turu")).map((t) => ({ id: t.id, etiket: t.etiket }));
+  if (temiz.length === 0) return { dosyalar: [], turler };
+  const bulunan = await prisma.davaDosyasi.findMany({
+    where: { OR: temiz.flatMap((n) => [{ dosyaNo: n }, { dosyaNo: { startsWith: `${n} ` } }]) },
+    select: { id: true, dosyaNo: true, birimAdi: true, muvekkiller: { select: { musteri: { select: { adSoyadUnvan: true } } } } },
+    take: 10,
+  });
+  return {
+    dosyalar: bulunan.map((d) => ({
+      id: d.id,
+      etiket: `${d.birimAdi ?? "Birim yok"} · ${d.dosyaNo ?? ""}`,
+      muvekkiller: d.muvekkiller.map((m) => m.musteri.adSoyadUnvan),
+    })),
+    turler,
+  };
 }
 
 export type UygulamaGirdisi = {

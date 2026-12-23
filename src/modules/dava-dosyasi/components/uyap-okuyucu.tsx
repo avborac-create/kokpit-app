@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Dugme } from "@/core/ui/button";
 import { evrakYukle, type EvrakHedefi } from "@/modules/cmk-dosyalari/lib/evrak-actions";
@@ -11,7 +11,7 @@ type Tur = { id: string; etiket: string };
 type Satir = { sec: boolean; tarih: string; turId: string; tutar: string; aciklama: string; odeyen: string };
 
 // Görüntü tarayıcıda okunur (dışarı bir servise gönderilmez): büyütülür, gri ve ters renkli yapılır.
-async function goruntudenMetin(dosya: File): Promise<string> {
+export async function goruntudenMetin(dosya: File): Promise<string> {
   const resim = await createImageBitmap(dosya);
   const olcek = Math.min(3, Math.max(1, 4600 / resim.width));
   const tuval = document.createElement("canvas");
@@ -43,7 +43,8 @@ function turBul(turler: Tur[], ad: string): string {
   return turler.find((t) => kok(t.etiket) === kok(ad))?.id ?? `yeni:${ad}`;
 }
 
-export function UyapOkuyucu({ dosyaId, hedef, turler, muvekkiller }: { dosyaId: string; hedef: EvrakHedefi; turler: Tur[]; muvekkiller: string[] }) {
+// `baslangicGoruntusu`: görüntü başka bir ekranda (Otopilot) seçildiyse doğrudan okunur.
+export function UyapOkuyucu({ dosyaId, hedef, turler, muvekkiller, baslangicGoruntusu }: { dosyaId: string; hedef: EvrakHedefi; turler: Tur[]; muvekkiller: string[]; baslangicGoruntusu?: File }) {
   const router = useRouter();
   const [satirlar, setSatirlar] = useState<Satir[] | null>(null);
   const [durum, setDurum] = useState<{ yazi: string; idler?: string[] } | null>(null);
@@ -72,6 +73,13 @@ export function UyapOkuyucu({ dosyaId, hedef, turler, muvekkiller }: { dosyaId: 
       setOkunuyor(false);
     }
   }
+
+  const okunanRef = useRef<File | null>(null);
+  useEffect(() => {
+    if (!baslangicGoruntusu || okunanRef.current === baslangicGoruntusu) return;
+    okunanRef.current = baslangicGoruntusu;
+    queueMicrotask(() => void oku(baslangicGoruntusu));
+  });
 
   const degis = (i: number, yama: Partial<Satir>) => setSatirlar((l) => l && l.map((s, j) => (j === i ? { ...s, ...yama } : s)));
   const secili = satirlar?.filter((s) => s.sec) ?? [];
