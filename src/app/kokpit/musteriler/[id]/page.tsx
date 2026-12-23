@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/core/db/prisma";
+import { YabanciKunyesi } from "@/modules/musteri/components/yabanci-kunyesi";
+import { YABANCI_ANAHTARLAR, type YabanciDegerler } from "@/modules/musteri/lib/yabanci-alanlar";
 import { KimlikNoKutusu } from "@/modules/musteri/components/kimlik-no-kutusu";
 import { dosyaDurumSinifi } from "@/modules/dava-dosyasi/lib/durum-rengi";
 import { KunyeSeridi } from "@/core/ui/kunye-seridi";
@@ -38,6 +40,11 @@ export default async function MusteriDetaySayfasi({
     musteriTalepleri(id),
   ]);
   if (!musteri) notFound();
+
+  const bugunMs = new Date().getTime();
+  const yabanci = musteri.tip.kod === "yabanci";
+  const yabanciKayit = yabanci ? await prisma.musteriYabanciBilgi.findUnique({ where: { musteriId: id } }) : null;
+  const yabanciDegerler = Object.fromEntries(YABANCI_ANAHTARLAR.map((a) => [a, yabanciKayit?.[a] ?? ""])) as YabanciDegerler;
 
   const eksikGorevi = await prisma.is.findFirst({ where: { kaynak: `eksik:${id}`, durum: { not: "TAMAMLANDI" } }, select: { id: true } });
 
@@ -92,7 +99,11 @@ export default async function MusteriDetaySayfasi({
 
       <div className="mb-3 grid items-start gap-3 lg:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-3">
-          <KimlikNoKutusu key={musteri.kimlikNo ?? "bos"} musteriId={id} kimlikNo={musteri.kimlikNo} iz={musteri.kimlikNoIzi} tuzel={musteri.tip.kod === "tuzel_kisi"} gorevAcik={!!eksikGorevi} />
+          {yabanci ? (
+            <YabanciKunyesi musteriId={id} degerler={yabanciDegerler} iz={yabanciKayit?.guncelleyen ?? null} geriAlinabilir={!!yabanciKayit?.onceki} bugunMs={bugunMs} />
+          ) : (
+            <KimlikNoKutusu key={musteri.kimlikNo ?? "bos"} musteriId={id} kimlikNo={musteri.kimlikNo} iz={musteri.kimlikNoIzi} tuzel={musteri.tip.kod === "tuzel_kisi"} gorevAcik={!!eksikGorevi} />
+          )}
           <div className="[&>div]:!mb-0">
             <DuzenlenebilirKart
               duz
