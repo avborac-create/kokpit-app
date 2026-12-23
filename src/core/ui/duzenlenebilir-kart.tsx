@@ -145,8 +145,8 @@ export function DuzenlenebilirKart({
             ))}
           </div>
           {bosAlanlar.length > 0 && (
-            <p className="mt-4 border-t border-white/[0.08] pt-3 text-xs text-white/45">
-              Boş: {bosAlanlar.map((a) => gecerliEtiket(a)).join(" · ")}
+            <p className="mt-2 text-xs text-white/45" title={bosAlanlar.map((a) => gecerliEtiket(a)).join(", ")}>
+              {bosAlanlar.length} boş alan
               {duzenlenebilirDeger && (
                 <>
                   {" · "}

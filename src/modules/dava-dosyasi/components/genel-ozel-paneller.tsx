@@ -56,7 +56,7 @@ export function GenelOzelPaneller({
     <section aria-label="Özel paneller" className="flex flex-col gap-3">
       {yonetici && (
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs text-white/50">Özel paneller: ekranı kendiniz düzenleyebilirsiniz.</p>
+          <p className="text-xs text-white/50">Özel paneller</p>
           <button
             type="button"
             onClick={() => setDuz((v) => !v)}
