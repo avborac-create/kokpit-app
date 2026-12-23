@@ -197,10 +197,18 @@ export function KenarCubugu({
           <div className="flex flex-col gap-3">
             {/* Kullanici istegi (21 Ara): Araclar bolumu ana menuden ayracla ayrilir (Canta ayraciyla ayni cizgi). */}
             <div role="separator" className="mx-3 h-px bg-white/15" />
-            <BolumBasligi>Araçlar</BolumBasligi>
-            <Grup>
-              <MenuBagi modul={modulHaritasi.get("receteler")!} ikon={ReceteIkonu} renk="#e0a93d" seciliMi={yolda("/kokpit/receteler")} />
-            </Grup>
+            {/* Kullanici istegi (23 Ara): Araclar katlanabilir; arac sayisi artinca yer kaplamaz. Etkin arac varsa acik gelir. */}
+            <details key={String(yolda("/kokpit/receteler"))} open className="group/araclar">
+              <summary className="flex cursor-pointer list-none items-center gap-1 px-3 text-xs font-semibold text-white/45 hover:text-white/70 md:group-data-[dar=true]/menu:hidden [&::-webkit-details-marker]:hidden">
+                <OkKirilimIkonu className="h-3 w-3 shrink-0 transition-transform group-open/araclar:rotate-90" />
+                <span className="flex-1">Araçlar</span>
+              </summary>
+              <div className="mt-1.5">
+                <Grup>
+                  <MenuBagi modul={modulHaritasi.get("receteler")!} ikon={ReceteIkonu} renk="#e0a93d" seciliMi={yolda("/kokpit/receteler")} />
+                </Grup>
+              </div>
+            </details>
           </div>
         )}
 
