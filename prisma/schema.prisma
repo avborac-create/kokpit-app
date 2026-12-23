@@ -2995,6 +2995,27 @@ model VitrinTercihi {
   @@map("vitrin_tercihleri")
 }
 
+// Otopilot: UYAP Excel'inden toplu dava/muvekkil/masraf girisi. Her yukleme bir
+// "parti"dir; olusan kayit kimlikleri `kayitlar`da tutulur, boylece tum parti tek
+// tusla geri alinabilir (bkz. src/modules/otopilot).
+model OtopilotPartisi {
+  id              String    @id @default(cuid())
+  kullaniciId     String
+  kullaniciAdi    String
+  dosyaAdi        String?
+  ozet            String
+  // { musteriIdleri, karsiTarafIdleri, dosyaIdleri, masrafIdleri, kumeIdleri, gorevIdleri }
+  kayitlar        Json
+  // UYGULANDI | GERI_ALINDI
+  durum           String    @default("UYGULANDI")
+  geriAlmaNotu    String?
+  geriAlmaTarihi  DateTime?
+  olusturmaTarihi DateTime  @default(now())
+
+  @@index([olusturmaTarihi])
+  @@map("otopilot_partileri")
+}
+
 // "Yabanci Kimlik Kunyesi": yalniz musteri tipi "Yabanci" olan kayitlarda kullanilir.
 // Tum alanlar istege baglidir. Tarihler gg.aa.yyyy metni. "onceki": son kayittan onceki
 // degerlerin JSON'u (tek adim geri alma); "guncelleyen": kim, ne zaman.
