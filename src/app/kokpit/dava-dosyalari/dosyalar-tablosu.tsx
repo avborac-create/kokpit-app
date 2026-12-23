@@ -495,29 +495,18 @@ function KumeBaslikSatiri({ baslik, kolonSayisi, degistir, yenile }: { baslik: K
   }
   return (
     <tr className={`bg-amber-300/[0.07] ${CERCEVE_BASLIK} ${baslik.daraltik ? CERCEVE_ALT_BASLIK : ""}`}>
-      <td colSpan={kolonSayisi + 1} className="px-3 py-1.5 text-sm">
+      <td colSpan={kolonSayisi + 1} className="px-3 py-0.5 text-xs">
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={degistir} aria-label={baslik.daraltik ? "Kümeyi aç" : "Kümeyi daralt"} className="text-xs text-white/60">{baslik.daraltik ? "▶" : "▼"}</button>
-          <span className="font-semibold text-amber-200">Dosya Kümesi: {baslik.ad}</span>
-          <span className="text-xs text-white/50">{baslik.uyeler.length} dosya · {baslik.ekonomiModu === "KUME" ? "küme bazında ekonomi" : "münferit ekonomi"}</span>
+          <span className="font-semibold text-amber-200">{baslik.ad}</span>
+          <span className="text-white/45" title={baslik.ekonomiModu === "KUME" ? "Küme bazında ekonomi" : "Münferit ekonomi"}>Küme · {baslik.uyeler.length}</span>
           {lider ? (
-            <span className="text-xs text-white/60">★ Lider: {kokpitNoGoster(lider)}</span>
+            <span className="text-white/55">★ {kokpitNoGoster(lider)}</span>
           ) : (
-            <span className="text-xs font-medium text-amber-300">⚠ Lider seçilmedi</span>
+            <span className="font-medium text-amber-300">⚠ lider yok</span>
           )}
-          <button type="button" onClick={() => setYonet(!yonet)} className="rounded-full border border-white/20 px-2 py-0.5 text-xs text-white/80 hover:bg-white/10">{lider ? "Lideri değiştir" : "Lider seç"}</button>
+          <button type="button" onClick={() => setYonet(!yonet)} className="rounded-full border border-white/20 px-1.5 text-[11px] leading-4 text-white/75 hover:bg-white/10">{lider ? "değiştir" : "Lider seç"}</button>
         </div>
-        {!baslik.daraltik && (
-          <ul className="mt-1 space-y-0.5 text-xs text-white/70">
-            {baslik.uyeler.map((d) => (
-              <li key={d.id} className="truncate">
-                <span className="font-medium text-white/85">{d.id === baslik.liderId ? "★ " : ""}{kokpitNoGoster(d)}</span>
-                <span className="text-white/45"> · Davanın konusu: </span>
-                {d.davaKonusu?.trim() || d.konu?.trim() || "belirtilmemiş"}
-              </li>
-            ))}
-          </ul>
-        )}
         {yonet && (
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {baslik.uyeler.map((d) => (
