@@ -138,6 +138,7 @@ export async function davaDosyalariniListele(filtre: DavaDosyasiFiltre = {}) {
     // burada cekilmez (detay sayfasi icin bkz. davaDosyasiGetir).
     include: {
       durum: true,
+      durumKodu: true,
       tur: true,
       icraAltTuru: true,
       yargiKolu: true,
