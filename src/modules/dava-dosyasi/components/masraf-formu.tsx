@@ -1,6 +1,7 @@
 import { TarihYaziAlani } from "@/core/ui/tarih-yazi-alani";
 import { TarihTeyitKutusu } from "@/modules/dava-dosyasi/components/ekonomi/tarih-teyit";
-import { Alan, Etiket, MetinAlani, Secim } from "@/core/ui/form";
+import { prisma } from "@/core/db/prisma";
+import { Alan, Etiket, Girdi, MetinAlani, Secim } from "@/core/ui/form";
 import { HesapSecici } from "@/core/ui/hesap-secici";
 import { aktifHesaplar } from "@/core/hesap/hesaplar";
 import { DosyaSecici } from "@/core/ui/dosya-secici";
@@ -10,9 +11,13 @@ import { secenekleriGetir } from "@/core/secenek/secenek-service";
 import { MasrafYansitmaSecici } from "@/modules/dava-dosyasi/components/masraf-yansitma-secici";
 import { MasrafTuruTutarAlani } from "@/modules/dava-dosyasi/components/masraf-turu-tutar-alani";
 
+const VARSAYILAN_MECRALAR = ["UYAP", "Haciz esnası", "Adliye vezne", "İcra dairesi", "PTT", "Banka"];
+
 export type MasrafDuzenlemeVerisi = {
   tarih: string;
   tarihTeyit?: boolean;
+  mecra?: string | null;
+  personel?: string | null;
   cariKodId: string;
   turId: string;
   tutar: number;
@@ -32,10 +37,12 @@ export async function MasrafFormu({
   kompakt = false,
   idOnEki = "",
   sade = false,
-  satirli = false,
+  satir = false,
+  varsayilanPersonel = "",
 }: {
-  // Yukaridan asagi, etiket solda alan sagda dizilis.
-  satirli?: boolean;
+  // Satir satir hizli giris: ana alanlar tek satirda, kalani acilir bolumde.
+  satir?: boolean;
+  varsayilanPersonel?: string;
   // Sade: yalniz tarih, tur, tutar, aciklama; cari kod otomatik, yansitma Muvekkil, hesap bos.
   sade?: boolean;
   // Dar yan panel: tek sutun. idOnEki: sayfada baska masraf formu da varsa kimlikler cakismasin.
@@ -58,9 +65,77 @@ export async function MasrafFormu({
   ]);
 
   const bugun = new Date().toISOString().slice(0, 10);
+  const [kisiler, eskiMecralar] = await Promise.all([
+    prisma.kullanici.findMany({ where: { aktifMi: true }, select: { adSoyad: true }, orderBy: { adSoyad: "asc" } }),
+    prisma.dosyaMasrafi.findMany({ where: { mecra: { not: null } }, distinct: ["mecra"], select: { mecra: true }, take: 30 }),
+  ]);
+  const mecralar = [...new Set([...VARSAYILAN_MECRALAR, ...eskiMecralar.map((m) => m.mecra!)])];
+  const mecraAlani = (
+    <Alan>
+      <Etiket htmlFor={`${idOnEki}mecra`}>Mecra</Etiket>
+      <Girdi id={`${idOnEki}mecra`} name="mecra" list={`${idOnEki}mecralar`} placeholder="UYAP, haciz…" defaultValue={duzenlemeVerisi?.mecra ?? ""} />
+      <datalist id={`${idOnEki}mecralar`}>{mecralar.map((m) => <option key={m} value={m} />)}</datalist>
+    </Alan>
+  );
+  const personelAlani = (
+    <Alan>
+      <Etiket htmlFor={`${idOnEki}personel`}>Personel</Etiket>
+      <Girdi id={`${idOnEki}personel`} name="personel" list={`${idOnEki}kisiler`} defaultValue={duzenlemeVerisi ? (duzenlemeVerisi.personel ?? "") : varsayilanPersonel} />
+      <datalist id={`${idOnEki}kisiler`}>{kisiler.map((k) => <option key={k.adSoyad} value={k.adSoyad} />)}</datalist>
+    </Alan>
+  );
+  const tarihAlani = (
+    <Alan>
+      <Etiket htmlFor={`${idOnEki}tarih`}>Tarih</Etiket>
+      <TarihYaziAlani id={`${idOnEki}tarih`} name="tarih" defaultValue={duzenlemeVerisi?.tarih ?? bugun} />
+    </Alan>
+  );
+
+  if (satir) {
+    const cariKod = cariKodlar.find((k) => k.kod === varsayilanCariKod) ?? cariKodlar[0];
+    return (
+      <HataliForm action={action} className="form-satir flex w-full flex-wrap items-end gap-2">
+        {dosyaSecimi?.sabitDosyaId && <input type="hidden" name="dosyaId" value={dosyaSecimi.sabitDosyaId} />}
+        <div className="w-44">{tarihAlani}</div>
+        <MasrafTuruTutarAlani turler={turler} turDuzenleyici={turDuzenleyici} idOnEki={idOnEki} />
+        <div className="w-40">{mecraAlani}</div>
+        <div className="w-52">{personelAlani}</div>
+        <div className="min-w-48 flex-1">
+          <Alan>
+            <Etiket htmlFor={`${idOnEki}aciklama`}>Açıklama</Etiket>
+            <Girdi id={`${idOnEki}aciklama`} name="aciklama" required />
+          </Alan>
+        </div>
+        <GonderButonu>Para Çıkışı Ekle</GonderButonu>
+        <details className="basis-full">
+          <summary className="cursor-pointer text-xs text-white/55">Müvekkile yansır · {cariKod?.etiket} · hesap ve diğerleri (değiştir)</summary>
+          <div className="mt-2 flex flex-wrap items-start gap-3">
+            <MasrafYansitmaSecici idOnEki={idOnEki} varsayilanHedef="MUVEKKIL" karsiTaraflar={karsiTaraflar} />
+            <div className="w-64">
+              <Alan>
+                <Etiket htmlFor={`${idOnEki}hesapId`}>Paranın çıktığı hesap</Etiket>
+                <HesapSecici id={`${idOnEki}hesapId`} hesaplar={hesaplar} />
+              </Alan>
+            </div>
+            <div className="w-52">
+              <Alan>
+                <Etiket htmlFor={`${idOnEki}cariKodId`}>Cari kod</Etiket>
+                <Secim id={`${idOnEki}cariKodId`} name="cariKodId" defaultValue={cariKod?.id}>
+                  {cariKodlar.map((k) => <option key={k.id} value={k.id}>{k.etiket}</option>)}
+                </Secim>
+              </Alan>
+            </div>
+          </div>
+        </details>
+        <div className="basis-full">
+          <TarihTeyitKutusu />
+        </div>
+      </HataliForm>
+    );
+  }
 
   return (
-    <HataliForm action={action} className={kompakt ? `${satirli ? "form-satirli " : ""}flex w-full min-w-0 flex-col gap-1 [&>*]:min-w-0 [&_.col-span-1]:w-full` : "glass grid grid-cols-1 gap-3 rounded-2xl p-4 sm:grid-cols-2 md:grid-cols-4"}>
+    <HataliForm action={action} className={kompakt ? "flex w-full min-w-0 flex-col gap-1 [&>*]:min-w-0 [&_.col-span-1]:w-full" : "glass grid grid-cols-1 gap-3 rounded-2xl p-4 sm:grid-cols-2 md:grid-cols-4"}>
       {dosyaSecimi?.sabitDosyaId && <input type="hidden" name="dosyaId" value={dosyaSecimi.sabitDosyaId} />}
       {dosyaSecimi && !dosyaSecimi.sabitDosyaId && (
         <Alan>
@@ -113,13 +188,15 @@ export async function MasrafFormu({
           </Alan>
         </>
       )}
+      {!sade && mecraAlani}
+      {!sade && personelAlani}
       <div className="col-span-1 sm:col-span-2 md:col-span-4">
         <Alan>
           <Etiket htmlFor={`${idOnEki}aciklama`}>Açıklama</Etiket>
           <MetinAlani id={`${idOnEki}aciklama`} name="aciklama" rows={sade ? 1 : 2} required defaultValue={duzenlemeVerisi?.aciklama ?? ""} />
         </Alan>
       </div>
-      <div className={`col-span-1 sm:col-span-2 md:col-span-4 ${satirli ? "mt-2 flex justify-end" : ""}`}>
+      <div className="col-span-1 sm:col-span-2 md:col-span-4">
         <GonderButonu>{duzenlemeVerisi ? "Para Çıkışını Güncelle" : sade ? "Masraf Ekle" : "Para Çıkışı Ekle"}</GonderButonu>
       </div>
     </HataliForm>

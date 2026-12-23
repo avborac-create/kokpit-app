@@ -122,7 +122,7 @@ function MasrafSatiri({
         </span>
       </td>
       <td className="px-4 py-1.5 text-white/60">{masraf.tur.etiket}</td>
-      <td className="px-4 py-1.5 text-white/85">{masraf.aciklama}</td>
+      <td className="px-4 py-1.5 text-white/85">{masraf.aciklama}{(masraf.mecra || masraf.personel) && <span className="block text-xs text-white/45">{[masraf.mecra, masraf.personel].filter(Boolean).join(" · ")}</span>}</td>
       <td className="whitespace-nowrap px-4 py-1.5 text-right font-medium tabular-nums text-white">{sayiFormatlayici.format(Number(masraf.tutar))}</td>
       <td className="whitespace-nowrap px-4 py-1.5 text-right tabular-nums text-white/60">—</td>
       <td className="px-4 py-1.5">

@@ -16,6 +16,8 @@ export default async function MasrafDuzenlemeSayfasi({
 
   const duzenlemeVerisi = {
     tarihTeyit: masraf.tarihTeyitGerekli,
+    mecra: masraf.mecra,
+    personel: masraf.personel,
     tarih: masraf.tarih.toISOString().slice(0, 10),
     cariKodId: masraf.cariKodId,
     turId: masraf.turId,
