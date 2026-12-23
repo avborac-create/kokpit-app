@@ -1,3 +1,4 @@
+import { asamaKisaltmasi, type AlacakDuzenleme } from "./odeme-asamasi";
 import { turAdi } from "@/modules/dava-dosyasi/lib/harcama-turu";
 import { prisma } from "@/core/db/prisma";
 import { dosyaKisaNo } from "@/modules/dava-dosyasi/lib/kokpit-no";
@@ -22,7 +23,7 @@ export type DefterSatiri = {
   alacak: number;
   silme?: SilmeKaynagi;
   duzenleHref?: string;
-  tahsilDegistir?: { id: string; tahsilEdildiMi: boolean };
+  tahsilDegistir?: AlacakDuzenleme;
 };
 
 const AKDI_VEKALET_KODU = "akdi_vekalet_hesabi";
@@ -158,13 +159,22 @@ export async function borcluDefteri(dosyaId: string): Promise<DefterSatiri[]> {
       borc: Number(a.tutar),
       alacak: 0,
       silme: { tip: "karsiTarafAlacagi", id: a.id },
-      tahsilDegistir: { id: a.id, tahsilEdildiMi: a.tahsilEdildiMi },
+      tahsilDegistir: {
+        id: a.id,
+        tahsilEdildiMi: a.tahsilEdildiMi,
+        tutar: Number(a.tutar),
+        aciklama: a.aciklama,
+        asama: a.odemeAsamasi,
+        tahsilTarihi: a.tahsilTarihi?.toISOString().slice(0, 10) ?? null,
+        dekontAd: a.dekontAd,
+        sonIz: a.izler.at(-1) ?? null,
+      },
     });
     if (a.tahsilEdildiMi) {
       satirlar.push({
         id: `tahsil-${a.id}`,
         tarih: a.tahsilTarihi ?? a.olusturmaTarihi,
-        aciklama: `Tahsil edildi — ${a.aciklama}`,
+        aciklama: `${asamaKisaltmasi(a.odemeAsamasi) ? `Ödendi (${asamaKisaltmasi(a.odemeAsamasi)})` : "Tahsil edildi"} — ${a.aciklama}`,
         borc: 0,
         alacak: Number(a.tutar),
       });

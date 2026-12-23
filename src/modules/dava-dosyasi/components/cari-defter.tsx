@@ -120,11 +120,7 @@ export function CariDefter({
                 <td className="px-4 py-3">
                   <div className="flex items-center justify-end gap-2">
                     {s.tahsilDegistir && (
-                      <TahsilDegistirButonu
-                        alacakId={s.tahsilDegistir.id}
-                        dosyaId={dosyaId}
-                        tahsilEdildiMi={s.tahsilDegistir.tahsilEdildiMi}
-                      />
+                      <TahsilDegistirButonu alacak={s.tahsilDegistir} dosyaId={dosyaId} />
                     )}
                     {s.duzenleHref && (
                       <Link href={s.duzenleHref} className="text-xs text-[#6db8ff] hover:underline">
