@@ -164,7 +164,7 @@ const SUTUN_HUCRELERI: Record<string, (dosya: Dosya, sifatlar: SifatSecenegi[], 
 
 const VARSAYILAN_GENISLIK = 130;
 const VARSAYILAN_GENISLIKLER: Record<string, number> = {
-  kayitNo: 150,
+  kayitNo: 110,
   buroNo: 60,
   tur: 90,
   birimAdi: 232,
@@ -400,7 +400,7 @@ function SutunBasligi({
 
   return (
     <th
-      className={`group/baslik relative select-none whitespace-nowrap py-2 text-left text-sm font-medium ${ilk ? "pl-3 pr-2.5" : "px-2.5"} ${siralanabilir && !duzenliyor ? "cursor-grab" : ""} ${suruklenen ? "opacity-40" : ""} ${hedefMi ? (hedefSag ? "shadow-[inset_-3px_0_0_var(--accent)]" : "shadow-[inset_3px_0_0_var(--accent)]") : ""}`}
+      className={`group/baslik relative select-none whitespace-nowrap py-2 text-left text-sm font-medium ${ilk ? "pl-2.5 pr-2" : "px-2"} ${siralanabilir && !duzenliyor ? "cursor-grab" : ""} ${suruklenen ? "opacity-40" : ""} ${hedefMi ? (hedefSag ? "shadow-[inset_-3px_0_0_var(--accent)]" : "shadow-[inset_3px_0_0_var(--accent)]") : ""}`}
       style={{ width: genislik }}
       draggable={siralanabilir && !duzenliyor}
       onDragStart={(e) => {
@@ -826,8 +826,8 @@ export function DosyalarTablosu({
     let enUzun = (sutunEtiketleri[anahtar] ?? anahtar).length;
     for (const { dosya } of satirlar)
       enUzun = Math.max(enUzun, olcu(dosya).length);
-    const ek = 28 + (i === 0 ? 44 + ilkEk : 0) + (anahtar === "durum" || anahtar === "asama" ? 16 : 0);
-    const tam = Math.max(MIN_GENISLIK, Math.ceil(enUzun * KARAKTER_GENISLIGI + ek));
+    const ek = 22 + (i === 0 ? 30 + ilkEk : 0) + (anahtar === "durum" || anahtar === "asama" ? 40 : 0);
+    const tam = Math.max(anahtar === "durum" || anahtar === "asama" ? 110 : MIN_GENISLIK, Math.ceil(enUzun * KARAKTER_GENISLIGI + ek));
     if (HER_ZAMAN_SIGAN_SUTUNLAR.includes(anahtar)) {
       // Üst sınır yok: içerik neyse sütun o kadar geniş olur.
       otomatik[anahtar] = tam;
@@ -1150,7 +1150,7 @@ export function DosyalarTablosu({
                 {gorunurSutunlar.map((anahtar, sutunIndex) => (
                   <td
                     key={anahtar}
-                    className={`${sutunIndex === 0 ? "pl-3 pr-2.5" : "px-2.5"} py-1.5 ${anahtar === "konu" ? "text-white/85" : "text-white/60"}`}
+                    className={`${sutunIndex === 0 ? "pl-2.5 pr-2" : "px-2"} py-1 [@media(pointer:coarse)]:py-1.5 ${anahtar === "konu" ? "text-white/85" : "text-white/60"}`}
                   >
                     {sutunIndex === 0 ? (
                       <div className="flex items-center gap-1">
