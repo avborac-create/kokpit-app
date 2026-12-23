@@ -13,6 +13,7 @@ export const DAVA_DOSYALARI_SUTUN_ETIKETLERI: Record<string, string> = {
   sifat: "Sıfat",
   muvekkiller: "Müvekkil",
   karsiTaraflar: "Karşı Taraf",
+  davaKonusu: "Davanın konusu",
   sorumluAvukat: "Sorumlu Avukat",
   durum: "Durum",
 };
@@ -21,6 +22,7 @@ export const DAVA_DOSYALARI_SUTUN_ETIKETLERI: Record<string, string> = {
 export const DAVA_DOSYALARI_SUTUN_ACIKLAMALARI: Record<string, string> = {
   buroNo: "OBJEKT BÜRO NO",
   sifat: "Müvekkilin dosyadaki sıfatı (sanık, müşteki, ilgili, alacaklı…) · hücreye tıklayıp değiştirin ya da yeni sıfat yazın",
+  davaKonusu: "Suç tipi, mahkemeden istenen ya da dava konusu işlem · hücreye tıklayıp ekleyin ya da değiştirin",
   tur: "Tür (Dava › Hukuk, İcra…) · Konu (Çek, Bono…)",
 };
 

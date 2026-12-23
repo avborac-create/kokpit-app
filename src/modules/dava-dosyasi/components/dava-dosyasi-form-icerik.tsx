@@ -1,5 +1,6 @@
 "use client";
 
+import { konuTuru } from "@/modules/dava-dosyasi/lib/davanin-konusu";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Alan, Etiket, Girdi, Secim } from "@/core/ui/form";
 import { FormKarti } from "@/core/ui/form-karti";
@@ -229,15 +230,19 @@ export function DavaDosyasiFormIcerik({
     ),
     davaKonusu: () => (
       <Alan>
-        <Etiket htmlFor="davaKonusu">{bilgi("davaKonusu", "Dava Konusu")}</Etiket>
+        <Etiket htmlFor="davaKonusu">{bilgi("davaKonusu", konuSecimi.ad)}</Etiket>
         <Girdi
           id="davaKonusu"
           name="davaKonusu"
           required
           maxLength={120}
-          placeholder="Kısaca yazın: Tasarrufun iptali, Kira tespit, Menfi tespit, İstirdat…"
+          list="dava-konusu-onerileri"
+          placeholder="Seçin ya da kısaca yazın"
           defaultValue={g?.davaKonusu ?? dosya?.davaKonusu ?? ""}
         />
+        <datalist id="dava-konusu-onerileri">
+          {konuSecimi.oneriler.map((o) => <option key={o} value={o} />)}
+        </datalist>
       </Alan>
     ),
     buroNo: () => (
@@ -273,6 +278,10 @@ export function DavaDosyasiFormIcerik({
   const [sinifTurId, setSinifTurId] = useState(dosya?.turId ?? g?.turId ?? dosyaTurleri.find((t) => t.kod === "dava_dosyasi")?.id ?? "");
   const [sinifKolId, setSinifKolId] = useState(g?.yargiKoluId ?? dosya?.yargiKoluId ?? "");
   const sinifSecim = { turId: sinifTurId, setTurId: setSinifTurId, kolId: sinifKolId, setKolId: setSinifKolId };
+  const turKodu = dosyaTurleri.find((t) => t.id === sinifTurId)?.kod;
+  const konuSecimi = konuTuru(
+    turKodu === "icra_dosyasi" ? "İcra" : turKodu === "cmk_dosyasi" ? "CMK" : (yargiKollari.find((k) => k.id === sinifKolId)?.etiket ?? ""),
+  );
   const sinifOzellikleri = {
     turler: dosyaTurleri,
     yargiKollari,

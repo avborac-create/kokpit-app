@@ -14,6 +14,8 @@ import {
 import { dosyaNoAyristir, sorusturmaMi } from "@/modules/dava-dosyasi/lib/dosya-kimligi";
 import { etiketleriKaydet } from "@/core/arayuz-etiketi/actions";
 import { sutunSirasiniVarsayilanYap } from "@/core/tablo-duzeni/actions";
+import { KonuHucresi } from "./konu-hucresi";
+import { konuTuru } from "@/modules/dava-dosyasi/lib/davanin-konusu";
 import { SifatHucresi, type SifatSecenegi } from "./sifat-hucresi";
 import { TopluIslemCubugu } from "./toplu-islem-cubugu";
 import { torbaKumeMi } from "@/modules/dava-dosyasi/lib/kume-torba";
@@ -75,6 +77,7 @@ const OLCU_METINLERI: Record<string, (dosya: Dosya) => string> = {
   karsiTaraflar: (d) =>
     (d.karsiTaraflar[0]?.karsiTaraf.ad ?? "—") + (d.karsiTaraflar.length > 1 ? ` +${d.karsiTaraflar.length - 1}` : ""),
   sifat: (d) => sifatMetni(d),
+  davaKonusu: (d) => d.davaKonusu ?? "+ konu ekle",
   muvekkiller: (d) =>
     d.muvekkiller.map((m) => m.musteri.adSoyadUnvan).join(", ") || "—",
   durum: (d) => d.durum.etiket,
@@ -88,6 +91,7 @@ const FILTRE_DEGERLERI: Record<string, (dosya: Dosya) => string[]> = {
   birimAdi: (d) => [d.birimAdi ?? "—"],
   karsiTaraflar: (d) => (d.karsiTaraflar.length > 0 ? d.karsiTaraflar.map((kt) => kt.karsiTaraf.ad) : ["—"]),
   sifat: (d) => [sifatMetni(d)],
+  davaKonusu: (d) => [d.davaKonusu?.trim() || "—"],
   muvekkiller: (d) => (d.muvekkiller.length > 0 ? d.muvekkiller.map((m) => m.musteri.adSoyadUnvan) : ["—"]),
   durum: (d) => [d.durum.etiket],
   sorumluAvukat: (d) => [d.sorumluAvukat?.adSoyad ?? "—"],
@@ -128,6 +132,10 @@ const SUTUN_HUCRELERI: Record<string, (dosya: Dosya, sifatlar: SifatSecenegi[]) 
   sifat: (dosya, sifatlar) => (
     <SifatHucresi dosyaId={dosya.id} metin={sifatMetni(dosya)} secilenId={dosya.muvekkilSifatiId} sifatlar={sifatlar} />
   ),
+  davaKonusu: (dosya) => {
+    const tur = konuTuru(turMetni(dosya));
+    return <KonuHucresi dosyaId={dosya.id} konu={dosya.davaKonusu?.trim() ?? ""} kutuAdi={tur.ad} oneriler={tur.oneriler} />;
+  },
   muvekkiller: (dosya) =>
     dosya.muvekkiller.map((m) => m.musteri.adSoyadUnvan).join(", ") || "—",
   durum: (dosya) => (
@@ -148,6 +156,7 @@ const VARSAYILAN_GENISLIKLER: Record<string, number> = {
   dosyaTipi: 100,
   konu: 220,
   sifat: 110,
+  davaKonusu: 200,
   muvekkiller: 175,
   karsiTaraflar: 219,
   sorumluAvukat: 120,
