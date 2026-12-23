@@ -819,6 +819,13 @@ model KarsiTarafAlacagi {
 
   tahsilEdildiMi Boolean   @default(false)
   tahsilTarihi   DateTime?
+  // Odemenin asamasi: IKO (icraya konulmadan odendi) | IKSO (icraya konulduktan sonra odendi). Bos = secilmedi.
+  odemeAsamasi String?
+  dekontUrl    String?
+  dekontAd     String?
+  dekontTur    String?
+  // Kim, ne zaman, ne degistirdi (bkz. izSatiri).
+  izler        String[] @default([])
 
   olusturmaTarihi DateTime @default(now())
 

@@ -1,3 +1,4 @@
+import type { AlacakDuzenleme } from "./odeme-asamasi";
 import { turAdi } from "@/modules/dava-dosyasi/lib/harcama-turu";
 import { prisma } from "@/core/db/prisma";
 import { avansAkisi, masrafHesabiSayilir, type AvansOlayi } from "./avans-durumu";
@@ -50,7 +51,7 @@ export type DefterSatiri = {
   // Tarih kesin degil: giris tarihi yazildi, teyit edilecek
   tarihTeyit?: boolean;
   // Karsi taraf alacagi satirinda "tahsil edildi / edilmedi" degistirme dugmesi
-  tahsilDegistir?: { id: string; tahsilEdildiMi: boolean };
+  tahsilDegistir?: AlacakDuzenleme;
   // Defterde sayfa acmadan (yerinde) duzenleme icin; virmanda yalniz tarih + tutar
   duzenle?: SatirDuzenleme;
   turetilmis?: boolean;
