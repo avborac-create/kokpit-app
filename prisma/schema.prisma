@@ -877,6 +877,18 @@ model DosyaMasrafi {
   karsiTarafId   String?
   karsiTaraf     KarsiTaraf?          @relation(fields: [karsiTarafId], references: [id], onDelete: SetNull)
 
+  // Harcama takibi (hepsi isteğe bağlı; eski kayıtlar boş kalır).
+  // Müvekkilden isteme: Ödeme Talebi bağı ya da talep dışı "zaten istedim" notu.
+  odemeTalebiId     String?
+  istenmeTarihi     DateTime?
+  istenmeNotu       String?
+  // Karşı taraftan alınabilir mi: HAYIR | EVET | BELIRSIZ (null = sorulmadı).
+  karsiTahsil       String?
+  karsiTahsilTarihi DateTime?
+  dekontBekleniyor  Boolean   @default(false)
+  // Kim, ne zaman, ne değiştirdi.
+  izler             String[]  @default([])
+
   olusturmaTarihi DateTime @default(now())
 
   @@index([dosyaId])

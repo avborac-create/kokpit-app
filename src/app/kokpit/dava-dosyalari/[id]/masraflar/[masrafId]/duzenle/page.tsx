@@ -25,6 +25,7 @@ export default async function MasrafDuzenlemeSayfasi({
     aciklama: masraf.aciklama,
     yansitmaHedefi: masraf.yansitmaHedefi,
     karsiTarafId: masraf.karsiTarafId,
+    karsiTahsil: masraf.karsiTahsil,
     hesapId: masraf.hesapId,
   };
   const karsiTaraflar = await prisma.karsiTaraf.findMany({

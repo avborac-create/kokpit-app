@@ -24,6 +24,7 @@ export type MasrafDuzenlemeVerisi = {
   aciklama: string;
   yansitmaHedefi?: "MUVEKKIL" | "BURO" | "BORCLU";
   karsiTarafId?: string | null;
+  karsiTahsil?: string | null;
   hesapId?: string | null;
 };
 
@@ -107,24 +108,27 @@ export async function MasrafFormu({
           </Alan>
         </div>
         <GonderButonu>Para Çıkışı Ekle</GonderButonu>
+        <div className="w-64">
+          <Alan>
+            <Etiket htmlFor={`${idOnEki}hesapId`}>Parayı kim ödedi? (hesap)</Etiket>
+            <HesapSecici id={`${idOnEki}hesapId`} hesaplar={hesaplar} />
+          </Alan>
+        </div>
+        <div className="basis-full">
+          <MasrafYansitmaSecici idOnEki={idOnEki} zorunlu varsayilanHedef="MUVEKKIL" karsiTaraflar={karsiTaraflar} />
+        </div>
+        <label className="flex basis-full items-center gap-2 text-sm text-white/70">
+          <input type="checkbox" name="dekontBekleniyor" value="1" /> Dekont sonra eklenecek (görev açılır)
+        </label>
         <details className="basis-full">
-          <summary className="cursor-pointer text-xs text-white/55">Müvekkile yansır · {cariKod?.etiket} · hesap ve diğerleri (değiştir)</summary>
-          <div className="mt-2 flex flex-wrap items-start gap-3">
-            <MasrafYansitmaSecici idOnEki={idOnEki} varsayilanHedef="MUVEKKIL" karsiTaraflar={karsiTaraflar} />
-            <div className="w-64">
-              <Alan>
-                <Etiket htmlFor={`${idOnEki}hesapId`}>Paranın çıktığı hesap</Etiket>
-                <HesapSecici id={`${idOnEki}hesapId`} hesaplar={hesaplar} />
-              </Alan>
-            </div>
-            <div className="w-52">
-              <Alan>
-                <Etiket htmlFor={`${idOnEki}cariKodId`}>Cari kod</Etiket>
-                <Secim id={`${idOnEki}cariKodId`} name="cariKodId" defaultValue={cariKod?.id}>
-                  {cariKodlar.map((k) => <option key={k.id} value={k.id}>{k.etiket}</option>)}
-                </Secim>
-              </Alan>
-            </div>
+          <summary className="cursor-pointer text-xs text-white/55">Cari kod: {cariKod?.etiket} (değiştir)</summary>
+          <div className="mt-2 w-52">
+            <Alan>
+              <Etiket htmlFor={`${idOnEki}cariKodId`}>Cari kod</Etiket>
+              <Secim id={`${idOnEki}cariKodId`} name="cariKodId" defaultValue={cariKod?.id}>
+                {cariKodlar.map((k) => <option key={k.id} value={k.id}>{k.etiket}</option>)}
+              </Secim>
+            </Alan>
           </div>
         </details>
         <div className="basis-full">
@@ -181,6 +185,7 @@ export async function MasrafFormu({
             varsayilanHedef={duzenlemeVerisi?.yansitmaHedefi ?? "MUVEKKIL"}
             karsiTaraflar={karsiTaraflar}
             varsayilanKarsiTarafId={duzenlemeVerisi?.karsiTarafId}
+            varsayilanKarsiTahsil={duzenlemeVerisi ? (duzenlemeVerisi.karsiTahsil ?? null) : undefined}
           />
           <Alan>
             <Etiket htmlFor={`${idOnEki}hesapId`}>Masraf hangi hesaptan çıktı?</Etiket>

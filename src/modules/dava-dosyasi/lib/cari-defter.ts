@@ -179,6 +179,10 @@ export async function borcluDefteri(dosyaId: string): Promise<DefterSatiri[]> {
       silme: { tip: "masraf", id: m.id },
       duzenleHref: `/kokpit/dava-dosyalari/${dosyaId}/masraflar/${m.id}/duzenle`,
     });
+    // Harcamalar sekmesinde "tahsil edildi" işaretlenen masraf alacak olarak kapanır.
+    if (m.karsiTahsilTarihi) {
+      satirlar.push({ id: `masraf-tahsil-${m.id}`, tarih: m.karsiTahsilTarihi, aciklama: `Tahsil edildi — ${m.tur.etiket} — ${m.aciklama}`, borc: 0, alacak: Number(m.tutar) });
+    }
   }
   return siraliSatirlar(satirlar);
 }
