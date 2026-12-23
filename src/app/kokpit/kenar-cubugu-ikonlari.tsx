@@ -39,6 +39,15 @@ export function ReceteIkonu(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+// Otopilot: yukle, kontrol et, otomatik gir (yukari ok + tik).
+export function OtopilotIkonu(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Dolu {...props}>
+      <path d="M10 2a.75.75 0 0 1 .53.22l3.5 3.5a.75.75 0 1 1-1.06 1.06L10.75 4.56V12a.75.75 0 0 1-1.5 0V4.56L7.03 6.78a.75.75 0 0 1-1.06-1.06l3.5-3.5A.75.75 0 0 1 10 2M4 13.25a.75.75 0 0 1 .75.75v1.25c0 .14.11.25.25.25h10a.25.25 0 0 0 .25-.25V14a.75.75 0 0 1 1.5 0v1.25A1.75 1.75 0 0 1 15 17H5a1.75 1.75 0 0 1-1.75-1.75V14a.75.75 0 0 1 .75-.75" />
+    </Dolu>
+  );
+}
+
 export function HizliGirisIkonu(props: SVGProps<SVGSVGElement>) {
   return (
     <Dolu {...props}>
