@@ -839,10 +839,7 @@ export default async function DavaDosyasiDetaySayfasi({
       ) : aktifSekme === "harcamalar" ? (
         <div className="glass max-w-xl rounded-2xl p-5">
           <h2 className="mb-1 text-base font-semibold text-white">Para Çıkışı Oluştur</h2>
-          <p className="mb-4 text-sm text-white/55">
-            Kaydedilen harcamaları görmek ve yanlış girileni düzeltmek için{" "}
-            <Link href={`/kokpit/dava-dosyalari/${id}?sekme=ekonomi`} className="text-[var(--link)] underline">Dosya Ekonomisi</Link>.
-          </p>
+          <Link href={`/kokpit/dava-dosyalari/${id}?sekme=ekonomi`} className="mb-3 inline-block text-xs text-[var(--link)] hover:underline">Kayıtlar ve düzeltme →</Link>
           {masrafFormu ?? <p className="text-sm text-white/55">Harcama girebilmek için dosyaya önce müvekkil ekleyin.</p>}
         </div>
       ) : aktifSekme === "notlar" ? (

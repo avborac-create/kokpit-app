@@ -15,6 +15,7 @@ export default async function MasrafDuzenlemeSayfasi({
   if (!dosya || !masraf || masraf.dosyaId !== id) notFound();
 
   const duzenlemeVerisi = {
+    tarihTeyit: masraf.tarihTeyitGerekli,
     tarih: masraf.tarih.toISOString().slice(0, 10),
     cariKodId: masraf.cariKodId,
     turId: masraf.turId,

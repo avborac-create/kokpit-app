@@ -1,5 +1,6 @@
 "use client";
 
+import { TarihTeyitSimgesi } from "@/modules/dava-dosyasi/components/ekonomi/tarih-teyit";
 import { OnayliButon } from "@/core/ui/onayli-buton";
 import { IslemMenusu } from "@/modules/dava-dosyasi/components/ekonomi/islem-menusu";
 import { useTransition } from "react";
@@ -114,7 +115,7 @@ function MasrafSatiri({
 
   return (
     <tr className="border-t border-white/[0.06]">
-      <td className="whitespace-nowrap px-4 py-1.5 text-white/60">{tarihFormatlayici.format(masraf.tarih)}</td>
+      <td className="whitespace-nowrap px-4 py-1.5 text-white/60">{tarihFormatlayici.format(masraf.tarih)}{masraf.tarihTeyitGerekli && <TarihTeyitSimgesi />}</td>
       <td className="px-4 py-1.5">
         <span className="rounded-full bg-white/[0.06] px-2.5 py-0.5 text-xs text-white/70">
           {masraf.cariKod.etiket}
