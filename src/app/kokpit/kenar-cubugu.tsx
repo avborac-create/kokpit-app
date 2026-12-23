@@ -194,7 +194,9 @@ export function KenarCubugu({
         </Grup>
 
         {gorunurMu("receteler") && (
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-3">
+            {/* Kullanici istegi (21 Ara): Araclar bolumu ana menuden ayracla ayrilir (Canta ayraciyla ayni cizgi). */}
+            <div role="separator" className="mx-3 h-px bg-white/15" />
             <BolumBasligi>Araçlar</BolumBasligi>
             <Grup>
               <MenuBagi modul={modulHaritasi.get("receteler")!} ikon={ReceteIkonu} renk="#e0a93d" seciliMi={yolda("/kokpit/receteler")} />
