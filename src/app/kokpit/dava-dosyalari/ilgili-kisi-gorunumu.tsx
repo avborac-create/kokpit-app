@@ -87,30 +87,27 @@ export function MuvekkilHucresi({ muvekkiller, ilgiliKisiler }: { muvekkiller: s
 export function IlgiliKisiGorunumSecici() {
   const gorunum = useIlgiliKisiGorunumu();
   const secenekler: [IlgiliKisiGorunumu, string][] = [
-    ["A", "A · Altında"],
-    ["B", "B · Yanında"],
-    ["C", "C · +N"],
-    ["KAPALI", "Gösterme"],
+    ["A", "Altında"],
+    ["B", "Yanında"],
+    ["C", "Yalnız sayı"],
+    ["KAPALI", "Gizle"],
   ];
   return (
-    <span className="flex items-center gap-1" title="Müvekkil hanesinde ilgili kişilerin nasıl görüneceği (yalnız sizin ekranınız)">
-      <span className="text-white/50">İlgili kişi:</span>
-      {secenekler.map(([k, e]) => (
-        <button
-          key={k}
-          type="button"
-          onClick={() => yaz(k)}
-          aria-pressed={gorunum === k}
-          className={`rounded-full px-2.5 py-1 ${gorunum === k ? "bg-[#3b6cf6] text-white" : "text-white/60 hover:bg-white/10 hover:text-white"}`}
-        >
-          {e}
-        </button>
-      ))}
-      {gorunum !== "A" && (
-        <button type="button" onClick={() => yaz("A")} className="rounded-full px-2 py-1 text-[var(--link)] hover:bg-white/10">
-          Varsayılana dön
-        </button>
-      )}
-    </span>
+    <div title="Müvekkil hanesinde ilgili kişilerin nasıl görüneceği (yalnız sizin ekranınız)">
+      <p className="pb-1 text-xs font-semibold text-white/70">İlgili kişi (müvekkil hanesinde)</p>
+      <div className="flex flex-wrap gap-1">
+        {secenekler.map(([k, e]) => (
+          <button
+            key={k}
+            type="button"
+            onClick={() => yaz(k)}
+            aria-pressed={gorunum === k}
+            className={`rounded-full px-3 py-1 text-xs font-medium ${gorunum === k ? "bg-[var(--accent-soft)] text-[#6db8ff]" : "bg-white/[0.06] text-white/70 hover:bg-white/10"}`}
+          >
+            {e}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }

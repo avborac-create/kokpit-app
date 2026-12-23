@@ -925,9 +925,10 @@ export function DosyalarTablosu({
         </button>
         <details className="relative">
           <summary className="cursor-pointer list-none rounded-full px-3 py-1 text-white/60 hover:bg-white/10 hover:text-white [&::-webkit-details-marker]:hidden">
-            Sütunlar{gizliSutunlar.length > 0 ? ` (${gizliSutunlar.length} gizli)` : ""}
+            ⚙ Görünüm{gizliSutunlar.length > 0 ? ` (${gizliSutunlar.length} sütun gizli)` : ""}
           </summary>
-          <div className="absolute right-0 z-30 mt-1 w-56 rounded-xl max-md:fixed max-md:inset-x-3 max-md:w-auto max-md:max-h-[60vh] max-md:overflow-y-auto border border-white/20 bg-[var(--yuzey,#1c2432)] p-2 shadow-2xl">
+          <div className="absolute right-0 z-30 mt-1 w-72 rounded-xl max-md:fixed max-md:inset-x-3 max-md:w-auto max-md:max-h-[60vh] max-md:overflow-y-auto border border-white/20 bg-[var(--yuzey,#1c2432)] p-2 shadow-2xl">
+            <p className="px-2 pt-1 text-xs font-semibold text-white/70">Sütunlar</p>
             <p className="px-2 pb-1 text-xs text-white/40">Sırayı değiştirmek için okları kullanın ya da tablo başlığını sürükleyip bırakın.</p>
             {siraliSutunlar.map((anahtar, i) => (
               <div key={anahtar} className="flex items-center gap-1 rounded-lg px-2 py-1 text-sm text-white hover:bg-white/10">
@@ -986,56 +987,53 @@ export function DosyalarTablosu({
                 Tümünü göster
               </button>
             )}
+            <div className="mt-2 border-t border-white/10 px-2 pt-2">
+              <IlgiliKisiGorunumSecici />
+            </div>
+            <div className="mt-2 border-t border-white/10 px-2 pt-2">
+              <p className="pb-1 text-xs font-semibold text-white/70">Satır görünümü</p>
+              <div className="flex flex-wrap gap-1" role="group" aria-label="Satır görünümü">
+                {([["A", "Sade", "Sade liste"], ["C", "Renk şeritli", "Satır kenarında Açık/Kapalı rengi ve Hepsi/Açık/Kapalı süzgeci"]] as const).map(([g, e, t]) => (
+                  <button
+                    key={g}
+                    type="button"
+                    title={t}
+                    onClick={() => gorunumDegistir(g)}
+                    aria-pressed={gorunum === g}
+                    className={`rounded-full px-3 py-1 text-xs font-medium ${gorunum === g ? "bg-[var(--accent-soft)] text-[#6db8ff]" : "bg-white/[0.06] text-white/70 hover:bg-white/10"}`}
+                  >
+                    {e}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {anaDosyaIdleri.length > 0 && (
+              <div className="mt-2 border-t border-white/10 px-2 pt-2">
+                <p className="pb-1 text-xs font-semibold text-white/70">Kümeler</p>
+                <div className="flex flex-wrap gap-1">
+                  <button type="button" onClick={tumunuGenislet} disabled={daraltilmis.size === 0} className="rounded-full bg-white/[0.06] px-3 py-1 text-xs text-white/70 hover:bg-white/10 disabled:opacity-40">
+                    Tümünü genişlet
+                  </button>
+                  <button type="button" onClick={tumunuDaralt} disabled={daraltilmis.size >= anaDosyaIdleri.length} className="rounded-full bg-white/[0.06] px-3 py-1 text-xs text-white/70 hover:bg-white/10 disabled:opacity-40">
+                    Tümünü daralt
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </details>
-        <IlgiliKisiGorunumSecici />
-        <span className="ml-auto flex flex-wrap items-center gap-1 text-white/50" role="group" aria-label="Liste görünümü">
-          Görünüm:
-          {(["A", "C"] as const).map((g) => (
+        {gorunum === "C" &&
+          ([["hepsi", `Hepsi ${tumDosyalar.length}`], ["acik", `Açık ${tumDosyalar.length - kapaliSayi}`], ["kapali", `Kapalı ${kapaliSayi}`]] as const).map(([k, e]) => (
             <button
-              key={g}
+              key={k}
               type="button"
-              onClick={() => gorunumDegistir(g)}
-              aria-pressed={gorunum === g}
-              title={g === "A" ? "Sade liste" : "Kenar rengi ve süzgeç çipleri"}
-              className={`rounded-full px-3 py-1 font-medium ${gorunum === g ? "bg-[var(--accent-soft)] text-[#6db8ff]" : "bg-white/[0.06] text-white/70 hover:bg-white/10"}`}
+              onClick={() => setAcikKapali(k)}
+              aria-pressed={acikKapali === k}
+              className={`rounded-full px-3 py-1 font-medium ${acikKapali === k ? "bg-[var(--accent-soft)] text-[#6db8ff]" : "bg-white/[0.06] text-white/70 hover:bg-white/10"}`}
             >
-              {g}
+              {e}
             </button>
           ))}
-          {gorunum === "C" &&
-            ([["hepsi", `Hepsi ${tumDosyalar.length}`], ["acik", `Açık ${tumDosyalar.length - kapaliSayi}`], ["kapali", `Kapalı ${kapaliSayi}`]] as const).map(([k, e]) => (
-              <button
-                key={k}
-                type="button"
-                onClick={() => setAcikKapali(k)}
-                aria-pressed={acikKapali === k}
-                className={`rounded-full px-3 py-1 font-medium ${acikKapali === k ? "bg-[var(--accent-soft)] text-[#6db8ff]" : "bg-white/[0.06] text-white/70 hover:bg-white/10"}`}
-              >
-                {e}
-              </button>
-            ))}
-        </span>
-        {anaDosyaIdleri.length > 0 && (
-          <>
-            <button
-              type="button"
-              onClick={tumunuGenislet}
-              disabled={daraltilmis.size === 0}
-              className="rounded-full px-3 py-1 text-white/60 hover:bg-white/10 hover:text-white disabled:opacity-40 disabled:hover:bg-transparent"
-            >
-              Tümünü genişlet
-            </button>
-            <button
-              type="button"
-              onClick={tumunuDaralt}
-              disabled={daraltilmis.size >= anaDosyaIdleri.length}
-              className="rounded-full px-3 py-1 text-white/60 hover:bg-white/10 hover:text-white disabled:opacity-40 disabled:hover:bg-transparent"
-            >
-              Tümünü daralt
-            </button>
-          </>
-        )}
       </div>
       <div className={`glass overflow-x-auto rounded-2xl`}>
         <table
