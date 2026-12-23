@@ -849,6 +849,8 @@ model DosyaMasrafi {
   kalem   SecenekDegeri? @relation("DosyaMasrafiKalemi", fields: [kalemId], references: [id])
 
   tarih    DateTime
+  // Tarih kesin bilinmiyorsa işaretlenir; netleşince Düzenle'den kaldırılır.
+  tarihTeyitGerekli Boolean @default(false)
   aciklama String
   tutar    Decimal  @db.Decimal(14, 2)
 
