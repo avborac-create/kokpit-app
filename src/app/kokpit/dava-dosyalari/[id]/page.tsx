@@ -623,11 +623,7 @@ export default async function DavaDosyasiDetaySayfasi({
       <KunyeSeridi id="dosya-kunye" className="mb-2 md:!static md:mb-1 md:!py-1.5 md:!shadow-none md:!backdrop-blur-none">
         <div className="relative flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
           <div className="min-w-[min(100%,22rem)] flex-1">
-            <div className="md:flex md:flex-wrap md:items-center md:gap-x-3 md:gap-y-1">
             <div className="flex flex-wrap items-center gap-1.5 max-md:pr-28">
-              <span className="hidden rounded-full border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-2 py-0 text-xs font-semibold uppercase tracking-widest text-[#8fb4e8] md:inline">
-                Dosya Kartı
-              </span>
               <span
                 className="rounded-md bg-white/[0.08] px-2 py-0.5 font-mono text-xs font-semibold tracking-wide text-white"
                 title={dosya.anaDosya ? `Eski numarası: ${kayitNoGoster(dosya.kayitNo)}` : "Kokpit No"}
@@ -652,12 +648,12 @@ export default async function DavaDosyasiDetaySayfasi({
               {kullanici && <YildizDugmesi dosyaId={dosya.id} listeler={cantaListeleri} />}
             </div>
 
-            <h1 className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-lg font-semibold tracking-tight text-white sm:text-xl md:mt-0">
+            <h1 className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-lg font-bold tracking-tight text-white sm:text-[1.35rem]">
               {dosya.birimAdi || dosya.dosyaNo ? (
                 <>
                   {dosya.birimAdi && <span>{dosya.birimAdi}</span>}
                   {dosya.dosyaNo && (
-                    <span className="rounded-lg bg-[var(--accent-soft)] px-2 py-0 text-lg text-[#8fb4e8] sm:px-2.5 sm:text-xl">
+                    <span className="text-[#5ac8fa]">
                       {dosya.dosyaNo}
                     </span>
                   )}
@@ -672,41 +668,33 @@ export default async function DavaDosyasiDetaySayfasi({
                 <span>{dosya.hukukiIliskiTuru?.etiket ?? (dosya.davaKonusu || dosya.konu)}</span>
               )}
             </h1>
-            </div>
             {/* Davacı solda, davalı sağda: müvekkil davalıysa karşı taraf kutusu öne (sola), müvekkil kutusu arkaya (sağa) geçer. */}
-            <div className="kunye-detay mt-1.5 grid grid-cols-1 items-stretch gap-1.5 text-sm md:mt-1 md:flex md:flex-wrap md:gap-1.5 [&_.tikon]:!h-6 [&_.tikon]:!w-6 [&_.tikon]:!text-xs [&_.tsatir]:!px-2.5 [&_.tsatir]:!py-1 md:[&_.tikon]:!hidden md:[&_.tsatir]:!px-2 md:[&_.tsatir]:!py-0.5 md:[&_.tsatir_.etiket-ust]:!mr-1.5 md:[&_.tsatir_.etiket-ust]:!inline">
-              <div className={`tsatir tsatir-muv ${muvekkilDavali ? "order-2" : "order-1"}`}>
-                <span className="tikon" aria-hidden>👤</span>
-                <div className="min-w-0 flex-1">
-                  <span className="muv-etiket etiket-ust block text-xs font-semibold uppercase tracking-wider sm:text-xs">
-                    Müvekkil{dosya.muvekkilSifatiDegeri && !(dosya.muvekkilSifati === "BORCLU" && dosya.tur?.kod !== "icra_dosyasi") ? ` · ${dosya.muvekkilSifatiDegeri.etiket}` : ""}
-                  </span>
-                  <span className="break-words text-sm font-medium text-white sm:text-base">
-                    <MuvekkilAdlari muvekkiller={dosya.muvekkiller.map((m) => ({ id: m.musteriId, ad: m.musteri.adSoyadUnvan, kimlikNo: m.musteri.kimlikNo, tuzel: m.musteri.tip.kod === "tuzel_kisi" }))} serbestAd={dosya.cmkEki?.muvekkilAdi} serbestTckn={dosya.cmkEki?.tckn} />
-                  </span>
-                </div>
+            <dl className="kunye-detay mt-1.5 grid grid-cols-1 gap-y-1.5 border-t border-white/10 pt-1.5 md:flex md:flex-wrap">
+              <div className={`min-w-0 md:border-l md:border-white/15 md:px-5 ${muvekkilDavali ? "order-2" : "order-1 md:!border-l-0 md:!pl-0"}`}>
+                <dt className="muv-etiket text-xs">Müvekkil</dt>
+                <dd className="break-words text-base font-semibold text-white">
+                  <MuvekkilAdlari muvekkiller={dosya.muvekkiller.map((m) => ({ id: m.musteriId, ad: m.musteri.adSoyadUnvan, kimlikNo: m.musteri.kimlikNo, tuzel: m.musteri.tip.kod === "tuzel_kisi" }))} serbestAd={dosya.cmkEki?.muvekkilAdi} serbestTckn={dosya.cmkEki?.tckn} />
+                </dd>
               </div>
-              <div className={`tsatir tsatir-karsi ${muvekkilDavali ? "order-1" : "order-2"}`}>
-                <span className="tikon tikon-karsi" aria-hidden>⚖</span>
-                <div className="min-w-0 flex-1">
-                  <span className="karsi-etiket etiket-ust block text-xs font-semibold uppercase tracking-wider sm:text-xs">Karşı Taraf</span>
-                  <span className="break-words text-sm font-medium text-white sm:text-base">
-                    <NumaraliAdlar adlar={dosya.karsiTaraflar.map((kt) => kt.karsiTaraf.ad)} />
-                  </span>
-                </div>
+              <div className={`min-w-0 md:border-l md:border-white/15 md:px-5 ${muvekkilDavali ? "order-1 md:!border-l-0 md:!pl-0" : "order-2"}`}>
+                <dt className="karsi-etiket text-xs">Karşı Taraf</dt>
+                <dd className="break-words text-base font-semibold text-white">
+                  <NumaraliAdlar adlar={dosya.karsiTaraflar.map((kt) => kt.karsiTaraf.ad)} />
+                </dd>
               </div>
               {(dosya.birimAdi || dosya.dosyaNo) && (
-                <div className="tsatir tsatir-konu order-3">
-                  <span className="tikon tikon-konu" aria-hidden>§</span>
-                  <div className="min-w-0 flex-1">
-                    <span className="konu-etiket etiket-ust block text-xs font-semibold uppercase tracking-wider sm:text-xs">Konu</span>
-                    <span className="break-words text-sm font-medium text-white sm:text-base">
-                      {dosya.hukukiIliskiTuru?.etiket ?? (dosya.davaKonusu || dosya.konu)}
-                    </span>
-                  </div>
+                <div className="min-w-0 md:border-l md:border-white/15 md:px-5 order-3">
+                  <dt className="text-xs text-white/55">Konu</dt>
+                  <dd className="break-words text-base font-semibold text-white">
+                    {dosya.hukukiIliskiTuru?.etiket || dosya.davaKonusu || dosya.konu || (
+                      <Link href={`/kokpit/dava-dosyalari/${id}/duzenle`} className="text-sm font-medium text-[#ffd60a] hover:underline">
+                        + Konu yaz
+                      </Link>
+                    )}
+                  </dd>
                 </div>
               )}
-            </div>
+            </dl>
           </div>
 
           <div className="flex max-w-full flex-col items-end gap-2 max-md:contents">
