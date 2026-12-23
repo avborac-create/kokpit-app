@@ -3011,6 +3011,7 @@ model OtopilotPartisi {
 
   @@index([olusturmaTarihi])
   @@map("otopilot_partileri")
+}
 
 // "Yabanci Kimlik Kunyesi": yalniz musteri tipi "Yabanci" olan kayitlarda kullanilir.
 // Tum alanlar istege baglidir. Tarihler gg.aa.yyyy metni. "onceki": son kayittan onceki
