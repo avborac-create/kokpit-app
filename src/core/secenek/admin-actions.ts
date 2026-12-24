@@ -146,3 +146,23 @@ export async function secenekDegeriSiraDegistir(id: string, yon: "yukari" | "asa
   revalidatePath(AYARLAR_YOLU);
   updateTag("secenek-listeleri");
 }
+
+// Kodda sabit olan bir listeyi ilk duzenlemede veritabanina kurar (yalniz eksikse; var olana dokunmaz).
+export async function secenekListesiniHazirla(listeAnahtari: string, ad: string, etiketler: string[]) {
+  await yetkiKontrolEt();
+  const temiz = etiketler.map((e) => e.trim()).filter(Boolean).slice(0, 100);
+  const mevcut = await prisma.secenekListesi.findUnique({ where: { anahtar: listeAnahtari }, include: { _count: { select: { degerler: true } } } });
+  if (mevcut && mevcut._count.degerler > 0) return;
+  const liste = mevcut ?? (await prisma.secenekListesi.create({ data: { anahtar: listeAnahtari, ad } }));
+  const kullanilan = new Set<string>();
+  await prisma.secenekDegeri.createMany({
+    data: temiz.map((etiket, i) => {
+      let kod = etiketiKoduDonustur(etiket);
+      while (kullanilan.has(kod)) kod += "_";
+      kullanilan.add(kod);
+      return { listeId: liste.id, kod, etiket, siraNo: i };
+    }),
+  });
+  revalidatePath(AYARLAR_YOLU);
+  updateTag("secenek-listeleri");
+}

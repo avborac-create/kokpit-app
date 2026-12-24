@@ -10,7 +10,7 @@ import { DurusmaHizliGiris } from "@/modules/dava-dosyasi/components/durusma-hiz
 import { DavaDosyasiSilmeButonu } from "@/modules/dava-dosyasi/components/dava-dosyasi-silme-butonu";
 import { EkonomiPaneli } from "@/modules/dava-dosyasi/components/ekonomi/ekonomi-paneli";
 import { kapsamOzeti } from "@/modules/dava-dosyasi/lib/cari-sistem";
-import { secenekleriGetir } from "@/core/secenek/secenek-service";
+import { secenekleriGetir, secenekleriVarsayilanla } from "@/core/secenek/secenek-service";
 import { CMKDurumSecici } from "@/modules/cmk-dosyalari/components/cmk-durum-secici";
 import { DosyaBilgileriKabugu } from "@/modules/dava-dosyasi/components/dosya-bilgileri-kabugu";
 import { KumeKarti, KumesizKart } from "@/modules/dava-dosyasi/components/kume-karti";
@@ -32,6 +32,7 @@ import { dosyaCantaListeleri } from "@/core/hizli-dosya/queries";
 import { silebilirMi } from "@/core/auth/yetki";
 import { ekonomiDuzenleyebilirMi } from "@/core/auth/finans-yetki";
 import { davaDegeriToplamlari, toplamlariYaz, degerEtiketleri, ekstralariAyikla } from "@/modules/dava-dosyasi/lib/dava-degeri";
+import { KALEM_ONERILERI, KALEM_TURLERI, ARTIS_TURLERI } from "@/modules/dava-dosyasi/lib/dava-degeri";
 import { TalepKalemleriPaneli } from "@/modules/dava-dosyasi/components/talep-kalemleri-paneli";
 import { VekilPaneli } from "@/modules/dava-dosyasi/components/vekil-paneli";
 import { prisma } from "@/core/db/prisma";
@@ -457,6 +458,11 @@ export default async function DavaDosyasiDetaySayfasi({
   const hukukDali = hukukDallari.find((d) => d.id === (konuSecenegi?.ustId ?? turSecenegi?.ustId));
   const talepMaddeleri = (dosya.talepSonucu ?? "").split("\n").filter(Boolean);
   const talepEkstralari = ekstralariAyikla(dosya.talepKalemleri);
+  const [talepKalemTurleri, talepArtisTurleri, talepKalemOnerileri] = await Promise.all([
+    secenekleriVarsayilanla("talep_kalem_turu", KALEM_TURLERI),
+    secenekleriVarsayilanla("talep_artis_turu", ARTIS_TURLERI),
+    secenekleriVarsayilanla("talep_kalem_onerisi", KALEM_ONERILERI),
+  ]);
   const davaDegeri = toplamlariYaz(davaDegeriToplamlari(talepMaddeleri, talepEkstralari));
   const icraMi = dosya.tur?.kod === "icra_dosyasi";
   const dEtiket = degerEtiketleri(icraMi);
@@ -1055,7 +1061,7 @@ export default async function DavaDosyasiDetaySayfasi({
 ...(talepMaddeleri.length > 0 ? [{ anahtar: "talep", ad: "Talep kalemleri", icerik: (
 <div style={{ "--kart-renk": "#32d74b" } as React.CSSProperties}>
               <FormKarti baslik={dEtiket.kalemKarti}>
-                <TalepKalemleriPaneli icraMi={icraMi} dosyaId={id} maddeler={talepMaddeleri} baslangic={talepEkstralari} />
+                <TalepKalemleriPaneli icraMi={icraMi} dosyaId={id} maddeler={talepMaddeleri} baslangic={talepEkstralari} kalemTurleri={talepKalemTurleri} artisTurleri={talepArtisTurleri} kalemOnerileri={talepKalemOnerileri} duzenleyebilir={etiketDuzenleyebilir} />
               </FormKarti>
 </div>
 ) }] : []),
