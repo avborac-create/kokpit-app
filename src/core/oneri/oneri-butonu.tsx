@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { oneriGonder } from "@/core/oneri/actions";
 import { Dugme } from "@/core/ui/button";
+import { useUstCubukParca } from "@/core/ui/ust-cubuk-baglami";
 
 type Asama = "kapali" | "yakalaniyor" | "isaretleme" | "form" | "gonderiliyor" | "tamamlandi";
 
@@ -48,6 +49,7 @@ function ogeTarifi(secim: Secim): string {
 }
 
 export function OneriButonu({ yuzen = false }: { yuzen?: boolean }) {
+  const { cekmece, ustCubuk } = useUstCubukParca();
   const pathname = usePathname();
   const [asama, setAsama] = useState<Asama>("kapali");
   const [secim, setSecim] = useState<Secim | null>(null);
@@ -228,10 +230,13 @@ export function OneriButonu({ yuzen = false }: { yuzen?: boolean }) {
           varyant="ikincil"
           aria-label="Öneri Yolla"
           title="Öneri Yolla"
-          className="!hidden md:!inline-flex md:!h-auto md:!w-auto md:!px-4 md:!py-2"
+          className={ustCubuk ? (cekmece ? "!inline-flex !h-8 !w-8 !p-0" : "!inline-flex !h-8 !w-8 !p-0 md:!h-auto md:!w-auto md:!px-4 md:!py-2") : "!hidden md:!inline-flex md:!h-auto md:!w-auto md:!px-4 md:!py-2"}
           onClick={ekraniYakala}
         >
-          Öneri Yolla
+          {ustCubuk && (
+            <svg viewBox="0 0 24 24" className={`h-[18px] w-[18px] ${cekmece ? "" : "md:hidden"}`} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z" /></svg>
+          )}
+          <span className={ustCubuk ? (cekmece ? "hidden" : "hidden md:inline") : ""}>Öneri Yolla</span>
         </Dugme>
       )}
 

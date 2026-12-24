@@ -47,10 +47,10 @@ export function GeriAlDugmeleri({ durum }: { durum: GunlukDurumu }) {
   const { bekliyor, calistir, buKadarGeriAl } = useIslem();
   const [acik, setAcik] = useState(false);
   const gecmis = durum.gecmis ?? [];
-  const { parca, cekmece } = useUstCubukParca();
+  const { parca, cekmece, ustCubuk } = useUstCubukParca();
   const goster = (p: "geri" | "ileri" | "gecmis") => parca === null || parca === p;
   return (
-    <div className={`relative items-center gap-1.5 ${cekmece ? "flex" : "hidden md:flex"}`}>
+    <div className={`relative items-center gap-1.5 ${cekmece || ustCubuk ? "flex" : "hidden md:flex"}`}>
       {goster("geri") && <button type="button" disabled={bekliyor || !durum.geri} onClick={() => calistir("geri")} title={durum.geri ? `Geri al: ${durum.geri.ozet}` : "Geri alınacak işlem yok"} aria-label="Son işlemi geri al" className={dugme}>
         <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 0 12h-3" /></svg>
       </button>}
