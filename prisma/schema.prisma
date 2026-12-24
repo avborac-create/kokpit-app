@@ -3071,3 +3071,80 @@ model MusteriYabanciBilgi {
 
   @@map("musteri_yabanci_bilgileri")
 }
+
+
+// ============================================================
+// Masraf Foyu Teslimi (kullanici karari 24 Ara): AVANS ile HARCAMA ayri defterlerde tutulur (cari mantigi).
+//  - MasrafAvansi ("Avans Defteri"): tarihli avans girisleri (ve acilis/duzeltme, eksi olabilir).
+//  - MasrafFoyu: aylik harcama foyu. Teslim aninda ustumuzdeki guncel avans OTOMATIK hesaplanir:
+//    toplam avans - (bu foye kadarki tum foylerin harcamasi). Teslimde hesap foyde dondurulur.
+// Hicbir kayit silinmez, IPTAL edilir (geri alinabilir); her satirda kim/ne zaman izi vardir.
+// ============================================================
+model MasrafAvansi {
+  id          String    @id @default(cuid())
+  kisiId      String?
+  kisiAdi     String
+  tur         String    @default("AVANS") // AVANS | ACILIS (devir/duzeltme; eksi olabilir)
+  tarih       DateTime
+  tutar       Decimal   @db.Decimal(14, 2)
+  aciklama    String?
+  iptalZamani DateTime?
+  iptalEden   String?
+  iz          Json      @default("[]")
+  olusturmaTarihi DateTime @default(now())
+
+  @@index([kisiId, tarih])
+  @@map("masraf_avanslari")
+}
+
+model MasrafFoyu {
+  id             String    @id @default(cuid())
+  kisiId         String?
+  kisiAdi        String
+  donem          String // YYYY-AA
+  etiket         String? // ayni ay icin birden cok foy (ornegin "Part 2")
+  durum          String    @default("TASLAK") // TASLAK | TESLIM
+  teslimTarihi   DateTime?
+  teslimAlan     String?
+  teslimBaglanti String?
+  // Teslim aninda dondurulen hesap (teslimi geri alinca silinir)
+  teslimAvans    Decimal?  @db.Decimal(14, 2)
+  teslimOnceki   Decimal?  @db.Decimal(14, 2)
+  teslimBakiye   Decimal?  @db.Decimal(14, 2)
+  notMetni       String?
+  iz             Json      @default("[]")
+  olusturmaTarihi  DateTime @default(now())
+  guncellemeTarihi DateTime @updatedAt
+
+  satirlar MasrafFoyuSatiri[]
+
+  @@index([kisiId, donem])
+  @@map("masraf_foyleri")
+}
+
+model MasrafFoyuSatiri {
+  id          String     @id @default(cuid())
+  foyId       String
+  foy         MasrafFoyu @relation(fields: [foyId], references: [id], onDelete: Cascade)
+  tarih       DateTime?
+  aciklama    String
+  tutar       Decimal    @db.Decimal(14, 2)
+  siklik      String? // TEKRAR | TEK
+  // Is turu: DURUSMA | HACIZ | SAHA | BURO | DIGER. Turu olan satirin icinde kendi harcama dokumu vardir
+  // (dokum: [{kalem, tutar, not}]); satir tutari dokumun toplamidir.
+  isTuru      String?
+  dokum       Json       @default("[]")
+  isKonusu    String?
+  muvekkil    String?
+  karsiTaraf  String?
+  dosyaBilgisi String?
+  teyitGerekli Boolean   @default(false)
+  iptalZamani DateTime?
+  iptalEden   String?
+  iz          Json       @default("[]")
+  sira        Int        @default(0)
+  olusturmaTarihi DateTime @default(now())
+
+  @@index([foyId])
+  @@map("masraf_foyu_satirlari")
+}
