@@ -223,7 +223,7 @@ export function DosyaDurumBandi({
         );
       })}
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 sm:gap-y-3">
-        <div className="order-1 min-w-0 flex-1 sm:min-w-[9rem] sm:flex-none">
+        <div className="order-1 min-w-[9rem] flex-1 sm:flex-none">
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#8fb4e8]">Aşama</p>
           <p className={`text-lg font-bold leading-tight sm:text-xl ${seciliSecenek ? "text-white" : "text-white/40"}`}>
             {seciliSecenek ? gorunenAd(seciliSecenek) : "Seçilmedi"}
@@ -261,7 +261,7 @@ export function DosyaDurumBandi({
         {cizgi(seciliSira, secili, false)}
 
         {(yanYol || digerSecenek) && (
-          <div className="order-2 flex shrink-0 flex-wrap items-center gap-2 sm:order-3">
+          <div className="order-2 flex max-w-full shrink-0 flex-wrap items-center gap-2 sm:order-3">
             {yanYol && (
               <button
                 type="button"
