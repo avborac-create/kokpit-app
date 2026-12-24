@@ -11,6 +11,17 @@ const para = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY"
 export const EKSI_ONEKI = "eksi:";
 const YENIDEN_GUN = 7;
 
+// Muvekkilden istenecek tutar: karsi taraf / adliye hesaplari disindaki eksi bakiyeler (dosya basligindaki kirmizi etiketlerle ayni kural).
+export function eksikTutar(hesaplar: Awaited<ReturnType<typeof kapsamOzeti>>["hesaplar"]) {
+  return hesaplar
+    .filter((h) => !h.tutulanHesapMi && h.grup !== "BORCLU")
+    // Avans hesabi eksi bakiye vermez (rozetle ayni kural).
+    .filter((h) => h.paraHesabiMi || !/avans/i.test(h.ad))
+    .map((h) => Math.round((h.paraHesabiMi ? h.bakiye : -h.bakiye) * 100) / 100)
+    .filter((t) => t < 0)
+    .reduce((t, x) => t + Math.abs(x), 0);
+}
+
 export async function eksiBakiyeGorevleriniGuncelle(): Promise<{ acilan: number; kapanan: number }> {
   const sorumlular = await prisma.kullanici.findMany({ where: { aktifMi: true, finansYetkilisiMi: true }, select: { id: true } });
   const sorumluIdleri = sorumlular.map((s) => s.id);
@@ -34,14 +45,7 @@ export async function eksiBakiyeGorevleriniGuncelle(): Promise<{ acilan: number;
   for (const c of cift) {
     if (!c.dosyaId) continue;
     const ozet = await kapsamOzeti({ musteriId: c.musteriId, dosyaId: c.dosyaId });
-    // Muvekkilden istenecek tutar: karsi taraf / adliye hesaplari disindaki eksi bakiyeler (dosya basligindaki kirmizi etiketlerle ayni kural).
-    const eksik = ozet.hesaplar
-      .filter((h) => !h.tutulanHesapMi && h.grup !== "BORCLU")
-      // Avans hesabi eksi bakiye vermez (rozetle ayni kural).
-      .filter((h) => h.paraHesabiMi || !/avans/i.test(h.ad))
-      .map((h) => Math.round((h.paraHesabiMi ? h.bakiye : -h.bakiye) * 100) / 100)
-      .filter((t) => t < 0)
-      .reduce((t, x) => t + Math.abs(x), 0);
+    const eksik = eksikTutar(ozet.hesaplar);
 
     const onceki = dosyaGorevleri.get(c.dosyaId) ?? [];
     const acik = onceki.find((o) => o.durum !== "TAMAMLANDI");
