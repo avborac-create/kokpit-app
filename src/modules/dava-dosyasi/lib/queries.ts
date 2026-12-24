@@ -149,7 +149,7 @@ export async function davaDosyalariniListele(filtre: DavaDosyasiFiltre = {}) {
       uyusmazlikGrubu: { select: { id: true, ad: true, liderDosyaId: true, ekonomiModu: true, musteri: { select: { adSoyadUnvan: true } } } },
       // İlk kaydedilen taraf başta (listede yalnız o gösterilir).
       karsiTaraflar: { include: { karsiTaraf: true }, orderBy: { olusturmaTarihi: "asc" } },
-      muvekkilSifatiDegeri: { select: { etiket: true } },
+      muvekkilSifatiDegeri: { select: { etiket: true, kod: true } },
       muvekkiller: { include: { musteri: true } },
       // Taraf olmayan ilgili kisiler: müvekkil hanesinde ikinci planda gösterilir (geri alınanlar gelmez).
       ilgiliKisiler: { where: { kaldirmaTarihi: null }, include: { musteri: { select: { adSoyadUnvan: true } } }, orderBy: { olusturmaTarihi: "asc" } },

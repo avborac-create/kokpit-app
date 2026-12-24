@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { IlgiliKisilerKarti } from "@/modules/kisi-sirket/ilgili-kisiler-karti";
 import { sorusturmaMi, dosyaNoEtiketi, talimatKaynagi } from "@/modules/dava-dosyasi/lib/dosya-kimligi";
+import { muvekkilSifatiMetni } from "@/modules/dava-dosyasi/lib/muvekkil-sifati";
 import { KunyeSeridi } from "@/core/ui/kunye-seridi";
 import { MobilSabitBaslik } from "@/core/ui/mobil-sabit-baslik";
 import { notFound } from "next/navigation";
@@ -379,13 +380,14 @@ export default async function DavaDosyasiDetaySayfasi({
       varsayilanEtiket: "Müvekkil Sıfatı",
       tip: "secim",
       deger: dosya.muvekkilSifatiId ?? "",
-      gosterim: dosya.muvekkilSifatiDegeri?.etiket ?? { ALACAKLI: "Alacaklı", BORCLU: "Borçlu", DIGER: "3. kişi" }[dosya.muvekkilSifati],
-      // Dava dosyasinda "Borçlu" secilemez (mevcut deger bozulmasin diye secili ise listede kalir).
+      gosterim: muvekkilSifatiMetni(dosya),
+      // Icra disi dosyada "Alacaklı" ve "Borçlu" secilemez (Borçlu: mevcut deger bozulmasin diye secili ise listede kalir).
       // Ceza davasinda yalnizca Magdur / Musteki / Sanik; diger dosyalarda bu uc sifat cikmaz.
       secenekler: muvekkilSifatlari
         .filter((o) => {
           const cezaSifati = ["magdur", "musteki", "sanik"].includes(o.kod);
           const cezaMi = dosya.yargiKolu?.kod === "ceza";
+          if (o.kod === "alacakli" && dosya.tur?.kod !== "icra_dosyasi") return false;
           if (o.id === dosya.muvekkilSifatiId) return true;
           return cezaMi ? cezaSifati : !cezaSifati;
         })
