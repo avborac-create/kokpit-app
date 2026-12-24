@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { dosyaOzetleri } from "./dosya-ozeti";
+import { eksikTutar } from "@/modules/dava-dosyasi/lib/eksi-bakiye-gorevi";
+import { kapsamOzeti } from "@/modules/dava-dosyasi/lib/cari-sistem";
 import { prisma } from "@/core/db/prisma";
 import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
 import { IsListesi } from "./is-listesi";
@@ -50,10 +53,22 @@ export default async function IslerSayfasi({ searchParams }: { searchParams: Pro
     orderBy: { olusturmaTarihi: "asc" },
     select: { id: true, baslik: true, kaynak: true, vade: true },
   });
-  const eksiUyarilari = eksiIsleri
+  const eksiAcik = eksiIsleri
     .filter((i) => !i.vade || i.vade.toISOString().slice(0, 10) <= bugun)
     .map((i) => ({ id: i.id, baslik: i.baslik.replace(/^Müvekkilden bakiye istenecek:\s*/, ""), dosyaId: (i.kaynak ?? "").split(":")[1] ?? "" }));
-  const eksiErtelenen = eksiIsleri.length - eksiUyarilari.length;
+  const eksiErtelenen = eksiIsleri.length - eksiAcik.length;
+  // Gorevlerin ve uyarilarin dosyalari: otomatik gorevlerde dosya, gorevin kaynagindadir.
+  const gorevDosyasi = (i: { dosyaId: string | null; kaynak: string | null }) => i.dosyaId || (/^(eksi|smm):/.test(i.kaynak ?? "") ? (i.kaynak ?? "").split(":")[1] : "");
+  const dosyalar = await dosyaOzetleri([...isler.map(gorevDosyasi), ...eksiAcik.map((u) => u.dosyaId), ...smmUyarilari.map((u) => u.dosyaId)].filter(Boolean));
+  // Istenecek tutar uyarida canli hesaplanir (gorev acildigi gunku tutar degil).
+  const eksiUyarilari = await Promise.all(
+    eksiAcik.map(async (u) => {
+      const musteriler = await prisma.cariHareketi.findMany({ where: { dosyaId: u.dosyaId }, distinct: ["musteriId"], select: { musteriId: true } });
+      let tutar = 0;
+      for (const m of musteriler) tutar += eksikTutar((await kapsamOzeti({ musteriId: m.musteriId, dosyaId: u.dosyaId })).hesaplar);
+      return { ...u, dosya: dosyalar.get(u.dosyaId), tutar };
+    }),
+  );
   // Teyit bekleyen dekont gorevleri: sorumlusuna ve finans yetkililerine/yoneticiye gorunur.
   const dekontTum = await prisma.is.findMany({
     where: { kaynak: { startsWith: "dekont:" }, durum: { not: "TAMAMLANDI" } },
@@ -101,7 +116,7 @@ export default async function IslerSayfasi({ searchParams }: { searchParams: Pro
 
   return (
     <div className={detay ? "xl:pr-[var(--yan-panel-w,500px)]" : ""}>
-    <div className="max-w-7xl pt-3">
+    <div className="max-w-7xl pt-3 md:px-6">
       <div className="flex flex-wrap items-center gap-3 max-md:mb-3">
         <h1 className="text-3xl font-bold tracking-tight text-white md:text-2xl md:font-semibold">Görevler</h1>
       </div>
@@ -177,7 +192,7 @@ export default async function IslerSayfasi({ searchParams }: { searchParams: Pro
         yargiTurleri={yargiTurleri}
         bugun={bugun}
         takvimOgeleri={takvimOgeleri}
-        smmUyarilari={smmUyarilari}
+        smmUyarilari={smmUyarilari.map((u) => ({ ...u, dosya: dosyalar.get(u.dosyaId) }))}
         eksiUyarilari={eksiUyarilari}
         eksiErtelenen={eksiErtelenen}
         seciliId={detay ? seciliId : undefined}
@@ -193,6 +208,7 @@ export default async function IslerSayfasi({ searchParams }: { searchParams: Pro
           maddeToplam: i.maddeler.length,
           maddeTamam: i.maddeler.filter((m) => m.tamam).length,
           dosyaId: i.dosyaId ?? "",
+          dosya: dosyalar.get(gorevDosyasi(i)),
           tur: i.tur,
           sinif: i.sinif ?? "",
           oncelik: i.oncelik ?? "",

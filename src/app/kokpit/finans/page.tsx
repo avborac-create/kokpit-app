@@ -29,6 +29,7 @@ const GRUPLAR: Grup[] = [
       { ad: "Müvekkil Finansal İlişkiler", aciklama: "Cari hesaplar: para trafiği, masraf, vekalet, bloke para ve dosya bazlı bakiye takibi.", yol: "/kokpit/finans/musteri-iliskileri", aktif: true },
       { ad: "İadesi Bekleyen Tutarlar", aciklama: "Dosyalarda artan ve müvekkile geri ödenecek paralar (103 - İade Edilecek Tutarlar): kim, hangi dosya, ne kadar bekliyor.", yol: "/kokpit/finans/iade-bekleyenler", aktif: true },
       { ad: "Müvekkilden Ödeme İste", aciklama: "Tüm müvekkiller tek panelde: İstendi / Geldi rozetleri ve filtre; formu hazırlayıp WhatsApp ya da Outlook ile gönder.", yol: "/kokpit/finans/odeme-iste", aktif: true },
+      { ad: "Seçili Dosyalar Alacak Raporu", aciklama: "Elle seçtiğiniz dosyaların toplam harcaması ve bu dosyalar yüzünden müvekkillerden olan alacağımız.", yol: "/kokpit/finans/alacak-raporu", aktif: true },
       { ad: "Müvekkilden İstenen Paralar", aciklama: "İstenen ödemeler: ne zaman istendi, geldi mi, hangi hesaba geldi; para geldi teyidi.", yol: "/kokpit/finans/istenen-paralar", aktif: true },
     ],
   },
