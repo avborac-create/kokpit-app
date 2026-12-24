@@ -48,6 +48,15 @@ export function OtopilotIkonu(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+// Masraf Foyu Teslimi: fis/foy (kagit + cizgiler).
+export function MasrafFoyuIkonu(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Dolu {...props}>
+      <path d="M5 2a2 2 0 0 0-2 2v13.2a.8.8 0 0 0 1.25.66L5.5 17l1.25.86a.75.75 0 0 0 .85 0L8.85 17l1.25.86a.75.75 0 0 0 .85 0l1.25-.86 1.25.86a.75.75 0 0 0 .85 0L15.5 17l1.25.86A.8.8 0 0 0 18 17.2V4a2 2 0 0 0-2-2zm1.75 4h6.5a.75.75 0 0 1 0 1.5h-6.5a.75.75 0 0 1 0-1.5m0 3.25h6.5a.75.75 0 0 1 0 1.5h-6.5a.75.75 0 0 1 0-1.5m0 3.25h3.5a.75.75 0 0 1 0 1.5h-3.5a.75.75 0 0 1 0-1.5" />
+    </Dolu>
+  );
+}
+
 export function HizliGirisIkonu(props: SVGProps<SVGSVGElement>) {
   return (
     <Dolu {...props}>

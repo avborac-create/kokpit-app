@@ -28,6 +28,7 @@ import {
   OkKirilimIkonu,
   ReceteIkonu,
   OtopilotIkonu,
+  MasrafFoyuIkonu,
 } from "./kenar-cubugu-ikonlari";
 
 // Son acilan modul: ana sayfaya (telefonda menu listesine) donuldugunde menude
@@ -209,6 +210,9 @@ export function KenarCubugu({
                   <MenuBagi modul={modulHaritasi.get("receteler")!} ikon={ReceteIkonu} renk="#e0a93d" seciliMi={yolda("/kokpit/receteler")} />
                   {gorunurMu("otopilot") && (
                     <MenuBagi modul={modulHaritasi.get("otopilot")!} ikon={OtopilotIkonu} renk="#3dc2b0" seciliMi={yol.startsWith("/kokpit/otopilot")} />
+                  )}
+                  {gorunurMu("masraf-foyu") && (
+                    <MenuBagi modul={modulHaritasi.get("masraf-foyu")!} ikon={MasrafFoyuIkonu} renk="#e0734d" seciliMi={yol.startsWith("/kokpit/masraf-foyu")} />
                   )}
                 </Grup>
               </div>
