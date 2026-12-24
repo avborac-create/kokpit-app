@@ -11,7 +11,9 @@ import type { Detay } from "../detay-veri";
 
 const alan = "alan-bmw [color-scheme:dark]";
 const kutu = "rounded-2xl border border-white/10 bg-white/[0.04] p-4";
-const etiket = "pt-1.5 text-sm text-white/50";
+const etiket = "py-1.5 text-sm text-white/50";
+// Notion gibi: deger duz yazi gorunur, dokununca secilir.
+const secim = "w-full cursor-pointer rounded-md border-0 bg-transparent px-1.5 py-1.5 text-sm outline-none [color-scheme:dark] hover:bg-white/[0.06] focus:bg-white/[0.08]";
 
 export function IsDetayi({ is, kisiler, yargiTurleri, benimId, kapatHref, odakta }: { odakta?: boolean; is: Detay; kisiler: { id: string; adSoyad: string }[]; yargiTurleri: { id: string; ad: string }[]; benimId: string; kapatHref?: string }) {
   const yonlendirici = useRouter();
@@ -126,70 +128,61 @@ export function IsDetayi({ is, kisiler, yargiTurleri, benimId, kapatHref, odakta
       </div>
 
       {/* Ozellikler (Notion tarzi satirlar) */}
-      <div className="grid grid-cols-[88px_minmax(0,1fr)] items-start gap-x-3 gap-y-2.5 border-y border-white/10 py-3">
+      <div className="grid grid-cols-[104px_minmax(0,1fr)] items-center gap-x-3 gap-y-1 border-y border-white/10 py-3">
         <span className={etiket}>Tarz</span>
         <div>
-          <select value={is.tur} onChange={(e) => basla(() => turDegistir(is.id, e.target.value).then(yenile))} className={`${alan} py-1.5 text-sm`}>
+          <select value={is.tur} onChange={(e) => basla(() => turDegistir(is.id, e.target.value).then(yenile))} title={tur.aciklama} className={`${secim} text-white`}>
             {TURLER.map((t) => (
               <option key={t.anahtar} value={t.anahtar}>
                 {t.ad}
               </option>
             ))}
           </select>
-          <p className="mt-1 text-xs text-white/40">{tur.aciklama}</p>
         </div>
 
         <span className={etiket}>Süreç aşaması</span>
-        <div className="flex flex-wrap gap-1.5">
-          {[...SUREC_ASAMALARI.map((s) => ({ anahtar: s.anahtar as string, ad: s.ad, renk: s.renk as string })), { anahtar: "", ad: "Belirtilmedi", renk: "#94a3b8" }].map((s) => {
-            const secili = is.surecAsamasi === s.anahtar;
-            return (
-              <button key={s.anahtar || "yok"} type="button" disabled={bekliyor} onClick={() => basla(() => surecAsamasiDegistir(is.id, s.anahtar).then(yenile))} className="rounded-full border px-3 py-1 text-sm font-medium" style={secili ? { background: s.renk, borderColor: s.renk, color: "#10161c" } : { borderColor: "rgba(255,255,255,0.15)", color: "rgba(255,255,255,0.65)" }}>
-                {s.ad}
-              </button>
-            );
-          })}
-        </div>
+        <select value={is.surecAsamasi} disabled={bekliyor} aria-label="Süreç aşaması" onChange={(e) => basla(() => surecAsamasiDegistir(is.id, e.target.value).then(yenile))} className={`${secim} ${is.surecAsamasi ? "text-white" : "text-white/35"}`}>
+          <option value="">Boş</option>
+          {SUREC_ASAMALARI.map((x) => (
+            <option key={x.anahtar} value={x.anahtar}>
+              {x.ad}
+            </option>
+          ))}
+        </select>
 
         <span className={etiket}>Öncelik</span>
-        <div className="flex flex-wrap gap-1.5">
-          {[...ONCELIKLER.map((o) => ({ anahtar: o.anahtar as string, ad: `${o.ad} · ${o.aciklama}`, renk: o.renk as string })), { anahtar: "", ad: "Belirsiz", renk: "#94a3b8" }].map((o) => {
-            const secili = is.oncelik === o.anahtar;
-            return (
-              <button key={o.anahtar || "yok"} type="button" disabled={bekliyor} onClick={() => basla(() => oncelikDegistir(is.id, o.anahtar).then(yenile))} className="rounded-full border px-3 py-1 text-sm font-medium" style={secili ? { background: o.renk, borderColor: o.renk, color: "#fff" } : { borderColor: "rgba(255,255,255,0.15)", color: "rgba(255,255,255,0.65)" }}>
-                {o.ad}
-              </button>
-            );
-          })}
-        </div>
+        <select value={is.oncelik} disabled={bekliyor} aria-label="Öncelik" onChange={(e) => basla(() => oncelikDegistir(is.id, e.target.value).then(yenile))} className={`${secim} ${is.oncelik ? "text-white" : "text-white/35"}`}>
+          <option value="">Boş</option>
+          {ONCELIKLER.map((x) => (
+            <option key={x.anahtar} value={x.anahtar}>
+              {x.ad}
+            </option>
+          ))}
+        </select>
 
         <span className={etiket}>Sınıf</span>
-        <div className="flex flex-wrap gap-1.5">
-          {[...SINIFLAR.map((s) => ({ anahtar: s.anahtar as string, ad: s.ad, renk: s.renk as string })), { anahtar: "", ad: "Sınıfsız", renk: "#94a3b8" }].map((s) => {
-            const secili = is.sinif === s.anahtar;
-            return (
-              <button key={s.anahtar || "yok"} type="button" disabled={bekliyor} onClick={() => basla(() => sinifDegistir(is.id, s.anahtar).then(yenile))} className="rounded-full border px-3 py-1 text-sm font-medium" style={secili ? { background: s.renk, borderColor: s.renk, color: "#10161c" } : { borderColor: "rgba(255,255,255,0.15)", color: "rgba(255,255,255,0.65)" }}>
-                {s.ad}
-              </button>
-            );
-          })}
-        </div>
+        <select value={is.sinif} disabled={bekliyor} aria-label="Sınıf" onChange={(e) => basla(() => sinifDegistir(is.id, e.target.value).then(yenile))} className={`${secim} ${is.sinif ? "text-white" : "text-white/35"}`}>
+          <option value="">Boş</option>
+          {SINIFLAR.map((x) => (
+            <option key={x.anahtar} value={x.anahtar}>
+              {x.ad}
+            </option>
+          ))}
+        </select>
 
         <span className={etiket}>Zaman baskısı</span>
-        <div className="flex flex-wrap gap-1.5">
-          {[...ZAMAN_BASKILARI.map((z) => ({ anahtar: z.anahtar as string, ad: z.ad, renk: z.renk as string })), { anahtar: "", ad: "Yok", renk: "#94a3b8" }].map((z) => {
-            const secili = is.zamanBaskisi === z.anahtar;
-            return (
-              <button key={z.anahtar || "yok"} type="button" disabled={bekliyor} onClick={() => basla(() => zamanBaskisiDegistir(is.id, z.anahtar).then(yenile))} className="rounded-full border px-3 py-1 text-sm font-medium" style={secili ? { background: z.renk, borderColor: z.renk, color: "#fff" } : { borderColor: "rgba(255,255,255,0.15)", color: "rgba(255,255,255,0.65)" }}>
-                {z.ad}
-              </button>
-            );
-          })}
-        </div>
+        <select value={is.zamanBaskisi} disabled={bekliyor} aria-label="Zaman baskısı" onChange={(e) => basla(() => zamanBaskisiDegistir(is.id, e.target.value).then(yenile))} className={`${secim} ${is.zamanBaskisi ? "text-white" : "text-white/35"}`}>
+          <option value="">Boş</option>
+          {ZAMAN_BASKILARI.map((x) => (
+            <option key={x.anahtar} value={x.anahtar}>
+              {x.ad}
+            </option>
+          ))}
+        </select>
 
         <span className={etiket}>Yargı türü</span>
-        <select value={is.yargiTuruId} onChange={(e) => basla(() => yargiTuruDegistir(is.id, e.target.value).then(yenile))} className={`${alan} py-1.5 text-sm`}>
-          <option value="">Belirtilmedi</option>
+        <select value={is.yargiTuruId} onChange={(e) => basla(() => yargiTuruDegistir(is.id, e.target.value).then(yenile))} className={`${secim} ${is.yargiTuruId ? "text-white" : "text-white/35"}`}>
+          <option value="">Boş</option>
           {yargiTurleri.map((y) => (
             <option key={y.id} value={y.id}>
               {y.ad}
@@ -198,7 +191,7 @@ export function IsDetayi({ is, kisiler, yargiTurleri, benimId, kapatHref, odakta
         </select>
 
         <span className={etiket}>Sorumlu</span>
-        <select value={is.sorumluId} onChange={(e) => basla(() => sorumluDegistir(is.id, e.target.value).then(yenile))} className={`${alan} py-1.5 text-sm`}>
+        <select value={is.sorumluId} onChange={(e) => basla(() => sorumluDegistir(is.id, e.target.value).then(yenile))} className={`${secim} text-white`}>
           <option value="">Atanmadı</option>
           {kisiler.map((c) => (
             <option key={c.id} value={c.id}>
@@ -249,20 +242,15 @@ export function IsDetayi({ is, kisiler, yargiTurleri, benimId, kapatHref, odakta
         ) : (
           <>
             <span className={etiket}>Durum</span>
-            {odakta !== undefined && is.durum !== "TAMAMLANDI" && (
-              <div className="mb-1 flex items-center gap-2">
-                <OdakDugmesi isId={is.id} odakta={odakta} genis />
-              </div>
-            )}
-            <div className="flex flex-wrap gap-1.5">
-              {DURUMLAR.map((d) => {
-                const secili = is.durum === d.anahtar;
-                return (
-                  <button key={d.anahtar} type="button" disabled={bekliyor} onClick={() => basla(() => durumDegistir(is.id, d.anahtar).then(yenile))} className="rounded-full border px-3 py-1 text-sm font-medium" style={secili ? { background: d.renk, borderColor: d.renk, color: "#fff" } : { borderColor: "rgba(255,255,255,0.15)", color: "rgba(255,255,255,0.65)" }}>
+            <div className="flex flex-wrap items-center gap-2">
+              <select value={is.durum} disabled={bekliyor} aria-label="Durum" onChange={(e) => basla(() => durumDegistir(is.id, e.target.value).then(yenile))} className={`${secim} !w-auto text-white`}>
+                {DURUMLAR.map((d) => (
+                  <option key={d.anahtar} value={d.anahtar}>
                     {d.ad}
-                  </button>
-                );
-              })}
+                  </option>
+                ))}
+              </select>
+              {odakta !== undefined && is.durum !== "TAMAMLANDI" && <OdakDugmesi isId={is.id} odakta={odakta} />}
             </div>
           </>
         )}

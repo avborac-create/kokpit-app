@@ -76,6 +76,24 @@ const siraTercihi = (kendi: boolean) => {
   window.dispatchEvent(new Event("kokpit-gorev-gorunum"));
 };
 
+// Bilgisayarda ekran duzeni: bos = sade (Notion), "klasik" = ayrintili eski ekran.
+const MASAUSTU_ANAHTARI = "kokpit_gorev_masaustu";
+const masaustuOku = () => {
+  try {
+    return localStorage.getItem(MASAUSTU_ANAHTARI);
+  } catch {
+    return null;
+  }
+};
+const masaustuYaz = (v: "" | "klasik") => {
+  try {
+    localStorage.setItem(MASAUSTU_ANAHTARI, v);
+  } catch {
+    // saklanamazsa sade ekran kullanilir
+  }
+  window.dispatchEvent(new Event("kokpit-gorev-gorunum"));
+};
+
 const GORUNUM_ANAHTARI = "kokpit_gorev_gorunum";
 const GORUNUM_OLAYI = "kokpit-gorev-gorunum";
 function gorunumAbone(f: () => void) {
@@ -264,7 +282,7 @@ function EksiBakiyeUyarilari({ uyarilar, ertelenen, bugun }: { uyarilar: { id: s
   );
 }
 
-export function IsListesi({ ustDugmeler, odakIdleri = [], isler: sunucuIsleri, kisiler, benimId, secili, bugun, seciliId, takvimOgeleri = [], smmUyarilari = [], eksiUyarilari = [], eksiErtelenen = 0 }: { ustDugmeler?: ReactNode; odakIdleri?: string[]; takvimOgeleri?: (Oge & { sahipId: string })[]; smmUyarilari?: { id: string; baslik: string; dosyaId: string }[]; eksiUyarilari?: { id: string; baslik: string; dosyaId: string }[]; eksiErtelenen?: number; isler: Is[]; kisiler: { id: string; adSoyad: string }[]; yargiTurleri?: { id: string; ad: string }[]; benimId: string; secili: string; bugun: string; seciliId?: string }) {
+export function IsListesi({ klasikUst, delegasyonNotu, yonetici = false, ustDugmeler, odakIdleri = [], isler: sunucuIsleri, kisiler, benimId, secili, bugun, seciliId, takvimOgeleri = [], smmUyarilari = [], eksiUyarilari = [], eksiErtelenen = 0 }: { klasikUst?: ReactNode; delegasyonNotu?: ReactNode; yonetici?: boolean; ustDugmeler?: ReactNode; odakIdleri?: string[]; takvimOgeleri?: (Oge & { sahipId: string })[]; smmUyarilari?: { id: string; baslik: string; dosyaId: string }[]; eksiUyarilari?: { id: string; baslik: string; dosyaId: string }[]; eksiErtelenen?: number; isler: Is[]; kisiler: { id: string; adSoyad: string }[]; yargiTurleri?: { id: string; ad: string }[]; benimId: string; secili: string; bugun: string; seciliId?: string }) {
   const yonlendirici = useRouter();
   // Surukleyince sonuc hemen gorunsun; sunucu yanitlayinca gercek veriye donulur.
   const [isler, iyimser] = useOptimistic(sunucuIsleri, (eski, degisen: { id: string; sira?: number | null; durum?: string }[]) => {
@@ -272,6 +290,7 @@ export function IsListesi({ ustDugmeler, odakIdleri = [], isler: sunucuIsleri, k
     return eski.map((i) => (m.has(i.id) ? { ...i, ...m.get(i.id) } : i));
   });
   const kendiSiram = useSyncExternalStore(gorunumAbone, siraOku, () => null) !== "oto";
+  const klasik = useSyncExternalStore(gorunumAbone, masaustuOku, () => null) === "klasik";
   const [geriAl, setGeriAl] = useState<{ metin: string; calistir: () => Promise<void> } | null>(null);
   const kayitliGorunum = useSyncExternalStore(gorunumAbone, gorunumOku, () => null);
   const gorunum: Gorunum = GORUNUMLER.some((g) => g.k === kayitliGorunum) ? (kayitliGorunum as Gorunum) : "liste";
@@ -648,9 +667,20 @@ export function IsListesi({ ustDugmeler, odakIdleri = [], isler: sunucuIsleri, k
         />
   );
 
+  // Delegasyon: baskasina atanmis acik isler. Yonetici hepsini, digerleri yalniz kendi actiklarini gorur.
+  const benimAdim = kisiler.find((c) => c.id === benimId)?.adSoyad;
+  const delegeler = isler.filter((i) => i.sorumluId && i.sorumluId !== benimId && i.durum !== "TAMAMLANDI" && (yonetici || i.atayanAd === benimAdim)).sort(sirala_);
+
   const telefon = (
     <TelefonGorevEkrani
       gorevler={gorunen}
+      delegeler={delegeler}
+      delegasyonNotu={delegasyonNotu}
+      baslikAdi={bensem ? "" : `${seciliAd} görevleri`}
+      klasikeDon={() => masaustuYaz("klasik")}
+      seciliId={seciliId}
+      git={(id) => yonlendirici.push(gorevHref(id), { scroll: false })}
+      hizliEkle={(metin) => basla(async () => { setHata(""); const s = await isEkle(metin, tumBuro ? sorumlu : secili, "", "", "", "", ""); if (s.hata) setHata(s.hata); yonlendirici.refresh(); })}
       bugun={bugun}
       odakIdleri={odakIdleri}
       benimId={benimId}
@@ -715,8 +745,16 @@ export function IsListesi({ ustDugmeler, odakIdleri = [], isler: sunucuIsleri, k
         <button type="button" aria-label="Bildirimi kapat" onClick={() => setGeriAl(null)} className="text-white/50">✕</button>
       </div>
     )}
-    {telefon}
-    <div className="flex flex-col gap-4 max-md:hidden md:flex-row md:items-start">
+    <div className={klasik ? "md:hidden" : "md:mt-3"}>{telefon}</div>
+    {klasik && (
+      <div className="mb-4 flex flex-col items-start gap-3 max-md:hidden">
+        <button type="button" onClick={() => masaustuYaz("")} className="rounded-full border border-[var(--accent)]/60 px-3 py-1.5 text-sm text-white hover:bg-white/10">
+          Sade görünüme dön
+        </button>
+        {klasikUst}
+      </div>
+    )}
+    <div className={klasik ? "flex flex-col gap-4 max-md:hidden md:flex-row md:items-start" : "hidden"}>
       {/* Telegram gibi sol panel: kisiler. Birine tiklayinca sagda onun gorevleri acilir, ona yazilan gorev ona atanir. */}
       <div className="flex flex-col gap-3 md:sticky md:top-3 md:w-60 md:shrink-0">
       <nav aria-label="Kişiler" className="flex gap-1 overflow-x-auto rounded-2xl border border-white/10 bg-white/[0.04] p-2 md:flex-col md:overflow-visible">
