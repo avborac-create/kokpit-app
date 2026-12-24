@@ -11,8 +11,10 @@ import { SurukleSirala } from "@/core/ui/surukle-sirala";
 // Düzeltme yolu: "Varsayılana dön". Müvekkil (satır başlığı) kapatılamaz.
 export type TelefonAlan = { anahtar: string; etiket: string; varsayilan: boolean };
 export type TelefonRozet = { metin: string; ton: "mavi" | "gri" | "kirmizi" };
-export type TelefonDeger = { metin: string; rozetler?: TelefonRozet[] };
-export type TelefonSatir = { id: string; href: string; baslik: string; vurgulu?: boolean; degerler: Record<string, TelefonDeger | null> };
+// "liste": çok kişili alan (karşı taraf, müvekkil). İlk birkaç ad görünür, kalanı "+N kişi" ile dokununca açılır.
+export type TelefonKisiListesi = { onek: string; kisiler: string[] };
+export type TelefonDeger = { metin: string; rozetler?: TelefonRozet[]; liste?: TelefonKisiListesi };
+export type TelefonSatir = { id: string; href: string; baslik: string; baslikKisiler?: string[]; vurgulu?: boolean; degerler: Record<string, TelefonDeger | null> };
 
 const TON: Record<TelefonRozet["ton"], string> = {
   mavi: "bg-[var(--accent-soft)] text-[#6db8ff]",
@@ -59,14 +61,18 @@ export function TelefonDosyaListesi({
           {satirlar.map((s) => (
             <li key={s.id}>
               <Link href={s.href} className={`block min-h-16 px-1 py-3 active:bg-white/[0.05] ${s.vurgulu ? "bg-[var(--accent-soft)]" : ""}`}>
-                <Madde><span className="text-base font-medium text-white">{s.baslik}</span></Madde>
+                <Madde>
+                  <span className="text-base font-medium text-white">
+                    {s.baslikKisiler ? <KisaKisiListesi onek="" kisiler={s.baslikKisiler} bosMetin={s.baslik} /> : s.baslik}
+                  </span>
+                </Madde>
                 {sirali.filter((a) => secili.has(a.anahtar)).map((a) => {
                   const d = s.degerler[a.anahtar];
                   if (!d) return null;
                   return (
                     <Madde key={a.anahtar}>
                       <span className="text-sm text-white/65">
-                        {d.metin}
+                        {d.liste ? <KisaKisiListesi onek={d.liste.onek} kisiler={d.liste.kisiler} /> : d.metin}
                         {d.rozetler?.map((r) => (
                           <span key={r.metin} className={`ml-2 rounded-full px-2 py-0.5 text-xs font-medium ${TON[r.ton]}`}>{r.metin}</span>
                         ))}
@@ -123,5 +129,36 @@ function Madde({ children }: { children: React.ReactNode }) {
       <span aria-hidden="true" className="absolute left-1 text-white/35">•</span>
       {children}
     </div>
+  );
+}
+
+// Çok kişili alanı kısaltır: en çok GORUNEN kişi, kalanı "+N kişi" düğmesiyle açılır/kapanır.
+// Yalnız görünümdür; kayıtlı veriye dokunmaz. "Daha az" ile geri kapanır.
+const GORUNEN = 3;
+function KisaKisiListesi({ onek, kisiler, bosMetin }: { onek: string; kisiler: string[]; bosMetin?: string }) {
+  const [acik, setAcik] = useState(false);
+  if (kisiler.length === 0) return <>{bosMetin ?? ""}</>;
+  const fazla = kisiler.length - GORUNEN;
+  const gorunen = acik || fazla <= 1 ? kisiler : kisiler.slice(0, GORUNEN);
+  const gizli = kisiler.length - gorunen.length;
+  return (
+    <>
+      {onek}
+      {gorunen.join(", ")}
+      {fazla > 1 && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setAcik((v) => !v);
+          }}
+          aria-expanded={acik}
+          className="ml-2 rounded-full bg-white/[0.08] px-2.5 py-0.5 text-xs font-medium text-[#6db8ff] active:bg-white/15"
+        >
+          {acik ? "Daha az" : `+${gizli} kişi`}
+        </button>
+      )}
+    </>
   );
 }
