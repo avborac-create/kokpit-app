@@ -7,6 +7,8 @@ import { periyotBilgisi } from "./hafta";
 import { OdakDugmesi } from "./odak-dugmesi";
 import { surukleBaslat } from "./surukle";
 import { Avatar } from "./avatar";
+import { ALT_GRUPLAR, altGrupla, renkKurallariniCoz, satirRengi, type RenkKurali } from "./duzen";
+import { RenkAyari } from "./renk-ayari";
 import type { Is } from "./is-listesi";
 
 // Sade Gorevler ekrani (Notion duzeni; telefon ve bilgisayar). Kullanici uc gorunumden birini secer; secim bu cihazda saklanir.
@@ -98,6 +100,25 @@ const cubukYaz = (v: string[]) => {
   }
   window.dispatchEvent(new Event(OLAY));
 };
+const ALT_ANAHTARI = "kokpit_gorev_alt_grup";
+const RENK_ANAHTARI = "kokpit_gorev_renk_kurallari";
+const depoOku = (anahtar: string) => () => {
+  try {
+    return localStorage.getItem(anahtar);
+  } catch {
+    return null;
+  }
+};
+const depoYaz = (anahtar: string, v: string) => {
+  try {
+    localStorage.setItem(anahtar, v);
+  } catch {
+    // saklanamazsa varsayilan kullanilir
+  }
+  window.dispatchEvent(new Event(OLAY));
+};
+const altOku = depoOku(ALT_ANAHTARI);
+const renkOku = depoOku(RENK_ANAHTARI);
 const cubukSecimi = "max-w-[11rem] cursor-pointer rounded-full border border-white/15 bg-transparent px-2.5 py-1.5 text-sm text-white outline-none [color-scheme:dark]";
 
 const dugme = "rounded-lg px-2.5 py-1.5 text-sm text-white/70 hover:bg-white/10";
@@ -165,6 +186,11 @@ export function TelefonGorevEkrani({
   const kisiyeGore = useSyncExternalStore(abone, grupOku, () => null) === "kisi";
   const cubukHam = useSyncExternalStore(abone, cubukOku, () => null);
   const cubukta = cubukCoz(cubukHam);
+  const altAlan = useSyncExternalStore(abone, altOku, () => null) ?? "";
+  const renkHam = useSyncExternalStore(abone, renkOku, () => null);
+  const renkKurallari = renkKurallariniCoz(renkHam);
+  const altSec = (v: string) => depoYaz(ALT_ANAHTARI, v);
+  const renkYaz = (k: RenkKurali[]) => depoYaz(RENK_ANAHTARI, JSON.stringify(k));
   const liste = (delegasyon ? delegeler : suzgec === "bana" ? banaAtananlar : gorevler).filter(
     (i) =>
       (suzgec === "sureli" ? !!(i.vade || i.zamanBaskisi) : suzgec === "gecmis" ? !!i.vade && i.vade < bugun && i.durum !== "TAMAMLANDI" : suzgec === "surec" ? i.tur === "SUREC" : true) &&
@@ -227,8 +253,16 @@ export function TelefonGorevEkrani({
       </span>
     );
   };
+  const altBaslik = (ad: string, sayi: number) => (
+    <p className="flex items-center gap-2 text-xs font-semibold text-white/60">
+      {ad} <span className="font-normal text-white/40">{sayi}</span>
+    </p>
+  );
+  // Satirlar; alt gruplama aciksa araya alt basliklar girer.
+  const satirlar = (l: Is[], durum: boolean) =>
+    altGrupla(l, altAlan).flatMap((a) => [...(a.ad ? [<li key={`alt:${a.ad}`} className="pb-0.5 pt-2">{altBaslik(a.ad, a.isler.length)}</li>] : []), ...a.isler.map((i) => satir(i, durum))]);
   const satir = (i: Is, durum: boolean) => (
-    <li key={i.id} data-surukle-id={i.id} className="flex items-start gap-1 border-b border-white/10 py-1">
+    <li key={i.id} data-surukle-id={i.id} className="flex items-start gap-1 border-b border-white/10 py-1" style={{ background: satirRengi(i, renkKurallari, bugun) ? satirRengi(i, renkKurallari, bugun) + "2e" : undefined }}>
       {tutamak(i)}
       <div className="min-w-0 flex-1 py-1.5">
         <button type="button" onClick={() => ac(i.id)} className="block w-full text-left">
@@ -251,7 +285,27 @@ export function TelefonGorevEkrani({
     </div>
   );
 
-  const tablo = (l: Is[], renk: string) => (
+  const tablo = (l: Is[], renk: string) => {
+    const satirTr = (i: Is) => {
+            const o = oncelikBilgisi(i.oncelik);
+            const td = "h-10 border-b border-r border-white/10 px-2";
+            const kuralRengi = satirRengi(i, renkKurallari, bugun);
+            const gr = TELEFON_GRUPLARI.find((g) => g.k === grupla(i));
+            return (
+              <tr key={i.id} data-surukle-id={i.id} onClick={() => ac(i.id)} className="cursor-pointer hover:brightness-125" style={{ background: acikId === i.id ? "color-mix(in srgb, var(--accent) 22%, transparent)" : kuralRengi ? kuralRengi + "33" : renk === "#3a3a3f" ? undefined : renk + "26" }}>
+                <td className="border-b border-white/10" onClick={(e) => e.stopPropagation()}>{tutamak(i)}</td>
+                <td className={td}>{o && <span className="rounded px-1.5 py-0.5 text-xs font-bold" style={{ background: o.renk + "33", color: o.renk }}>{i.oncelik}</span>}</td>
+                <td className={`${td} w-full text-white`}>
+                  <button type="button" className="block max-w-[10rem] truncate text-left md:max-w-none md:whitespace-normal">{i.baslik}</button>
+                  <div className="max-w-[10rem] md:max-w-none">{dosyaBagi(i)}</div>
+                </td>
+                <td className={td} onClick={(e) => e.stopPropagation()}>{sorumlu(i)}</td>
+                <td className={`${td} whitespace-nowrap`}><span className="rounded-full px-2.5 py-0.5 text-white" style={{ background: gr?.renk }}>{gr?.ad}</span></td>
+                <td className={`${td} whitespace-nowrap ${gecikti(i) ? "font-semibold text-[var(--danger)]" : "text-white/70"}`}>{tarih(i.vade)}</td>
+              </tr>
+            );
+    };
+    return (
     <div className="overflow-x-auto">
       <table data-sutun-ayari="kapali" className="w-full border-collapse text-sm">
         <thead>
@@ -265,28 +319,15 @@ export function TelefonGorevEkrani({
           </tr>
         </thead>
         <tbody>
-          {l.map((i) => {
-            const o = oncelikBilgisi(i.oncelik);
-            const td = "h-10 border-b border-r border-white/10 px-2";
-            const gr = TELEFON_GRUPLARI.find((g) => g.k === grupla(i));
-            return (
-              <tr key={i.id} data-surukle-id={i.id} onClick={() => ac(i.id)} className="cursor-pointer hover:brightness-125" style={{ background: acikId === i.id ? "color-mix(in srgb, var(--accent) 22%, transparent)" : renk === "#3a3a3f" ? undefined : renk + "26" }}>
-                <td className="border-b border-white/10" onClick={(e) => e.stopPropagation()}>{tutamak(i)}</td>
-                <td className={td}>{o && <span className="rounded px-1.5 py-0.5 text-xs font-bold" style={{ background: o.renk + "33", color: o.renk }}>{i.oncelik}</span>}</td>
-                <td className={`${td} w-full text-white`}>
-                  <button type="button" className="block max-w-[10rem] truncate text-left md:max-w-none md:whitespace-normal">{i.baslik}</button>
-                  <div className="max-w-[10rem] md:max-w-none">{dosyaBagi(i)}</div>
-                </td>
-                <td className={td} onClick={(e) => e.stopPropagation()}>{sorumlu(i)}</td>
-                <td className={`${td} whitespace-nowrap`}><span className="rounded-full px-2.5 py-0.5 text-white" style={{ background: gr?.renk }}>{gr?.ad}</span></td>
-                <td className={`${td} whitespace-nowrap ${gecikti(i) ? "font-semibold text-[var(--danger)]" : "text-white/70"}`}>{tarih(i.vade)}</td>
-              </tr>
-            );
-          })}
+          {altGrupla(l, altAlan).flatMap((a) => [
+            ...(a.ad ? [<tr key={`alt:${a.ad}`}><td colSpan={6} className="border-b border-white/10 px-2 pb-1 pt-2.5">{altBaslik(a.ad, a.isler.length)}</td></tr>] : []),
+            ...a.isler.map(satirTr),
+          ])}
         </tbody>
       </table>
     </div>
-  );
+    );
+  };
   const yeniSatir = (
     <form className="flex items-center gap-2 pl-6" onSubmit={(e) => { e.preventDefault(); if (!satirMetni.trim()) return; hizliEkle(satirMetni); setSatirMetni(""); }}>
       <span aria-hidden className="text-white/40">+</span>
@@ -355,6 +396,11 @@ export function TelefonGorevEkrani({
               <option value="kisi">Sorumluya göre</option>
             </select>
           )}
+          {cubukta.includes("altgrup") && (
+            <select aria-label="Alt gruplama" value={altAlan} onChange={(e) => altSec(e.target.value)} className={cubukSecimi}>
+              {ALT_GRUPLAR.map((a) => <option key={a.k} value={a.k}>{a.k ? `Alt: ${a.ad}` : "Alt grup yok"}</option>)}
+            </select>
+          )}
           {cubukta.includes("duzen") && (
             <select aria-label="Ekran düzeni" value={gorunum} onChange={(e) => yaz(e.target.value)} className={cubukSecimi}>
               {GORUNUMLER.map((g) => <option key={g.k} value={g.k}>{g.ad}</option>)}
@@ -392,7 +438,7 @@ export function TelefonGorevEkrani({
       ))}
       {!takvimAcik && gorunum === "liste" && (
         <ul data-surukle-grup="duz" className="flex flex-col">
-          {liste.map((i) => satir(i, true))}
+          {satirlar(liste, true)}
         </ul>
       )}
       {!takvimAcik && gorunum === "pano" && (
@@ -403,7 +449,7 @@ export function TelefonGorevEkrani({
                 <span className="rounded-full px-2.5 py-0.5 text-white" style={{ background: g.renk }}>{g.ad}</span>
                 <span className="text-white/45">{g.isler.length}</span>
               </p>
-              <ul className="flex min-h-16 flex-col">{g.isler.map((i) => satir(i, false))}</ul>
+              <ul className="flex min-h-16 flex-col">{satirlar(g.isler, false)}</ul>
             </section>
           ))}
         </div>
@@ -422,6 +468,8 @@ export function TelefonGorevEkrani({
               {secenek("kisi", "Sorumluya göre", kisiyeGore, () => grupYaz("kisi"))}
             </>
           ), "gruplama")}
+          {bolum("Alt gruplama", ALT_GRUPLAR.map((a) => secenek(a.k || "yok", a.ad, altAlan === a.k, () => altSec(a.k))), "altgrup")}
+          {bolum("Koşullu renk", <RenkAyari kurallar={renkKurallari} yaz={renkYaz} />)}
           {bolum("Tasnif", suzgecler, "tasnif")}
           {bolum("Tamamlananlar", secenek("tamam", "Tamamlananları da göster", tamamlananlar, () => tamamlananSec(!tamamlananlar)), "tamamlanan")}
         </>
