@@ -6,18 +6,24 @@ import { avansDuzelt, avansEkle, avansIptalDegistir, type AvansGirdisi } from ".
 import { TL } from "../hesap";
 import { DUGME, DUGME_ANA, GIRDI, useEylem } from "../ortak";
 
-export type AvansKarti = { id: string; tur: string; tarih: string; tutar: number; aciklama: string | null; iptal: boolean; iptalEden: string | null; iz: { t: string; kim: string; ozet: string }[] };
+export type AvansKarti = { id: string; tur: string; tarih: string; tutar: number; aciklama: string | null; mecra: string | null; iptal: boolean; iptalEden: string | null; iz: { t: string; kim: string; ozet: string }[] };
 
 function Form({ ilk, kaydet, vazgec, bekliyor }: { ilk: AvansGirdisi; kaydet: (g: AvansGirdisi) => void; vazgec?: () => void; bekliyor: boolean }) {
   const [g, setG] = useState(ilk);
   return (
-    <div className="grid gap-2 rounded-lg bg-white/5 p-2 sm:grid-cols-5">
+    <div className="grid gap-2 rounded-lg bg-white/5 p-2 sm:grid-cols-6">
       <select value={g.tur ?? "AVANS"} onChange={(e) => setG({ ...g, tur: e.target.value as "AVANS" | "ACILIS" })} className={GIRDI}>
         <option value="AVANS" className="bg-slate-900">Avans aldım</option>
         <option value="ACILIS" className="bg-slate-900">Açılış / düzeltme (eksi olabilir)</option>
       </select>
       <input type="date" value={g.tarih} onChange={(e) => setG({ ...g, tarih: e.target.value })} className={GIRDI} />
       <input inputMode="decimal" value={g.tutar} onChange={(e) => setG({ ...g, tutar: e.target.value })} placeholder="Tutar (₺)" className={GIRDI} />
+      <input list="avans-mecralari" value={g.mecra ?? ""} onChange={(e) => setG({ ...g, mecra: e.target.value })} placeholder="Mecra (banka, nakit…)" className={GIRDI} />
+      <datalist id="avans-mecralari">
+        {["Banka (havale/EFT)", "Nakit", "Kredi kartı", "Büro hesabı"].map((m) => (
+          <option key={m} value={m} />
+        ))}
+      </datalist>
       <input value={g.aciklama ?? ""} onChange={(e) => setG({ ...g, aciklama: e.target.value })} placeholder="Açıklama (ör. Enpara'ya geldi)" className={GIRDI} />
       <div className="flex gap-2">
         <button disabled={bekliyor} onClick={() => kaydet(g)} className={DUGME_ANA}>Kaydet</button>
@@ -48,18 +54,19 @@ export function AvansDefteri({ kayitlar, durum, kisiler, hedef, yonetici }: { ka
         <div className="glass rounded-xl p-3"><p className="text-xs text-white/50">Üzerimizdeki güncel avans</p><p className={`text-lg font-semibold ${durum.bakiye < 0 ? "text-red-300" : "text-emerald-300"}`}>{TL(durum.bakiye)}</p></div>
       </div>
       <div className="mb-3">
-        <Form ilk={{ tur: "AVANS", tarih: bugun, tutar: "", aciklama: "" }} bekliyor={bekliyor} kaydet={(g) => calistir(() => avansEkle(g, hedef))} />
+        <Form ilk={{ tur: "AVANS", tarih: bugun, tutar: "", aciklama: "", mecra: "" }} bekliyor={bekliyor} kaydet={(g) => calistir(() => avansEkle(g, hedef))} />
       </div>
       {hata && <p className="mb-2 text-sm text-red-300">{hata}</p>}
       <div className="glass overflow-x-auto rounded-xl">
         <table className="w-full text-sm">
-          <thead className="text-left text-xs text-white/50"><tr><th className="px-3 py-2">Tarih</th><th className="px-3 py-2">Tür</th><th className="px-3 py-2">Açıklama</th><th className="px-3 py-2 text-right">Tutar</th><th className="px-3 py-2"></th></tr></thead>
+          <thead className="text-left text-xs text-white/50"><tr><th className="px-3 py-2">Tarih</th><th className="px-3 py-2">Tür</th><th className="px-3 py-2">Mecra</th><th className="px-3 py-2">Açıklama</th><th className="px-3 py-2 text-right">Tutar</th><th className="px-3 py-2"></th></tr></thead>
           <tbody>
             {kayitlar.map((a) => (
               <>
                 <tr key={a.id} className={`border-t border-white/10 ${a.iptal ? "opacity-45 line-through" : ""}`}>
                   <td className="px-3 py-2 whitespace-nowrap">{new Date(a.tarih).toLocaleDateString("tr-TR")}{a.tarih > bugun && <span className="ml-1 text-[10px] text-white/50">(ileri tarihli, henüz sayılmaz)</span>}</td>
                   <td className="px-3 py-2 text-white/60">{a.tur === "ACILIS" ? "Açılış/düzeltme" : "Avans"}</td>
+                  <td className="px-3 py-2 text-white/75">{a.mecra ?? <span className="text-white/35">—</span>}</td>
                   <td className="px-3 py-2">{a.aciklama}</td>
                   <td className="px-3 py-2 text-right whitespace-nowrap">{TL(a.tutar)}</td>
                   <td className="px-3 py-2 whitespace-nowrap text-xs">
@@ -69,14 +76,14 @@ export function AvansDefteri({ kayitlar, durum, kisiler, hedef, yonetici }: { ka
                   </td>
                 </tr>
                 {izAcik === a.id && (
-                  <tr key={a.id + "i"} className="bg-white/5 text-xs text-white/60"><td colSpan={5} className="px-3 py-2">{a.iz.map((i, n) => <p key={n}>{new Date(i.t).toLocaleString("tr-TR", { dateStyle: "short", timeStyle: "short" })} · {i.kim} · {i.ozet}</p>)}</td></tr>
+                  <tr key={a.id + "i"} className="bg-white/5 text-xs text-white/60"><td colSpan={6} className="px-3 py-2">{a.iz.map((i, n) => <p key={n}>{new Date(i.t).toLocaleString("tr-TR", { dateStyle: "short", timeStyle: "short" })} · {i.kim} · {i.ozet}</p>)}</td></tr>
                 )}
                 {duzelt === a.id && (
-                  <tr key={a.id + "d"}><td colSpan={5} className="p-2"><Form ilk={{ tur: a.tur === "ACILIS" ? "ACILIS" : "AVANS", tarih: a.tarih, tutar: String(a.tutar).replace(".", ","), aciklama: a.aciklama ?? "" }} bekliyor={bekliyor} vazgec={() => setDuzelt(null)} kaydet={(g) => calistir(() => avansDuzelt(a.id, g), () => setDuzelt(null))} /></td></tr>
+                  <tr key={a.id + "d"}><td colSpan={6} className="p-2"><Form ilk={{ tur: a.tur === "ACILIS" ? "ACILIS" : "AVANS", tarih: a.tarih, tutar: String(a.tutar).replace(".", ","), aciklama: a.aciklama ?? "", mecra: a.mecra ?? "" }} bekliyor={bekliyor} vazgec={() => setDuzelt(null)} kaydet={(g) => calistir(() => avansDuzelt(a.id, g), () => setDuzelt(null))} /></td></tr>
                 )}
               </>
             ))}
-            {kayitlar.length === 0 && <tr><td colSpan={5} className="px-3 py-6 text-center text-white/45">Henüz avans girişi yok.</td></tr>}
+            {kayitlar.length === 0 && <tr><td colSpan={6} className="px-3 py-6 text-center text-white/45">Henüz avans girişi yok.</td></tr>}
           </tbody>
         </table>
       </div>

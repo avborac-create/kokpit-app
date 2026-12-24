@@ -3088,6 +3088,7 @@ model MasrafAvansi {
   tarih       DateTime
   tutar       Decimal   @db.Decimal(14, 2)
   aciklama    String?
+  mecra       String?   // avansin geldigi mecra: Banka, Nakit vb. (serbest metin, bos olabilir)
   iptalZamani DateTime?
   iptalEden   String?
   iz          Json      @default("[]")

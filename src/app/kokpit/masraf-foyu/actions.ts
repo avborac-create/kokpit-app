@@ -241,7 +241,7 @@ export async function teslimiGeriAl(foyId: string): Promise<Sonuc> {
 }
 
 // ---------------- Avans Defteri ----------------
-export type AvansGirdisi = { tur?: "AVANS" | "ACILIS"; tarih: string; tutar: string; aciklama?: string };
+export type AvansGirdisi = { tur?: "AVANS" | "ACILIS"; tarih: string; tutar: string; aciklama?: string; mecra?: string };
 
 function avansVerisi(g: AvansGirdisi) {
   const tur = g.tur === "ACILIS" ? "ACILIS" : "AVANS";
@@ -252,7 +252,7 @@ function avansVerisi(g: AvansGirdisi) {
     tutar = Number(g.tutar.replace(/\./g, "").replace(",", "."));
     if (!Number.isFinite(tutar) || tutar === 0) throw new Error("Açılış/düzeltme tutarı sıfırdan farklı olmalı (eksi olabilir).");
   } else tutar = tutarOku(g.tutar);
-  return { tur, tarih, tutar, aciklama: kes(g.aciklama, 300) };
+  return { tur, tarih, tutar, aciklama: kes(g.aciklama, 300), mecra: kes(g.mecra, 60) };
 }
 
 async function kisiyiBelirle(kisiId?: string) {
@@ -291,7 +291,7 @@ export async function avansDuzelt(id: string, g: AvansGirdisi): Promise<Sonuc> {
     const v = avansVerisi(g);
     await prisma.masrafAvansi.update({
       where: { id },
-      data: { ...v, iz: izle(a.iz, iz(u.ad, `Düzeltildi (eski: ${a.tutar}, ${a.tarih.toISOString().slice(0, 10)}, "${a.aciklama ?? ""}")`)) },
+      data: { ...v, iz: izle(a.iz, iz(u.ad, `Düzeltildi (eski: ${a.tutar}, ${a.tarih.toISOString().slice(0, 10)}, "${a.aciklama ?? ""}", mecra: "${a.mecra ?? ""}")`)) },
     });
     revalidatePath("/kokpit/masraf-foyu", "layout");
     return {};

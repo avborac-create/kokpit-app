@@ -4,7 +4,8 @@ import { silebilirMi } from "@/core/auth/yetki";
 import { prisma } from "@/core/db/prisma";
 import { redirect } from "next/navigation";
 import { TL, donemAdi, toplam } from "./hesap";
-import { kisiAvansDurumu } from "./veri";
+import { avansDokumu, kisiAvansDurumu } from "./veri";
+import { AvansOzeti } from "./avans-ozeti";
 import { YeniFoy } from "./yeni-foy";
 
 // Araclar > Masraf Foyu Teslimi: aylik harcama foyleri. Avanslar ayri defterde (Avans Defteri).
@@ -21,7 +22,7 @@ export default async function MasrafFoyuSayfasi() {
   const kisiler = yonetici
     ? (await prisma.kullanici.findMany({ where: { aktifMi: true }, select: { id: true, adSoyad: true }, orderBy: { adSoyad: "asc" } })).map((x) => ({ id: x.id, ad: x.adSoyad }))
     : [{ id: k.kullaniciId, ad: k.adSoyad }];
-  const durum = await kisiAvansDurumu(k.kullaniciId);
+  const [durum, avanslar] = await Promise.all([kisiAvansDurumu(k.kullaniciId), avansDokumu(k.kullaniciId)]);
   const simdi = new Date();
   const bugunDonem = `${simdi.getFullYear()}-${String(simdi.getMonth() + 1).padStart(2, "0")}`;
 
@@ -30,11 +31,8 @@ export default async function MasrafFoyuSayfasi() {
       <h1 className="text-2xl font-semibold tracking-tight text-white">Masraf Föyü Teslimi</h1>
       <p className="mb-4 mt-1 text-sm text-white/55">Aylık harcama föyleri burada; alınan avanslar ayrı bir defterde tutulur, teslimde üzerimizdeki güncel avans otomatik hesaplanır.</p>
 
-      <div className="mb-4 grid gap-3 sm:grid-cols-3">
-        <div className="glass rounded-xl p-3">
-          <p className="text-xs text-white/50">Alınan avans (toplam)</p>
-          <p className="text-lg font-semibold text-white">{TL(durum.avans)}</p>
-        </div>
+      <div className="mb-4 grid items-start gap-3 sm:grid-cols-3">
+        <AvansOzeti etiket="Alınan avans (toplam)" toplam={durum.avans} satirlar={avanslar} />
         <div className="glass rounded-xl p-3">
           <p className="text-xs text-white/50">Föylerdeki harcama (toplam)</p>
           <p className="text-lg font-semibold text-white">{TL(durum.harcama)}</p>
