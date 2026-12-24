@@ -20,7 +20,12 @@ if (process.argv.includes("--geri-al")) {
   const ids = hepsi.filter((f) => JSON.stringify(f.iz).includes(ISARET)).map((f) => f.id);
   const a = await prisma.masrafAvansi.findMany({ select: { id: true, iz: true } });
   const aIds = a.filter((x) => JSON.stringify(x.iz).includes(ISARET)).map((x) => x.id);
-  await prisma.masrafFoyu.deleteMany({ where: { id: { in: ids } } });
+  // Betigin kendi actigi foyler silinir; mevcut (bos) bir foye eklenmisse yalniz eklenen satirlar kaldirilir.
+  const satirlar = await prisma.masrafFoyuSatiri.findMany({ select: { id: true, iz: true } });
+  const sIds = satirlar.filter((x) => JSON.stringify(x.iz).includes(ISARET)).map((x) => x.id);
+  await prisma.masrafFoyuSatiri.deleteMany({ where: { id: { in: sIds } } });
+  const acilan = hepsi.filter((f) => JSON.stringify(f.iz).includes("Föy Drive'dan aktarıldı")).map((f) => f.id);
+  await prisma.masrafFoyu.deleteMany({ where: { id: { in: acilan } } });
   await prisma.masrafAvansi.deleteMany({ where: { id: { in: aIds } } });
   console.log("Geri alindi: foy", ids.length, "avans", aIds.length);
 } else {
@@ -48,7 +53,12 @@ if (process.argv.includes("--geri-al")) {
       await tx.masrafAvansi.create({ data: { kisiId: k.id, kisiAdi: k.adSoyad, tur: "ACILIS", tarih: new Date(v.acilis.tarih), tutar: v.acilis.tutar, aciklama: v.acilis.aciklama, iz: iz("Açılış") } });
       for (const a of v.avanslar) await tx.masrafAvansi.create({ data: { kisiId: k.id, kisiAdi: k.adSoyad, tur: "AVANS", tarih: new Date(a.tarih), tutar: a.tutar, aciklama: a.aciklama, iz: iz("Avans") } });
       for (const ay of v.aylar) {
-        const f = await tx.masrafFoyu.create({ data: { kisiId: k.id, kisiAdi: k.adSoyad, donem: ay.donem, iz: iz("Föy Drive'dan aktarıldı (taslak; teslim edilmedi)") } });
+        // Ayni donemde kullanicinin actigi BOS taslak varsa onu kullanir (cifte foy olmasin); satiri olan foyde durur.
+        const var_ = await tx.masrafFoyu.findFirst({ where: { kisiId: k.id, donem: ay.donem, etiket: null }, include: { _count: { select: { satirlar: true } } } });
+        if (var_ && (var_._count.satirlar > 0 || var_.durum !== "TASLAK")) throw new Error(`${ay.donem} icin dolu/teslim edilmis foy var; aktarim durduruldu (hicbir sey yazilmadi).`);
+        const f = var_
+          ? await tx.masrafFoyu.update({ where: { id: var_.id }, data: { iz: [...(var_.iz as object[]), ...iz("Drive aktarımı bu boş föye eklendi")] } })
+          : await tx.masrafFoyu.create({ data: { kisiId: k.id, kisiAdi: k.adSoyad, donem: ay.donem, iz: iz("Föy Drive'dan aktarıldı (taslak; teslim edilmedi)") } });
         let sira = 0;
         for (const s of ay.satirlar) {
           await tx.masrafFoyuSatiri.create({

@@ -104,16 +104,7 @@ export default async function IslerSayfasi({ searchParams }: { searchParams: Pro
     <div className="max-w-7xl pt-3">
       <div className="flex flex-wrap items-center gap-3 max-md:mb-3">
         <h1 className="text-3xl font-bold tracking-tight text-white md:text-2xl md:font-semibold">Görevler</h1>
-        <div className="ml-auto max-md:hidden">
-          <DekontGonder kisiler={kisiler} varsayilanId={dekontVarsayilanId} />
-        </div>
-        {k && sistemYoneticisiMi(k.rol) && (
-          <Link href="/kokpit/isler/yonetim" className="max-md:hidden rounded-lg border border-[var(--accent)]/50 bg-[var(--accent)]/15 px-3 py-1.5 text-sm font-semibold text-white hover:bg-[var(--accent)]/25">
-            Görev Yönetimi (yönetici)
-          </Link>
-        )}
       </div>
-      <p className="mb-5 mt-1 text-sm text-white/60 max-md:hidden">Sizden beklenen her şey burada. Görünümü (liste ya da kanban) kendiniz seçebilirsiniz; bir göreve tıklayınca sağda ayrıntısı açılır.</p>
       {dekontIsleri.length > 0 && (
         <section aria-label="Teyit bekleyen dekontlar" className="mb-5 overflow-hidden rounded-xl border border-[var(--glass-cizgi)] bg-[var(--yuzey)]">
           <h2 className="flex items-center gap-2 border-b border-[var(--glass-cizgi)] px-4 py-3 text-base font-semibold text-white">
@@ -136,13 +127,39 @@ export default async function IslerSayfasi({ searchParams }: { searchParams: Pro
           </ul>
         </section>
       )}
-      <div className="max-md:hidden">
-      <OdakKutusu
-        bugun={bugun}
-        kartlar={odaklar.map((o) => ({ id: o.is.id, baslik: o.is.baslik, durum: o.is.durum, tur: o.is.tur, vade: o.is.vade ? o.is.vade.toISOString().slice(0, 10) : "", maddeToplam: o.is.maddeler.length, maddeTamam: o.is.maddeler.filter((m) => m.tamam).length, sorumluAd: o.is.sorumluId ? (ad.get(o.is.sorumluId) ?? "—") : "Atanmadı" }))}
-      />
-      </div>
       <IsListesi
+        delegasyonNotu={
+          delegasyonlar.length > 0 ? (
+        <section aria-label="Delegasyon" className="mt-3 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-white/70">
+          <p className="font-semibold text-white/85">Delegasyon <span className="ml-1 rounded-full bg-white/10 px-2 text-xs font-normal">{delegasyonlar.length}</span></p>
+          <p className="mt-0.5 text-xs text-white/50">
+            {ad.get(delegasyonlar[0].sorumluId ?? "") ?? "Finans yetkilisi"} adına devredildi; serbest meslek makbuzu kesilmesi bekleniyor. Bu bir göreviniz değildir.
+          </p>
+          <ul className="mt-1.5 flex flex-col gap-0.5 text-xs text-white/60">
+            {delegasyonlar.map((i) => (
+              <li key={i.id}>• {i.baslik.replace(/^SMM kesilecek:s*/, "")}</li>
+            ))}
+          </ul>
+        </section>
+          ) : null
+        }
+        yonetici={!!k && sistemYoneticisiMi(k.rol)}
+        klasikUst={
+          <div className="flex w-full flex-col gap-3">
+            <div className="flex flex-wrap justify-end gap-3">
+              <DekontGonder kisiler={kisiler} varsayilanId={dekontVarsayilanId} />
+              {k && sistemYoneticisiMi(k.rol) && (
+                <Link href="/kokpit/isler/yonetim" className="rounded-lg border border-[var(--accent)]/50 bg-[var(--accent)]/15 px-3 py-1.5 text-sm font-semibold text-white hover:bg-[var(--accent)]/25">
+                  Görev Yönetimi (yönetici)
+                </Link>
+              )}
+            </div>
+            <OdakKutusu
+              bugun={bugun}
+              kartlar={odaklar.map((o) => ({ id: o.is.id, baslik: o.is.baslik, durum: o.is.durum, tur: o.is.tur, vade: o.is.vade ? o.is.vade.toISOString().slice(0, 10) : "", maddeToplam: o.is.maddeler.length, maddeTamam: o.is.maddeler.filter((m) => m.tamam).length, sorumluAd: o.is.sorumluId ? (ad.get(o.is.sorumluId) ?? "—") : "Atanmadı" }))}
+            />
+          </div>
+        }
         ustDugmeler={
           <>
             <DekontGonder kisiler={kisiler} varsayilanId={dekontVarsayilanId} />
@@ -192,19 +209,6 @@ export default async function IslerSayfasi({ searchParams }: { searchParams: Pro
           tarih: i.guncellemeTarihi.toLocaleDateString("tr-TR", { day: "numeric", month: "long", timeZone: "Europe/Istanbul" }),
         }))}
       />
-      {delegasyonlar.length > 0 && (
-        <section aria-label="Delegasyon" className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-white/70">
-          <p className="font-semibold text-white/85">Delegasyon <span className="ml-1 rounded-full bg-white/10 px-2 text-xs font-normal">{delegasyonlar.length}</span></p>
-          <p className="mt-0.5 text-xs text-white/50">
-            {ad.get(delegasyonlar[0].sorumluId ?? "") ?? "Finans yetkilisi"} adına devredildi; serbest meslek makbuzu kesilmesi bekleniyor. Bu bir göreviniz değildir.
-          </p>
-          <ul className="mt-1.5 flex flex-col gap-0.5 text-xs text-white/60">
-            {delegasyonlar.map((i) => (
-              <li key={i.id}>• {i.baslik.replace(/^SMM kesilecek:s*/, "")}</li>
-            ))}
-          </ul>
-        </section>
-      )}
       {detay && (
         <>
           <Link href={kapatHref} aria-label="Paneli kapat" className="fixed inset-0 z-40 bg-black/50 xl:hidden" />
