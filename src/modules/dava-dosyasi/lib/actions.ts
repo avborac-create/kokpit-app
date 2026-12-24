@@ -59,11 +59,8 @@ async function dosyaSinifiniAl(formData: FormData) {
   const tur = await prisma.secenekDegeri.findUnique({ where: { id: turId }, select: { kod: true } });
   const yargiKoluId = tur?.kod === "dava_dosyasi" ? metinYaAlNull(formData, "yargiKoluId") : null;
   // Muvekkil sifati: admin tarafindan duzenlenebilen liste + "MANUEL GIR" (listeye kalici eklenir).
-  const sifatListesi = await secenekleriGetir("muvekkil_sifati");
-  const secilenSifatId =
-    (await manuelSecenekIdCozumle(formData, "muvekkilSifatiId", "yeniMuvekkilSifatiEtiketi", "muvekkil_sifati")) ??
-    sifatListesi.find((x) => x.kod === "alacakli")?.id ??
-    null;
+  // Secilmediyse bos kalir; varsayilan sifat atanmaz.
+  const secilenSifatId = await manuelSecenekIdCozumle(formData, "muvekkilSifatiId", "yeniMuvekkilSifatiEtiketi", "muvekkil_sifati");
   const secilenSifat = secilenSifatId
     ? await prisma.secenekDegeri.findUnique({ where: { id: secilenSifatId }, select: { kod: true } })
     : null;
@@ -72,17 +69,17 @@ async function dosyaSinifiniAl(formData: FormData) {
   return { turId, yargiKoluId, muvekkilSifati, muvekkilSifatiId: secilenSifatId, muvekkilSifatiDiger: null };
 }
 
-// "Borclu" icra/takip terimidir: yalnizca icra dosyasinda muvekkil sifati olabilir.
+// "Alacakli" ve "Borclu" icra/takip terimidir: yalnizca icra dosyasinda muvekkil sifati olabilir.
 // Dava dosyasinda Davaci/Davali, diger dosya turlerinde ilgili sifat secilir.
 function sifatTurUyumunuDenetle(turKodu: string | null | undefined, sifatKodu: string | null | undefined) {
-  if (sifatKodu === "borclu" && turKodu !== "icra_dosyasi") {
-    throw new Error("Borçlu sıfatı yalnızca icra dosyalarında seçilebilir. Dava dosyasında Davacı veya Davalı seçin.");
+  if ((sifatKodu === "borclu" || sifatKodu === "alacakli") && turKodu !== "icra_dosyasi") {
+    throw new Error("Alacaklı ve Borçlu sıfatı yalnızca icra dosyalarında seçilebilir. Dava dosyasında Davacı veya Davalı seçin.");
   }
 }
 
 // Liste degerinin koduna gore eski enum'u turetir (alacakli/borclu disindakiler DIGER sayilir).
 function sifatEnumuYaz(kod: string | null | undefined): MuvekkilSifati {
-  return kod === "borclu" ? "BORCLU" : kod === "alacakli" || !kod ? "ALACAKLI" : "DIGER";
+  return kod === "borclu" ? "BORCLU" : kod === "alacakli" ? "ALACAKLI" : "DIGER";
 }
 
 async function dosyaTuruEtiketi(turId: string): Promise<string> {
@@ -843,7 +840,8 @@ export async function dosyaAlanlariniGuncelle(dosyaId: string, degerler: Record<
       const sifat = sifatId
         ? await prisma.secenekDegeri.findUnique({ where: { id: sifatId }, select: { kod: true } })
         : null;
-      sifatTurUyumunuDenetle(tur?.kod, sifat?.kod);
+      // Eski otomatik "alacakli" degeri yalniz tur degisirken engel olmaz (zaten "Belirtilmemis" gorunur).
+      if (data.muvekkilSifatiId !== undefined || sifat?.kod !== "alacakli") sifatTurUyumunuDenetle(tur?.kod, sifat?.kod);
     }
   }
 

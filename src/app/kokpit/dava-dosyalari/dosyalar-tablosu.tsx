@@ -18,6 +18,7 @@ import { MuvekkilHucresi, IlgiliKisiGorunumSecici } from "./ilgili-kisi-gorunumu
 import { KonuHucresi } from "./konu-hucresi";
 import { konuTuru } from "@/modules/dava-dosyasi/lib/davanin-konusu";
 import { SifatHucresi, type SifatSecenegi } from "./sifat-hucresi";
+import { muvekkilSifatiMetni as sifatMetni } from "@/modules/dava-dosyasi/lib/muvekkil-sifati";
 import { TopluIslemCubugu } from "./toplu-islem-cubugu";
 import { torbaKumeMi } from "@/modules/dava-dosyasi/lib/kume-torba";
 import { kumeLideriniBelirle } from "@/modules/dava-dosyasi/lib/kume-actions";
@@ -26,14 +27,6 @@ import { CMKDurumSecici } from "@/modules/cmk-dosyalari/components/cmk-durum-sec
 import { BOS_FILTRE, SutunFiltresi, filtreleriAbone, filtreleriOku, filtreleriYaz } from "./sutun-filtresi";
 
 type Dosya = Awaited<ReturnType<typeof davaDosyalariniListele>>[number];
-
-// Müvekkil sıfatı metni: liste değeri varsa onun adı; eski kayıtlarda enum'dan türetilir.
-export function sifatMetni(dosya: Dosya): string {
-  if (dosya.muvekkilSifatiDegeri?.etiket) return dosya.muvekkilSifatiDegeri.etiket;
-  if (dosya.muvekkilSifati === "BORCLU") return "Borçlu";
-  if (dosya.muvekkilSifati === "DIGER") return dosya.muvekkilSifatiDiger || "Diğer";
-  return "Alacaklı";
-}
 
 // Sütun anahtarı -> hücre içeriği. Görünür sütun kümesi/sırası admin
 // tarafında (Ayarlar > Sütun Düzeni) belirlenir - bu harita sadece NASIL
