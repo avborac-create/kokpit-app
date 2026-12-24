@@ -29,6 +29,19 @@ export function sinifBilgisi(anahtar: string | null | undefined) {
   return SINIFLAR.find((s) => s.anahtar === anahtar) ?? null;
 }
 
+// Surec asamasi: isin hangi asamada oldugu (Notion "Durum Kodu" karsiligi). Yalniz arayuz etiketi; anahtar kayitli deger.
+export const SUREC_ASAMALARI = [
+  { anahtar: "GELEN_KUTUSU", ad: "Gelen kutusu", renk: "#94a3b8" },
+  { anahtar: "KUYRUKTA", ad: "Kuyrukta", renk: "#a3a3a3" },
+  { anahtar: "GUNDEMDE", ad: "Gündemde", renk: "#4aa3ff" },
+  { anahtar: "DURDURULDU", ad: "Durduruldu", renk: "#a78bfa" },
+  { anahtar: "KAPATILDI", ad: "Kapatıldı", renk: "#22c55e" },
+] as const;
+
+export function surecAsamasiBilgisi(anahtar: string | null | undefined) {
+  return SUREC_ASAMALARI.find((s) => s.anahtar === anahtar) ?? null;
+}
+
 // Oncelik: A en acil/onemli, C en dusuk. Bos = belirlenmemis. Yalniz arayuz etiketi; kayitli anahtar A/B/C.
 export const ONCELIKLER = [
   { anahtar: "A", ad: "A", aciklama: "En öncelikli", renk: "#ef4444" },

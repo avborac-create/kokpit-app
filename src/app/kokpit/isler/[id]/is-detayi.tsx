@@ -4,8 +4,8 @@ import { upload } from "@vercel/blob/client";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { OdakDugmesi } from "../odak-dugmesi";
-import { type YeniEk, durumDegistir, isBilgisiniGuncelle, isSil, maddeDurumu, maddeEkle, maddeSil, maddeSirala, maddeTasi, sorumluDegistir, vadeGuncelle, yardimIste, yardimKaldir, yorumEkle, yorumDuzelt, yorumGeriCek, operasyonYapildi, operasyonKaydiSil, hedefGuncelle, turDegistir, sinifDegistir, oncelikDegistir, zamanBaskisiDegistir, yargiTuruDegistir, periyotDegistir, tetikleyiciGuncelle } from "../actions";
-import { DURUMLAR, ONCELIKLER, SINIFLAR, TURLER, ZAMAN_BASKILARI, turBilgisi, zamanBaskisiBilgisi } from "../durum";
+import { type YeniEk, durumDegistir, isBilgisiniGuncelle, isSil, maddeDurumu, maddeEkle, maddeSil, maddeSirala, maddeTasi, sorumluDegistir, vadeGuncelle, yardimIste, yardimKaldir, yorumEkle, yorumDuzelt, yorumGeriCek, operasyonYapildi, operasyonKaydiSil, hedefGuncelle, turDegistir, sinifDegistir, oncelikDegistir, surecAsamasiDegistir, zamanBaskisiDegistir, yargiTuruDegistir, periyotDegistir, tetikleyiciGuncelle } from "../actions";
+import { DURUMLAR, ONCELIKLER, SINIFLAR, SUREC_ASAMALARI, TURLER, ZAMAN_BASKILARI, turBilgisi, zamanBaskisiBilgisi } from "../durum";
 import { PERIYOTLAR, periyotBilgisi } from "../hafta";
 import type { Detay } from "../detay-veri";
 
@@ -137,6 +137,18 @@ export function IsDetayi({ is, kisiler, yargiTurleri, benimId, kapatHref, odakta
             ))}
           </select>
           <p className="mt-1 text-xs text-white/40">{tur.aciklama}</p>
+        </div>
+
+        <span className={etiket}>Süreç aşaması</span>
+        <div className="flex flex-wrap gap-1.5">
+          {[...SUREC_ASAMALARI.map((s) => ({ anahtar: s.anahtar as string, ad: s.ad, renk: s.renk as string })), { anahtar: "", ad: "Belirtilmedi", renk: "#94a3b8" }].map((s) => {
+            const secili = is.surecAsamasi === s.anahtar;
+            return (
+              <button key={s.anahtar || "yok"} type="button" disabled={bekliyor} onClick={() => basla(() => surecAsamasiDegistir(is.id, s.anahtar).then(yenile))} className="rounded-full border px-3 py-1 text-sm font-medium" style={secili ? { background: s.renk, borderColor: s.renk, color: "#10161c" } : { borderColor: "rgba(255,255,255,0.15)", color: "rgba(255,255,255,0.65)" }}>
+                {s.ad}
+              </button>
+            );
+          })}
         </div>
 
         <span className={etiket}>Öncelik</span>

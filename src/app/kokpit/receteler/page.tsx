@@ -3,7 +3,8 @@ import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
 import { silebilirMi } from "@/core/auth/yetki";
 import { sablonlariHazirla } from "./actions";
 import { receteleriGetir } from "./veri";
-import { RecetePaneli, receteIlerleme } from "./recete-paneli";
+import { RecetePaneli } from "./recete-paneli";
+import { receteIlerleme } from "./ilerleme";
 import { YeniRecete } from "./yeni-recete";
 
 const SEKMELER = [

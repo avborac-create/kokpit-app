@@ -10,6 +10,7 @@ export type Detay = {
   tur: string;
   sinif: string;
   oncelik: string;
+  surecAsamasi: string;
   vade: string;
   haftalikHedef: number;
   periyot: string;
@@ -55,6 +56,7 @@ export async function isDetayiYukle(id: string, benimId: string): Promise<{ is: 
       tur: is.tur,
       sinif: is.sinif ?? "",
       oncelik: is.oncelik ?? "",
+      surecAsamasi: is.surecAsamasi ?? "",
       vade: is.vade ? is.vade.toISOString().slice(0, 10) : "",
       haftalikHedef: is.haftalikHedef ?? 0,
       periyot: is.periyot,

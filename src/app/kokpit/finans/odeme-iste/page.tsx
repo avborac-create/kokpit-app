@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { prisma } from "@/core/db/prisma";
 import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
+import { Dugme } from "@/core/ui/button";
+import { DURUM_ADLARI, talepNo, tlYaz, toplamHesapla } from "@/modules/odeme-talebi/lib/ortak";
 import { OdemeIstePaneli, type PanelSatiri } from "./panel";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +21,15 @@ export default async function OdemeIstePaneliSayfasi() {
       orderBy: { olusturmaTarihi: "desc" },
     }),
   ]);
+  const talepler = (
+    await prisma.odemeTalebi.findMany({ orderBy: { olusturmaTarihi: "desc" }, take: 40, include: { musteri: { select: { adSoyadUnvan: true } }, kalemler: { select: { tutar: true } } } })
+  ).map((t) => ({
+    id: t.id,
+    no: talepNo(t.no, t.talepTarihi),
+    musteri: t.musteri.adSoyadUnvan,
+    durum: t.durum,
+    toplam: toplamHesapla(t.kalemler.map((k) => ({ tutar: Number(k.tutar) }))),
+  }));
   const gruplar = new Map<string, typeof kayitlar>();
   for (const k of kayitlar) gruplar.set(k.musteriId, [...(gruplar.get(k.musteriId) ?? []), k]);
 
@@ -47,12 +58,30 @@ export default async function OdemeIstePaneliSayfasi() {
   return (
     <div className="max-w-5xl pt-3">
       <Link href="/kokpit/finans" className="text-sm text-[#6db8ff] hover:underline">‹ Finans / Muhasebe</Link>
-      <h1 className="mb-1 mt-1 text-[28px] font-semibold tracking-[-0.02em] text-white">Müvekkilden Ödeme İste</h1>
+      <div className="mb-1 mt-1 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-[28px] font-semibold tracking-[-0.02em] text-white">Müvekkilden Ödeme İste</h1>
+        <Link href="/kokpit/odeme-talebi/yeni"><Dugme>＋ Ödeme Talebi Oluştur</Dugme></Link>
+      </div>
       <p className="mb-5 max-w-2xl text-sm text-white/50">
         Tüm müvekkiller tek listede. Rozetler: <b className="text-white/70">İstendi / İstenmedi</b> ve <b className="text-white/70">Geldi / Gelmedi</b>.
         Bir müvekkile tıklayıp formu hazırlayın; WhatsApp ya da Outlook ile gönderin.
       </p>
       <OdemeIstePaneli satirlar={satirlar} />
+      {talepler.length > 0 && (
+        <div className="glass mt-6 rounded-2xl p-4">
+          <h2 className="mb-1 text-sm font-semibold uppercase tracking-wide text-white/65">Ödeme Talepleri (dosyadan bağımsız)</h2>
+          <ul className="divide-y divide-white/10 text-sm">
+            {talepler.map((t) => (
+              <li key={t.id}>
+                <Link href={`/kokpit/odeme-talebi/${t.id}`} className="flex flex-wrap items-center justify-between gap-2 py-1.5 hover:text-white">
+                  <span className="text-white/80">{t.no} · {t.musteri}</span>
+                  <span className="text-white/55">{DURUM_ADLARI[t.durum]} · {tlYaz(t.toplam)} ₺</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }

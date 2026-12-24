@@ -8,7 +8,7 @@ import { dokumanPdfUret } from "@/modules/durusma-dokumani/lib/cikti-pdf";
 
 export const runtime = "nodejs";
 
-const tarihBicimi = new Intl.DateTimeFormat("tr-TR", { day: "2-digit", month: "long", year: "numeric", timeZone: "Europe/Istanbul" });
+const tarihBicimi = new Intl.DateTimeFormat("tr-TR", { day: "2-digit", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" });
 
 // Duruşma dokümanını PDF ya da Word olarak indirir. ?bicim=pdf|docx&bolumler=id1,id2 (boşsa özel olmayan tüm başlıklar).
 // Başkasının özel başlığı hiçbir koşulda çıkmaz; kullanıcının kendi özel başlığı yalnız açıkça seçilirse çıkar.

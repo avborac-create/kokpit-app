@@ -26,16 +26,20 @@ export function CMKFormu({
   dosya,
   musteriler,
   birimOnerileri,
-  durumlar,
-  durumListesi,
+  durumKodlari,
+  asamalar,
+  durumKoduListesi,
+  asamaListesi,
   gonderButonuMetni = "Kaydet",
 }: {
   action: (formData: FormData) => void;
   dosya?: CMKDosyasi;
   musteriler: { id: string; adSoyadUnvan: string }[];
   birimOnerileri: string[];
-  durumlar: CmkDurumSecenegi[];
-  durumListesi?: { id: string; degerler: { id: string; kod: string; etiket: string; aktifMi: boolean; maktuTutar: number | null }[] } | null;
+  durumKodlari: CmkDurumSecenegi[];
+  asamalar: CmkDurumSecenegi[];
+  durumKoduListesi?: { id: string; degerler: { id: string; kod: string; etiket: string; aktifMi: boolean; maktuTutar: number | null }[] } | null;
+  asamaListesi?: { id: string; degerler: { id: string; kod: string; etiket: string; aktifMi: boolean; maktuTutar: number | null }[] } | null;
   gonderButonuMetni?: string;
 }) {
   return (
@@ -122,14 +126,28 @@ export function CMKFormu({
       </Alan>
       <Alan>
         <div className="flex items-center justify-between gap-2">
-          <Etiket htmlFor="dosyaDurumu">Dosya Durumu</Etiket>
-          {durumListesi && <SecenekDuzenleyiciPenceresi listeId={durumListesi.id} baslik="Dosya Durumu" degerler={durumListesi.degerler} />}
+          <Etiket htmlFor="durumKoduId">Durum Kodu</Etiket>
+          {durumKoduListesi && <SecenekDuzenleyiciPenceresi listeId={durumKoduListesi.id} baslik="Durum Kodu" degerler={durumKoduListesi.degerler} />}
         </div>
-        <Secim id="dosyaDurumu" name="dosyaDurumu" required defaultValue={dosya?.dosyaDurumu ?? ""}>
+        <Secim id="durumKoduId" name="durumKoduId" required defaultValue={dosya?.durumKoduId ?? durumKodlari.find((s) => s.etiket === "Açık")?.deger ?? ""}>
           <option value="" disabled>
             Seçiniz…
           </option>
-          {durumlar.map((s) => (
+          {durumKodlari.map((s) => (
+            <option key={s.deger} value={s.deger}>
+              {s.etiket}
+            </option>
+          ))}
+        </Secim>
+      </Alan>
+      <Alan>
+        <div className="flex items-center justify-between gap-2">
+          <Etiket htmlFor="asamaId">Aşama</Etiket>
+          {asamaListesi && <SecenekDuzenleyiciPenceresi listeId={asamaListesi.id} baslik="Aşama" degerler={asamaListesi.degerler} />}
+        </div>
+        <Secim id="asamaId" name="asamaId" defaultValue={dosya?.asamaId ?? ""}>
+          <option value="">—</option>
+          {asamalar.map((s) => (
             <option key={s.deger} value={s.deger}>
               {s.etiket}
             </option>

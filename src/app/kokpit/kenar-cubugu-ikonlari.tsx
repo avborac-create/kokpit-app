@@ -39,6 +39,24 @@ export function ReceteIkonu(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+// Otopilot: yukle, kontrol et, otomatik gir (yukari ok + tik).
+export function OtopilotIkonu(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Dolu {...props}>
+      <path d="M10 2a.75.75 0 0 1 .53.22l3.5 3.5a.75.75 0 1 1-1.06 1.06L10.75 4.56V12a.75.75 0 0 1-1.5 0V4.56L7.03 6.78a.75.75 0 0 1-1.06-1.06l3.5-3.5A.75.75 0 0 1 10 2M4 13.25a.75.75 0 0 1 .75.75v1.25c0 .14.11.25.25.25h10a.25.25 0 0 0 .25-.25V14a.75.75 0 0 1 1.5 0v1.25A1.75 1.75 0 0 1 15 17H5a1.75 1.75 0 0 1-1.75-1.75V14a.75.75 0 0 1 .75-.75" />
+    </Dolu>
+  );
+}
+
+// Masraf Foyu Teslimi: fis/foy (kagit + cizgiler).
+export function MasrafFoyuIkonu(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Dolu {...props}>
+      <path d="M5 2a2 2 0 0 0-2 2v13.2a.8.8 0 0 0 1.25.66L5.5 17l1.25.86a.75.75 0 0 0 .85 0L8.85 17l1.25.86a.75.75 0 0 0 .85 0l1.25-.86 1.25.86a.75.75 0 0 0 .85 0L15.5 17l1.25.86A.8.8 0 0 0 18 17.2V4a2 2 0 0 0-2-2zm1.75 4h6.5a.75.75 0 0 1 0 1.5h-6.5a.75.75 0 0 1 0-1.5m0 3.25h6.5a.75.75 0 0 1 0 1.5h-6.5a.75.75 0 0 1 0-1.5m0 3.25h3.5a.75.75 0 0 1 0 1.5h-3.5a.75.75 0 0 1 0-1.5" />
+    </Dolu>
+  );
+}
+
 export function HizliGirisIkonu(props: SVGProps<SVGSVGElement>) {
   return (
     <Dolu {...props}>

@@ -7,6 +7,7 @@ import {
   davaDosyalariTopluSil,
   davaDosyalariTopluSorumlu,
 } from "@/modules/dava-dosyasi/lib/actions";
+import { yeniKumeKur, yeniKumeyiGeriAl } from "@/modules/dava-dosyasi/lib/kume-actions";
 import { OnayliButon } from "@/core/ui/onayli-buton";
 
 const kutu = "rounded-none border border-white/20 bg-white/[0.08] px-2 py-1.5 text-sm text-white outline-none focus:border-[var(--accent)]";
@@ -16,12 +17,14 @@ export function TopluIslemCubugu({
   secililer,
   durumlar,
   avukatlar,
+  kumeOnerisi,
   silmeYetkisiVar,
   temizle,
 }: {
   secililer: { id: string; etiket: string }[];
   durumlar: { id: string; etiket: string }[];
   avukatlar: { id: string; adSoyad: string }[];
+  kumeOnerisi: string;
   silmeYetkisiVar: boolean;
   temizle: () => void;
 }) {
@@ -29,6 +32,30 @@ export function TopluIslemCubugu({
   const [mesaj, setMesaj] = useState("");
   const [beklemede, basla] = useTransition();
   const idler = secililer.map((s) => s.id);
+  const [kumeAcik, setKumeAcik] = useState(false);
+  const [kumeAd, setKumeAd] = useState(kumeOnerisi);
+  const [lider, setLider] = useState("");
+  const [geri, setGeri] = useState<{ kumeId: string; eskiler: Record<string, string | null> } | null>(null);
+  function kumeKur() {
+    setMesaj("");
+    basla(async () => {
+      const s = await yeniKumeKur({ dosyaIdleri: idler, ad: kumeAd, liderId: lider || null });
+      if (!s.ok) return setMesaj(s.hata);
+      setGeri({ kumeId: s.kumeId, eskiler: s.eskiler });
+      setKumeAcik(false);
+      setMesaj("Küme kuruldu.");
+      router.refresh();
+    });
+  }
+  function kumeGeriAl() {
+    if (!geri) return;
+    basla(async () => {
+      await yeniKumeyiGeriAl(geri.kumeId, geri.eskiler);
+      setGeri(null);
+      setMesaj("Küme geri alındı.");
+      router.refresh();
+    });
+  }
 
   function calistir(is: () => Promise<{ hata?: string; mesaj?: string }>) {
     setMesaj("");
@@ -49,6 +76,27 @@ export function TopluIslemCubugu({
       aria-label="Toplu işlemler"
     >
       <span className="text-sm font-semibold uppercase tracking-wide text-white">{secililer.length} dosya seçili</span>
+
+      <button type="button" disabled={beklemede || secililer.length < 2} onClick={() => setKumeAcik(!kumeAcik)} title={secililer.length < 2 ? "Küme için en az 2 dosya seçin" : undefined} className="rounded-none bg-amber-400 px-3 py-1.5 text-sm font-semibold text-black disabled:opacity-40">Küme kur</button>
+      {geri && <button type="button" onClick={kumeGeriAl} disabled={beklemede} className="text-sm text-emerald-300 underline">↶ Kümeyi geri al</button>}
+      {kumeAcik && (
+        <div className="w-full space-y-1.5 border border-white/15 bg-black/20 p-2 text-sm">
+          <label className="block text-xs text-white/60">Küme adı
+            <input value={kumeAd} onChange={(e) => setKumeAd(e.target.value)} className={`${kutu} mt-0.5 w-full`} />
+          </label>
+          <p className="text-xs text-white/60">Lider dosya</p>
+          <div className="flex flex-wrap gap-x-4 gap-y-1">
+            {secililer.map((s) => (
+              <label key={s.id} className="flex items-center gap-1.5 text-xs text-white/85"><input type="radio" name="topluKumeLider" checked={lider === s.id} onChange={() => setLider(s.id)} /> {s.etiket}</label>
+            ))}
+            <label className="flex items-center gap-1.5 text-xs text-white/85"><input type="radio" name="topluKumeLider" checked={lider === ""} onChange={() => setLider("")} /> Sonra seçeceğim</label>
+          </div>
+          <div className="flex gap-2">
+            <button type="button" disabled={beklemede || !kumeAd.trim()} onClick={kumeKur} className="bg-amber-400 px-3 py-1 text-xs font-semibold text-black disabled:opacity-40">Kümeyi kur</button>
+            <button type="button" onClick={() => setKumeAcik(false)} className="border border-white/20 px-3 py-1 text-xs text-white/80">Vazgeç</button>
+          </div>
+        </div>
+      )}
 
       <select
         className={kutu}

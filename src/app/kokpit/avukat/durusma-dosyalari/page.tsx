@@ -99,7 +99,7 @@ export default async function DurusmaDosyalariSayfasi({ searchParams }: { search
           {secili && (
             <div>
               {/* Aşağı kaydırınca hangi dosyanın evrakları içinde olunduğu hep görünsün. */}
-              <div className="sticky top-0 z-30 -mx-3 mb-3 border-b border-white/[0.08] bg-[color-mix(in_srgb,var(--background-2)_95%,transparent)] px-3 py-2 backdrop-blur-md md:-mx-6 md:px-6">
+              <div className="sticky top-0 z-30 -mx-3 mb-3 border-b border-white/[0.08] bg-[color-mix(in_srgb,var(--background-2)_95%,transparent)] px-3 py-2 backdrop-blur-md md:mx-0 md:rounded-xl md:border md:px-4">
                 <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#e5373d]">Açık dosya</p>
                 <p className="text-sm font-medium text-white">
                   {secili.baslik} <span className="text-white/50">· {tarihSaat.format(secili.tarih)}</span>

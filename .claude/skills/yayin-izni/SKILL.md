@@ -27,5 +27,12 @@ Kapsam: kullanıcının thread'lerde (Code oturumlarında) istediği geliştirme
 - **Kritik karar istisnaları (onay şart):** canlı veriyi silen veya dönüştüren migration/iş; şifre, yetki, güvenlik değişiklikleri; geri alınamaz veri yazımı ve canlı veritabanına tek seferlik veri yazan betikler (yazımdan önce yedek ve etkilenecek kayıtların listesini gösterme kuralı kalır); fatura, ödeme ya da dış servis maliyeti doğuran işler.
 - Tasarım/UX değişikliklerinde `tasarim-onay-paneli` skill'indeki aday panel adımı.
 
-## 4. Hata payı
+## 4. Onay gerektiğini düşündüğünde: seçenekleri uygulamaya koy (23 Aralık 2026, kullanıcı)
+Kullanıcı, onay iş yükünün kendisine fazla geldiğini söyledi. Bu yüzden:
+- Tasarımı ve arayüzü doğrudan etkileyenler dışındaki geliştirmeler **onay sorulmadan** canlıya gönderilir.
+- Onay gerektiğini düşündüğün bir durumda bile yayını bekletme: A / B / C gibi seçenekleri **kullanıcının uygulamayı kullanırken kendi tercih edebileceği** biçimde (ayar, geçiş düğmesi, kişisel tercih; yönetici standardı + kişisel ayar + varsayılana dön) birlikte yayınla. Seçim kullanıcıda kalır, iş canlıya çıkmış olur.
+- Genel ilke: sabit tek karar yerine esnek, kullanıcının seçebildiği düzen her zaman daha iyidir (`yapboz-yerinde-mudahale`). Seçenekli yayın da kayıtlı veriye dokunmamalı ve varsayılan eski davranış olmalıdır.
+- Kritik karar istisnaları (bölüm 3) ve tasarım/UX aday paneli kuralı değişmez.
+
+## 5. Hata payı
 Yedek beklenmediği için her geliştirmede geri dönüş yolu baştan tasarlanır (düzeltme, geri alma, iz). Yalnızca ekleme yapan migration'lar tercih edilir; sorun çıkarsa kullanıcıya hemen bildirilir.

@@ -1,6 +1,11 @@
 "use server";
 
+import { durusmaTarihiHatasi } from "@/modules/dava-dosyasi/lib/durusma-tarihi-denetimi";
+import { zorunluGorevleriniEsitle, zorunluIlerlemeHatasi } from "@/modules/dava-dosyasi/lib/genel-zorunlu";
 import { hesapIdAl } from "@/core/hesap/hesaplar";
+import { dekontGoreviniEsitle, harcamaGorevleriniKapat, izSatiri, karsiKararGoreviniEsitle, karsiTahsilAl } from "@/modules/dava-dosyasi/lib/harcama-takip";
+import { asamaKisaltmasi, asamaMi } from "@/modules/dava-dosyasi/lib/odeme-asamasi";
+import { turAl, YOK_ADI } from "@/modules/dava-dosyasi/lib/harcama-turu";
 import { silmeSifresiniDogrula } from "@/core/auth/silme-dogrulama";
 import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
@@ -302,7 +307,7 @@ export async function davaDosyasiOlustur(
     varsayilanDurumIdGetir(),
     dosyaSinifiniAl(formData),
     davaTuruId ? prisma.secenekDegeri.findUnique({ where: { id: davaTuruId } }) : null,
-    uyusmazlikGrubuOtomatikCozumle(musteriIdleri[0]),
+    metinYaAlNull(formData, "kumeId") ?? uyusmazlikGrubuOtomatikCozumle(musteriIdleri[0]),
   ]);
   // Konu artik ayrica sorulmuyor - Dava Turu'nden otomatik uretilir
   // (liste/detay basliklarinda TEK SATIRLIK kisa bir etiket olarak
@@ -702,9 +707,28 @@ const DETAY_DUZENLENEBILIR_ALANLAR = [
   "birimAdi", "davaKonusu", "buroNo", "dosyaNo", "talepSonucu", "durusmaTarihi",
 ];
 
+// Listeden sıfat seçme ya da yeni sıfat yazma (yeni yazılan listeye kalıcı eklenir; Ayarlar > Seçenek
+// Listeleri'nden düzeltilebilir). Eski sıfat değişikliği kayıtlı veriyi bozmaz; yalnız bu dosyanın sıfatı değişir.
+export async function muvekkilSifatiniAyarla(dosyaId: string, secimId: string, yeniEtiket: string) {
+  const fd = new FormData();
+  fd.set("muvekkilSifatiId", secimId);
+  fd.set("yeniEtiket", yeniEtiket);
+  const id = await manuelSecenekIdCozumle(fd, "muvekkilSifatiId", "yeniEtiket", "muvekkil_sifati");
+  if (!id) throw new Error("Sıfat seçin ya da yazın.");
+  await dosyaAlanlariniGuncelle(dosyaId, { muvekkilSifatiId: id });
+  revalidatePath("/kokpit/dava-dosyalari");
+}
+
 export async function dosyaAlanlariniGuncelle(dosyaId: string, degerler: Record<string, string>) {
   const kullanici = await mevcutKullanici();
   if (!kullanici) throw new Error("Bu işlem için yetkiniz yok.");
+
+  // Yapboz zorunlu alanlar: aşama değişiyorsa engelleyen boş alan varsa durdur, görev alanları için görev aç.
+  if (degerler.durumKoduId !== undefined && degerler.durumKoduId.trim()) {
+    const engel = await zorunluIlerlemeHatasi(dosyaId);
+    if (engel) throw new Error(engel);
+    await zorunluGorevleriniEsitle(dosyaId, true);
+  }
 
   const data: Record<string, unknown> = {};
   for (const [alan, ham] of Object.entries(degerler)) {
@@ -757,6 +781,16 @@ export async function dosyaAlanlariniGuncelle(dosyaId: string, degerler: Record<
       case "davaKonusu":
         data.davaKonusu = deger || null;
         if (deger) data.konu = deger;
+        else {
+          // Konu kaldırılıyorsa (yanlış giriş) başlıkta eski metin kalmasın.
+          const eski = await prisma.davaDosyasi.findUnique({
+            where: { id: dosyaId },
+            select: { davaKonusu: true, konu: true, hukukiIliskiTuru: { select: { etiket: true } }, davaTuru: { select: { etiket: true } }, tur: { select: { etiket: true } } },
+          });
+          if (eski?.davaKonusu && eski.konu === eski.davaKonusu) {
+            data.konu = eski.hukukiIliskiTuru?.etiket ?? eski.davaTuru?.etiket ?? eski.tur?.etiket ?? "—";
+          }
+        }
         break;
       case "hukukiIliskiTuruId": {
         data.hukukiIliskiTuruId = deger || null;
@@ -779,6 +813,10 @@ export async function dosyaAlanlariniGuncelle(dosyaId: string, degerler: Record<
         break;
       case "durusmaTarihi":
         data.durusmaTarihi = deger ? new Date(deger) : null;
+        if (data.durusmaTarihi) {
+          const engel = durusmaTarihiHatasi(data.durusmaTarihi as Date);
+          if (engel) throw new Error(engel);
+        }
         break;
       case "talepSonucu":
         data.talepSonucu =
@@ -986,27 +1024,36 @@ function masrafKarsiTarafiAl(formData: FormData): string | null {
 export async function dosyaMasrafiEkle(dosyaId: string, formData: FormData) {
   const tarih = String(formData.get("tarih") ?? "");
   const cariKodId = String(formData.get("cariKodId") ?? "");
-  const turId = String(formData.get("turId") ?? "");
+  const { turId, turElle } = await turAl(formData);
   const aciklama = String(formData.get("aciklama") ?? "").trim();
   const tutar = String(formData.get("tutar") ?? "");
 
-  if (!tarih || !cariKodId || !turId || !aciklama || !tutar) {
+  if (!tarih || !cariKodId || !turId || (!aciklama && turElle !== YOK_ADI) || !tutar) {
     throw new Error("Tarih, cari kod, tür, açıklama ve tutar alanları zorunludur.");
   }
 
-  await prisma.dosyaMasrafi.create({
+  const yeni = await prisma.dosyaMasrafi.create({
     data: {
       dosyaId,
       cariKodId,
       turId,
+      turElle,
       tarih: new Date(tarih),
+      tarihTeyitGerekli: formData.get("tarihTeyit") === "1",
+      mecra: String(formData.get("mecra") ?? "").trim() || null,
+      personel: String(formData.get("personel") ?? "").trim() || null,
       aciklama,
       tutar,
       yansitmaHedefi: yansitmaHedefiAl(formData),
       karsiTarafId: masrafKarsiTarafiAl(formData),
       hesapId: await hesapIdAl(formData),
+      karsiTahsil: karsiTahsilAl(formData),
+      dekontBekleniyor: formData.get("dekontBekleniyor") === "1",
+      izler: [izSatiri((await mevcutKullanici())?.adSoyad ?? "?", "Harcama girildi")],
     },
   });
+  await karsiKararGoreviniEsitle(yeni.id);
+  if (yeni.dekontBekleniyor) await dekontGoreviniEsitle(yeni.id);
 
   revalidatePath(`/kokpit/dava-dosyalari/${dosyaId}`);
 }
@@ -1019,11 +1066,11 @@ export async function dosyaMasrafiEkle(dosyaId: string, formData: FormData) {
 export async function dosyaMasrafiGuncelle(dosyaId: string, masrafId: string, formData: FormData) {
   const tarih = String(formData.get("tarih") ?? "");
   const cariKodId = String(formData.get("cariKodId") ?? "");
-  const turId = String(formData.get("turId") ?? "");
+  const { turId, turElle } = await turAl(formData);
   const aciklama = String(formData.get("aciklama") ?? "").trim();
   const tutar = String(formData.get("tutar") ?? "");
 
-  if (!tarih || !cariKodId || !turId || !aciklama || !tutar) {
+  if (!tarih || !cariKodId || !turId || (!aciklama && turElle !== YOK_ADI) || !tutar) {
     throw new Error("Tarih, cari kod, tür, açıklama ve tutar alanları zorunludur.");
   }
 
@@ -1032,14 +1079,22 @@ export async function dosyaMasrafiGuncelle(dosyaId: string, masrafId: string, fo
     data: {
       cariKodId,
       turId,
+      turElle,
       tarih: new Date(tarih),
+      ...(formData.has("tarihTeyitForm") ? { tarihTeyitGerekli: formData.get("tarihTeyit") === "1" } : {}),
+      ...(formData.has("mecra") ? { mecra: String(formData.get("mecra") ?? "").trim() || null } : {}),
+      ...(formData.has("personel") ? { personel: String(formData.get("personel") ?? "").trim() || null } : {}),
       aciklama,
       tutar,
       yansitmaHedefi: yansitmaHedefiAl(formData),
       karsiTarafId: masrafKarsiTarafiAl(formData),
       ...(formData.has("hesapId") ? { hesapId: await hesapIdAl(formData) } : {}),
+      ...(formData.has("karsiTahsil") ? { karsiTahsil: karsiTahsilAl(formData) } : {}),
+      izler: { push: izSatiri((await mevcutKullanici())?.adSoyad ?? "?", "Harcama düzenlendi") },
     },
   });
+
+  if (formData.has("karsiTahsil")) await karsiKararGoreviniEsitle(masrafId);
 
   revalidatePath(`/kokpit/dava-dosyalari/${dosyaId}`);
   redirect(`/kokpit/dava-dosyalari/${dosyaId}`);
@@ -1048,7 +1103,11 @@ export async function dosyaMasrafiGuncelle(dosyaId: string, masrafId: string, fo
 // Listeden tek tikla "kime yansitilsin" degistirme (Muvekkil / Buro / Borclu).
 export async function dosyaMasrafiYansitmaDegistir(id: string, dosyaId: string, hedef: MasrafYansitmaHedefi) {
   if (!GECERLI_YANSITMA_HEDEFLERI.includes(hedef)) throw new Error("Geçerli bir yansıtma hedefi seçin.");
-  await prisma.dosyaMasrafi.update({ where: { id }, data: { yansitmaHedefi: hedef } });
+  const kim = (await mevcutKullanici())?.adSoyad ?? "?";
+  await prisma.dosyaMasrafi.update({
+    where: { id },
+    data: { yansitmaHedefi: hedef, izler: { push: izSatiri(kim, `Yansıtma ${hedef === "MUVEKKIL" ? "müvekkile" : hedef === "BURO" ? "büroya" : "karşı tarafa"} çevrildi`) } },
+  });
   revalidatePath(`/kokpit/dava-dosyalari/${dosyaId}`);
   revalidatePath("/kokpit/finans/musteri-iliskileri");
 }
@@ -1131,12 +1190,63 @@ export async function dosyaMasrafiSil(id: string, dosyaId: string, sifre?: strin
   await ekonomiYetkisiniDogrula();
 
   await prisma.dosyaMasrafi.delete({ where: { id } });
+  await harcamaGorevleriniKapat(id);
   revalidatePath(`/kokpit/dava-dosyalari/${dosyaId}`);
 }
 
 // Karsi Taraftan Alacak: muvekkil cari hesabindan (tasnif/masraf) BILEREK
 // ayri bir mekanizma - bkz. KarsiTarafAlacagi model yorumu. Cebimizden
 // para cikmaz, tersine karsi taraftan (borclu) beklenen bir tahsilattir.
+function odemeBilgisiAl(formData: FormData) {
+  const durum = String(formData.get("odemeDurumu") ?? "");
+  const asama = asamaMi(durum) ? durum : null;
+  // "ODENDI": asamasi secilmemis eski kayit oldugu gibi kalir.
+  const tahsilEdildiMi = asama !== null || durum === "ODENDI";
+  const tarih = String(formData.get("tahsilTarihi") ?? "");
+  if (tahsilEdildiMi && tarih && !/^\d{4}-\d{2}-\d{2}$/.test(tarih)) throw new Error("Ödeme tarihi geçersiz.");
+  const url = String(formData.get("dekontUrl") ?? "");
+  const dekont = url.startsWith("https://")
+    ? {
+        dekontUrl: url,
+        dekontAd: String(formData.get("dekontAd") ?? "").slice(0, 200),
+        dekontTur: String(formData.get("dekontTur") ?? "").slice(0, 100),
+      }
+    : {};
+  return {
+    asama,
+    tahsilEdildiMi,
+    tarih: tahsilEdildiMi ? (tarih ? new Date(tarih) : new Date()) : null,
+    dekont,
+  };
+}
+
+// Odendi ama dekontu yoksa gorev acilir; dekont eklenince ya da odeme geri alininca gorev kapanir.
+async function ilamDekontGoreviniEsitle(alacakId: string) {
+  const kaynak = `ilam-dekont:${alacakId}`;
+  const a = await prisma.karsiTarafAlacagi.findUnique({ where: { id: alacakId } });
+  if (!a || !a.odemeAsamasi || a.dekontUrl) {
+    await prisma.is.updateMany({
+      where: { kaynak, durum: { not: "TAMAMLANDI" } },
+      data: { durum: "TAMAMLANDI", tamamlanmaTarihi: new Date() },
+    });
+    return;
+  }
+  if (await prisma.is.findFirst({ where: { kaynak, durum: { not: "TAMAMLANDI" } }, select: { id: true } })) return;
+  const k = await mevcutKullanici();
+  if (!k) return;
+  await prisma.is.create({
+    data: {
+      tur: "PARCA",
+      baslik: `İlam ödemesinin dekontunu ekle: ${a.aciklama}`.slice(0, 180),
+      aciklama: "Dosya Ekonomisi › Karşı taraf sekmesinde kaydın “Ödeme / düzelt” düğmesiyle dekontu ekleyin; görev kendiliğinden kapanır.",
+      kaynak,
+      dosyaId: a.dosyaId,
+      sorumluId: k.kullaniciId,
+      olusturanId: k.kullaniciId,
+    },
+  });
+}
+
 export async function karsiTarafAlacagiEkle(dosyaId: string, formData: FormData) {
   const tutar = String(formData.get("tutar") ?? "");
   const aciklama = String(formData.get("aciklama") ?? "").trim();
@@ -1145,11 +1255,72 @@ export async function karsiTarafAlacagiEkle(dosyaId: string, formData: FormData)
     throw new Error("Tutar ve açıklama alanları zorunludur.");
   }
 
-  await prisma.karsiTarafAlacagi.create({
-    data: { dosyaId, tutar, aciklama },
+  const odeme = odemeBilgisiAl(formData);
+  // Para girisi (odendi) yalniz finans yetkilisinde.
+  if (odeme.tahsilEdildiMi) await ekonomiYetkisiniDogrula();
+  const kullanici = await mevcutKullanici();
+  if (!kullanici) throw new Error("Oturum bulunamadı.");
+
+  const kayit = await prisma.karsiTarafAlacagi.create({
+    data: {
+      dosyaId,
+      tutar,
+      aciklama,
+      tahsilEdildiMi: odeme.tahsilEdildiMi,
+      tahsilTarihi: odeme.tarih,
+      odemeAsamasi: odeme.asama,
+      ...odeme.dekont,
+      izler: [izSatiri(kullanici.adSoyad, `kayıt açıldı${odeme.asama ? ` (${asamaKisaltmasi(odeme.asama)})` : ""}`)],
+    },
   });
+  await ilamDekontGoreviniEsitle(kayit.id);
 
   revalidatePath(`/kokpit/dava-dosyalari/${dosyaId}`);
+}
+
+// Yanlis girilen tutar / aciklama / durum / tarih / dekont buradan duzeltilir.
+export async function karsiTarafAlacagiGuncelle(id: string, dosyaId: string, formData: FormData): Promise<{ hata?: string }> {
+  try {
+    await ekonomiYetkisiniDogrula();
+    const kullanici = await mevcutKullanici();
+    if (!kullanici) throw new Error("Oturum bulunamadı.");
+    const tutar = String(formData.get("tutar") ?? "");
+    const aciklama = String(formData.get("aciklama") ?? "").trim();
+    if (!tutar || !aciklama) throw new Error("Tutar ve açıklama alanları zorunludur.");
+    const onceki = await prisma.karsiTarafAlacagi.findFirst({ where: { id, dosyaId } });
+    if (!onceki) throw new Error("Kayıt bulunamadı.");
+    const odeme = odemeBilgisiAl(formData);
+    const degisen = [
+      Number(tutar) !== Number(onceki.tutar) ? `tutar ${onceki.tutar} → ${tutar}` : "",
+      aciklama !== onceki.aciklama ? `açıklama “${onceki.aciklama}” idi` : "",
+      odeme.tahsilEdildiMi !== onceki.tahsilEdildiMi || odeme.asama !== onceki.odemeAsamasi
+        ? odeme.tahsilEdildiMi
+          ? `ödendi${odeme.asama ? ` (${asamaKisaltmasi(odeme.asama)})` : ""}`
+          : "ödeme geri alındı"
+        : "",
+      onceki.tahsilTarihi && odeme.tarih && onceki.tahsilTarihi.getTime() !== odeme.tarih.getTime()
+        ? `ödeme tarihi ${onceki.tahsilTarihi.toISOString().slice(0, 10)} → ${odeme.tarih.toISOString().slice(0, 10)}`
+        : "",
+      odeme.dekont.dekontUrl ? "dekont eklendi" : "",
+    ].filter(Boolean);
+    await prisma.karsiTarafAlacagi.update({
+      where: { id },
+      data: {
+        tutar,
+        aciklama,
+        tahsilEdildiMi: odeme.tahsilEdildiMi,
+        tahsilTarihi: odeme.tarih,
+        odemeAsamasi: odeme.asama,
+        ...odeme.dekont,
+        ...(degisen.length ? { izler: { push: izSatiri(kullanici.adSoyad, degisen.join(", ")) } } : {}),
+      },
+    });
+    await ilamDekontGoreviniEsitle(id);
+    revalidatePath(`/kokpit/dava-dosyalari/${dosyaId}`);
+    return {};
+  } catch (e) {
+    return { hata: e instanceof Error ? e.message : "Kaydedilemedi." };
+  }
 }
 
 export async function karsiTarafAlacagiTahsilDurumuDegistir(
@@ -1159,8 +1330,13 @@ export async function karsiTarafAlacagiTahsilDurumuDegistir(
 ) {
   await prisma.karsiTarafAlacagi.update({
     where: { id },
-    data: { tahsilEdildiMi, tahsilTarihi: tahsilEdildiMi ? new Date() : null },
+    data: {
+      tahsilEdildiMi,
+      tahsilTarihi: tahsilEdildiMi ? new Date() : null,
+      ...(tahsilEdildiMi ? {} : { odemeAsamasi: null }),
+    },
   });
+  await ilamDekontGoreviniEsitle(id);
   revalidatePath(`/kokpit/dava-dosyalari/${dosyaId}`);
 }
 
@@ -1172,6 +1348,7 @@ export async function karsiTarafAlacagiSil(id: string, dosyaId: string, sifre?: 
   }
 
   await prisma.karsiTarafAlacagi.delete({ where: { id } });
+  await ilamDekontGoreviniEsitle(id);
   revalidatePath(`/kokpit/dava-dosyalari/${dosyaId}`);
 }
 

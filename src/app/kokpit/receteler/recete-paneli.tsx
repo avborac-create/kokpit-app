@@ -3,15 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { maddeEkle, maddeIsaretle, maddeNotu, maddeUygulanmaz, receteArsivle } from "./actions";
-
-export type ReceteMadde = { id: string; ustId: string | null; metin: string; tamam: boolean; uygulanmaz: boolean; not: string; iz: string };
-export type ReceteVerisi = { id: string; ad: string; sablonMu: boolean; arsivde: boolean; maddeler: ReceteMadde[] };
-
-// Sayim: "uygulanmaz" maddeler paydadan dusulur.
-export function receteIlerleme(maddeler: ReceteMadde[]) {
-  const sayilacak = maddeler.filter((m) => !m.uygulanmaz);
-  return { tamam: sayilacak.filter((m) => m.tamam).length, toplam: sayilacak.length };
-}
+import { receteIlerleme, type ReceteMadde, type ReceteVerisi } from "./ilerleme";
 
 export function RecetePaneli({ recete, yoneticiMi }: { recete: ReceteVerisi; yoneticiMi: boolean }) {
   const yonlendirici = useRouter();

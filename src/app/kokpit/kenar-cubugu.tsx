@@ -1,5 +1,7 @@
 "use client";
 
+import { LISTE_SIMGESI } from "@/core/hizli-dosya/liste-simgesi";
+import { CantaDeposuYazici } from "@/core/hizli-dosya/canta-deposu";
 import { useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -25,6 +27,8 @@ import {
   AyarlarIkonu,
   OkKirilimIkonu,
   ReceteIkonu,
+  OtopilotIkonu,
+  MasrafFoyuIkonu,
 } from "./kenar-cubugu-ikonlari";
 
 // Son acilan modul: ana sayfaya (telefonda menu listesine) donuldugunde menude
@@ -117,6 +121,7 @@ export function KenarCubugu({
         {/* Kullanici istegi (21 Ara): Canta temel panellerden ayri, en ustte, ayracla. Telefonda alt sekmede (Cantam) oldugu icin gizli. */}
         {dosyaOgesiVar && (
           <div className="flex flex-col gap-3 max-md:hidden">
+            <CantaDeposuYazici dosyalar={hizliDosyalar} />
             <AnaBaslik ad="Çanta" ikon={YildizIkonu} renk="#f5b942" aktif={hizliDosyalar.some((d) => yol.startsWith(`/kokpit/dava-dosyalari/${d.id}`))} varsayilanAcik>
               <CantaIcerigi dosyalar={hizliDosyalar} yol={yol} />
             </AnaBaslik>
@@ -191,11 +196,27 @@ export function KenarCubugu({
         </Grup>
 
         {gorunurMu("receteler") && (
-          <div className="flex flex-col gap-1.5">
-            <BolumBasligi>Araçlar</BolumBasligi>
-            <Grup>
-              <MenuBagi modul={modulHaritasi.get("receteler")!} ikon={ReceteIkonu} renk="#e0a93d" seciliMi={yolda("/kokpit/receteler")} />
-            </Grup>
+          <div className="flex flex-col gap-3">
+            {/* Kullanici istegi (21 Ara): Araclar bolumu ana menuden ayracla ayrilir (Canta ayraciyla ayni cizgi). */}
+            <div role="separator" className="mx-3 h-px bg-white/15" />
+            {/* Kullanici istegi (23 Ara): Araclar katlanabilir; arac sayisi artinca yer kaplamaz. Etkin arac varsa acik gelir. */}
+            <details key={String(yolda("/kokpit/receteler"))} open className="group/araclar">
+              <summary className="flex cursor-pointer list-none items-center gap-1 px-3 text-xs font-semibold text-white/45 hover:text-white/70 md:group-data-[dar=true]/menu:hidden [&::-webkit-details-marker]:hidden">
+                <OkKirilimIkonu className="h-3 w-3 shrink-0 transition-transform group-open/araclar:rotate-90" />
+                <span className="flex-1">Araçlar</span>
+              </summary>
+              <div className="mt-1.5 rounded-lg bg-white/[0.04] py-1.5">
+                <Grup>
+                  <MenuBagi modul={modulHaritasi.get("receteler")!} ikon={ReceteIkonu} renk="#e0a93d" seciliMi={yolda("/kokpit/receteler")} />
+                  {gorunurMu("otopilot") && (
+                    <MenuBagi modul={modulHaritasi.get("otopilot")!} ikon={OtopilotIkonu} renk="#3dc2b0" seciliMi={yol.startsWith("/kokpit/otopilot")} />
+                  )}
+                  {gorunurMu("masraf-foyu") && (
+                    <MenuBagi modul={modulHaritasi.get("masraf-foyu")!} ikon={MasrafFoyuIkonu} renk="#e0734d" seciliMi={yol.startsWith("/kokpit/masraf-foyu")} />
+                  )}
+                </Grup>
+              </div>
+            </details>
           </div>
         )}
 
@@ -242,27 +263,21 @@ function YildizIkonu({ className }: { className?: string }) {
 
 // Canta: iki belirgin baslik - HIZLI DOSYA (gecici) ve SIK KULLANILAN (kalici); sekme yok.
 function CantaIcerigi({ dosyalar, yol }: { dosyalar: { id: string; no: string; ad: string; liste: "HIZLI" | "SIK" }[]; yol: string }) {
-  const bolumler: { k: "HIZLI" | "SIK"; ad: string; bos: string }[] = [
-    { k: "HIZLI", ad: "Hızlı Dosya", bos: "Yarınki duruşma gibi geçici dosyalar" },
-    { k: "SIK", ad: "Sık Kullanılan", bos: "Sürekli işiniz düşen kalıcı dosyalar" },
+  const bolumler: { k: "HIZLI" | "SIK"; ad: string }[] = [
+    { k: "HIZLI", ad: "Hızlı Dosya" },
+    { k: "SIK", ad: "Sık Kullanılan" },
   ];
-  const hicYok = dosyalar.length === 0;
   return (
     <>
-      {hicYok && (
-        <p className="mx-2 my-1 rounded-lg border border-dashed border-white/20 px-3 py-2 text-xs leading-snug text-white/60 md:group-data-[dar=true]/menu:hidden">
-          <span className="text-[#f5b942]">☆</span> Dosya kartındaki yıldız simgesiyle dosyayı Çantaya ekleyin.
-        </p>
-      )}
-      {bolumler.map(({ k, ad, bos }) => {
+      {bolumler.map(({ k, ad }) => {
         const liste = dosyalar.filter((d) => d.liste === k);
         return (
           <div key={k} className="md:group-data-[dar=true]/menu:hidden">
-            <p className="flex items-center gap-2 pl-9 pr-3 pt-2 text-xs font-bold uppercase tracking-wide text-[#f5b942]">
+            <p className={`flex items-center gap-2 pl-9 pr-3 pt-2 text-xs font-bold uppercase tracking-wide ${LISTE_SIMGESI[k].renk}`}>
+              <span aria-hidden="true">{LISTE_SIMGESI[k].simge}</span>
               <span className="flex-1">{ad}</span>
               <span className="rounded-full bg-white/10 px-1.5 text-[11px] font-semibold text-white/70">{liste.length}</span>
             </p>
-            {liste.length === 0 && !hicYok && <p className="py-1 pl-9 pr-3 text-xs text-white/40">{bos}</p>}
             {liste.map((d) => (
               <HizliDosyaSatiri key={`${d.liste}-${d.id}`} dosya={d} seciliMi={yol === `/kokpit/dava-dosyalari/${d.id}` || yol.startsWith(`/kokpit/dava-dosyalari/${d.id}/`)} />
             ))}
@@ -281,19 +296,21 @@ function HizliDosyaSatiri({ dosya, seciliMi }: { dosya: { id: string; no: string
         href={`/kokpit/dava-dosyalari/${dosya.id}`}
         aria-current={seciliMi ? "page" : undefined}
         title={`${dosya.no} · ${dosya.ad}`}
-        className={`${SATIR} menu-satir h-10 pl-9 pr-9 text-sm md:h-[34px] ${seciliMi ? SECILI : "text-white/85 hover:bg-white/[0.06]"}`}
+        className={`${SATIR} menu-satir min-h-11 py-1 pl-9 pr-9 text-sm md:min-h-[44px] ${seciliMi ? SECILI : "text-white/85 hover:bg-white/[0.06]"}`}
       >
-        <span className="shrink-0 font-mono text-xs text-white/50 md:group-data-[dar=true]/menu:hidden">{dosya.no}</span>
-        <span className="flex-1 truncate md:group-data-[dar=true]/menu:hidden">{dosya.ad}</span>
+        <span className="flex min-w-0 flex-1 flex-col leading-tight md:group-data-[dar=true]/menu:hidden">
+          <span className="font-mono text-[11px] text-white/50">{dosya.no}</span>
+          <span className="break-words font-semibold leading-snug">{dosya.ad}</span>
+        </span>
       </Link>
       <button
         type="button"
         title="Çantamdan çıkar"
         aria-label={`${dosya.no} dosyasını Çantamdan çıkar`}
         onClick={() => void cantaDegistir(dosya.id, dosya.liste, false)}
-        className="absolute right-2 top-1/2 -translate-y-1/2 text-base leading-none text-[#f5b942] hover:text-white md:group-data-[dar=true]/menu:hidden"
+        className={`absolute right-2 top-1/2 -translate-y-1/2 text-base leading-none ${LISTE_SIMGESI[dosya.liste].renk} hover:text-white md:group-data-[dar=true]/menu:hidden`}
       >
-        ★
+        {LISTE_SIMGESI[dosya.liste].simge}
       </button>
     </div>
   );
@@ -317,6 +334,7 @@ function AnaBaslik({
   aktif,
   rozetSayisi = 0,
   varsayilanAcik = false,
+  cizgisiz = false,
   children,
 }: {
   ad: string;
@@ -325,6 +343,7 @@ function AnaBaslik({
   aktif: boolean;
   rozetSayisi?: number;
   varsayilanAcik?: boolean;
+  cizgisiz?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -341,7 +360,7 @@ function AnaBaslik({
         <OkKirilimIkonu className="h-3.5 w-3.5 shrink-0 text-white/30 transition-transform group-open/baslik:rotate-90 md:group-data-[dar=true]/menu:hidden" />
       </summary>
       {/* Alt menuler girintili: ust satirin simgesinden asagi inen ince kilavuz cizgi. Dar menude girinti yok. */}
-      <div className="relative mt-0.5 flex flex-col gap-0.5 before:absolute before:bottom-2 before:left-[22px] before:top-0.5 before:w-px before:bg-white/20 md:group-data-[dar=true]/menu:before:hidden">
+      <div className={`relative mt-0.5 flex flex-col gap-0.5 ${cizgisiz ? "" : "before:absolute before:bottom-2 before:left-[22px] before:top-0.5 before:w-px before:bg-white/20"} md:group-data-[dar=true]/menu:before:hidden`}>
         {children}
       </div>
     </details>

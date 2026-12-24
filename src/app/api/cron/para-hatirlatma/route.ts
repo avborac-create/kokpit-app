@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/core/db/prisma";
+import { takvimHatirlatmasiGonder } from "@/core/bildirim/takvim-hatirlatma";
 import { finansYetkilileri, turBildirimiGonder } from "@/core/bildirim/tur-bildirimi";
 
 export const runtime = "nodejs";
@@ -13,6 +14,9 @@ const para = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY"
 export async function GET(request: Request) {
   const sir = process.env.CRON_SECRET;
   if (!sir || request.headers.get("authorization") !== `Bearer ${sir}`) return NextResponse.json({ hata: "Yetkisiz" }, { status: 401 });
+
+  // Aynı günlük çağrıda Büro Takvimi sabah hatırlatması da gönderilir (hata olsa para hatırlatması etkilenmez).
+  await takvimHatirlatmasiGonder().catch(() => 0);
 
   const kayitlar = await prisma.hesapOzetiKaydi.findMany({
     where: { sonuc: "GONDERILDI", geldiMi: false },

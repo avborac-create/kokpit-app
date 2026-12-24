@@ -1,8 +1,16 @@
 import { Alan, Etiket, Girdi } from "@/core/ui/form";
 import { ParaGirdisi } from "@/core/ui/para-girdisi";
 import { GonderButonu } from "@/core/ui/gonder-butonu";
+import { OdemeAlanlari } from "@/modules/dava-dosyasi/components/odeme-alanlari";
 
-export function KarsiTarafAlacagiFormu({ action }: { action: (formData: FormData) => void }) {
+export function KarsiTarafAlacagiFormu({
+  action,
+  odemeGirebilir,
+}: {
+  action: (formData: FormData) => void;
+  // Para girisi (odendi) yalniz finans yetkilisinde.
+  odemeGirebilir: boolean;
+}) {
   return (
     <form action={action} className="glass grid grid-cols-1 gap-3 rounded-2xl p-4 sm:grid-cols-3">
       <Alan>
@@ -15,6 +23,7 @@ export function KarsiTarafAlacagiFormu({ action }: { action: (formData: FormData
           <Girdi id="ktaAciklama" name="aciklama" required placeholder="İcra vekalet ücreti vb." />
         </Alan>
       </div>
+      {odemeGirebilir && <OdemeAlanlari onEk="kta" />}
       <div className="sm:col-span-3">
         <GonderButonu>Alacak Kaydı Ekle</GonderButonu>
       </div>

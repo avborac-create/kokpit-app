@@ -1,5 +1,6 @@
 "use server";
 
+import { zorunluGorevleriniEsitle, zorunluIlerlemeHatasi } from "@/modules/dava-dosyasi/lib/genel-zorunlu";
 import { revalidatePath, updateTag } from "next/cache";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/core/db/prisma";
@@ -72,6 +73,11 @@ export async function akisAsamaKaydet(dosyaId: string, asamaId: string, gec: boo
     const { kullanici, dosya, akis, gecmis } = await baglam(dosyaId);
     const asama = await asamaBul(asamaId);
     if (asama.liste.anahtar !== akis) throw new Error("Aşama bu dosyanın akışında değil.");
+    if (gec) {
+      const engel = await zorunluIlerlemeHatasi(dosyaId);
+      if (engel) throw new Error(engel);
+      await zorunluGorevleriniEsitle(dosyaId, true);
+    }
 
     const veri: Prisma.IhtarGonderimiUncheckedUpdateInput = {};
     if (f.has("yol")) {
