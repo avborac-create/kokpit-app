@@ -70,7 +70,7 @@ if (process.argv.includes("--geri-al")) {
           });
         }
       }
-    });
+    }, { maxWait: 20000, timeout: 300000 }); // uzak veritabaninda 95 satir icin varsayilan 5 sn yetmiyor
     console.log("YAZILDI.");
   } else console.log("Kuru calisma: hicbir sey yazilmadi. Yazmak icin --uygula ekleyin.");
 }
