@@ -22,7 +22,7 @@ export default async function AvansDefteriSayfasi({ searchParams }: { searchPara
   const kayitlar = await prisma.masrafAvansi.findMany({ where: { kisiId: hedef }, orderBy: [{ tarih: "desc" }, { olusturmaTarihi: "desc" }] });
   const durum = await kisiAvansDurumu(hedef);
   const kartlar: AvansKarti[] = kayitlar.map((a) => ({
-    id: a.id, tur: a.tur, tarih: a.tarih.toISOString().slice(0, 10), tutar: sayi(a.tutar), aciklama: a.aciklama, iptal: !!a.iptalZamani, iptalEden: a.iptalEden, iz: (a.iz as Iz) ?? [],
+    id: a.id, tur: a.tur, tarih: a.tarih.toISOString().slice(0, 10), tutar: sayi(a.tutar), aciklama: a.aciklama, mecra: a.mecra, iptal: !!a.iptalZamani, iptalEden: a.iptalEden, iz: (a.iz as Iz) ?? [],
   }));
   return (
     <div className="pt-3">
