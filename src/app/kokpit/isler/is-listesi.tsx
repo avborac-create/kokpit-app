@@ -3,20 +3,26 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useOptimistic, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
-import { durumDegistir, eksiBakiyeErtele, eksiBakiyeIstendi, isEkle, isSirala, odakDegistir, operasyonYapildi, oncelikDegistir, sinifDegistir, smmKestim, surecAsamasiDegistir } from "./actions";
+import { durumDegistir, eksiBakiyeErtele, eksiBakiyeIstendi, isEkle, isSirala, odakDegistir, operasyonYapildi, oncelikDegistir, sinifDegistir, smmKestim, sorumluDegistir, surecAsamasiDegistir } from "./actions";
 import { DURUMLAR, ONCELIKLER, SINIFLAR, SUREC_ASAMALARI, TURLER, durumBilgisi, oncelikBilgisi, surecAsamasiBilgisi, oncelikSirasi, sinifBilgisi, turBilgisi, zamanBaskisiBilgisi } from "./durum";
 import { periyotBilgisi } from "./hafta";
 import { OdakDugmesi } from "./odak-dugmesi";
 import { IslemMenusu } from "@/modules/dava-dosyasi/components/ekonomi/islem-menusu";
 import { surukleBaslat } from "./surukle";
+import { Avatar } from "./avatar";
+import { DosyaBilgisi } from "./dosya-bilgisi";
+import type { DosyaOzeti } from "./dosya-ozeti";
 import { TelefonGorevEkrani } from "./telefon-gorev-ekrani";
 import { TakvimGorunumu } from "./takvim-gorunumu";
 import type { Oge } from "../takvim/tipler";
+import { kuralaGore, kurallariCoz, type SiraKurali } from "./siralama";
+import { SiralamaAyari, type SiraModu } from "./siralama-ayari";
 
 export type Is = {
   sira: number | null;
   id: string;
   dosyaId: string;
+  dosya?: DosyaOzeti;
   baslik: string;
   durum: string;
   tur: string;
@@ -58,7 +64,7 @@ const GRUPLAMALAR = [
 ] as const;
 type Gruplama = (typeof GRUPLAMALAR)[number]["k"];
 
-// Siralama tercihi: "oto" = son gun ve oncelik; bos = kullanicinin surukle-birak sirasi.
+// Siralama tercihi: "oto" = son gun ve oncelik; "kural" = kisinin siralama kurallari; bos = surukle-birak sirasi.
 const SIRA_ANAHTARI = "kokpit_gorev_siralama";
 const siraOku = () => {
   try {
@@ -67,11 +73,28 @@ const siraOku = () => {
     return null;
   }
 };
-const siraTercihi = (kendi: boolean) => {
+const siraTercihi = (modu: SiraModu) => {
   try {
-    localStorage.setItem(SIRA_ANAHTARI, kendi ? "" : "oto");
+    localStorage.setItem(SIRA_ANAHTARI, modu === "kendi" ? "" : modu);
   } catch {
     // saklanamazsa kendi sirasi kullanilir
+  }
+  window.dispatchEvent(new Event("kokpit-gorev-gorunum"));
+};
+
+const KURAL_ANAHTARI = "kokpit_gorev_sira_kurallari";
+const kuralOku = () => {
+  try {
+    return localStorage.getItem(KURAL_ANAHTARI);
+  } catch {
+    return null;
+  }
+};
+const kurallariYaz = (k: SiraKurali[]) => {
+  try {
+    localStorage.setItem(KURAL_ANAHTARI, JSON.stringify(k));
+  } catch {
+    // saklanamazsa varsayilan kurallar kullanilir
   }
   window.dispatchEvent(new Event("kokpit-gorev-gorunum"));
 };
@@ -165,21 +188,8 @@ function tasnifCoz(ham: string | null): TasnifAyari {
   }
 }
 
-const RENKLER = ["#8fd8ff", "#f2b04c", "#45d483", "#d89cf2", "#ff9a8f", "#9fb4ff"];
-function Avatar({ ad }: { ad: string }) {
-  const parcalar = ad.trim().split(/\s+/).filter(Boolean);
-  const bas = (parcalar.length > 1 ? parcalar[0].charAt(0) + parcalar[parcalar.length - 1].charAt(0) : parcalar[0]?.charAt(0) || "?").toLocaleUpperCase("tr-TR");
-  let h = 0;
-  for (const c of ad) h = (h * 31 + c.charCodeAt(0)) % RENKLER.length;
-  return (
-    <span className="inline-grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold tracking-tight text-[#10161c]" style={{ background: RENKLER[h] }}>
-      {bas}
-    </span>
-  );
-}
-
 // Sol panelde: serbest meslek makbuzu kesilmesi beklenen vekalet ucreti girisleri. "SMM kestim" kutusu isaretlenince uyari kalkar.
-function SmmUyarilari({ uyarilar }: { uyarilar: { id: string; baslik: string; dosyaId: string }[] }) {
+function SmmUyarilari({ uyarilar }: { uyarilar: { id: string; baslik: string; dosyaId: string; dosya?: DosyaOzeti }[] }) {
   const router = useRouter();
   const [bekliyor, basla] = useTransition();
   const [hata, setHata] = useState("");
@@ -193,9 +203,7 @@ function SmmUyarilari({ uyarilar }: { uyarilar: { id: string; baslik: string; do
       <ul className="flex max-h-[50vh] flex-col gap-1.5 overflow-y-auto">
         {uyarilar.map((u) => (
           <li key={u.id} className="rounded-lg bg-black/20 px-2.5 py-2 text-xs text-white/80">
-            <Link href={`/kokpit/dava-dosyalari/${u.dosyaId}?sekme=ekonomi`} className="block leading-snug hover:underline">
-              {u.baslik}
-            </Link>
+            <DosyaBilgisi baslik={u.baslik} dosya={u.dosya} href={`/kokpit/dava-dosyalari/${u.dosyaId}?sekme=ekonomi`} />
             <label className="mt-1.5 flex cursor-pointer items-center gap-2 font-medium text-white">
               <input
                 type="checkbox"
@@ -220,7 +228,7 @@ function SmmUyarilari({ uyarilar }: { uyarilar: { id: string; baslik: string; do
 }
 
 // Sol panelde: eksi bakiye veren dosyada muvekkilden para istenmesi hatirlatmasi. "Istedim" kapatir; "Ertele" ileri tarih secer.
-function EksiBakiyeUyarilari({ uyarilar, ertelenen, bugun }: { uyarilar: { id: string; baslik: string; dosyaId: string }[]; ertelenen: number; bugun: string }) {
+function EksiBakiyeUyarilari({ uyarilar, ertelenen, bugun }: { uyarilar: { id: string; baslik: string; dosyaId: string; dosya?: DosyaOzeti; tutar?: number }[]; ertelenen: number; bugun: string }) {
   const router = useRouter();
   const [bekliyor, basla] = useTransition();
   const [hata, setHata] = useState("");
@@ -247,9 +255,8 @@ function EksiBakiyeUyarilari({ uyarilar, ertelenen, bugun }: { uyarilar: { id: s
       <ul className="flex max-h-[50vh] flex-col gap-1.5 overflow-y-auto">
         {uyarilar.map((u) => (
           <li key={u.id} className="rounded-lg bg-black/20 px-2.5 py-2 text-xs text-white/80">
-            <Link href={`/kokpit/dava-dosyalari/${u.dosyaId}?sekme=ekonomi`} className="block leading-snug hover:underline">
-              {u.baslik}
-            </Link>
+            <DosyaBilgisi baslik={u.baslik} dosya={u.dosya} href={`/kokpit/dava-dosyalari/${u.dosyaId}?sekme=ekonomi`} />
+            {!!u.tutar && <p className="mt-1 text-sm font-semibold text-[#ff7a70]">{u.tutar.toLocaleString("tr-TR", { style: "currency", currency: "TRY" })}</p>}
             <div className="mt-1.5 flex flex-wrap items-center gap-2">
               <button type="button" disabled={bekliyor} onClick={() => islem(() => eksiBakiyeIstendi(u.id))} className="rounded-md bg-white/10 px-2 py-0.5 font-medium text-white hover:bg-white/20">
                 İstedim
@@ -282,14 +289,18 @@ function EksiBakiyeUyarilari({ uyarilar, ertelenen, bugun }: { uyarilar: { id: s
   );
 }
 
-export function IsListesi({ klasikUst, delegasyonNotu, yonetici = false, ustDugmeler, odakIdleri = [], isler: sunucuIsleri, kisiler, benimId, secili, bugun, seciliId, takvimOgeleri = [], smmUyarilari = [], eksiUyarilari = [], eksiErtelenen = 0 }: { klasikUst?: ReactNode; delegasyonNotu?: ReactNode; yonetici?: boolean; ustDugmeler?: ReactNode; odakIdleri?: string[]; takvimOgeleri?: (Oge & { sahipId: string })[]; smmUyarilari?: { id: string; baslik: string; dosyaId: string }[]; eksiUyarilari?: { id: string; baslik: string; dosyaId: string }[]; eksiErtelenen?: number; isler: Is[]; kisiler: { id: string; adSoyad: string }[]; yargiTurleri?: { id: string; ad: string }[]; benimId: string; secili: string; bugun: string; seciliId?: string }) {
+export function IsListesi({ klasikUst, delegasyonNotu, yonetici = false, ustDugmeler, odakIdleri = [], isler: sunucuIsleri, kisiler, benimId, secili, bugun, seciliId, takvimOgeleri = [], smmUyarilari = [], eksiUyarilari = [], eksiErtelenen = 0 }: { klasikUst?: ReactNode; delegasyonNotu?: ReactNode; yonetici?: boolean; ustDugmeler?: ReactNode; odakIdleri?: string[]; takvimOgeleri?: (Oge & { sahipId: string })[]; smmUyarilari?: { id: string; baslik: string; dosyaId: string; dosya?: DosyaOzeti }[]; eksiUyarilari?: { id: string; baslik: string; dosyaId: string; dosya?: DosyaOzeti; tutar?: number }[]; eksiErtelenen?: number; isler: Is[]; kisiler: { id: string; adSoyad: string }[]; yargiTurleri?: { id: string; ad: string }[]; benimId: string; secili: string; bugun: string; seciliId?: string }) {
   const yonlendirici = useRouter();
   // Surukleyince sonuc hemen gorunsun; sunucu yanitlayinca gercek veriye donulur.
-  const [isler, iyimser] = useOptimistic(sunucuIsleri, (eski, degisen: { id: string; sira?: number | null; durum?: string }[]) => {
+  const [isler, iyimser] = useOptimistic(sunucuIsleri, (eski, degisen: { id: string; sira?: number | null; durum?: string; sorumluId?: string | null; sorumluAd?: string }[]) => {
     const m = new Map(degisen.map((x) => [x.id, x]));
     return eski.map((i) => (m.has(i.id) ? { ...i, ...m.get(i.id) } : i));
   });
-  const kendiSiram = useSyncExternalStore(gorunumAbone, siraOku, () => null) !== "oto";
+  const siraHam = useSyncExternalStore(gorunumAbone, siraOku, () => null);
+  const siraModu: SiraModu = siraHam === "oto" || siraHam === "kural" ? siraHam : "kendi";
+  const kendiSiram = siraModu === "kendi";
+  const kuralHam = useSyncExternalStore(gorunumAbone, kuralOku, () => null);
+  const kurallar = useMemo(() => kurallariCoz(kuralHam), [kuralHam]);
   const klasik = useSyncExternalStore(gorunumAbone, masaustuOku, () => null) === "klasik";
   const [geriAl, setGeriAl] = useState<{ metin: string; calistir: () => Promise<void> } | null>(null);
   const kayitliGorunum = useSyncExternalStore(gorunumAbone, gorunumOku, () => null);
@@ -330,6 +341,7 @@ export function IsListesi({ klasikUst, delegasyonNotu, yonetici = false, ustDugm
   const sonGunSirasi = (a: Is, b: Is) => (acikSonGun(a) === acikSonGun(b) ? (acikSonGun(a) ? (a.vade || "9999").localeCompare(b.vade || "9999") : oncelikSirasi(a.oncelik) - oncelikSirasi(b.oncelik)) : acikSonGun(a) ? -1 : 1);
   // Kendi sirasi acikken: henuz siralanmamis (yeni) gorevler otomatik sirayla en ustte, siralananlar kullanicinin dizdigi gibi.
   const sirala_ = (a: Is, b: Is) => {
+    if (siraModu === "kural") return kuralaGore(kurallar)(a, b) || sonGunSirasi(a, b);
     if (!kendiSiram) return sonGunSirasi(a, b);
     if (a.sira === null || b.sira === null) return a.sira === b.sira ? sonGunSirasi(a, b) : a.sira === null ? -1 : 1;
     return a.sira - b.sira;
@@ -358,6 +370,18 @@ export function IsListesi({ klasikUst, delegasyonNotu, yonetici = false, ustDugm
       const kutudan = await durumYaz(i, durum);
       // Sade durum degisikliginde uygulamanin kendi "Geri al" bildirimi cikar; Odak kutusu da degistiyse ikisini birden geri alan bu bildirim gosterilir.
       if (kutudan) setGeriAl({ metin: "Görev Odak'tan çıkarıldı.", calistir: () => geriDurum(i, kutudan) });
+      yonlendirici.refresh();
+    });
+  }
+  // Sorumluyu listede yerinde degistirir; "Geri al" eski sorumluya dondurur.
+  function sorumluAta(i: Is, yeni: string) {
+    const eski = i.sorumluId ?? "";
+    if (yeni === eski) return;
+    const ad = kisiler.find((c) => c.id === yeni)?.adSoyad ?? "Atanmadı";
+    basla(async () => {
+      iyimser([{ id: i.id, sorumluId: yeni || null, sorumluAd: ad }]);
+      await sorumluDegistir(i.id, yeni);
+      setGeriAl({ metin: `Sorumlu: ${ad}`, calistir: () => sorumluDegistir(i.id, eski) });
       yonlendirici.refresh();
     });
   }
@@ -671,10 +695,23 @@ export function IsListesi({ klasikUst, delegasyonNotu, yonetici = false, ustDugm
   const benimAdim = kisiler.find((c) => c.id === benimId)?.adSoyad;
   const delegeler = isler.filter((i) => i.sorumluId && i.sorumluId !== benimId && i.durum !== "TAMAMLANDI" && (yonetici || i.atayanAd === benimAdim)).sort(sirala_);
 
+  // Bana atanan isler: sorumlusu ben olup baskasinin verdigi (ya da yardimim istenen) acik isler.
+  const banaAtananlar = isler.filter((i) => i.durum !== "TAMAMLANDI" && ((i.sorumluId === benimId && i.atayanAd !== benimAdim && i.atayanAd !== "—") || (i.yardimBenim && i.sorumluId !== benimId))).sort(sirala_);
+
   const telefon = (
     <TelefonGorevEkrani
       gorevler={gorunen}
       delegeler={delegeler}
+      banaAtananlar={banaAtananlar}
+      secili={secili}
+      kisiSec={(id) => yonlendirici.push(`/kokpit/isler?kisi=${id}`)}
+      tasnif={tasnif}
+      tasnifSec={setTasnif}
+      tasnifSecenekleri={kalanSecenekler.filter((t) => t.k === "" || !tasnifAyar.gizli.includes(t.anahtar)).map((t) => ({ k: t.k, ad: t.gorunenAd }))}
+      tamamlananlar={tamamlananlar}
+      tamamlananSec={setTamamlananlar}
+      siraModu={siraModu}
+      siraSec={siraTercihi}
       delegasyonNotu={delegasyonNotu}
       baslikAdi={bensem ? "" : `${seciliAd} görevleri`}
       klasikeDon={() => masaustuYaz("klasik")}
@@ -684,27 +721,13 @@ export function IsListesi({ klasikUst, delegasyonNotu, yonetici = false, ustDugm
       bugun={bugun}
       odakIdleri={odakIdleri}
       benimId={benimId}
+      kisiler={kisiler}
+      sorumluAta={sorumluAta}
       gorevHref={gorevHref}
       bekliyor={bekliyor}
       ustDugmeler={ustDugmeler}
       takvim={takvimGorunumu}
-      suzgecler={
-        <div className="space-y-3">
-          <div>
-            <p className="mb-1.5 text-xs text-white/45">Kişi</p>
-            <div className="flex flex-wrap gap-1.5">
-              {[{ id: "buro", adSoyad: "Tüm büro" }, ...kisiSirasi].map((c) => (
-                <Link key={c.id} href={`/kokpit/isler?kisi=${c.id}`} className={`rounded-full border px-3 py-1.5 text-sm ${secili === c.id ? "border-[var(--accent)] bg-[var(--accent)]/20 font-semibold text-white" : "border-white/15 text-white/70"}`}>
-                  {c.adSoyad}
-                </Link>
-              ))}
-            </div>
-          </div>
-          {tasnifSatiri}
-          {filtreSatirlari}
-          {hata && <p className="text-sm text-red-300">{hata}</p>}
-        </div>
-      }
+      suzgecler={tasnifSatiri}
       altUyarilar={
         <>
           {hata && <p className="text-sm text-red-300">{hata}</p>}
@@ -726,9 +749,8 @@ export function IsListesi({ klasikUst, delegasyonNotu, yonetici = false, ustDugm
       durumAta={durumAta}
       grupla={telefonGrubu}
       sirala={surukleBitti}
-      siraSifirla={siraSifirla}
       kendiSiram={kendiSiram}
-      siraTercihi={siraTercihi}
+      siralama={<SiralamaAyari modu={siraModu} modSec={siraTercihi} kurallar={kurallar} kurallariYaz={kurallariYaz} siraSifirla={siraSifirla} />}
       asamaAta={(id, v) => basla(async () => { await surecAsamasiDegistir(id, v); yonlendirici.refresh(); })}
       oncelikAta={(id, v) => basla(async () => { await oncelikDegistir(id, v); yonlendirici.refresh(); })}
       sinifAta={(id, v) => basla(async () => { await sinifDegistir(id, v); yonlendirici.refresh(); })}
@@ -816,14 +838,9 @@ export function IsListesi({ klasikUst, delegasyonNotu, yonetici = false, ustDugm
 
       {tasnifSatiri}
       {gorunum !== "takvim" && (
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Sıralama">
-          <span className="mr-1 text-xs font-semibold uppercase tracking-wide text-white/40">Sıralama</span>
-          {[{ kendi: true, ad: "Kendi sıram (sürükle)" }, { kendi: false, ad: "Son gün ve öncelik" }].map((x) => (
-            <button key={x.ad} type="button" onClick={() => siraTercihi(x.kendi)} className={`rounded-full border px-3 py-1 text-sm ${kendiSiram === x.kendi ? "border-[var(--accent)] bg-[var(--accent)]/20 text-white" : "border-white/15 text-white/65 hover:bg-white/10"}`}>
-              {x.ad}
-            </button>
-          ))}
-          {kendiSiram && <button type="button" onClick={siraSifirla} className="ml-1 text-xs text-white/55 underline">Sıramı sıfırla</button>}
+        <div className="flex items-start gap-2">
+          <span className="pt-1.5 text-xs text-white/45">Sıralama</span>
+          <SiralamaAyari modu={siraModu} modSec={siraTercihi} kurallar={kurallar} kurallariYaz={kurallariYaz} siraSifirla={siraSifirla} />
         </div>
       )}
       {gorunum === "pano" && (
