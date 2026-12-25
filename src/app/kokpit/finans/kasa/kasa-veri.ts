@@ -1,10 +1,10 @@
 import { prisma } from "@/core/db/prisma";
-import { kokpitNoGoster } from "@/modules/dava-dosyasi/lib/kokpit-no";
+import { adiVarMi, tahsilatKayitlari } from "@/modules/tahsilat/lib/kayitlar";
 
 export type KasaSatiri = {
   id: string;
-  otomatik: boolean;
-  tarih: Date;
+  tur: "TAHSILAT" | "ELLE" | "SAYIM";
+  tarih: string; // YYYY-AA-GG
   yon: "GIRIS" | "CIKIS";
   tutar: number;
   aciklama: string;
@@ -12,79 +12,90 @@ export type KasaSatiri = {
   kodAd: string;
   personelId: string | null;
   kodId: string | null;
-  dosyaId: string | null;
+  belge: string | null;
   ham: string;
-  sira: number;
+  gecmis: { t: string; kim: string; ne: string }[];
+  // Elle eklenmiş, hesaba işlenmemiş nakit tahsilat
+  tahsilat: { hesapId: string; gonderen: string | null; aciklama: string | null } | null;
+  bakiye: number;
 };
 
-// Kasa = (muvekkillerden Para Trafigi'ne gelen NAKIT tahsilatlar) + (elle girilen hareketler).
-// Nakit tahsilatlar kopyalanmaz, her acilista Para Trafigi'nden okunur (tek kaynak).
+const kurus = (n: number) => Math.round(n * 100) / 100;
+
+// Nakit Kasa = Tahsilat Tablosu'ndaki nakit girişler + elle girilen giriş/çıkışlar + kasa sayımları.
+// Nakit tahsilat kopyalanmaz, her açılışta tablodan okunur. Sayım bakiyeyi sayılan tutara getirir.
+// Yalnız Sheet'te olan nakit, ilk sayımdan sonraki günler için kasaya katılır: daha eski yılların nakdi
+// çoktan harcanmış ya da bankaya yatmıştır.
 export async function kasaSatirlari(): Promise<KasaSatiri[]> {
-  const [nakit, elle, kisiler] = await Promise.all([
-    prisma.cariHareketi.findMany({
-      where: { yon: "ALACAK", hesap: { paraHesabiMi: true }, odemeYontemi: { etiket: { contains: "nakit", mode: "insensitive" } } },
-      include: {
-        musteri: { select: { adSoyadUnvan: true } },
-        dosya: { select: { id: true, kayitNo: true, altSiraNo: true, anaDosya: { select: { kayitNo: true } } } },
-      },
-    }),
-    prisma.kasaHareketi.findMany({ include: { kod: true } }),
+  const [tahsilatlar, elle, sayimlar, kisiler] = await Promise.all([
+    tahsilatKayitlari(),
+    prisma.kasaHareketi.findMany({ where: { iptalZamani: null }, include: { kod: true } }),
+    prisma.kasaSayimi.findMany({ where: { iptalZamani: null } }),
     prisma.kullanici.findMany({ select: { id: true, adSoyad: true } }),
   ]);
   const ad = new Map(kisiler.map((x) => [x.id, x.adSoyad]));
-  const satirlar: KasaSatiri[] = [];
-  for (const h of nakit) {
-    satirlar.push({
-      id: "ph:" + h.id,
-      otomatik: true,
-      tarih: h.tarih,
-      yon: "GIRIS",
-      tutar: Number(h.tutar),
-      aciklama: `${h.aciklama ? h.aciklama + " · " : ""}${h.musteri.adSoyadUnvan}${h.dosya ? " · " + kokpitNoGoster(h.dosya) : ""}`,
+  const gunu = (d: Date) => d.toISOString().slice(0, 10);
+  const ilkSayim = sayimlar.map((s) => gunu(s.tarih)).sort()[0];
+  type Ham = Omit<KasaSatiri, "bakiye"> & { sira: number; sayilan?: number };
+  const ham: Ham[] = [];
+  for (const k of tahsilatlar) {
+    if (k.mecra !== "NAKIT" || !k.tarih || k.tutar === null || !adiVarMi(k)) continue;
+    if (k.kaynak === "SHEET" && !k.kokpitteDe && !(ilkSayim && k.tarih > ilkSayim)) continue;
+    ham.push({
+      id: k.id,
+      tur: "TAHSILAT",
+      tarih: k.tarih,
+      yon: k.tutar < 0 ? "CIKIS" : "GIRIS",
+      tutar: Math.abs(k.tutar),
+      aciklama: [...new Set([k.muvekkil, k.odeyen ?? k.karsiTaraf, k.dosyaNo].filter(Boolean))].join(" · "),
       kodNo: 1,
-      kodAd: "Müvekkil nakit tahsilatı (otomatik)",
+      kodAd: "Nakit tahsilat",
       personelId: null,
       kodId: null,
-      dosyaId: h.dosyaId,
-      ham: h.aciklama ?? "",
-      sira: h.olusturmaTarihi.getTime(),
+      belge: null,
+      ham: "",
+      gecmis: [],
+      tahsilat: k.elle ? { hesapId: k.elle.hesapId, gonderen: k.odeyen === k.elle.aciklama ? null : k.odeyen, aciklama: k.elle.aciklama } : null,
+      sira: k.kaynak === "SHEET" ? k.satirNo : k.sira,
     });
   }
   for (const h of elle) {
-    satirlar.push({
+    ham.push({
       id: h.id,
-      otomatik: false,
-      tarih: h.tarih,
+      tur: "ELLE",
+      tarih: gunu(h.tarih),
       yon: h.yon,
       tutar: Number(h.tutar),
-      aciklama: `${h.personelId ? (ad.get(h.personelId) ?? "Personel") + (h.aciklama ? " · " : "") : ""}${h.aciklama ?? ""}`,
+      aciklama: [h.personelId ? (ad.get(h.personelId) ?? "Personel") : null, h.aciklama].filter(Boolean).join(" · "),
       kodNo: h.kod.no,
       kodAd: h.kod.ad,
       personelId: h.personelId,
       kodId: h.kodId,
-      dosyaId: null,
+      belge: h.belge,
       ham: h.aciklama ?? "",
+      gecmis: Array.isArray(h.gecmis) ? (h.gecmis as KasaSatiri["gecmis"]) : [],
+      tahsilat: null,
       sira: h.olusturmaTarihi.getTime(),
     });
   }
-  satirlar.sort((a, b) => a.tarih.getTime() - b.tarih.getTime() || a.sira - b.sira);
-  return satirlar;
+  for (const s of sayimlar) {
+    ham.push({ id: `sy:${s.id}`, tur: "SAYIM", tarih: gunu(s.tarih), yon: "GIRIS", tutar: 0, aciklama: s.aciklama ?? "", kodNo: null, kodAd: "Kasa sayımı", personelId: null, kodId: null, belge: null, ham: "", gecmis: [], tahsilat: null, sira: s.olusturmaTarihi.getTime(), sayilan: Number(s.sayilan) });
+  }
+  ham.sort((a, b) => a.tarih.localeCompare(b.tarih) || a.sira - b.sira);
+  let b = 0;
+  return ham.map(({ sira, sayilan, ...s }) => {
+    void sira;
+    if (sayilan !== undefined) {
+      const fark = kurus(sayilan - b);
+      b = sayilan;
+      return { ...s, yon: fark < 0 ? "CIKIS" : "GIRIS", tutar: Math.abs(fark), bakiye: b };
+    }
+    b = kurus(b + (s.yon === "GIRIS" ? s.tutar : -s.tutar));
+    return { ...s, bakiye: b };
+  });
 }
 
 export async function kasaOzeti() {
   const satirlar = await kasaSatirlari();
-  const giris = satirlar.filter((s) => s.yon === "GIRIS").reduce((t, s) => t + s.tutar, 0);
-  const cikis = satirlar.filter((s) => s.yon === "CIKIS").reduce((t, s) => t + s.tutar, 0);
-  return { giris, cikis, bakiye: Math.round((giris - cikis) * 100) / 100 };
-}
-
-// Birikimli kasa bakiyesi (kronolojik sirali satirlar uzerinden).
-export function bakiyeEkle(satirlar: KasaSatiri[]) {
-  let b = 0;
-  const sonuc: (KasaSatiri & { bakiye: number })[] = [];
-  for (const s of satirlar) {
-    b += s.yon === "GIRIS" ? s.tutar : -s.tutar;
-    sonuc.push({ ...s, bakiye: Math.round(b * 100) / 100 });
-  }
-  return sonuc;
+  return { bakiye: satirlar.at(-1)?.bakiye ?? 0, sayimVar: satirlar.some((s) => s.tur === "SAYIM") };
 }

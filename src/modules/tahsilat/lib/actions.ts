@@ -200,28 +200,49 @@ export async function yuklemeGeriAl(id: string): Promise<{ hata?: string; mesaj?
 }
 
 // Vakıfbank dışındaki tahsilatlar (nakit, çek, başka banka): aynı taslak tabloya elle satır.
+async function elleAlanlari(fd: FormData) {
+  const t = tarihOku(String(fd.get("tarih") ?? ""));
+  if (!t) throw new Error("Tarih yazın.");
+  if (Date.parse(t.tarih) > Date.now() + 86400000) throw new Error("Tarih ileri bir gün olamaz.");
+  const ham = String(fd.get("tutar") ?? "").trim();
+  // ParaGirdisi noktalı ondalık gönderir (1234.5); elle yazılan Türkçe biçim de kabul edilir.
+  const tutar = /^\d+(\.\d{1,2})?$/.test(ham) ? Number(ham) : tutarOku(ham);
+  if (!tutar || tutar <= 0) throw new Error("Tutar sıfırdan büyük olmalıdır.");
+  const hesap = await prisma.paraHesabi.findUnique({ where: { id: String(fd.get("hesapId") ?? "") } });
+  if (!hesap) throw new Error("Paranın geldiği hesabı seçin.");
+  const gonderen = String(fd.get("gonderen") ?? "").trim().slice(0, 200) || null;
+  const aciklama = String(fd.get("aciklama") ?? "").trim().slice(0, 1000) || null;
+  if (!gonderen && !aciklama) throw new Error("Gönderen kişiyi ya da açıklamayı yazın.");
+  return { hesapId: hesap.id, tarih: new Date(t.tarih), tutar, gonderen, aciklama, tur: turTahmini({ gonderen, aciklama }) };
+}
+
 export async function elleEkle(fd: FormData): Promise<{ hata?: string; mesaj?: string }> {
   try {
     const k = await yetkili();
-    const t = tarihOku(String(fd.get("tarih") ?? ""));
-    if (!t) throw new Error("Tarih yazın.");
-    if (Date.parse(t.tarih) > Date.now() + 86400000) throw new Error("Tarih ileri bir gün olamaz.");
-    const ham = String(fd.get("tutar") ?? "").trim();
-    // ParaGirdisi noktalı ondalık gönderir (1234.5); elle yazılan Türkçe biçim de kabul edilir.
-    const tutar = /^\d+(\.\d{1,2})?$/.test(ham) ? Number(ham) : tutarOku(ham);
-    if (!tutar || tutar <= 0) throw new Error("Tutar sıfırdan büyük olmalıdır.");
-    const hesap = await prisma.paraHesabi.findUnique({ where: { id: String(fd.get("hesapId") ?? "") } });
-    if (!hesap) throw new Error("Paranın geldiği hesabı seçin.");
-    const gonderen = String(fd.get("gonderen") ?? "").trim().slice(0, 200) || null;
-    const aciklama = String(fd.get("aciklama") ?? "").trim().slice(0, 1000) || null;
-    if (!gonderen && !aciklama) throw new Error("Gönderen kişiyi ya da açıklamayı yazın.");
     await prisma.bankaSatiri.create({
-      data: { hesapId: hesap.id, iz: `elle|${crypto.randomUUID()}`, tarih: new Date(t.tarih), tutar, gonderen, aciklama, tur: turTahmini({ gonderen, aciklama }), gecmis: [{ t: simdi(), kim: k.adSoyad, ne: "Elle eklendi" }] },
+      data: { ...(await elleAlanlari(fd)), iz: `elle|${crypto.randomUUID()}`, gecmis: [{ t: simdi(), kim: k.adSoyad, ne: "Elle eklendi" }] },
     });
     yenile();
     return { mesaj: "Ödeme taslak tabloya eklendi." };
   } catch (e) {
     return { hata: hataMetni(e, "Eklenemedi.") };
+  }
+}
+
+// Yanlış tarih, tutar ya da kişi: yalnız elle eklenmiş ve henüz hesaba işlenmemiş satır düzeltilir.
+export async function elleDuzelt(id: string, fd: FormData): Promise<{ hata?: string; mesaj?: string }> {
+  try {
+    const k = await yetkili();
+    const s = await prisma.bankaSatiri.findUnique({ where: { id } });
+    if (!s || s.yuklemeId) throw new Error("Yalnız elle eklenmiş satır düzeltilebilir.");
+    const yeni = await elleAlanlari(fd);
+    const eski = `${s.tarih.toISOString().slice(0, 10).split("-").reverse().join(".")}, ${Number(s.tutar).toLocaleString("tr-TR")} TL, ${s.gonderen ?? s.aciklama ?? ""}`;
+    const r = await prisma.bankaSatiri.updateMany({ where: { id, durum: "TASLAK", gelenOdemeId: null }, data: { ...yeni, gecmis: izEkle(s, k.adSoyad, `Düzeltildi. Önceki: ${eski}`) } });
+    if (r.count === 0) throw new Error("Bu satır hesaba işlenmiş. Önce Gelen Paralar'da işlemi geri alın.");
+    yenile();
+    return { mesaj: "Satır düzeltildi." };
+  } catch (e) {
+    return { hata: hataMetni(e, "Düzeltilemedi.") };
   }
 }
 
