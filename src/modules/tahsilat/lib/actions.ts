@@ -9,6 +9,7 @@ import { ekonomiDuzenleyebilirMi } from "@/core/auth/finans-yetki";
 import { pushGonder } from "@/core/bildirim/push";
 import { baslikImzasi, baslikSatiriBul, eslemeBul, eslemeYeterli, izleriUret, metinTablosunuOku, satirlariOku, tarihOku, tutarOku, type Hucre } from "./oku";
 import { turTahmini } from "./eslestir";
+import { exceldenTablo } from "./excel";
 import { odemeyiHesabaYaz, odemeyiHesaptanGeriCek } from "./hesaba-yaz";
 import { ALANLAR, TAHSILAT_TURLERI, type Esleme, type OkunanSatir } from "./tipler";
 import { onerileriHesapla } from "./veri";
@@ -58,17 +59,7 @@ async function tabloyuOku(dosya: File): Promise<Hucre[][]> {
   // En çok satırı olan sayfa hareket listesidir.
   const ws = [...wb.worksheets].sort((a, b) => b.actualRowCount - a.actualRowCount)[0];
   if (!ws) throw new Error("Excel dosyasında sayfa yok.");
-  const satirlar: Hucre[][] = [];
-  ws.eachRow({ includeEmpty: true }, (row) => {
-    const s: Hucre[] = [];
-    row.eachCell({ includeEmpty: true }, (c, i) => {
-      let v: unknown = c.value;
-      if (v && typeof v === "object" && !(v instanceof Date)) v = "result" in v ? (v as { result?: unknown }).result : c.text;
-      s[i - 1] = typeof v === "string" || typeof v === "number" || v instanceof Date ? v : v == null ? null : String(v);
-    });
-    satirlar.push(Array.from(s, (x) => x ?? null));
-  });
-  return satirlar;
+  return exceldenTablo(ws);
 }
 
 function eslemeCoz(ham: unknown, sutunSayisi: number): Esleme | null {

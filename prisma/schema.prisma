@@ -3250,3 +3250,50 @@ model BankaSatiri {
   @@index([tarih])
   @@map("banka_satirlari")
 }
+
+// Tahsilat Tablosu: gecis doneminde Google Sheets'teki tahsilat listelerinin salt okunur kopyasi.
+// Hesaplara dokunmaz; her esitlemede yalniz degisen sayfalar yenilenir.
+model TahsilatKaynagi {
+  id          String    @id @default(cuid())
+  ad          String
+  tur         String    @default("LISTE") // LISTE | SIGORTA
+  sheetId     String    @unique
+  aktif       Boolean   @default(true)
+  // Sayfa adi -> { imza, satir, uyari? }
+  sayfalar    Json      @default("{}")
+  sonEsitleme DateTime?
+  sonHata     String?
+  kilit       DateTime?
+  ekleyenAdi  String
+
+  olusturmaTarihi DateTime              @default(now())
+  satirlar        TahsilatTabloSatiri[]
+
+  @@map("tahsilat_kaynaklari")
+}
+
+model TahsilatTabloSatiri {
+  id         String          @id @default(cuid())
+  kaynakId   String
+  kaynak     TahsilatKaynagi @relation(fields: [kaynakId], references: [id], onDelete: Cascade)
+  sayfa      String
+  satirNo    Int
+  donem      String? // YYYY-AA
+  muvekkil   String?
+  karsiTaraf String?
+  odeyen     String?
+  dosyaNo    String?
+  tutar      Decimal?        @db.Decimal(14, 2)
+  tarih      DateTime?
+  kanal      String?
+  tur        String?
+  // ISLENDI | GEREKMEZ | ISLENMEDI | BOS; sayfada bu sutun yoksa null
+  objekt     String?
+  cari       String?
+  // Satirin butun dolu hucreleri: [[sutun, deger], ...]
+  alanlar    Json
+
+  @@unique([kaynakId, sayfa, satirNo])
+  @@index([donem])
+  @@map("tahsilat_tablo_satirlari")
+}
