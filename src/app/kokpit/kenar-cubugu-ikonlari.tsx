@@ -39,6 +39,15 @@ export function ReceteIkonu(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+// SMM Hesapla: makbuz sayfasi uzerinde yuzde isareti.
+export function SmmIkonu(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Dolu {...props}>
+      <path d="M6 2a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zm1.2 3.4a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2m5.6 0 .7.7-6.3 6.5-.7-.7zm0 4.9a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2" />
+    </Dolu>
+  );
+}
+
 // Otopilot: yukle, kontrol et, otomatik gir (yukari ok + tik).
 export function OtopilotIkonu(props: SVGProps<SVGSVGElement>) {
   return (

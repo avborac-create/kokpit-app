@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Fragment, useEffect, useRef, useState } from "react";
 
-export type DosyaSekmesi = "genel" | "evrak" | "gorevler" | "tebligat" | "notlar" | "ekonomi" | "harcamalar" | "receteler";
+export type DosyaSekmesi = "genel" | "evrak" | "gorevler" | "tebligat" | "notlar" | "ekonomi" | "harcamalar" | "receteler" | "smm";
 
 // Sayfanin ustunde sekme cubugu (BMW stili: keskin bloklar, aktif sekme dolgulu ve altinda kirmizi serit);
 // sekmeler searchParams (?sekme=) ile calisir. Dort kisa baslik tek satira sigar, yana kayma olmaz.
@@ -26,6 +26,7 @@ export function DavaDosyasiSekmeleri({ dosyaId, aktif, kimlik, taraflar, eylemle
     { anahtar: "tebligat", etiket: "Tebligatlar" },
     { anahtar: "notlar", etiket: "Notlar" },
     { anahtar: "receteler", etiket: "Reçeteler" },
+    { anahtar: "smm", etiket: "SMM Hesapları" },
     { anahtar: "ekonomi", etiket: "Dosya Ekonomisi" },
     { anahtar: "harcamalar", etiket: "Harcamalar" },
   ];
