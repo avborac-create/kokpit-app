@@ -14,6 +14,7 @@ import {
 import { dosyaNoAyristir, sorusturmaMi } from "@/modules/dava-dosyasi/lib/dosya-kimligi";
 import { etiketleriKaydet } from "@/core/arayuz-etiketi/actions";
 import { sutunSirasiniVarsayilanYap } from "@/core/tablo-duzeni/actions";
+import { SurukleSirala } from "@/core/ui/surukle-sirala";
 import { MuvekkilHucresi, IlgiliKisiGorunumSecici } from "./ilgili-kisi-gorunumu";
 import { KonuHucresi } from "./konu-hucresi";
 import { konuTuru } from "@/modules/dava-dosyasi/lib/davanin-konusu";
@@ -284,6 +285,21 @@ function gizlileriYaz(liste: string[]) {
 }
 
 // Kisiye ozel sutun sirasi (basliklari surukleyerek ya da Sutunlar menusundeki oklarla); tarayicida saklanir.
+const TELEFON_BASLANGIC_SIRASI = ["sifat", "muvekkiller", "karsiTaraflar", "tur", "dosyaNo", "dosyaTipi", "birimAdi", "durum", "asama", "davaKonusu", "kayitNo"];
+function darEkranAbone(cb: () => void) {
+  const m = window.matchMedia("(max-width: 767px)");
+  m.addEventListener("change", cb);
+  return () => m.removeEventListener("change", cb);
+}
+// Liste tasarımı adayları (A/B/C/D): satır yüksekliği ve yazı sıkılığı; yalnız bu cihazda saklanır, veriye dokunmaz.
+const LISTE_TASARIMLARI = [
+  { kod: "A", ad: "A · Rahat", ipucu: "Bugünkü geniş satırlar" },
+  { kod: "B", ad: "B · Kompakt", ipucu: "Dar satır, aday tablo sıkılığı" },
+  { kod: "C", ad: "C · Sıkı", ipucu: "En dar satır, küçük yazı" },
+  { kod: "D", ad: "D · Sıkı + sabit ilk sütun", ipucu: "Sıkı satır; ilk sütun sağa kaydırınca sabit kalır" },
+] as const;
+type ListeTasarimi = (typeof LISTE_TASARIMLARI)[number]["kod"];
+const LISTE_TASARIMI_ANAHTARI = "dosyalar-liste-tasarimi";
 const SIRA_ANAHTARI = "kokpit-dava-dosyalari-sutun-sirasi";
 
 // Hazır sütun sırası düzenleri (A/B/C): kişisel sıra + gizli sütunlar olarak bu cihazda saklanır.
@@ -633,6 +649,7 @@ function AracMenusu({ etiket, ad, hiza = "sag", children }: { etiket: string; ad
         {etiket}
       </summary>
       <div
+        data-kaydirma
         className={`absolute z-30 mt-1 max-h-[70vh] w-72 overflow-y-auto rounded-xl border border-white/20 bg-[var(--yuzey,#1c2432)] p-2 text-left shadow-2xl max-md:fixed max-md:inset-x-3 max-md:w-auto max-md:max-h-[60vh] ${hiza === "sol" ? "left-0" : "right-0"}`}
       >
         {children}
@@ -672,6 +689,11 @@ export function DosyalarTablosu({
   // Seçim bu cihazda hatırlanır; kayıtlı veriye dokunmaz.
   const [gorunum, setGorunum] = useState<"A" | "C">("A");
   const [duzen, setDuzen] = useState<"A" | "B" | "C">("A");
+  const [listeTasarimi, setListeTasarimi] = useState<ListeTasarimi>("B");
+  function listeTasarimiDegistir(k: ListeTasarimi) {
+    setListeTasarimi(k);
+    window.localStorage.setItem(LISTE_TASARIMI_ANAHTARI, k);
+  }
   function duzenDegistir(k: "A" | "B" | "C") {
     setDuzen(k);
     window.localStorage.setItem("dosyalar-arac-satiri", k);
@@ -680,6 +702,8 @@ export function DosyalarTablosu({
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- cihazda saklanan seçim yalnızca istemcide okunabilir
     if (window.localStorage.getItem("dosyalar-liste-gorunumu") === "C") setGorunum("C");
+    const kayitliTasarim = window.localStorage.getItem(LISTE_TASARIMI_ANAHTARI);
+    if (kayitliTasarim === "A" || kayitliTasarim === "B" || kayitliTasarim === "C" || kayitliTasarim === "D") setListeTasarimi(kayitliTasarim);
     const kayitliDuzen = window.localStorage.getItem("dosyalar-arac-satiri");
     if (kayitliDuzen === "B" || kayitliDuzen === "C") setDuzen(kayitliDuzen);
   }, []);
@@ -711,7 +735,10 @@ export function DosyalarTablosu({
   }
   const gizliSutunlar = useSyncExternalStore(gizlileriAbone, gizlileriOku, () => BOS_LISTE);
   // Kisiye ozel sira (varsa) yonetici sirasinin ustune biner; listede olmayan sutunlar sona eklenir.
-  const kisiSirasi = useSyncExternalStore(siraAbone, siraOku, () => BOS_LISTE);
+  const kayitliKisiSirasi = useSyncExternalStore(siraAbone, siraOku, () => BOS_LISTE);
+  // Telefonda (dar ekran) kişisel sıra yoksa aday tablodaki "Kimlik önce" sırası başlangıç olur: Sıfat ve Müvekkil solda görünür.
+  const darEkran = useSyncExternalStore(darEkranAbone, () => window.matchMedia("(max-width: 767px)").matches, () => false);
+  const kisiSirasi = kayitliKisiSirasi.length === 0 && darEkran ? TELEFON_BASLANGIC_SIRASI : kayitliKisiSirasi;
   const siraliSutunlar = [...kisiSirasi.filter((a) => tumSutunlar.includes(a)), ...tumSutunlar.filter((a) => !kisiSirasi.includes(a))];
   const gorunurSutunlar = siraliSutunlar.filter((a) => !gizliSutunlar.includes(a));
   const [suruklenenSutun, setSuruklenenSutun] = useState<string | null>(null);
@@ -939,43 +966,27 @@ export function DosyalarTablosu({
   const sutunPaneli = (
     <>
         <p className="px-2 pt-1 text-xs font-semibold text-white/70">Sütunlar</p>
-        <p className="px-2 pb-1 text-xs text-white/40">Sırayı değiştirmek için okları kullanın ya da tablo başlığını sürükleyip bırakın.</p>
-        {siraliSutunlar.map((anahtar, i) => (
-          <div key={anahtar} className="flex items-center gap-1 rounded-lg px-2 py-1 text-sm text-white hover:bg-white/10">
-            <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 py-1">
-              <input
-                type="checkbox"
-                className="onay-kutusu"
-                checked={!gizliSutunlar.includes(anahtar)}
-                disabled={anahtar === "kayitNo"}
-                onChange={() => sutunGizlemeDegistir(anahtar)}
-              />
-              <span className="truncate">{sutunEtiketleri[anahtar] ?? anahtar}</span>
-            </label>
-            {(
-              <>
-                <button
-                  type="button"
-                  aria-label="Sola taşı"
-                  disabled={i === 0}
-                  onClick={() => sutunKaydir(anahtar, -1)}
-                  className="rounded px-1.5 py-1 text-xs text-white/50 hover:text-white disabled:opacity-25"
-                >
-                  ↑
-                </button>
-                <button
-                  type="button"
-                  aria-label="Sağa taşı"
-                  disabled={i === siraliSutunlar.length - 1}
-                  onClick={() => sutunKaydir(anahtar, 1)}
-                  className="rounded px-1.5 py-1 text-xs text-white/50 hover:text-white disabled:opacity-25"
-                >
-                  ↓
-                </button>
-              </>
-            )}
-          </div>
-        ))}
+        <p className="px-2 pb-1 text-xs text-white/40">Sırayı değiştirmek için ⠿ tutamacını basılı tutup sürükleyin (tablo başlığını da sürükleyebilirsiniz). Yanlış olursa “Sıralamayı varsayılana döndür”.</p>
+        <SurukleSirala
+          onSirala={siraYaz}
+          satirSinifi="rounded-lg px-2 hover:bg-white/10"
+          ogeler={siraliSutunlar.map((anahtar) => ({
+            anahtar,
+            ad: sutunEtiketleri[anahtar] ?? anahtar,
+            icerik: (
+              <label className="flex min-h-11 cursor-pointer items-center gap-2 py-1 text-sm text-white">
+                <input
+                  type="checkbox"
+                  className="onay-kutusu"
+                  checked={!gizliSutunlar.includes(anahtar)}
+                  disabled={anahtar === "kayitNo"}
+                  onChange={() => sutunGizlemeDegistir(anahtar)}
+                />
+                <span className="truncate">{sutunEtiketleri[anahtar] ?? anahtar}</span>
+              </label>
+            ),
+          }))}
+        />
         {etiketDuzenlenebilir && kisiSirasi.length > 0 && (
           <button type="button" onClick={siraVarsayilanYap} className="mt-1 w-full rounded-lg px-2 py-2 text-left text-sm font-semibold text-[var(--link)] hover:bg-white/10">
             Bu sıralamayı herkes için varsayılan yap
@@ -1006,6 +1017,14 @@ export function DosyalarTablosu({
   }
   const satirPaneli = (
     <div>
+      <p className="pb-1 text-xs font-semibold text-white/70">Liste tasarımı (yalnız bu cihaz)</p>
+      <div className="mb-2 flex flex-wrap gap-1" role="group" aria-label="Liste tasarımı">
+        {LISTE_TASARIMLARI.map((t) => (
+          <button key={t.kod} type="button" title={t.ipucu} onClick={() => listeTasarimiDegistir(t.kod)} aria-pressed={listeTasarimi === t.kod} className={secenekSinifi(listeTasarimi === t.kod)}>
+            {t.ad}
+          </button>
+        ))}
+      </div>
       <p className="pb-1 text-xs font-semibold text-white/70">Sütun sırası (yalnız bu cihaz)</p>
       <div className="mb-2 flex flex-wrap gap-1" role="group" aria-label="Sütun sırası">
         {SUTUN_DUZENLERI.map((d) => (
@@ -1168,7 +1187,7 @@ export function DosyalarTablosu({
   return (
     <>
       {aracSatiri}
-      <div className={`glass overflow-x-auto rounded-2xl`}>
+      <div data-liste={listeTasarimi} className={`glass overflow-x-auto rounded-2xl`}>
         <table
           data-sutun-ayari="kapali"
           className="table-fixed text-left text-sm [@media(pointer:coarse)]:[--ac-sutun:52px]"
@@ -1302,7 +1321,7 @@ export function DosyalarTablosu({
                 {gorunurSutunlar.map((anahtar, sutunIndex) => (
                   <td
                     key={anahtar}
-                    className={`${sutunIndex === 0 ? "pl-2.5 pr-2" : "px-2"} py-1 [@media(pointer:coarse)]:py-1.5 ${anahtar === "konu" ? "text-white/85" : "text-white/60"}`}
+                    className={`${sutunIndex === 0 ? "pl-2.5 pr-2" : "px-2"} py-1 [@media(pointer:coarse)]:py-1 ${anahtar === "konu" ? "text-white/85" : "text-white/60"}`}
                   >
                     {sutunIndex === 0 ? (
                       <div className="flex items-center gap-1">
