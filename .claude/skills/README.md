@@ -10,6 +10,7 @@ Skill'ler `.claude/skills/<ad>/SKILL.md` altındadır. Tasarım/geliştirme yapa
 | Her aşama | `hatali-veri-geri-alma` | Veri girilen her yerde hatalı girişi engelleme, düzeltme, geri alma |
 | Her geliştirme | `cmk-yargi-esitleme` | CMK Dosyaları için istenen iş Yargı Dosyaları'na (ya da tersi) uygulanabiliyorsa tıklanabilir kartla sor |
 | 4. Yayın | `yayin-izni` | PR, birleştirme, canlıya alma: kritik karar yoksa onay ve yedek beklenmez |
+| 5. Gösterim | `canli-artifact-gosterimi` | Arayüz değişikliği canlıya çıktığında ekran ayrıca artifact olarak da gösterilir |
 
 ## Hesap düzeyi skill'ler (depoda değil)
 `eylem-karti-anket` (eylem/karar için tıklanabilir kart), `deploy-without-friction` (sürtünmesiz yayın, ardından Beğendim/Revizyon kartı), `insist` (geçici engelde 1-2 kez daha dene).
