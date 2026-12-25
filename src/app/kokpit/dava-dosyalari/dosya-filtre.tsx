@@ -56,7 +56,7 @@ export function DosyaFiltre({ arama, durum, musteri, grup, cmk, cati, catilar, d
   const aktif = aramaAktif || durumAktif || Boolean(musteri) || cmkSecimi || catiSecimi !== "";
 
   return (
-    <form className="mb-6 flex flex-wrap items-center gap-3" onSubmit={(e) => e.preventDefault()}>
+    <form className="mb-6 flex flex-wrap items-center gap-3 max-md:mb-2 max-md:gap-x-2 max-md:gap-y-1.5" onSubmit={(e) => e.preventDefault()}>
       <Girdi
         type="search"
         name="arama"
@@ -64,13 +64,13 @@ export function DosyaFiltre({ arama, durum, musteri, grup, cmk, cati, catilar, d
         value={metin}
         onChange={(e) => setMetin(e.target.value)}
         autoComplete="off"
-        className={`max-w-md max-md:!h-12 max-md:max-w-none max-md:!rounded-full max-md:flex-1 ${aramaAktif ? "!border-[var(--accent)] ring-2 ring-[var(--accent)]/40" : ""}`}
+        className={`max-w-md max-md:!h-10 max-md:max-w-none max-md:!rounded-full max-md:w-full max-md:basis-full max-md:!text-sm ${aramaAktif ? "!border-[var(--accent)] ring-2 ring-[var(--accent)]/40" : ""}`}
       />
       <Secim
         name="durum"
         value={durumSecimi}
         onChange={(e) => setDurumSecimi(e.target.value)}
-        className={`max-w-[10rem] ${durumAktif ? "!border-[var(--accent)] ring-2 ring-[var(--accent)]/40" : ""}`}
+        className={`max-w-[10rem] max-md:!h-9 max-md:min-w-0 max-md:flex-1 max-md:!py-0 max-md:!text-sm ${durumAktif ? "!border-[var(--accent)] ring-2 ring-[var(--accent)]/40" : ""}`}
       >
         <option value="">Tüm durumlar</option>
         {durumlar.map((d) => (
@@ -84,7 +84,7 @@ export function DosyaFiltre({ arama, durum, musteri, grup, cmk, cati, catilar, d
         value={catiSecimi}
         onChange={(e) => setCatiSecimi(e.target.value)}
         aria-label="Çatı Kavram"
-        className={`max-w-[14rem] ${catiSecimi ? "!border-[var(--accent)] ring-2 ring-[var(--accent)]/40" : ""}`}
+        className={`max-w-[14rem] max-md:!h-9 max-md:min-w-0 max-md:flex-1 max-md:!py-0 max-md:!text-sm ${catiSecimi ? "!border-[var(--accent)] ring-2 ring-[var(--accent)]/40" : ""}`}
       >
         <option value="">Çatı Kavram: tümü</option>
         {catilar.map((c) => (
@@ -93,8 +93,8 @@ export function DosyaFiltre({ arama, durum, musteri, grup, cmk, cati, catilar, d
           </option>
         ))}
       </Secim>
-      <Link href="/kokpit/cati-kavram" className="text-sm text-[#6db8ff] hover:underline">Çatı Kavramları düzenle</Link>
-      <label className="flex cursor-pointer items-center gap-2 text-sm text-white/70" title="CMK dosyaları ayrı listede tutulur; arama yazınca ve müvekkil süzgecinde zaten gelir.">
+      <Link href="/kokpit/cati-kavram" className="text-sm text-[#6db8ff] hover:underline max-md:text-xs">Çatı Kavramları düzenle</Link>
+      <label className="flex cursor-pointer items-center gap-1.5 text-sm text-white/70 max-md:ml-auto max-md:text-xs" title="CMK dosyaları ayrı listede tutulur; arama yazınca ve müvekkil süzgecinde zaten gelir.">
         <input type="checkbox" checked={cmkSecimi} onChange={(e) => setCmkSecimi(e.target.checked)} className="h-4 w-4 accent-[var(--accent)]" />
         CMK dahil
       </label>

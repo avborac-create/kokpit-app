@@ -96,8 +96,8 @@ export default async function DavaDosyalariSayfasi({
   return (
     <div className="pt-3">
       <FiltreKaydedici />
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-3xl font-bold tracking-tight text-white md:text-2xl md:font-semibold">Dosyalar</h1>
+      <div className="mb-6 flex items-center justify-between max-md:mb-2">
+        <h1 className="text-3xl max-md:text-2xl font-bold tracking-tight text-white md:text-2xl md:font-semibold">Dosyalar</h1>
         <div className="flex items-center gap-2">
           {silmeYetkisiVar && (
             <span className="max-md:hidden">
