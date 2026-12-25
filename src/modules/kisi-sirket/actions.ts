@@ -58,7 +58,7 @@ function ekBilgileriCoz(v: unknown): EkBilgi[] {
 }
 
 // C: dosyaya ilgili kisi ekle (taraf degil; sifat serbest metin).
-export async function ilgiliKisiEkle(dosyaId: string, formData: FormData) {
+async function ilgiliKisiEkleIc(dosyaId: string, formData: FormData) {
   const k = await girisYap();
   let musteriId = metin(formData, "musteriId");
   // Listede olmayan kişi elle yazılabilir: kayıt açılır, eksik bilgi için görev düşer (sonradan tamamlanınca kapanır).
@@ -108,6 +108,19 @@ export async function ilgiliKisiEkle(dosyaId: string, formData: FormData) {
   }
   revalidatePath(`/kokpit/dava-dosyalari/${dosyaId}`);
   revalidatePath("/kokpit/dava-dosyalari");
+}
+
+export type IlgiliKisiEkleSonucu = { hata?: string; tamam?: number } | undefined;
+
+// Dogrulama hatalari throw yerine mesaj olarak doner (canli ortamda throw edilen mesaj gizlenir, kullanici hatayi goremezdi).
+export async function ilgiliKisiEkle(dosyaId: string, onceki: IlgiliKisiEkleSonucu, formData: FormData): Promise<IlgiliKisiEkleSonucu> {
+  try {
+    await ilgiliKisiEkleIc(dosyaId, formData);
+    return { tamam: (onceki?.tamam ?? 0) + 1 };
+  } catch (e) {
+    console.error("ilgiliKisiEkle", e);
+    return { hata: e instanceof Error && e.message ? e.message : "Kayıt eklenemedi.", tamam: onceki?.tamam };
+  }
 }
 
 // Silmek yerine kaldirma tarihi yazilir (kim/ne zaman izi kalir); "Geri al" ile geri gelir.
