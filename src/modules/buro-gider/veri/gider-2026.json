@@ -1,0 +1,3359 @@
+[
+{
+"yil": 2026,
+"ay": 1,
+"grup": "AYHAN",
+"ad": "ARÇELİK KİRA",
+"tutar": 53000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 1,
+"grup": "PERSONEL",
+"ad": "AV.BORA ÇOLAKOĞLU",
+"tutar": 55000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 1,
+"grup": "AYHAN",
+"ad": "YKB KREDİ",
+"tutar": 12500.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 1,
+"grup": "PERSONEL",
+"ad": "AV. OĞUZHAN SINMAZ",
+"tutar": 46000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 1,
+"grup": "AYHAN",
+"ad": "GARANTİ KKART EBRU",
+"tutar": 110000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 1,
+"grup": "PERSONEL",
+"ad": "EBRU SINMAZ",
+"tutar": 30000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 1,
+"grup": "AYHAN",
+"ad": "QNB KOBİ K.KART",
+"tutar": 5789.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 1,
+"grup": "PERSONEL",
+"ad": "ÖZLEM GÜSAR",
+"tutar": 38000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 1,
+"grup": "PERSONEL",
+"ad": "ÖZNUR FERAK AKSOY",
+"tutar": 28000.0,
+"kanal": "",
+"not_": "TAKİP MEMURU ÖZNUR FERAK AKSOY"
+},
+{
+"yil": 2026,
+"ay": 1,
+"grup": "AYHAN",
+"ad": "EV ENERJİSA",
+"tutar": 620.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 1,
+"grup": "PERSONEL",
+"ad": "DİLARA ÇOLAK",
+"tutar": 31000.0,
+"kanal": "",
+"not_": "İSTİHABARAT MEMURU DİLARA ÇOLAK"
+},
+{
+"yil": 2026,
+"ay": 1,
+"grup": "AYHAN",
+"ad": "ARITMA",
+"tutar": 869.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 1,
+"grup": "AYHAN",
+"ad": "ARÇELİK AİDAT",
+"tutar": 5000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 1,
+"grup": "AYHAN",
+"ad": "SEVİM ÖZZENGİN",
+"tutar": 24000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 1,
+"grup": "AYHAN",
+"ad": "EFE",
+"tutar": 15000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 1,
+"grup": "SABIT",
+"ad": "PERSONEL YEMEK MULTİNET",
+"tutar": 27500.0,
+"kanal": "QNB",
+"not_": "PERSONEL YEMEK MULTİNET 5.500 TL*5 KİŞİ"
+},
+{
+"yil": 2026,
+"ay": 1,
+"grup": "AYHAN",
+"ad": "KONTEK AİDAT",
+"tutar": 10000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 1,
+"grup": "SABIT",
+"ad": "PERSONEL YOL MASRAFI",
+"tutar": 13700.0,
+"kanal": "QNB",
+"not_": "PERSONEL YOL MASRAFI 2.740 TL* 5 KİŞİ"
+},
+{
+"yil": 2026,
+"ay": 1,
+"grup": "SABIT",
+"ad": "TEMİZLİK",
+"tutar": 12000.0,
+"kanal": "elden",
+"not_": "TEMİZLİK 3.000 TLX4"
+},
+{
+"yil": 2026,
+"ay": 1,
+"grup": "SABIT",
+"ad": "FORTİS SİNANLI ELEKTRİK",
+"tutar": 3250.0,
+"kanal": "OTOMATİK QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 1,
+"grup": "AYHAN",
+"ad": "İZMİT GAZ",
+"tutar": 1060.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 1,
+"grup": "SABIT",
+"ad": "FORTİS SİNANLI AİDATI",
+"tutar": 12110.0,
+"kanal": "OTOMATİK QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 1,
+"grup": "AYHAN",
+"ad": "SÜPER ONLİNE",
+"tutar": 680.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 1,
+"grup": "SABIT",
+"ad": "İNTERNET SİTESİ İÇİN TEVFİK ÇAĞATAY AKSOY AYLIK HOSTİNG",
+"tutar": 2200.0,
+"kanal": "QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 1,
+"grup": "AYHAN",
+"ad": "SUPERBOX",
+"tutar": 871.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 1,
+"grup": "SABIT",
+"ad": "BİLGİSAYAR ANLAŞMA AYLIK GÜRHAN",
+"tutar": 6000.0,
+"kanal": "QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 1,
+"grup": "AYHAN",
+"ad": "TEMİZLİKÇİ SEZER HANIM VERİLEN",
+"tutar": 20000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 1,
+"grup": "SABIT",
+"ad": "SÜPERONLİNE",
+"tutar": 670.0,
+"kanal": "OTOMATİK QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 1,
+"grup": "AYHAN",
+"ad": "SEVİM ÖZZENGİN İÇİN YAPILAN MASRAF",
+"tutar": 17000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 1,
+"grup": "SABIT",
+"ad": "NAKİT BÜRO- YEMEK-MARKET-KARGO GİDER",
+"tutar": 4000.0,
+"kanal": "elden",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 1,
+"grup": "SABIT",
+"ad": "ARITMA ARÇELİK",
+"tutar": 869.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 1,
+"grup": "SABIT",
+"ad": "TELEFON BÜRO VODAFON",
+"tutar": 2816.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 1,
+"grup": "SABIT",
+"ad": "BÜRO K.KART SANALKART",
+"tutar": 5324.0,
+"kanal": "QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 1,
+"grup": "PRIM",
+"ad": "OĞUZHAN",
+"tutar": 10000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 1,
+"grup": "PRIM",
+"ad": "AV.AHMET BURAK BALCI -ELKTROTUNÇ DOSYASI",
+"tutar": 11000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 1,
+"grup": "MUHASEBE",
+"ad": "VERGİ KDV",
+"tutar": 42424.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 1,
+"grup": "MUHASEBE",
+"ad": "VERGİ MUHTASAR",
+"tutar": 30761.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 1,
+"grup": "MUHASEBE",
+"ad": "SSK 4A PRİM ÖDEME",
+"tutar": 74099.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 1,
+"grup": "MUHASEBE",
+"ad": "MUHASEBE AYLIK ÖDEME",
+"tutar": 7500.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 1,
+"grup": "MUHASEBE",
+"ad": "BÜRO UPS ALIMI GÜRHAN ÖDEME",
+"tutar": 14600.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 1,
+"grup": "MUHASEBE",
+"ad": "2025 HOSTİNG KULLANIM",
+"tutar": 1500.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 1,
+"grup": "MUHASEBE",
+"ad": "NKJ-BBN YAKIT- AVRASYA- KÖPRÜ (AYLIK FİX GİDER)",
+"tutar": 7000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 1,
+"grup": "MUHASEBE",
+"ad": "MERVE TANGİT ÖDENEN",
+"tutar": 18000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 1,
+"grup": "MUHASEBE",
+"ad": "VERGİ DAİRESİ CEZA",
+"tutar": 24000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 1,
+"grup": "MUHASEBE",
+"ad": "2 ADET AV.ODA TONER",
+"tutar": 700.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 2,
+"grup": "AYHAN",
+"ad": "ARÇELİK KİRA",
+"tutar": 53000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 2,
+"grup": "PERSONEL",
+"ad": "AV.BORA ÇOLAKOĞLU",
+"tutar": 80000.0,
+"kanal": "",
+"not_": "AV.BORA ÇOLAKOĞLU 30.000 TL"
+},
+{
+"yil": 2026,
+"ay": 2,
+"grup": "AYHAN",
+"ad": "YKB KREDİ",
+"tutar": 10000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 2,
+"grup": "PERSONEL",
+"ad": "AV. OĞUZHAN SINMAZ",
+"tutar": 65000.0,
+"kanal": "",
+"not_": "AV. OĞUZHAN SINMAZ 20.000 TL"
+},
+{
+"yil": 2026,
+"ay": 2,
+"grup": "AYHAN",
+"ad": "GARANTİ KKART EBRU",
+"tutar": 75000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 2,
+"grup": "PERSONEL",
+"ad": "EBRU SINMAZ",
+"tutar": 40000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 2,
+"grup": "PERSONEL",
+"ad": "ÖZLEM GÜSAR",
+"tutar": 50000.0,
+"kanal": "",
+"not_": "ÖZLEM GÜSAR 2.000 TL NAKİT"
+},
+{
+"yil": 2026,
+"ay": 2,
+"grup": "PERSONEL",
+"ad": "ÖZNUR FERAK AKSOY",
+"tutar": 37000.0,
+"kanal": "",
+"not_": "TAKİP MEMURU ÖZNUR FERAK AKSOY"
+},
+{
+"yil": 2026,
+"ay": 2,
+"grup": "PERSONEL",
+"ad": "DİLARA ÇOLAK",
+"tutar": 48000.0,
+"kanal": "",
+"not_": "İSTİHABARAT MEMURU DİLARA ÇOLAK"
+},
+{
+"yil": 2026,
+"ay": 2,
+"grup": "AYHAN",
+"ad": "ARITMA",
+"tutar": 869.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 2,
+"grup": "AYHAN",
+"ad": "AYHAN NAKİT 2 KERE",
+"tutar": 5650.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 2,
+"grup": "AYHAN",
+"ad": "SEVİM ÖZZENGİN NAKİT",
+"tutar": 26000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 2,
+"grup": "AYHAN",
+"ad": "EFE",
+"tutar": 25000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 2,
+"grup": "SABIT",
+"ad": "PERSONEL YEMEK MULTİNET",
+"tutar": 36300.0,
+"kanal": "QNB",
+"not_": "PERSONEL YEMEK MULTİNET 7.260 TL*5 KİŞİ GÜNLÜK 330 TL"
+},
+{
+"yil": 2026,
+"ay": 2,
+"grup": "SABIT",
+"ad": "PERSONEL YOL MASRAFI",
+"tutar": 13700.0,
+"kanal": "QNB",
+"not_": "PERSONEL YOL MASRAFI 2.740 TL* 5 KİŞİ"
+},
+{
+"yil": 2026,
+"ay": 2,
+"grup": "SABIT",
+"ad": "TEMİZLİK",
+"tutar": 12000.0,
+"kanal": "elden",
+"not_": "TEMİZLİK 3.000 TLX4"
+},
+{
+"yil": 2026,
+"ay": 2,
+"grup": "AYHAN",
+"ad": "ARÇELİK AİDAT",
+"tutar": 3310.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 2,
+"grup": "SABIT",
+"ad": "FORTİS SİNANLI AİDATI",
+"tutar": 18000.0,
+"kanal": "OTOMATİK QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 2,
+"grup": "AYHAN",
+"ad": "SÜPER ONLİNE",
+"tutar": 680.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 2,
+"grup": "SABIT",
+"ad": "İNTERNET SİTESİ İÇİN TEVFİK ÇAĞATAY AKSOY AYLIK HOSTİNG",
+"tutar": 2200.0,
+"kanal": "QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 2,
+"grup": "AYHAN",
+"ad": "SUPERBOX",
+"tutar": 877.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 2,
+"grup": "SABIT",
+"ad": "BİLGİSAYAR ANLAŞMA AYLIK GÜRHAN",
+"tutar": 6000.0,
+"kanal": "QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 2,
+"grup": "AYHAN",
+"ad": "VAKIF 17.02",
+"tutar": 6324.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 2,
+"grup": "SABIT",
+"ad": "SÜPERONLİNE",
+"tutar": 670.0,
+"kanal": "OTOMATİK QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 2,
+"grup": "AYHAN",
+"ad": "EFE CAN ARAÇ SİGORTALAR KOBİ KKART",
+"tutar": 31900.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 2,
+"grup": "SABIT",
+"ad": "ARITMA ARÇELİK",
+"tutar": 869.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 2,
+"grup": "SABIT",
+"ad": "ÖZLEM MASRAF",
+"tutar": 600.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 2,
+"grup": "PRIM",
+"ad": "DİLARA",
+"tutar": 7600.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 2,
+"grup": "PRIM",
+"ad": "VAKIF 17.02.26",
+"tutar": 35000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 2,
+"grup": "MUHASEBE",
+"ad": "VERGİ KDV",
+"tutar": 134826.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 2,
+"grup": "PRIM",
+"ad": "AV.AHMET BURAK BALCI -AYTEKİN MAHİOĞLU",
+"tutar": 10000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 2,
+"grup": "MUHASEBE",
+"ad": "VERGİ MUHTASAR",
+"tutar": 18996.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 2,
+"grup": "MUHASEBE",
+"ad": "SSK 4A PRİM ÖDEME",
+"tutar": 105735.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 2,
+"grup": "MUHASEBE",
+"ad": "VERGİ GECİCİ 3 AYDA BİR",
+"tutar": 1085.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 2,
+"grup": "PRIM",
+"ad": "SEZER HANIMDAN DÜŞÜLEN",
+"tutar": 4000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 2,
+"grup": "MUHASEBE",
+"ad": "MUHASEBE AYLIK ÖDEME",
+"tutar": 7500.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 2,
+"grup": "MUHASEBE",
+"ad": "2 ADET AV.ODA TONER DİLARA",
+"tutar": 700.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 3,
+"grup": "AYHAN",
+"ad": "ARÇELİK KİRA",
+"tutar": 53000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 3,
+"grup": "PERSONEL",
+"ad": "AV.BORA ÇOLAKOĞLU",
+"tutar": 80000.0,
+"kanal": "",
+"not_": "AV.BORA ÇOLAKOĞLU 30.000 TL"
+},
+{
+"yil": 2026,
+"ay": 3,
+"grup": "PERSONEL",
+"ad": "AV. OĞUZHAN SINMAZ",
+"tutar": 65000.0,
+"kanal": "",
+"not_": "AV. OĞUZHAN SINMAZ 20.000 TL"
+},
+{
+"yil": 2026,
+"ay": 3,
+"grup": "PERSONEL",
+"ad": "EBRU SINMAZ",
+"tutar": 40000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 3,
+"grup": "AYHAN",
+"ad": "AYHAN K.KART HSBC EFT",
+"tutar": 30000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 3,
+"grup": "PERSONEL",
+"ad": "ÖZLEM GÜSAR",
+"tutar": 50000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 3,
+"grup": "PERSONEL",
+"ad": "ÖZNUR FERAK AKSOY",
+"tutar": 37000.0,
+"kanal": "",
+"not_": "TAKİP MEMURU ÖZNUR FERAK AKSOY"
+},
+{
+"yil": 2026,
+"ay": 3,
+"grup": "PERSONEL",
+"ad": "DİLARA ÇOLAK",
+"tutar": 48000.0,
+"kanal": "",
+"not_": "İSTİHABARAT MEMURU DİLARA ÇOLAK"
+},
+{
+"yil": 2026,
+"ay": 3,
+"grup": "AYHAN",
+"ad": "ARITMA",
+"tutar": 869.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 3,
+"grup": "AYHAN",
+"ad": "AYHAN NAKİT 2 KERE",
+"tutar": 5000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 3,
+"grup": "AYHAN",
+"ad": "SEVİM ÖZZENGİN NAKİT",
+"tutar": 26000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 3,
+"grup": "AYHAN",
+"ad": "EFE",
+"tutar": 30000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 3,
+"grup": "SABIT",
+"ad": "PERSONEL YEMEK MULTİNET",
+"tutar": 36300.0,
+"kanal": "QNB",
+"not_": "PERSONEL YEMEK MULTİNET 7.260 TL*5 KİŞİ GÜNLÜK 330 TL"
+},
+{
+"yil": 2026,
+"ay": 3,
+"grup": "SABIT",
+"ad": "PERSONEL YOL MASRAFI",
+"tutar": 16500.0,
+"kanal": "QNB",
+"not_": "PERSONEL YOL MASRAFI 3.300 TL* 5 KİŞİ"
+},
+{
+"yil": 2026,
+"ay": 3,
+"grup": "SABIT",
+"ad": "TEMİZLİK",
+"tutar": 12000.0,
+"kanal": "elden",
+"not_": "TEMİZLİK 3.000 TLX4"
+},
+{
+"yil": 2026,
+"ay": 3,
+"grup": "AYHAN",
+"ad": "ARÇELİK AİDAT",
+"tutar": 3310.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 3,
+"grup": "SABIT",
+"ad": "FORTİS SİNANLI AİDATI",
+"tutar": 18000.0,
+"kanal": "OTOMATİK QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 3,
+"grup": "AYHAN",
+"ad": "SÜPER ONLİNE",
+"tutar": 680.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 3,
+"grup": "SABIT",
+"ad": "İNTERNET SİTESİ İÇİN TEVFİK ÇAĞATAY AKSOY AYLIK HOSTİNG",
+"tutar": 2200.0,
+"kanal": "QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 3,
+"grup": "AYHAN",
+"ad": "SUPERBOX",
+"tutar": 877.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 3,
+"grup": "SABIT",
+"ad": "BİLGİSAYAR ANLAŞMA AYLIK GÜRHAN",
+"tutar": 6000.0,
+"kanal": "QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 3,
+"grup": "SABIT",
+"ad": "SÜPERONLİNE",
+"tutar": 670.0,
+"kanal": "OTOMATİK QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 3,
+"grup": "SABIT",
+"ad": "ARITMA ARÇELİK",
+"tutar": 869.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 3,
+"grup": "SABIT",
+"ad": "ÖZLEM MASRAF",
+"tutar": 600.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 3,
+"grup": "PRIM",
+"ad": "BORA",
+"tutar": 30000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 3,
+"grup": "MUHASEBE",
+"ad": "VERGİ KDV",
+"tutar": 75360.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 3,
+"grup": "PRIM",
+"ad": "AV.AHMET BURAK BALCI -AYTEKİN MAHİOĞLU",
+"tutar": 20000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 3,
+"grup": "MUHASEBE",
+"ad": "VERGİ MUHTASAR",
+"tutar": 18996.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 3,
+"grup": "MUHASEBE",
+"ad": "SSK 4A PRİM ÖDEME",
+"tutar": 105756.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 3,
+"grup": "PRIM",
+"ad": "SEZER HANIMDAN DÜŞÜLEN KALAN.",
+"tutar": 11000.0,
+"kanal": "",
+"not_": "SEZER HANIMDAN DÜŞÜLEN KALAN.11.000 TL"
+},
+{
+"yil": 2026,
+"ay": 3,
+"grup": "MUHASEBE",
+"ad": "MUHASEBE AYLIK ÖDEME",
+"tutar": 7500.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 3,
+"grup": "MUHASEBE",
+"ad": "BÜRO GİDER KAYITSIZ(YOL,YEMEK,AVANS,VS)",
+"tutar": 3000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 3,
+"grup": "MUHASEBE",
+"ad": "NKJ-BBN YAKIT- AVRASYA- KÖPRÜ (AYLIK FİX GİDER)",
+"tutar": 1875.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 4,
+"grup": "AYHAN",
+"ad": "ARÇELİK KİRA",
+"tutar": 53000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 4,
+"grup": "PERSONEL",
+"ad": "AV.BORA ÇOLAKOĞLU",
+"tutar": 80000.0,
+"kanal": "",
+"not_": "AV.BORA ÇOLAKOĞLU 30.000 TL"
+},
+{
+"yil": 2026,
+"ay": 4,
+"grup": "AYHAN",
+"ad": "YKB KREDİ",
+"tutar": 9000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 4,
+"grup": "PERSONEL",
+"ad": "AV. OĞUZHAN SINMAZ",
+"tutar": 65000.0,
+"kanal": "",
+"not_": "AV. OĞUZHAN SINMAZ 20.000 TL"
+},
+{
+"yil": 2026,
+"ay": 4,
+"grup": "AYHAN",
+"ad": "GARANTİ KKART EBRU",
+"tutar": 35000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 4,
+"grup": "PERSONEL",
+"ad": "EBRU SINMAZ",
+"tutar": 40000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 4,
+"grup": "PERSONEL",
+"ad": "ÖZLEM GÜSAR",
+"tutar": 50000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 4,
+"grup": "PERSONEL",
+"ad": "ÖZNUR FERAK AKSOY",
+"tutar": 37000.0,
+"kanal": "",
+"not_": "TAKİP MEMURU ÖZNUR FERAK AKSOY"
+},
+{
+"yil": 2026,
+"ay": 4,
+"grup": "PERSONEL",
+"ad": "DİLARA ÇOLAK",
+"tutar": 48000.0,
+"kanal": "",
+"not_": "İSTİHABARAT MEMURU DİLARA ÇOLAK"
+},
+{
+"yil": 2026,
+"ay": 4,
+"grup": "AYHAN",
+"ad": "ARITMA",
+"tutar": 869.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 4,
+"grup": "AYHAN",
+"ad": "AYHAN NAKİT 3 KERE",
+"tutar": 12200.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 4,
+"grup": "AYHAN",
+"ad": "ARÇELİK AİDAT ve ABONELİKLER",
+"tutar": 7000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 4,
+"grup": "AYHAN",
+"ad": "SEVİM ÖZZENGİN NAKİT",
+"tutar": 26000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 4,
+"grup": "SABIT",
+"ad": "PERSONEL YEMEK MULTİNET",
+"tutar": 36300.0,
+"kanal": "QNB",
+"not_": "PERSONEL YEMEK MULTİNET 7.260 TL*5 KİŞİ GÜNLÜK 330 TL"
+},
+{
+"yil": 2026,
+"ay": 4,
+"grup": "AYHAN",
+"ad": "KONTEK AİDAT",
+"tutar": 16250.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 4,
+"grup": "SABIT",
+"ad": "PERSONEL YOL MASRAFI",
+"tutar": 16500.0,
+"kanal": "QNB",
+"not_": "PERSONEL YOL MASRAFI 3.300 TL* 5 KİŞİ"
+},
+{
+"yil": 2026,
+"ay": 4,
+"grup": "SABIT",
+"ad": "TEMİZLİK",
+"tutar": 12000.0,
+"kanal": "elden",
+"not_": "TEMİZLİK 3.000 TLX4"
+},
+{
+"yil": 2026,
+"ay": 4,
+"grup": "AYHAN",
+"ad": "ARÇELİK AİDAT",
+"tutar": 9395.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 4,
+"grup": "AYHAN",
+"ad": "ALKAN",
+"tutar": 2600.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 4,
+"grup": "SABIT",
+"ad": "FORTİS SİNANLI AİDATI",
+"tutar": 18000.0,
+"kanal": "OTOMATİK QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 4,
+"grup": "AYHAN",
+"ad": "SÜPER ONLİNE",
+"tutar": 680.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 4,
+"grup": "SABIT",
+"ad": "İNTERNET SİTESİ İÇİN TEVFİK ÇAĞATAY AKSOY AYLIK HOSTİNG",
+"tutar": 2200.0,
+"kanal": "QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 4,
+"grup": "AYHAN",
+"ad": "SUPERBOX",
+"tutar": 877.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 4,
+"grup": "SABIT",
+"ad": "BİLGİSAYAR ANLAŞMA AYLIK GÜRHAN",
+"tutar": 6000.0,
+"kanal": "QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 4,
+"grup": "AYHAN",
+"ad": "AKİF GÜLERSOY",
+"tutar": 11530.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 4,
+"grup": "SABIT",
+"ad": "SÜPERONLİNE",
+"tutar": 670.0,
+"kanal": "OTOMATİK QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 4,
+"grup": "AYHAN",
+"ad": "ESKİ TELEFONLAR",
+"tutar": 7500.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 4,
+"grup": "SABIT",
+"ad": "KEDİ MAMASI KARA",
+"tutar": 2000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 4,
+"grup": "AYHAN",
+"ad": "İSA",
+"tutar": 2000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 4,
+"grup": "SABIT",
+"ad": "ARITMA ARÇELİK",
+"tutar": 869.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 4,
+"grup": "SABIT",
+"ad": "TELEFON BÜRO VODAFON",
+"tutar": 3200.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 4,
+"grup": "SABIT",
+"ad": "BÜRO K.KART SANALKART AVANSAS",
+"tutar": 3786.0,
+"kanal": "QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 4,
+"grup": "PRIM",
+"ad": "OĞUZHAN",
+"tutar": 5000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 4,
+"grup": "SABIT",
+"ad": "ÖZLEM MASRAF",
+"tutar": 1600.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 4,
+"grup": "PRIM",
+"ad": "ÖZLEM",
+"tutar": 23455.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 4,
+"grup": "MUHASEBE",
+"ad": "SSK 4A PRİM ÖDEME",
+"tutar": 105735.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 4,
+"grup": "PRIM",
+"ad": "SEZER HANIMDAN KALAN",
+"tutar": 7000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 4,
+"grup": "MUHASEBE",
+"ad": "MUHASEBE AYLIK ÖDEME",
+"tutar": 7500.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 4,
+"grup": "PRIM",
+"ad": "ÖZNUR MAAŞ AVANSI",
+"tutar": 20000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 4,
+"grup": "MUHASEBE",
+"ad": "BÜRO GİDER KAYITSIZ(YOL,YEMEK,AVANS,VS)",
+"tutar": 3000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 4,
+"grup": "MUHASEBE",
+"ad": "BORA ÇOLAKOĞLU MASRAF",
+"tutar": 5000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 4,
+"grup": "MUHASEBE",
+"ad": "NKJ-BBN YAKIT- AVRASYA- KÖPRÜ (AYLIK FİX GİDER)",
+"tutar": 2500.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 5,
+"grup": "AYHAN",
+"ad": "ARÇELİK KİRA",
+"tutar": 53000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 5,
+"grup": "PERSONEL",
+"ad": "AV.BORA ÇOLAKOĞLU",
+"tutar": 80000.0,
+"kanal": "",
+"not_": "AV.BORA ÇOLAKOĞLU 30.000 TL"
+},
+{
+"yil": 2026,
+"ay": 5,
+"grup": "AYHAN",
+"ad": "YKB KREDİ",
+"tutar": 9000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 5,
+"grup": "PERSONEL",
+"ad": "AV. OĞUZHAN SINMAZ",
+"tutar": 65000.0,
+"kanal": "",
+"not_": "AV. OĞUZHAN SINMAZ 20.000 TL"
+},
+{
+"yil": 2026,
+"ay": 5,
+"grup": "AYHAN",
+"ad": "GARANTİ KKART EBRU",
+"tutar": 35000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 5,
+"grup": "PERSONEL",
+"ad": "EBRU SINMAZ",
+"tutar": 40000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 5,
+"grup": "PERSONEL",
+"ad": "ÖZLEM GÜSAR",
+"tutar": 50000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 5,
+"grup": "PERSONEL",
+"ad": "ÖZNUR FERAK AKSOY",
+"tutar": 37000.0,
+"kanal": "",
+"not_": "TAKİP MEMURU ÖZNUR FERAK AKSOY"
+},
+{
+"yil": 2026,
+"ay": 5,
+"grup": "PERSONEL",
+"ad": "DİLARA ÇOLAK",
+"tutar": 48000.0,
+"kanal": "",
+"not_": "İSTİHABARAT MEMURU DİLARA ÇOLAK"
+},
+{
+"yil": 2026,
+"ay": 5,
+"grup": "AYHAN",
+"ad": "ARITMA",
+"tutar": 869.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 5,
+"grup": "AYHAN",
+"ad": "AYHAN NAKİT 3 KERE",
+"tutar": 12200.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 5,
+"grup": "AYHAN",
+"ad": "SEVİM ÖZZENGİN NAKİT",
+"tutar": 26000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 5,
+"grup": "AYHAN",
+"ad": "EFE",
+"tutar": 30000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 5,
+"grup": "SABIT",
+"ad": "PERSONEL YEMEK MULTİNET",
+"tutar": 36300.0,
+"kanal": "QNB",
+"not_": "PERSONEL YEMEK MULTİNET 7.260 TL*5 KİŞİ GÜNLÜK 330 TL"
+},
+{
+"yil": 2026,
+"ay": 5,
+"grup": "AYHAN",
+"ad": "KONTEK AİDAT",
+"tutar": 16250.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 5,
+"grup": "SABIT",
+"ad": "PERSONEL YOL MASRAFI",
+"tutar": 16500.0,
+"kanal": "QNB",
+"not_": "PERSONEL YOL MASRAFI 3.300 TL* 5 KİŞİ"
+},
+{
+"yil": 2026,
+"ay": 5,
+"grup": "SABIT",
+"ad": "TEMİZLİK",
+"tutar": 12000.0,
+"kanal": "elden",
+"not_": "TEMİZLİK 3.000 TLX4"
+},
+{
+"yil": 2026,
+"ay": 5,
+"grup": "AYHAN",
+"ad": "ARÇELİK AİDAT",
+"tutar": 9395.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 5,
+"grup": "AYHAN",
+"ad": "ALKAN",
+"tutar": 2600.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 5,
+"grup": "SABIT",
+"ad": "FORTİS SİNANLI AİDATI",
+"tutar": 18000.0,
+"kanal": "OTOMATİK QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 5,
+"grup": "AYHAN",
+"ad": "SÜPER ONLİNE",
+"tutar": 680.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 5,
+"grup": "SABIT",
+"ad": "İNTERNET SİTESİ İÇİN TEVFİK ÇAĞATAY AKSOY AYLIK HOSTİNG",
+"tutar": 2200.0,
+"kanal": "QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 5,
+"grup": "AYHAN",
+"ad": "SUPERBOX",
+"tutar": 877.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 5,
+"grup": "SABIT",
+"ad": "BİLGİSAYAR ANLAŞMA AYLIK GÜRHAN",
+"tutar": 6000.0,
+"kanal": "QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 5,
+"grup": "AYHAN",
+"ad": "AKİF GÜLERSOY",
+"tutar": 11530.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 5,
+"grup": "SABIT",
+"ad": "SÜPERONLİNE",
+"tutar": 670.0,
+"kanal": "OTOMATİK QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 5,
+"grup": "AYHAN",
+"ad": "ESKİ TELEFONLAR",
+"tutar": 7500.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 5,
+"grup": "SABIT",
+"ad": "KEDİ MAMASI KARA",
+"tutar": 2000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 5,
+"grup": "AYHAN",
+"ad": "İSA",
+"tutar": 2000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 5,
+"grup": "SABIT",
+"ad": "ARITMA ARÇELİK",
+"tutar": 869.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 5,
+"grup": "SABIT",
+"ad": "BÜRO K.KART SANALKART AVANSAS",
+"tutar": 3786.0,
+"kanal": "QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 5,
+"grup": "PRIM",
+"ad": "OĞUZHAN",
+"tutar": 5000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 5,
+"grup": "SABIT",
+"ad": "ÖZLEM MASRAF",
+"tutar": 600.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 5,
+"grup": "PRIM",
+"ad": "ÖZLEM",
+"tutar": 23455.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 5,
+"grup": "PRIM",
+"ad": "SEZER HANIMDAN KALAN",
+"tutar": 3000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 5,
+"grup": "MUHASEBE",
+"ad": "MUHASEBE AYLIK ÖDEME",
+"tutar": 7500.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 5,
+"grup": "PRIM",
+"ad": "ÖZNUR MAAŞ AVANSI",
+"tutar": 20000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 5,
+"grup": "MUHASEBE",
+"ad": "BÜRO GİDER KAYITSIZ(YOL,YEMEK,AVANS,VS)",
+"tutar": 3000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 5,
+"grup": "MUHASEBE",
+"ad": "BORA ÇOLAKOĞLU MASRAF",
+"tutar": 5000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 6,
+"grup": "AYHAN",
+"ad": "ARÇELİK KİRA",
+"tutar": 53000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 6,
+"grup": "PERSONEL",
+"ad": "AV.BORA ÇOLAKOĞLU",
+"tutar": 80000.0,
+"kanal": "",
+"not_": "AV.BORA ÇOLAKOĞLU 30.000 TL"
+},
+{
+"yil": 2026,
+"ay": 6,
+"grup": "AYHAN",
+"ad": "YKB KREDİ",
+"tutar": 9000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 6,
+"grup": "PERSONEL",
+"ad": "AV. OĞUZHAN SINMAZ",
+"tutar": 65000.0,
+"kanal": "",
+"not_": "AV. OĞUZHAN SINMAZ 20.000 TL"
+},
+{
+"yil": 2026,
+"ay": 6,
+"grup": "AYHAN",
+"ad": "GARANTİ KKART EBRU",
+"tutar": 35000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 6,
+"grup": "PERSONEL",
+"ad": "EBRU SINMAZ",
+"tutar": 40000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 6,
+"grup": "PERSONEL",
+"ad": "ÖZLEM GÜSAR",
+"tutar": 50000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 6,
+"grup": "PERSONEL",
+"ad": "ÖZNUR FERAK AKSOY",
+"tutar": 37000.0,
+"kanal": "",
+"not_": "TAKİP MEMURU ÖZNUR FERAK AKSOY"
+},
+{
+"yil": 2026,
+"ay": 6,
+"grup": "PERSONEL",
+"ad": "DİLARA ÇOLAK",
+"tutar": 48000.0,
+"kanal": "",
+"not_": "İSTİHABARAT MEMURU DİLARA ÇOLAK"
+},
+{
+"yil": 2026,
+"ay": 6,
+"grup": "AYHAN",
+"ad": "ARITMA",
+"tutar": 869.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 6,
+"grup": "AYHAN",
+"ad": "AYHAN NAKİT 3 KERE",
+"tutar": 12200.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 6,
+"grup": "AYHAN",
+"ad": "SEVİM ÖZZENGİN NAKİT",
+"tutar": 26000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 6,
+"grup": "AYHAN",
+"ad": "EFE",
+"tutar": 30000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 6,
+"grup": "SABIT",
+"ad": "PERSONEL YEMEK MULTİNET",
+"tutar": 36300.0,
+"kanal": "QNB",
+"not_": "PERSONEL YEMEK MULTİNET 7.260 TL*5 KİŞİ GÜNLÜK 330 TL"
+},
+{
+"yil": 2026,
+"ay": 6,
+"grup": "AYHAN",
+"ad": "KONTEK AİDAT",
+"tutar": 16250.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 6,
+"grup": "SABIT",
+"ad": "PERSONEL YOL MASRAFI",
+"tutar": 16500.0,
+"kanal": "QNB",
+"not_": "PERSONEL YOL MASRAFI 3.300 TL* 5 KİŞİ"
+},
+{
+"yil": 2026,
+"ay": 6,
+"grup": "SABIT",
+"ad": "TEMİZLİK",
+"tutar": 12000.0,
+"kanal": "elden",
+"not_": "TEMİZLİK 3.000 TLX4"
+},
+{
+"yil": 2026,
+"ay": 6,
+"grup": "AYHAN",
+"ad": "ARÇELİK AİDAT",
+"tutar": 9395.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 6,
+"grup": "AYHAN",
+"ad": "ALKAN",
+"tutar": 2600.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 6,
+"grup": "SABIT",
+"ad": "FORTİS SİNANLI AİDATI",
+"tutar": 18000.0,
+"kanal": "OTOMATİK QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 6,
+"grup": "AYHAN",
+"ad": "SÜPER ONLİNE",
+"tutar": 680.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 6,
+"grup": "SABIT",
+"ad": "İNTERNET SİTESİ İÇİN TEVFİK ÇAĞATAY AKSOY AYLIK HOSTİNG",
+"tutar": 2200.0,
+"kanal": "QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 6,
+"grup": "AYHAN",
+"ad": "SUPERBOX",
+"tutar": 877.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 6,
+"grup": "SABIT",
+"ad": "BİLGİSAYAR ANLAŞMA AYLIK GÜRHAN",
+"tutar": 6000.0,
+"kanal": "QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 6,
+"grup": "AYHAN",
+"ad": "AKİF GÜLERSOY",
+"tutar": 11530.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 6,
+"grup": "SABIT",
+"ad": "SÜPERONLİNE",
+"tutar": 670.0,
+"kanal": "OTOMATİK QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 6,
+"grup": "AYHAN",
+"ad": "ESKİ TELEFONLAR",
+"tutar": 7500.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 6,
+"grup": "SABIT",
+"ad": "KEDİ MAMASI KARA",
+"tutar": 2000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 6,
+"grup": "AYHAN",
+"ad": "İSA",
+"tutar": 2000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 6,
+"grup": "SABIT",
+"ad": "ARITMA ARÇELİK",
+"tutar": 869.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 6,
+"grup": "SABIT",
+"ad": "BÜRO K.KART SANALKART AVANSAS",
+"tutar": 3786.0,
+"kanal": "QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 6,
+"grup": "PRIM",
+"ad": "OĞUZHAN",
+"tutar": 5000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 6,
+"grup": "SABIT",
+"ad": "ÖZLEM MASRAF",
+"tutar": 600.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 6,
+"grup": "PRIM",
+"ad": "ÖZLEM",
+"tutar": 23455.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 6,
+"grup": "MUHASEBE",
+"ad": "MUHASEBE AYLIK ÖDEME",
+"tutar": 7500.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 6,
+"grup": "PRIM",
+"ad": "ÖZNUR MAAŞ AVANSI",
+"tutar": 20000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 6,
+"grup": "MUHASEBE",
+"ad": "BÜRO GİDER KAYITSIZ(YOL,YEMEK,AVANS,VS)",
+"tutar": 3000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 6,
+"grup": "MUHASEBE",
+"ad": "BORA ÇOLAKOĞLU MASRAF",
+"tutar": 5000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 7,
+"grup": "AYHAN",
+"ad": "ARÇELİK KİRA",
+"tutar": 53000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 7,
+"grup": "PERSONEL",
+"ad": "AV.BORA ÇOLAKOĞLU",
+"tutar": 80000.0,
+"kanal": "",
+"not_": "AV.BORA ÇOLAKOĞLU 30.000 TL"
+},
+{
+"yil": 2026,
+"ay": 7,
+"grup": "AYHAN",
+"ad": "YKB KREDİ",
+"tutar": 9000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 7,
+"grup": "PERSONEL",
+"ad": "AV. OĞUZHAN SINMAZ",
+"tutar": 65000.0,
+"kanal": "",
+"not_": "AV. OĞUZHAN SINMAZ 20.000 TL"
+},
+{
+"yil": 2026,
+"ay": 7,
+"grup": "AYHAN",
+"ad": "GARANTİ KKART EBRU",
+"tutar": 35000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 7,
+"grup": "PERSONEL",
+"ad": "EBRU SINMAZ",
+"tutar": 40000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 7,
+"grup": "PERSONEL",
+"ad": "ÖZLEM GÜSAR",
+"tutar": 50000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 7,
+"grup": "PERSONEL",
+"ad": "ÖZNUR FERAK AKSOY",
+"tutar": 37000.0,
+"kanal": "",
+"not_": "TAKİP MEMURU ÖZNUR FERAK AKSOY"
+},
+{
+"yil": 2026,
+"ay": 7,
+"grup": "PERSONEL",
+"ad": "DİLARA ÇOLAK",
+"tutar": 48000.0,
+"kanal": "",
+"not_": "İSTİHABARAT MEMURU DİLARA ÇOLAK"
+},
+{
+"yil": 2026,
+"ay": 7,
+"grup": "AYHAN",
+"ad": "ARITMA",
+"tutar": 869.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 7,
+"grup": "AYHAN",
+"ad": "AYHAN NAKİT 3 KERE",
+"tutar": 12200.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 7,
+"grup": "AYHAN",
+"ad": "SEVİM ÖZZENGİN NAKİT",
+"tutar": 26000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 7,
+"grup": "AYHAN",
+"ad": "EFE",
+"tutar": 30000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 7,
+"grup": "SABIT",
+"ad": "PERSONEL YEMEK MULTİNET",
+"tutar": 36300.0,
+"kanal": "QNB",
+"not_": "PERSONEL YEMEK MULTİNET 7.260 TL*5 KİŞİ GÜNLÜK 330 TL"
+},
+{
+"yil": 2026,
+"ay": 7,
+"grup": "AYHAN",
+"ad": "KONTEK AİDAT",
+"tutar": 16250.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 7,
+"grup": "SABIT",
+"ad": "PERSONEL YOL MASRAFI",
+"tutar": 16500.0,
+"kanal": "QNB",
+"not_": "PERSONEL YOL MASRAFI 3.300 TL* 5 KİŞİ"
+},
+{
+"yil": 2026,
+"ay": 7,
+"grup": "SABIT",
+"ad": "TEMİZLİK",
+"tutar": 12000.0,
+"kanal": "elden",
+"not_": "TEMİZLİK 3.000 TLX4"
+},
+{
+"yil": 2026,
+"ay": 7,
+"grup": "AYHAN",
+"ad": "ARÇELİK AİDAT",
+"tutar": 9395.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 7,
+"grup": "AYHAN",
+"ad": "ALKAN",
+"tutar": 2600.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 7,
+"grup": "SABIT",
+"ad": "FORTİS SİNANLI AİDATI",
+"tutar": 18000.0,
+"kanal": "OTOMATİK QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 7,
+"grup": "AYHAN",
+"ad": "SÜPER ONLİNE",
+"tutar": 680.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 7,
+"grup": "SABIT",
+"ad": "İNTERNET SİTESİ İÇİN TEVFİK ÇAĞATAY AKSOY AYLIK HOSTİNG",
+"tutar": 2200.0,
+"kanal": "QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 7,
+"grup": "AYHAN",
+"ad": "SUPERBOX",
+"tutar": 877.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 7,
+"grup": "SABIT",
+"ad": "BİLGİSAYAR ANLAŞMA AYLIK GÜRHAN",
+"tutar": 6000.0,
+"kanal": "QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 7,
+"grup": "AYHAN",
+"ad": "AKİF GÜLERSOY",
+"tutar": 11530.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 7,
+"grup": "SABIT",
+"ad": "SÜPERONLİNE",
+"tutar": 670.0,
+"kanal": "OTOMATİK QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 7,
+"grup": "AYHAN",
+"ad": "ESKİ TELEFONLAR",
+"tutar": 7500.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 7,
+"grup": "SABIT",
+"ad": "KEDİ MAMASI KARA",
+"tutar": 2000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 7,
+"grup": "AYHAN",
+"ad": "İSA",
+"tutar": 2000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 7,
+"grup": "SABIT",
+"ad": "ARITMA ARÇELİK",
+"tutar": 869.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 7,
+"grup": "SABIT",
+"ad": "BÜRO K.KART SANALKART AVANSAS",
+"tutar": 3786.0,
+"kanal": "QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 7,
+"grup": "PRIM",
+"ad": "OĞUZHAN",
+"tutar": 5000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 7,
+"grup": "SABIT",
+"ad": "ÖZLEM MASRAF",
+"tutar": 600.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 7,
+"grup": "PRIM",
+"ad": "ÖZLEM",
+"tutar": 23455.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 7,
+"grup": "MUHASEBE",
+"ad": "MUHASEBE AYLIK ÖDEME",
+"tutar": 7500.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 7,
+"grup": "PRIM",
+"ad": "ÖZNUR MAAŞ AVANSI",
+"tutar": 20000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 7,
+"grup": "MUHASEBE",
+"ad": "BÜRO GİDER KAYITSIZ(YOL,YEMEK,AVANS,VS)",
+"tutar": 3000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 7,
+"grup": "MUHASEBE",
+"ad": "BORA ÇOLAKOĞLU MASRAF",
+"tutar": 5000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 8,
+"grup": "AYHAN",
+"ad": "ARÇELİK KİRA",
+"tutar": 53000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 8,
+"grup": "PERSONEL",
+"ad": "AV.BORA ÇOLAKOĞLU",
+"tutar": 80000.0,
+"kanal": "",
+"not_": "AV.BORA ÇOLAKOĞLU 30.000 TL"
+},
+{
+"yil": 2026,
+"ay": 8,
+"grup": "AYHAN",
+"ad": "YKB KREDİ",
+"tutar": 9000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 8,
+"grup": "PERSONEL",
+"ad": "AV. OĞUZHAN SINMAZ",
+"tutar": 65000.0,
+"kanal": "",
+"not_": "AV. OĞUZHAN SINMAZ 20.000 TL"
+},
+{
+"yil": 2026,
+"ay": 8,
+"grup": "AYHAN",
+"ad": "GARANTİ KKART EBRU",
+"tutar": 35000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 8,
+"grup": "PERSONEL",
+"ad": "EBRU SINMAZ",
+"tutar": 40000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 8,
+"grup": "PERSONEL",
+"ad": "ÖZLEM GÜSAR",
+"tutar": 50000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 8,
+"grup": "PERSONEL",
+"ad": "ÖZNUR FERAK AKSOY",
+"tutar": 37000.0,
+"kanal": "",
+"not_": "TAKİP MEMURU ÖZNUR FERAK AKSOY"
+},
+{
+"yil": 2026,
+"ay": 8,
+"grup": "PERSONEL",
+"ad": "DİLARA ÇOLAK",
+"tutar": 48000.0,
+"kanal": "",
+"not_": "İSTİHABARAT MEMURU DİLARA ÇOLAK"
+},
+{
+"yil": 2026,
+"ay": 8,
+"grup": "AYHAN",
+"ad": "ARITMA",
+"tutar": 869.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 8,
+"grup": "AYHAN",
+"ad": "AYHAN NAKİT 3 KERE",
+"tutar": 12200.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 8,
+"grup": "AYHAN",
+"ad": "SEVİM ÖZZENGİN NAKİT",
+"tutar": 26000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 8,
+"grup": "AYHAN",
+"ad": "EFE",
+"tutar": 30000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 8,
+"grup": "SABIT",
+"ad": "PERSONEL YEMEK MULTİNET",
+"tutar": 36300.0,
+"kanal": "QNB",
+"not_": "PERSONEL YEMEK MULTİNET 7.260 TL*5 KİŞİ GÜNLÜK 330 TL"
+},
+{
+"yil": 2026,
+"ay": 8,
+"grup": "AYHAN",
+"ad": "KONTEK AİDAT",
+"tutar": 16250.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 8,
+"grup": "SABIT",
+"ad": "PERSONEL YOL MASRAFI",
+"tutar": 16500.0,
+"kanal": "QNB",
+"not_": "PERSONEL YOL MASRAFI 3.300 TL* 5 KİŞİ"
+},
+{
+"yil": 2026,
+"ay": 8,
+"grup": "SABIT",
+"ad": "TEMİZLİK",
+"tutar": 12000.0,
+"kanal": "elden",
+"not_": "TEMİZLİK 3.000 TLX4"
+},
+{
+"yil": 2026,
+"ay": 8,
+"grup": "AYHAN",
+"ad": "ARÇELİK AİDAT",
+"tutar": 9395.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 8,
+"grup": "AYHAN",
+"ad": "ALKAN",
+"tutar": 2600.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 8,
+"grup": "SABIT",
+"ad": "FORTİS SİNANLI AİDATI",
+"tutar": 18000.0,
+"kanal": "OTOMATİK QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 8,
+"grup": "AYHAN",
+"ad": "SÜPER ONLİNE",
+"tutar": 680.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 8,
+"grup": "SABIT",
+"ad": "İNTERNET SİTESİ İÇİN TEVFİK ÇAĞATAY AKSOY AYLIK HOSTİNG",
+"tutar": 2200.0,
+"kanal": "QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 8,
+"grup": "AYHAN",
+"ad": "SUPERBOX",
+"tutar": 877.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 8,
+"grup": "SABIT",
+"ad": "BİLGİSAYAR ANLAŞMA AYLIK GÜRHAN",
+"tutar": 6000.0,
+"kanal": "QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 8,
+"grup": "AYHAN",
+"ad": "AKİF GÜLERSOY",
+"tutar": 11530.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 8,
+"grup": "SABIT",
+"ad": "SÜPERONLİNE",
+"tutar": 670.0,
+"kanal": "OTOMATİK QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 8,
+"grup": "AYHAN",
+"ad": "ESKİ TELEFONLAR",
+"tutar": 7500.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 8,
+"grup": "SABIT",
+"ad": "KEDİ MAMASI KARA",
+"tutar": 2000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 8,
+"grup": "AYHAN",
+"ad": "İSA",
+"tutar": 2000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 8,
+"grup": "SABIT",
+"ad": "ARITMA ARÇELİK",
+"tutar": 869.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 8,
+"grup": "SABIT",
+"ad": "BÜRO K.KART SANALKART AVANSAS",
+"tutar": 3786.0,
+"kanal": "QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 8,
+"grup": "PRIM",
+"ad": "OĞUZHAN",
+"tutar": 5000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 8,
+"grup": "SABIT",
+"ad": "ÖZLEM MASRAF",
+"tutar": 600.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 8,
+"grup": "PRIM",
+"ad": "ÖZLEM",
+"tutar": 23455.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 8,
+"grup": "MUHASEBE",
+"ad": "MUHASEBE AYLIK ÖDEME",
+"tutar": 7500.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 8,
+"grup": "PRIM",
+"ad": "ÖZNUR MAAŞ AVANSI",
+"tutar": 20000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 8,
+"grup": "MUHASEBE",
+"ad": "BÜRO GİDER KAYITSIZ(YOL,YEMEK,AVANS,VS)",
+"tutar": 3000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 8,
+"grup": "MUHASEBE",
+"ad": "BORA ÇOLAKOĞLU MASRAF",
+"tutar": 5000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 9,
+"grup": "AYHAN",
+"ad": "ARÇELİK KİRA",
+"tutar": 75000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 9,
+"grup": "PERSONEL",
+"ad": "AV.BORA ÇOLAKOĞLU",
+"tutar": 80000.0,
+"kanal": "",
+"not_": "AV.BORA ÇOLAKOĞLU 30.000 TL"
+},
+{
+"yil": 2026,
+"ay": 9,
+"grup": "PERSONEL",
+"ad": "AV. OĞUZHAN SINMAZ",
+"tutar": 65000.0,
+"kanal": "",
+"not_": "AV. OĞUZHAN SINMAZ 20.000 TL"
+},
+{
+"yil": 2026,
+"ay": 9,
+"grup": "AYHAN",
+"ad": "GARANTİ KKART EBRU",
+"tutar": 50000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 9,
+"grup": "PERSONEL",
+"ad": "EBRU SINMAZ",
+"tutar": 30000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 9,
+"grup": "PERSONEL",
+"ad": "ÖZLEM GÜSAR",
+"tutar": 50000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 9,
+"grup": "PERSONEL",
+"ad": "ÖZNUR FERAK AKSOY",
+"tutar": 37000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 9,
+"grup": "PERSONEL",
+"ad": "DİLARA ÇOLAK",
+"tutar": 48000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 9,
+"grup": "AYHAN",
+"ad": "ARITMA",
+"tutar": 869.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 9,
+"grup": "AYHAN",
+"ad": "AYHAN NAKİT 3 KERE",
+"tutar": 8000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 9,
+"grup": "AYHAN",
+"ad": "GÜLSÜM TEMİZLİK",
+"tutar": 10000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 9,
+"grup": "AYHAN",
+"ad": "SEVİM ÖZZENGİN NAKİT",
+"tutar": 26000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 9,
+"grup": "AYHAN",
+"ad": "EFE",
+"tutar": 30000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 9,
+"grup": "SABIT",
+"ad": "PERSONEL YEMEK MULTİNET",
+"tutar": 36300.0,
+"kanal": "QNB",
+"not_": "PERSONEL YEMEK MULTİNET 7.260 TL*5 KİŞİ GÜNLÜK 330 TL"
+},
+{
+"yil": 2026,
+"ay": 9,
+"grup": "AYHAN",
+"ad": "KONTEK AİDAT",
+"tutar": 16250.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 9,
+"grup": "SABIT",
+"ad": "PERSONEL YOL MASRAFI",
+"tutar": 18150.0,
+"kanal": "QNB",
+"not_": "PERSONEL YOL MASRAFI 3.630 X 5 KİŞİ"
+},
+{
+"yil": 2026,
+"ay": 9,
+"grup": "SABIT",
+"ad": "TEMİZLİK",
+"tutar": 12000.0,
+"kanal": "elden",
+"not_": "TEMİZLİK 3.000 TLX4"
+},
+{
+"yil": 2026,
+"ay": 9,
+"grup": "AYHAN",
+"ad": "ARÇELİK AİDAT",
+"tutar": 5000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 9,
+"grup": "SABIT",
+"ad": "FORTİS SİNANLI AİDATI",
+"tutar": 18000.0,
+"kanal": "OTOMATİK QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 9,
+"grup": "AYHAN",
+"ad": "SÜPER ONLİNE",
+"tutar": 680.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 9,
+"grup": "SABIT",
+"ad": "AYNI",
+"tutar": 2200.0,
+"kanal": "QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 9,
+"grup": "AYHAN",
+"ad": "SUPERBOX",
+"tutar": 877.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 9,
+"grup": "SABIT",
+"ad": "BİLGİSAYAR ANLAŞMA AYLIK ALKAN",
+"tutar": 7000.0,
+"kanal": "QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 9,
+"grup": "AYHAN",
+"ad": "AYKUŞTUR AİDAT",
+"tutar": 5000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 9,
+"grup": "SABIT",
+"ad": "SÜPERONLİNE",
+"tutar": 900.0,
+"kanal": "OTOMATİK QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 9,
+"grup": "SABIT",
+"ad": "KEDİ MAMASI KARA",
+"tutar": 2000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 9,
+"grup": "AYHAN",
+"ad": "İSA",
+"tutar": 2000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 9,
+"grup": "SABIT",
+"ad": "FİX YAZALIM",
+"tutar": 2000.0,
+"kanal": "elden",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 9,
+"grup": "SABIT",
+"ad": "ARITMA ARÇELİK",
+"tutar": 869.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 9,
+"grup": "SABIT",
+"ad": "FİX YAZALIM",
+"tutar": 3500.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 9,
+"grup": "SABIT",
+"ad": "BÜRO K.KART SANALKART AVANSAS",
+"tutar": 3786.0,
+"kanal": "QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 9,
+"grup": "PRIM",
+"ad": "OĞUZHAN",
+"tutar": 10000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 9,
+"grup": "MUHASEBE",
+"ad": "VERGİ KDV",
+"tutar": 80503.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 9,
+"grup": "MUHASEBE",
+"ad": "VERGİ MUHTASAR",
+"tutar": 35145.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 9,
+"grup": "MUHASEBE",
+"ad": "SSK 4A PRİM ÖDEME",
+"tutar": 112717.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 9,
+"grup": "MUHASEBE",
+"ad": "MUHASEBE AYLIK ÖDEME",
+"tutar": 7500.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 9,
+"grup": "PRIM",
+"ad": "ÖZNUR MAAŞ AVANSI",
+"tutar": 30000.0,
+"kanal": "QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 9,
+"grup": "MUHASEBE",
+"ad": "BÜRO GİDER KAYITSIZ(YOL,YEMEK,AVANS,VS)",
+"tutar": 3000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 9,
+"grup": "MUHASEBE",
+"ad": "NKJ-BBN YAKIT- AVRASYA- KÖPRÜ (AYLIK FİX GİDER)",
+"tutar": 3000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 9,
+"grup": "MUHASEBE",
+"ad": "BÜRO ELEKTRİK",
+"tutar": 6000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 9,
+"grup": "MUHASEBE",
+"ad": "NARBULUT YEDEKLEME",
+"tutar": 21340.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 10,
+"grup": "PERSONEL",
+"ad": "AV.BORA ÇOLAKOĞLU",
+"tutar": 80000.0,
+"kanal": "",
+"not_": "AV.BORA ÇOLAKOĞLU 30.000 TL"
+},
+{
+"yil": 2026,
+"ay": 10,
+"grup": "PERSONEL",
+"ad": "AV. OĞUZHAN SINMAZ",
+"tutar": 65000.0,
+"kanal": "",
+"not_": "AV. OĞUZHAN SINMAZ 20.000 TL"
+},
+{
+"yil": 2026,
+"ay": 10,
+"grup": "PERSONEL",
+"ad": "EBRU SINMAZ",
+"tutar": 30000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 10,
+"grup": "PERSONEL",
+"ad": "ÖZLEM GÜSAR",
+"tutar": 50000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 10,
+"grup": "PERSONEL",
+"ad": "ÖZNUR FERAK AKSOY",
+"tutar": 37000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 10,
+"grup": "PERSONEL",
+"ad": "DİLARA ÇOLAK",
+"tutar": 48000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 10,
+"grup": "SABIT",
+"ad": "PERSONEL YEMEK MULTİNET",
+"tutar": 36300.0,
+"kanal": "QNB",
+"not_": "PERSONEL YEMEK MULTİNET 7.260 TL*5 KİŞİ GÜNLÜK 330 TL"
+},
+{
+"yil": 2026,
+"ay": 10,
+"grup": "SABIT",
+"ad": "PERSONEL YOL MASRAFI",
+"tutar": 18150.0,
+"kanal": "QNB",
+"not_": "PERSONEL YOL MASRAFI 3.630 X 5 KİŞİ"
+},
+{
+"yil": 2026,
+"ay": 10,
+"grup": "SABIT",
+"ad": "TEMİZLİK",
+"tutar": 12000.0,
+"kanal": "elden",
+"not_": "TEMİZLİK 3.000 TLX4"
+},
+{
+"yil": 2026,
+"ay": 10,
+"grup": "SABIT",
+"ad": "FORTİS SİNANLI AİDATI",
+"tutar": 18000.0,
+"kanal": "OTOMATİK QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 10,
+"grup": "SABIT",
+"ad": "AYNI",
+"tutar": 2200.0,
+"kanal": "QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 10,
+"grup": "SABIT",
+"ad": "BİLGİSAYAR ALKAN",
+"tutar": 7000.0,
+"kanal": "QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 10,
+"grup": "SABIT",
+"ad": "SÜPERONLİNE",
+"tutar": 960.0,
+"kanal": "OTOMATİK QNB",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 10,
+"grup": "SABIT",
+"ad": "KEDİ MAMASI KARA",
+"tutar": 2000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 10,
+"grup": "SABIT",
+"ad": "FİX YAZALIM",
+"tutar": 2000.0,
+"kanal": "elden",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 10,
+"grup": "SABIT",
+"ad": "ARITMA ARÇELİK",
+"tutar": 869.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 10,
+"grup": "SABIT",
+"ad": "FİX YAZALIM",
+"tutar": 3500.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 10,
+"grup": "MUHASEBE",
+"ad": "SSK 4A PRİM ÖDEME",
+"tutar": 112717.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 10,
+"grup": "MUHASEBE",
+"ad": "MUHASEBE AYLIK ÖDEME",
+"tutar": 7500.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 10,
+"grup": "MUHASEBE",
+"ad": "BÜRO GİDER KAYITSIZ(YOL,YEMEK,AVANS,VS)",
+"tutar": 3000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 10,
+"grup": "MUHASEBE",
+"ad": "NKJ-BBN YAKIT- AVRASYA- KÖPRÜ (AYLIK FİX GİDER)",
+"tutar": 3000.0,
+"kanal": "",
+"not_": ""
+},
+{
+"yil": 2026,
+"ay": 10,
+"grup": "MUHASEBE",
+"ad": "BÜRO ELEKTRİK",
+"tutar": 6000.0,
+"kanal": "",
+"not_": ""
+}
+]

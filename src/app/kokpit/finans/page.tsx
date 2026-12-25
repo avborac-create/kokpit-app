@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { modulErisimiVarMi } from "@/core/auth/modul-izni";
+import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
+import { silebilirMi } from "@/core/auth/yetki";
 import { prisma } from "@/core/db/prisma";
 import { FINANS_MENUSU } from "@/core/finans-menusu";
 import { adiVarMi, tahsilatKayitlari } from "@/modules/tahsilat/lib/kayitlar";
@@ -41,6 +43,8 @@ const GRUPLAR: Grup[] = [
 
 export default async function FinansSayfasi() {
   if (!(await modulErisimiVarMi("finans"))) redirect("/kokpit");
+  const k = await mevcutKullanici();
+  const yonetici = !!k && silebilirMi(k.rol);
   const [kasa, kayitlar, havuzlar, teyitBekleyen] = await Promise.all([
     kasaOzeti(),
     tahsilatKayitlari(),
@@ -62,7 +66,7 @@ export default async function FinansSayfasi() {
       <h1 className="mb-4 text-2xl font-semibold tracking-tight text-white">Finans</h1>
       <ArkadaEsitle />
       <ul className="glass divide-y divide-white/10 rounded-2xl">
-        {FINANS_MENUSU.map((m) => (
+        {FINANS_MENUSU.filter((m) => yonetici || !m.yalnizYonetici).map((m) => (
           <li key={m.yol}>
             {m.aktif ? (
               <Link href={m.yol} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-4 py-3.5 hover:bg-white/[0.06]">

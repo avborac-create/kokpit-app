@@ -195,7 +195,7 @@ export function KenarCubugu({
 
           {gorunurMu("finans") && (
             <AnaBaslik ad="Finans" ikon={FinansIkonu} renk="#7fae2e" aktif={yolda("/kokpit/finans")}>
-              {FINANS_MENUSU.filter((m) => m.aktif).map((m) => (
+              {FINANS_MENUSU.filter((m) => m.aktif && (!m.yalnizYonetici || kullaniciRol === "YONETICI")).map((m) => (
                 <MenuBagi key={m.yol} alt modul={{ anahtar: "finans", ad: m.ad, yol: m.yol, aktif: true }} ikon={FinansIkonu} renk="#7fae2e" seciliMi={yolda(m.yol)} />
               ))}
               <MenuBagi alt modul={{ anahtar: "finans", ad: "Tüm finans ekranları", yol: "/kokpit/finans", aktif: true }} ikon={FinansIkonu} renk="#7a8597" seciliMi={yol === "/kokpit/finans"} />
