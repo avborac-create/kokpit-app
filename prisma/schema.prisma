@@ -3088,7 +3088,7 @@ model MasrafAvansi {
   tarih       DateTime
   tutar       Decimal   @db.Decimal(14, 2)
   aciklama    String?
-  mecra       String?   // avansin geldigi mecra: Banka, Nakit vb. (serbest metin, bos olabilir)
+  mecra       String? // banka (havale/EFT), nakit, kredi karti...
   iptalZamani DateTime?
   iptalEden   String?
   iz          Json      @default("[]")
@@ -3112,6 +3112,10 @@ model MasrafFoyu {
   teslimAvans    Decimal?  @db.Decimal(14, 2)
   teslimOnceki   Decimal?  @db.Decimal(14, 2)
   teslimBakiye   Decimal?  @db.Decimal(14, 2)
+  // Sunum sonrasi akis: veri girisini yapacak kisi ve finans yetkilisinin onayi
+  islemciId        String?
+  finansOnayZamani DateTime?
+  finansOnaylayan  String?
   notMetni       String?
   iz             Json      @default("[]")
   olusturmaTarihi  DateTime @default(now())
@@ -3140,6 +3144,11 @@ model MasrafFoyuSatiri {
   karsiTaraf  String?
   dosyaBilgisi String?
   teyitGerekli Boolean   @default(false)
+  // Finans yetkilisinin bu kalemde gordugu sorun (bosaltilinca cozulmus sayilir) ve veri girisi isareti
+  finansSorunu   String?
+  finansSorunEden String?
+  islendiZamani  DateTime?
+  islendiEden    String?
   iptalZamani DateTime?
   iptalEden   String?
   iz          Json       @default("[]")

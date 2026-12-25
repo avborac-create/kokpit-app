@@ -31,11 +31,3 @@ export async function kisiAvansDurumu(kisiId: string | null) {
   const harcama = foyler.reduce((a, f) => a + toplam(f.satirlar), 0);
   return { avans, harcama, bakiye: avans - harcama };
 }
-
-export type AvansSatiri = { id: string; tur: string; tarih: string; tutar: number; mecra: string | null; aciklama: string | null };
-
-// Ozet kartinda acilan avans dokumu: sayilan (iptal edilmemis, tarihi gelmis) avans girisleri, yeniden eskiye.
-export async function avansDokumu(kisiId: string | null): Promise<AvansSatiri[]> {
-  const l = await prisma.masrafAvansi.findMany({ where: { kisiId, iptalZamani: null, tarih: { lte: new Date() } }, orderBy: [{ tarih: "desc" }, { olusturmaTarihi: "desc" }] });
-  return l.map((a) => ({ id: a.id, tur: a.tur, tarih: a.tarih.toISOString().slice(0, 10), tutar: sayi(a.tutar), mecra: a.mecra, aciklama: a.aciklama }));
-}

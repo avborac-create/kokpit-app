@@ -33,16 +33,18 @@ const ALANLAR: TelefonAlan[] = [
 export function DosyalarTelefonListesi({ dosyalar }: { dosyalar: Dosya[] }) {
   const satirlar: TelefonSatir[] = dosyalar.map((d) => {
     const kokpitNo = kokpitNoGoster(d);
-    const karsi = d.karsiTaraflar.map((k) => k.karsiTaraf.ad).filter(Boolean).join(", ");
+    const karsiKisiler = d.karsiTaraflar.map((k) => k.karsiTaraf.ad).filter(Boolean);
+    const muvekkilKisiler = d.muvekkiller.map((m) => m.musteri.adSoyadUnvan).filter(Boolean);
     return {
       id: d.id,
       href: `/kokpit/dava-dosyalari/${d.id}`,
-      baslik: d.muvekkiller.map((m) => m.musteri.adSoyadUnvan).join(", ") || "Müvekkil yok",
+      baslik: muvekkilKisiler.join(", ") || "Müvekkil yok",
+      baslikKisiler: muvekkilKisiler.length > 0 ? muvekkilKisiler : undefined,
       degerler: {
         tur: { metin: `Tür: ${turMetni(d)}` },
         kokpitNo: kokpitNo ? { metin: `Kokpit No: ${kokpitNo}` } : null,
         dosyaNo: dosyaNoAyristir(d.dosyaNo) ? { metin: `Dosya No: ${d.dosyaNo}` } : null,
-        karsiTaraf: karsi ? { metin: `Karşı Taraf: ${karsi}` } : null,
+        karsiTaraf: karsiKisiler.length > 0 ? { metin: `Karşı Taraf: ${karsiKisiler.join(", ")}`, liste: { onek: "Karşı Taraf: ", kisiler: karsiKisiler } } : null,
         davaKonusu: d.davaKonusu?.trim() ? { metin: `Konu: ${d.davaKonusu.trim()}` } : null,
         birim: d.birimAdi ? { metin: `Birim: ${birimAdiniKisalt(d.birimAdi)}` } : null,
         durum: { metin: `Durum Kodu: ${d.durum.etiket}` },
