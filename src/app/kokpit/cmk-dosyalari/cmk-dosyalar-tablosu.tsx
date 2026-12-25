@@ -3,9 +3,8 @@
 import { SatirYildizi } from "@/core/hizli-dosya/canta-deposu";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import type { CmkDurumSecenegi } from "@/modules/cmk-dosyalari/lib/sabitler";
-import { TelefonDosyaListesi, type TelefonAlan, type TelefonSatir } from "@/core/ui/telefon-dosya-listesi";
 import { birimAdiniKisalt } from "@/modules/dava-dosyasi/lib/birim-kisaltma";
 import { CMKDurumSecici } from "@/modules/cmk-dosyalari/components/cmk-durum-secici";
 
@@ -32,16 +31,6 @@ export type CMKSatiri = {
   cmkVar: boolean;
   vurgulu: boolean;
 };
-
-const TELEFON_ALANLARI: TelefonAlan[] = [
-  { anahtar: "suc", etiket: "Suç", varsayilan: true },
-  { anahtar: "birim", etiket: "Birim", varsayilan: true },
-  { anahtar: "dosyaNo", etiket: "Dosya No", varsayilan: true },
-  { anahtar: "durusma", etiket: "Duruşma", varsayilan: true },
-  { anahtar: "durumKodu", etiket: "Durum Kodu", varsayilan: false },
-  { anahtar: "asama", etiket: "Aşama", varsayilan: false },
-  { anahtar: "kontrol", etiket: "Sonraki Kontrol", varsayilan: false },
-];
 
 // Yargi Dosyalari tablosuyla ayni desen (bkz. dava-dosyalari/dosyalar-tablosu.tsx):
 // ayni baslik/hucre olculeri, tek satirlik kesilen hucreler, satira cift tiklayinca
@@ -87,6 +76,12 @@ const SIRA_ANAHTARI = "cmk-durusma-sirasi";
 // Seçim bu cihazda hatırlanır; kayıtlı veriye dokunmaz.
 type Gorunum = "A" | "C";
 const GORUNUM_ANAHTARI = "cmk-liste-gorunumu";
+const SUTUN_SIRASI_ANAHTARI = "cmk-sutun-sirasi";
+const SUTUN_DUZENLERI: { kod: string; ad: string; ipucu: string; sutunlar: string[] }[] = [
+  { kod: "A", ad: "A · Kimlik önce", ipucu: "Müvekkil sıfatı, Müvekkil, Suç solda", sutunlar: ["sifat", "adSoyad", "suc", "birim", "dosyaNo", "durusma", "durumKodu", "asama"] },
+  { kod: "B", ad: "B · Numara önce", ipucu: "Dosya No ve Birim solda", sutunlar: ["dosyaNo", "birim", "sifat", "adSoyad", "suc", "durusma", "durumKodu", "asama"] },
+  { kod: "C", ad: "C · Durum önce", ipucu: "Durum Kodu ve Aşama solda", sutunlar: ["durumKodu", "asama", "sifat", "adSoyad", "suc", "durusma", "dosyaNo", "birim"] },
+];
 const GENISLIK_ANAHTARI = "cmk-sutun-genislikleri-v2";
 type Suzgec = "hepsi" | "acik" | "kapali";
 
@@ -143,6 +138,21 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumKodl
     window.addEventListener("pointermove", hareket);
     window.addEventListener("pointerup", birak);
   }
+  const [siraAnahtarlari, setSiraAnahtarlari] = useState<string[]>([]);
+  useEffect(() => {
+    try {
+      const ham = window.localStorage.getItem(SUTUN_SIRASI_ANAHTARI);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- cihazda saklanan seçim yalnızca istemcide okunabilir
+      if (ham) setSiraAnahtarlari(JSON.parse(ham) as string[]);
+    } catch {
+      // bozuk kayıt yok sayılır
+    }
+  }, []);
+  function sutunDuzeniUygula(liste: string[]) {
+    setSiraAnahtarlari(liste);
+    if (liste.length === 0) window.localStorage.removeItem(SUTUN_SIRASI_ANAHTARI);
+    else window.localStorage.setItem(SUTUN_SIRASI_ANAHTARI, JSON.stringify(liste));
+  }
   const [suzgec, setSuzgec] = useState<Suzgec>("hepsi");
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- cihazda saklanan seçim yalnızca istemcide okunabilir
@@ -171,28 +181,6 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumKodl
     () => durusmayaGoreSirala(gelenSatirlar, sira, simdiMs).filter((d) => gorunum === "A" || suzgec === "hepsi" || (suzgec === "kapali") === d.kapali),
     [gelenSatirlar, sira, simdiMs, gorunum, suzgec],
   );
-  const telefonSatirlari: TelefonSatir[] = satirlar.map((d) => ({
-    id: d.id,
-    href: `/kokpit/dava-dosyalari/${d.id}`,
-    baslik: d.adSoyad,
-    vurgulu: d.vurgulu,
-    degerler: {
-      suc: d.suc ? { metin: `Suç: ${d.suc}` } : null,
-      birim: d.birim ? { metin: `Birim: ${birimAdiniKisalt(d.birim)}` } : null,
-      dosyaNo: d.dosyaNo ? { metin: `Dosya No: ${d.dosyaNo}` } : null,
-      durusma: d.durusma
-        ? {
-            metin: `Duruşma: ${d.durusma}`,
-            rozetler: d.durusmaIsareti === "yaklasiyor" ? [{ metin: "Yaklaşıyor", ton: "mavi" }] : d.durusmaIsareti === "gecmis" ? [{ metin: "Geçmiş", ton: "gri" }] : [],
-          }
-        : null,
-      durumKodu: { metin: `Durum Kodu: ${d.durumKoduEtiketi}` },
-      asama: d.asamaEtiketi ? { metin: `Aşama: ${d.asamaEtiketi}` } : null,
-      kontrol: d.sonrakiKontrol
-        ? { metin: `Sonraki Kontrol: ${d.sonrakiKontrol}`, rozetler: d.kontrolGecikti ? [{ metin: "Gecikti", ton: "kirmizi" }] : [] }
-        : null,
-    },
-  }));
   // Varsayılan: sütun içeriğine göre sıkışır (SUTUNLAR'daki genişlik üst sınırdır, kısa içerikte daralır).
   const OLCU: Record<string, (d: CMKSatiri) => string> = {
     adSoyad: (d) => d.adSoyad,
@@ -207,6 +195,9 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumKodl
     cezaMiktari: (d) => d.cezaMiktari ?? "—",
     sonrakiKontrol: (d) => (d.sonrakiKontrol ?? "—") + (d.kontrolGecikti ? "  Gecikti" : ""),
   };
+  // Sütun sırası: hazır düzen (A/B/C) bu cihazda saklanır; yalnız görünümü değiştirir, "Varsayılana dön" ile geri alınır.
+  // Listede olmayan sütunlar varsayılan sırayla sona eklenir; Düzenle her zaman en sonda kalır.
+  const sutunlar = [...siraAnahtarlari.filter((a) => SUTUNLAR.some((x) => x.anahtar === a && a !== "duzenle")), ...SUTUNLAR.map((x) => x.anahtar).filter((a) => a !== "duzenle" && !siraAnahtarlari.includes(a)), "duzenle"].map((a) => SUTUNLAR.find((x) => x.anahtar === a)!);
   const genislikler: Record<string, number> = {};
   for (const s of SUTUNLAR) {
     const olcu = OLCU[s.anahtar];
@@ -223,7 +214,105 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumKodl
     genislikler[s.anahtar] = Math.max(baslikMin, Math.min(icerik, secici ? 600 : 380));
   }
   for (const [a, g] of Object.entries(elleGenislik)) if (a in genislikler && Number.isFinite(g)) genislikler[a] = g;
-  const toplam = SUTUNLAR.reduce((t, s) => t + genislikler[s.anahtar], 0);
+  const toplam = sutunlar.reduce((t, s) => t + genislikler[s.anahtar], 0);
+
+  const hucreler: Record<string, (d: CMKSatiri) => React.ReactNode> = {
+    adSoyad: (d) => (
+      <td className="py-1 pl-2.5 pr-2 [@media(pointer:coarse)]:py-1.5">
+        <div className="flex items-center gap-1">
+        <SatirYildizi dosyaId={d.id} />
+        <Hucre metin={d.adSoyad}>
+          <Link
+            href={`/kokpit/dava-dosyalari/${d.id}`}
+            className="font-medium text-[#6db8ff] underline decoration-[#6db8ff]/40 underline-offset-4 hover:decoration-[#6db8ff]"
+          >
+            {d.adSoyad}
+          </Link>
+        </Hucre>
+        </div>
+      </td>
+    ),
+    sifat: (d) => (
+      <td className="px-2 py-1 [@media(pointer:coarse)]:py-1.5 text-white/60">
+        <Hucre metin={d.sifat ?? undefined}>{d.sifat ?? "—"}</Hucre>
+      </td>
+    ),
+    suc: (d) => (
+      <td className="px-2 py-1 [@media(pointer:coarse)]:py-1.5 text-white/85">
+        <Hucre metin={d.suc}>{d.suc}</Hucre>
+      </td>
+    ),
+    birim: (d) => (
+      <td className="px-2 py-1 [@media(pointer:coarse)]:py-1.5 text-white/60">
+        <Hucre metin={d.birim}>{birimAdiniKisalt(d.birim)}</Hucre>
+      </td>
+    ),
+    dosyaNo: (d) => (
+      <td className="px-2 py-1 [@media(pointer:coarse)]:py-1.5 text-white/60">
+        <Hucre>{d.dosyaNo}</Hucre>
+      </td>
+    ),
+    durusma: (d) => (
+      <td className="px-2 py-1 [@media(pointer:coarse)]:py-1.5 text-white/60">
+        <Hucre>
+          {d.durusma ?? "—"}
+          {d.durusmaIsareti === "yaklasiyor" && (
+            <span className="ml-2 rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-xs font-medium text-[#6db8ff]">Yaklaşıyor</span>
+          )}
+          {d.durusmaIsareti === "gecmis" && (
+            <span className="ml-2 rounded-full bg-white/[0.06] px-2 py-0.5 text-xs font-medium text-white/40">Geçmiş</span>
+          )}
+        </Hucre>
+      </td>
+    ),
+    durumKodu: (d) => (
+      <td className="px-2 py-0.5">
+        <CMKDurumSecici id={d.id} alan="durumKodu" deger={d.durumKoduId} secenekler={durumKodlari} />
+      </td>
+    ),
+    asama: (d) => (
+      <td className="px-2 py-0.5">
+        <CMKDurumSecici id={d.id} alan="asama" deger={d.asamaId} secenekler={asamalar} />
+      </td>
+    ),
+    hukum: (d) => (
+      <td className="px-2 py-1 [@media(pointer:coarse)]:py-1.5 text-white/60">
+        <Hucre metin={d.hukum ?? undefined}>{d.hukum ?? "—"}</Hucre>
+      </td>
+    ),
+    cezaMiktari: (d) => (
+      <td className="px-2 py-1 [@media(pointer:coarse)]:py-1.5 text-white/60">
+        <Hucre metin={d.cezaMiktari ?? undefined}>{d.cezaMiktari ?? "—"}</Hucre>
+      </td>
+    ),
+    sonrakiKontrol: (d) => (
+      <td className="px-2 py-1 [@media(pointer:coarse)]:py-1.5 text-white/60">
+        <Hucre>
+          {d.sonrakiKontrol ?? "—"}
+          {d.kontrolGecikti && (
+            <span className="ml-2 rounded-full bg-[var(--danger-soft)] px-2 py-0.5 text-xs font-medium text-[#ff7a70]">Gecikti</span>
+          )}
+        </Hucre>
+      </td>
+    ),
+    sms: (d) => (
+      <td className="px-2 py-1 [@media(pointer:coarse)]:py-1.5">
+        <Isaret var_={d.smsVar} />
+      </td>
+    ),
+    cmk: (d) => (
+      <td className="px-2 py-1 [@media(pointer:coarse)]:py-1.5">
+        <Isaret var_={d.cmkVar} />
+      </td>
+    ),
+    duzenle: (d) => (
+      <td className="px-2 py-1 [@media(pointer:coarse)]:py-1.5">
+        <Link href={`/kokpit/cmk-dosyalari/${d.id}/duzenle`} className="text-xs text-[var(--link)] hover:underline">
+          Düzenle
+        </Link>
+      </td>
+    ),
+  };
 
   function ac(e: React.MouseEvent, id: string) {
     if ((e.target as HTMLElement).closest("a,button,input,label,select,details")) return;
@@ -272,6 +361,25 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumKodl
           ))}
         </span>
       )}
+      <span className="flex w-full flex-wrap items-center gap-1 text-white/50" role="group" aria-label="Sütun sırası">
+        Sütun sırası:
+        {SUTUN_DUZENLERI.map((d) => (
+          <button
+            key={d.kod}
+            type="button"
+            title={d.ipucu}
+            onClick={() => sutunDuzeniUygula(d.sutunlar)}
+            className="rounded-full bg-white/[0.06] px-3 py-1.5 font-medium text-white/70 hover:bg-white/10"
+          >
+            {d.ad}
+          </button>
+        ))}
+        {siraAnahtarlari.length > 0 && (
+          <button type="button" onClick={() => sutunDuzeniUygula([])} className="px-2 text-[var(--link)] hover:underline">
+            Varsayılana dön
+          </button>
+        )}
+      </span>
       {Object.keys(elleGenislik).length > 0 && (
         <button type="button" onClick={() => genislikKaydet({})} className="text-[var(--link)] hover:underline">
           Sütun genişliklerini otomatiğe döndür
@@ -286,21 +394,20 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumKodl
         </>
       )}
     </div>
-    <TelefonDosyaListesi depoAnahtari="telefon-alanlar-cmk" siraAnahtari="kunye-sirasi-cmk" alanlar={TELEFON_ALANLARI} satirlar={telefonSatirlari} bos="Kayıt bulunamadı." />
-    <div className="glass overflow-x-auto rounded-2xl max-md:hidden">
+    <div className="glass overflow-x-auto rounded-2xl">
       <table
         className="table-fixed text-left text-sm [@media(pointer:coarse)]:[--ac-sutun:52px]"
         style={{ width: `calc(${toplam}px + var(--ac-sutun, 0px))` }}
       >
         <colgroup>
-          {SUTUNLAR.map((s) => (
+          {sutunlar.map((s) => (
             <col key={s.anahtar} style={{ width: genislikler[s.anahtar] }} />
           ))}
           <col className="hidden [@media(pointer:coarse)]:table-column" style={{ width: 52 }} />
         </colgroup>
         <thead className="text-white/50">
           <tr>
-            {SUTUNLAR.map((s, i) => (
+            {sutunlar.map((s, i) => (
               <th
                 key={s.anahtar}
                 className={`relative select-none whitespace-nowrap py-2 text-left text-sm font-medium ${i === 0 ? "pl-2.5 pr-2" : "px-2"}`}
@@ -343,73 +450,7 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumKodl
               }}
               className={`group/satir border-t border-white/[0.06] hover:bg-white/[0.04] [@media(pointer:fine)]:cursor-pointer ${d.vurgulu ? "bg-[var(--accent-soft)]" : ""} ${aktifId === d.id ? "bg-[color-mix(in_srgb,var(--accent)_16%,transparent)] shadow-[inset_3px_0_0_var(--accent)]" : gorunum === "C" ? (d.kapali ? "opacity-60 shadow-[inset_4px_0_0_#ff6b60]" : "shadow-[inset_4px_0_0_#3ecf8e]") : ""}`}
             >
-              <td className="py-1 pl-2.5 pr-2 [@media(pointer:coarse)]:py-1.5">
-                <div className="flex items-center gap-1">
-                <SatirYildizi dosyaId={d.id} />
-                <Hucre metin={d.adSoyad}>
-                  <Link
-                    href={`/kokpit/dava-dosyalari/${d.id}`}
-                    className="font-medium text-[#6db8ff] underline decoration-[#6db8ff]/40 underline-offset-4 hover:decoration-[#6db8ff]"
-                  >
-                    {d.adSoyad}
-                  </Link>
-                </Hucre>
-                </div>
-              </td>
-              <td className="px-2 py-1 [@media(pointer:coarse)]:py-1.5 text-white/60">
-                <Hucre metin={d.sifat ?? undefined}>{d.sifat ?? "—"}</Hucre>
-              </td>
-              <td className="px-2 py-1 [@media(pointer:coarse)]:py-1.5 text-white/85">
-                <Hucre metin={d.suc}>{d.suc}</Hucre>
-              </td>
-              <td className="px-2 py-1 [@media(pointer:coarse)]:py-1.5 text-white/60">
-                <Hucre metin={d.birim}>{birimAdiniKisalt(d.birim)}</Hucre>
-              </td>
-              <td className="px-2 py-1 [@media(pointer:coarse)]:py-1.5 text-white/60">
-                <Hucre>{d.dosyaNo}</Hucre>
-              </td>
-              <td className="px-2 py-1 [@media(pointer:coarse)]:py-1.5 text-white/60">
-                <Hucre>
-                  {d.durusma ?? "—"}
-                  {d.durusmaIsareti === "yaklasiyor" && (
-                    <span className="ml-2 rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-xs font-medium text-[#6db8ff]">Yaklaşıyor</span>
-                  )}
-                  {d.durusmaIsareti === "gecmis" && (
-                    <span className="ml-2 rounded-full bg-white/[0.06] px-2 py-0.5 text-xs font-medium text-white/40">Geçmiş</span>
-                  )}
-                </Hucre>
-              </td>
-              <td className="px-2 py-0.5">
-                <CMKDurumSecici id={d.id} alan="durumKodu" deger={d.durumKoduId} secenekler={durumKodlari} />
-              </td>
-              <td className="px-2 py-0.5">
-                <CMKDurumSecici id={d.id} alan="asama" deger={d.asamaId} secenekler={asamalar} />
-              </td>
-              <td className="px-2 py-1 [@media(pointer:coarse)]:py-1.5 text-white/60">
-                <Hucre metin={d.hukum ?? undefined}>{d.hukum ?? "—"}</Hucre>
-              </td>
-              <td className="px-2 py-1 [@media(pointer:coarse)]:py-1.5 text-white/60">
-                <Hucre metin={d.cezaMiktari ?? undefined}>{d.cezaMiktari ?? "—"}</Hucre>
-              </td>
-              <td className="px-2 py-1 [@media(pointer:coarse)]:py-1.5 text-white/60">
-                <Hucre>
-                  {d.sonrakiKontrol ?? "—"}
-                  {d.kontrolGecikti && (
-                    <span className="ml-2 rounded-full bg-[var(--danger-soft)] px-2 py-0.5 text-xs font-medium text-[#ff7a70]">Gecikti</span>
-                  )}
-                </Hucre>
-              </td>
-              <td className="px-2 py-1 [@media(pointer:coarse)]:py-1.5">
-                <Isaret var_={d.smsVar} />
-              </td>
-              <td className="px-2 py-1 [@media(pointer:coarse)]:py-1.5">
-                <Isaret var_={d.cmkVar} />
-              </td>
-              <td className="px-2 py-1 [@media(pointer:coarse)]:py-1.5">
-                <Link href={`/kokpit/cmk-dosyalari/${d.id}/duzenle`} className="text-xs text-[var(--link)] hover:underline">
-                  Düzenle
-                </Link>
-              </td>
+              {sutunlar.map((c) => <Fragment key={c.anahtar}>{hucreler[c.anahtar](d)}</Fragment>)}
               <td className="sticky right-0 hidden bg-[var(--yuzey,#1c2432)] p-0 [@media(pointer:coarse)]:table-cell">
                 <div className="flex items-center justify-center px-2">
                   <button
@@ -426,7 +467,7 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumKodl
           ))}
           {satirlar.length === 0 && (
             <tr>
-              <td colSpan={SUTUNLAR.length + 1} className="px-4 py-8 text-center text-white/40">
+              <td colSpan={sutunlar.length + 1} className="px-4 py-8 text-center text-white/40">
                 Kayıt bulunamadı.
               </td>
             </tr>
