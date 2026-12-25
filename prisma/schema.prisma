@@ -768,6 +768,7 @@ model DavaDosyasi {
   @@index([anaDosyaId])
   @@map("dava_dosyalari")
   receteler            Recete[]
+  smmHesaplari         SmmHesabi[]
 }
 
 // Dosyada UYAP'ta vekil olarak kayitli avukatlar (dosya kartindaki onay kutusu paneli).
@@ -2833,6 +2834,29 @@ model DosyaNotSurumu {
 
 // Recete: isaretlenebilir kontrol listesi (Araclar > Receteler). sablonMu=true ise buronun ortak kalibi;
 // dosyaId doluysa dosyaya bagli, bossa serbest recete. Silinmez, arsive alinir (geri getirilebilir).
+// SMM Hesapla: kaydedilen serbest meslek makbuzu hesabi. Dosyaya baglanabilir (dosyaId), sonradan baska dosyaya
+// tasinabilir ya da ayrilabilir; silinmez, arsive alinir. sonuc: hesabin kaydedildigi andaki dokumu (kurus).
+model SmmHesabi {
+  id               String       @id @default(cuid())
+  ad               String
+  dosyaId          String?
+  dosya            DavaDosyasi? @relation(fields: [dosyaId], references: [id], onDelete: SetNull)
+  oranlar          Json
+  kalemler         Json
+  sonuc            Json
+  not              String?
+  arsivde          Boolean      @default(false)
+  olusturanAd      String?
+  guncelleyenAd    String?
+  gecmis           Json         @default("[]")
+  olusturmaTarihi  DateTime     @default(now())
+  guncellemeTarihi DateTime     @default(now())
+
+  @@index([dosyaId])
+  @@index([arsivde, guncellemeTarihi])
+  @@map("smm_hesaplari")
+}
+
 model Recete {
   id               String          @id @default(cuid())
   ad               String

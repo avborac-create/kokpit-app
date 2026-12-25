@@ -35,6 +35,7 @@ import { davaDegeriToplamlari, toplamlariYaz, degerEtiketleri, ekstralariAyikla 
 import { TalepKalemleriPaneli } from "@/modules/dava-dosyasi/components/talep-kalemleri-paneli";
 import { VekilPaneli } from "@/modules/dava-dosyasi/components/vekil-paneli";
 import { prisma } from "@/core/db/prisma";
+import { DosyaSmm } from "@/app/kokpit/smm-hesapla/dosya-smm";
 import { DosyaReceteleri } from "@/app/kokpit/receteler/dosya-receteleri";
 import { DosyaGorevleri, type DosyaGorevi } from "@/app/kokpit/isler/dosya-gorevleri";
 import { durumBilgisi } from "@/app/kokpit/isler/durum";
@@ -151,7 +152,7 @@ export default async function DavaDosyasiDetaySayfasi({
 }) {
   const { id } = await params;
   const { sekme, alt } = await searchParams;
-  const aktifSekme = sekme === "ekonomi" || sekme === "evrak" || sekme === "gorevler" || sekme === "tebligat" || sekme === "notlar" || sekme === "receteler" || sekme === "harcamalar" ? sekme : "genel";
+  const aktifSekme = sekme === "ekonomi" || sekme === "evrak" || sekme === "gorevler" || sekme === "tebligat" || sekme === "notlar" || sekme === "receteler" || sekme === "smm" || sekme === "harcamalar" ? sekme : "genel";
   const dosyaGorevleri: DosyaGorevi[] = [];
   let gorevKisileri: { id: string; adSoyad: string }[] = [];
   if (aktifSekme === "gorevler") {
@@ -897,6 +898,8 @@ export default async function DavaDosyasiDetaySayfasi({
         <EvrakPaneli dosyaId={id} evraklar={evrakKayitlari} hedef={cmkMi ? "cmk" : "dava"} />
       ) : aktifSekme === "receteler" ? (
         <DosyaReceteleri dosyaId={id} yoneticiMi={!!kullanici && silebilirMi(kullanici.rol)} />
+      ) : aktifSekme === "smm" ? (
+        <DosyaSmm dosyaId={id} dosyaAd={`KP-${String(dosya.kayitNo).padStart(4, "0")}${dosya.dosyaNo ? ` · ${dosya.dosyaNo}` : ""}`} />
       ) : aktifSekme === "harcamalar" ? (
         <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_18rem]">
           <div className="flex min-w-0 flex-col gap-3">
