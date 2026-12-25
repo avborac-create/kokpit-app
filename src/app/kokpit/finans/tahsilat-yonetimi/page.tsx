@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { modulErisimiVarMi } from "@/core/auth/modul-izni";
 import { ekonomiDuzenleyebilirMi } from "@/core/auth/finans-yetki";
@@ -7,6 +6,7 @@ import { aktifHesaplar } from "@/core/hesap/hesaplar";
 import { dosyaSecenekleriGetir } from "@/modules/avukat/lib/dosya-secenekleri";
 import { onerileriHesapla } from "@/modules/tahsilat/lib/veri";
 import { TahsilatEkrani, type Satir } from "./tahsilat-ekrani";
+import { TahsilatSekmeleri } from "./sekmeler";
 import { Yuklemeler } from "./yukleme";
 
 export const dynamic = "force-dynamic";
@@ -84,10 +84,7 @@ export default async function TahsilatYonetimiSayfasi({ searchParams }: { search
 
   return (
     <div className="mx-auto max-w-6xl pt-3">
-      <Link href="/kokpit/finans" className="text-xs text-white/50 hover:underline">
-        ← Finans
-      </Link>
-      <h1 className="mb-4 text-2xl font-semibold tracking-tight text-white">Tahsilat Yönetimi</h1>
+      <TahsilatSekmeleri secili="gelen" />
       {!yetkili && <p className="glass mb-4 rounded-2xl p-3 text-sm text-[#f2b04c]">Bu ekranı görebilirsiniz; yükleme ve işleme yalnız finans yetkilisi ve yöneticiye açık.</p>}
       <TahsilatEkrani satirlar={liste} dosyalar={dosyalar} hesaplar={hesaplar} yetkili={yetkili} ay={ay} buAy={bugun.slice(0, 7)} eksikGunler={eksikGunler} />
       <Yuklemeler

@@ -85,18 +85,19 @@ export function tarihOku(ham: Hucre): { tarih: string; saat: string | null } | n
     ham = new Date(Math.round((ham - 25569) * 86400) * 1000);
   }
   if (ham instanceof Date) {
-    if (Number.isNaN(ham.getTime())) return null;
+    // Elle yazılmış bozuk yıllar (ör. 20232) tarih sayılmaz.
+    if (Number.isNaN(ham.getTime()) || ham.getUTCFullYear() < 2000 || ham.getUTCFullYear() > 2100) return null;
     const saat = ham.getUTCHours() || ham.getUTCMinutes() ? `${iki(ham.getUTCHours())}:${iki(ham.getUTCMinutes())}` : null;
     return { tarih: ham.toISOString().slice(0, 10), saat };
   }
   const s = String(ham ?? "").trim();
-  const a = /^(\d{1,2})[./-](\d{1,2})[./-](\d{4})(?:\D+(\d{1,2})[:.](\d{2}))?/.exec(s);
+  const a = /^(\d{1,2})[./-](\d{1,2})[./-](\d{4}|\d{2})(?!\d)(?:\D+(\d{1,2})[:.](\d{2}))?/.exec(s);
   const b = /^(\d{4})-(\d{2})-(\d{2})(?:\D+(\d{1,2}):(\d{2}))?/.exec(s);
-  const p = a ? [a[3], a[2], a[1], a[4], a[5]] : b ? [b[1], b[2], b[3], b[4], b[5]] : null;
+  const p = a ? [a[3].length === 2 ? `20${a[3]}` : a[3], a[2], a[1], a[4], a[5]] : b ? [b[1], b[2], b[3], b[4], b[5]] : null;
   if (!p) return null;
   const [y, ay, g] = [Number(p[0]), Number(p[1]), Number(p[2])];
   const t = new Date(Date.UTC(y, ay - 1, g));
-  if (t.getUTCMonth() !== ay - 1 || t.getUTCDate() !== g) return null;
+  if (y < 2000 || y > 2100 || t.getUTCMonth() !== ay - 1 || t.getUTCDate() !== g) return null;
   return { tarih: t.toISOString().slice(0, 10), saat: p[3] ? `${iki(Number(p[3]))}:${p[4]}` : null };
 }
 
