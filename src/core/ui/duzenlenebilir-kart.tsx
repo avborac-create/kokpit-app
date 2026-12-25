@@ -55,12 +55,61 @@ export function DuzenlenebilirKart({
   const gecerliEtiket = (a: KartAlani) => etiketler[alanAnahtari(a.anahtar)] ?? a.varsayilanEtiket;
   const duzenlenebilirDeger = alanlar.some((a) => a.tip !== "salt") && Boolean(onKaydet);
 
+  // Satıra dokununca yalnız o alan açılır (yerinde düzenleme).
+  const [tekAlan, setTekAlan] = useState<string | null>(null);
+  const [tekDeger, setTekDeger] = useState("");
+  const [sonDegisiklik, setSonDegisiklik] = useState<{ etiket: string; eski: Record<string, string> } | null>(null);
+
   const bosMu = (a: KartAlani) => typeof a.gosterim === "string" && (a.gosterim.trim() === "" || a.gosterim.trim() === "—");
-  const dolular = duz ? alanlar.filter((a) => !bosMu(a)) : alanlar;
-  const bosAlanlar = duz ? alanlar.filter(bosMu) : [];
+  const satirdaDuzenlenir = (a: KartAlani) => a.tip !== "salt" && Boolean(onKaydet);
+  // Düzenlenebilir boş alanlar da satır olarak görünür ("+ ekle"); yalnız salt okunur boşlar özetlenir.
+  const dolular = duz ? alanlar.filter((a) => !bosMu(a) || satirdaDuzenlenir(a)) : alanlar;
+  const bosAlanlar = duz ? alanlar.filter((a) => bosMu(a) && !satirdaDuzenlenir(a)) : [];
+
+  function satirAc(a: KartAlani) {
+    setHata(null);
+    setTekDeger(a.deger ?? "");
+    setTekAlan(a.anahtar);
+  }
+
+  function satirKaydet(a: KartAlani) {
+    if (!onKaydet) return;
+    if (tekDeger === (a.deger ?? "")) return setTekAlan(null);
+    const eski: Record<string, string> = { [a.anahtar]: a.deger ?? "" };
+    // Tür değişince sunucu Yargı Kolu'nu temizleyebilir; geri alırken o da dönsün.
+    const kol = alanlar.find((x) => x.anahtar === "yargiKoluId");
+    if (a.anahtar === "turId" && kol?.deger) eski.yargiKoluId = kol.deger;
+    setHata(null);
+    startTransition(async () => {
+      try {
+        await onKaydet({ [a.anahtar]: tekDeger });
+        setSonDegisiklik({ etiket: gecerliEtiket(a), eski });
+        setTekAlan(null);
+        router.refresh();
+      } catch (e) {
+        setHata(e instanceof Error ? e.message : "Kaydedilemedi.");
+      }
+    });
+  }
+
+  function geriAl() {
+    if (!onKaydet || !sonDegisiklik) return;
+    setHata(null);
+    startTransition(async () => {
+      try {
+        await onKaydet(sonDegisiklik.eski);
+        setSonDegisiklik(null);
+        router.refresh();
+      } catch (e) {
+        setHata(e instanceof Error ? e.message : "Geri alınamadı.");
+      }
+    });
+  }
 
   function ac() {
     setHata(null);
+    setTekAlan(null);
+    setSonDegisiklik(null);
     setYeniEtiketler({
       [baslikAnahtari]: gecerliBaslik,
       ...Object.fromEntries(alanlar.map((a) => [alanAnahtari(a.anahtar), gecerliEtiket(a)])),
@@ -134,15 +183,64 @@ export function DuzenlenebilirKart({
       {duz && !duzenleniyor ? (
         <>
           <div className={`-mx-4 overflow-hidden border-white/[0.08] sm:-mx-5 ${dolular.length > 0 ? "border-y" : ""}`}>
-            {dolular.map((a) => (
-              <div
-                key={a.anahtar}
-                className="grid grid-cols-1 gap-x-4 border-b border-white/[0.06] px-4 py-1.5 last:border-b-0 sm:grid-cols-[minmax(7.5rem,10rem)_minmax(0,1fr)] sm:px-5"
-              >
-                <p className="pt-0.5 text-xs font-medium text-[#8fb4e8] sm:text-sm">{gecerliEtiket(a)}</p>
-                <div className="break-words text-base font-semibold text-white">{a.gosterim}</div>
-              </div>
-            ))}
+            {dolular.map((a) =>
+              tekAlan === a.anahtar ? (
+                <div
+                  key={a.anahtar}
+                  className="border-b border-l-2 border-b-white/[0.06] border-l-[var(--link)] bg-black/20 px-4 py-2 last:border-b-0 sm:px-5"
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") setTekAlan(null);
+                    if (e.key === "Enter" && a.tip !== "cokSatir") {
+                      e.preventDefault();
+                      satirKaydet(a);
+                    }
+                  }}
+                >
+                  <p className="mb-1 text-xs font-medium text-[#8fb4e8]">{gecerliEtiket(a)}</p>
+                  {a.tip === "cokSatir" ? (
+                    <MetinAlani autoFocus rows={4} value={tekDeger} onChange={(e) => setTekDeger(e.target.value)} />
+                  ) : a.tip === "secim" ? (
+                    <Secim autoFocus value={tekDeger} onChange={(e) => setTekDeger(e.target.value)}>
+                      {a.secenekler?.map((s) => (
+                        <option key={s.value} value={s.value}>
+                          {s.label}
+                        </option>
+                      ))}
+                    </Secim>
+                  ) : (
+                    <Girdi autoFocus type={a.tip === "tarih" ? "date" : "text"} value={tekDeger} onChange={(e) => setTekDeger(e.target.value)} />
+                  )}
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <Dugme type="button" boyut="kompakt" onClick={() => satirKaydet(a)} disabled={bekliyor}>
+                      Kaydet
+                    </Dugme>
+                    <Dugme type="button" varyant="ikincil" boyut="kompakt" onClick={() => setTekAlan(null)} disabled={bekliyor}>
+                      Vazgeç
+                    </Dugme>
+                  </div>
+                </div>
+              ) : (
+                <div
+                  key={a.anahtar}
+                  onClick={(e) => {
+                    if (satirdaDuzenlenir(a) && !(e.target as HTMLElement).closest("a,button")) satirAc(a);
+                  }}
+                  className={`group grid grid-cols-1 gap-x-4 border-b border-white/[0.06] px-4 py-1.5 last:border-b-0 sm:grid-cols-[minmax(7.5rem,10rem)_minmax(0,1fr)] sm:px-5 ${satirdaDuzenlenir(a) ? "cursor-pointer hover:bg-white/[0.05]" : ""}`}
+                >
+                  <p className="pt-0.5 text-xs font-medium text-[#8fb4e8] sm:text-sm">{gecerliEtiket(a)}</p>
+                  <div className="flex min-w-0 items-start justify-between gap-2">
+                    <div className="min-w-0 break-words text-base font-semibold text-white">
+                      {satirdaDuzenlenir(a) && bosMu(a) ? <span className="text-sm font-medium text-[#ffb86b]">+ ekle</span> : a.gosterim}
+                    </div>
+                    {satirdaDuzenlenir(a) && (
+                      <button type="button" onClick={() => satirAc(a)} aria-label={`${gecerliEtiket(a)} düzenle`} className="shrink-0 px-1 text-sm text-white/35 group-hover:text-[var(--link)]">
+                        ✎
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ),
+            )}
           </div>
           {bosAlanlar.length > 0 && (
             <p className="mt-2 text-xs text-white/45" title={bosAlanlar.map((a) => gecerliEtiket(a)).join(", ")}>
@@ -220,6 +318,16 @@ export function DuzenlenebilirKart({
       )}
 
       {children}
+
+      {!duzenleniyor && sonDegisiklik && (
+        <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-white/60">
+          {sonDegisiklik.etiket} kaydedildi.
+          <button type="button" onClick={geriAl} disabled={bekliyor} className="font-semibold text-[var(--link)] hover:underline">
+            ↶ Geri al
+          </button>
+        </p>
+      )}
+      {!duzenleniyor && hata && <p className="mt-2 text-sm text-[#ff7a70]">{hata}</p>}
 
       {duzenleniyor && (
         <div className="mt-4 flex flex-wrap items-center gap-2">
