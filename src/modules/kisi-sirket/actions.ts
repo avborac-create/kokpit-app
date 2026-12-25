@@ -37,6 +37,12 @@ export async function bagliKisiAyarla(musteriId: string, formData: FormData) {
   revalidatePath("/kokpit/dava-dosyalari");
 }
 
+function sifatBirlestir(eski: string | null, yeni: string | null): string | null {
+  const hepsi = [...(eski ?? "").split(" + "), ...(yeni ?? "").split(" + ")].map((x) => x.trim()).filter(Boolean);
+  const tekil = hepsi.filter((x, i) => hepsi.findIndex((y) => y.toLocaleLowerCase("tr-TR") === x.toLocaleLowerCase("tr-TR")) === i);
+  return tekil.length ? tekil.join(" + ") : null;
+}
+
 type EkBilgi = { ad: string; deger: string };
 
 function ekBilgileriOku(formData: FormData): EkBilgi[] {
@@ -95,7 +101,7 @@ export async function ilgiliKisiEkle(dosyaId: string, formData: FormData) {
   if (var_) {
     await prisma.dosyaIlgiliKisi.update({
       where: { id: var_.id },
-      data: { sifat: metin(formData, "sifat"), ...(ek.length ? { ekBilgiler: [...ekBilgileriCoz(var_.ekBilgiler), ...ek] } : {}) },
+      data: { sifat: sifatBirlestir(var_.sifat, metin(formData, "sifat")), ...(ek.length ? { ekBilgiler: [...ekBilgileriCoz(var_.ekBilgiler), ...ek] } : {}) },
     });
   } else {
     await prisma.dosyaIlgiliKisi.create({ data: { dosyaId, musteriId, sifat: metin(formData, "sifat"), ekBilgiler: ek.length ? ek : undefined, ekleyenId: k.kullaniciId } });
@@ -136,5 +142,13 @@ export async function ilgiliKisiEkBilgiKaydet(dosyaId: string, kayitId: string, 
     liste.push({ ad, deger });
   }
   await prisma.dosyaIlgiliKisi.update({ where: { id: kayitId }, data: { ekBilgiler: liste } });
+  revalidatePath(`/kokpit/dava-dosyalari/${dosyaId}`);
+}
+
+// Mevcut ilgili kisiye sifat ekle (anne + vasi gibi); mevcutlar korunur.
+export async function ilgiliKisiSifatEkle(dosyaId: string, kayitId: string, formData: FormData) {
+  await girisYap();
+  const kayit = await prisma.dosyaIlgiliKisi.findUniqueOrThrow({ where: { id: kayitId }, select: { sifat: true } });
+  await prisma.dosyaIlgiliKisi.update({ where: { id: kayitId }, data: { sifat: sifatBirlestir(kayit.sifat, metin(formData, "sifat")) } });
   revalidatePath(`/kokpit/dava-dosyalari/${dosyaId}`);
 }
