@@ -17,7 +17,6 @@ import { SutunDuzeniPaneli } from "@/core/tablo-duzeni/sutun-duzeni-paneli";
 import type { TabloSutunSatiri } from "@/core/tablo-duzeni/tablo-sutun-listesi";
 import { musteriGetir } from "@/modules/musteri/lib/queries";
 import { DosyalarTablosu } from "./dosyalar-tablosu";
-import { DosyalarTelefonListesi } from "./dosyalar-telefon-listesi";
 import { FiltreKaydedici } from "./filtre-kaydedici";
 import { DosyaFiltre } from "./dosya-filtre";
 import { catiSecenekleri } from "@/modules/cati-kavram/queries";
@@ -160,8 +159,7 @@ export default async function DavaDosyalariSayfasi({
         durumlar={durumlar.map((d) => ({ id: d.id, kod: d.kod, etiket: d.etiket }))}
       />
 
-      <DosyalarTelefonListesi dosyalar={dosyalar} />
-      <div className="max-md:hidden">
+      <div>
       <DosyalarTablosu
         dosyalar={dosyalar}
         gorunurSutunlar={gorunurSutunlar}

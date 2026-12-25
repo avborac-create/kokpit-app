@@ -285,6 +285,14 @@ function gizlileriYaz(liste: string[]) {
 
 // Kisiye ozel sutun sirasi (basliklari surukleyerek ya da Sutunlar menusundeki oklarla); tarayicida saklanir.
 const SIRA_ANAHTARI = "kokpit-dava-dosyalari-sutun-sirasi";
+
+// Hazır sütun sırası düzenleri (A/B/C): kişisel sıra + gizli sütunlar olarak bu cihazda saklanır.
+// Yalnız görünümü değiştirir; "Varsayılana dön" ikisini de temizler. Kokpit No gizlenemez, yoksa sona konur.
+const SUTUN_DUZENLERI: { kod: string; ad: string; ipucu: string; sutunlar: string[] }[] = [
+  { kod: "A", ad: "A · Kimlik önce", ipucu: "Sıfat, Müvekkil, Karşı Taraf solda", sutunlar: ["sifat", "muvekkiller", "karsiTaraflar", "tur", "dosyaNo", "dosyaTipi", "birimAdi", "durum", "asama"] },
+  { kod: "B", ad: "B · Numara önce", ipucu: "Kokpit No ve Dosya No solda", sutunlar: ["kayitNo", "dosyaNo", "dosyaTipi", "sifat", "muvekkiller", "karsiTaraflar", "birimAdi", "durum"] },
+  { kod: "C", ad: "C · Durum önce", ipucu: "Durum Kodu solda", sutunlar: ["durum", "sifat", "muvekkiller", "karsiTaraflar", "dosyaNo", "dosyaTipi", "birimAdi", "tur", "asama"] },
+];
 const siraDinleyicileri = new Set<() => void>();
 let siraOnbellek: { ham: string | null; sonuc: string[] } = { ham: undefined as unknown as string, sonuc: [] };
 
@@ -991,8 +999,24 @@ export function DosyalarTablosu({
         )}
     </>
   );
+  function sutunDuzeniUygula(sutunlar: string[]) {
+    const liste = sutunlar.includes("kayitNo") ? sutunlar : [...sutunlar, "kayitNo"];
+    siraYaz(liste);
+    gizlileriYaz(tumSutunlar.filter((a) => !liste.includes(a)));
+  }
   const satirPaneli = (
     <div>
+      <p className="pb-1 text-xs font-semibold text-white/70">Sütun sırası (yalnız bu cihaz)</p>
+      <div className="mb-2 flex flex-wrap gap-1" role="group" aria-label="Sütun sırası">
+        {SUTUN_DUZENLERI.map((d) => (
+          <button key={d.kod} type="button" title={d.ipucu} onClick={() => sutunDuzeniUygula(d.sutunlar)} className={secenekSinifi(false)}>
+            {d.ad}
+          </button>
+        ))}
+        <button type="button" onClick={() => { siraYaz([]); gizlileriYaz([]); }} className={secenekSinifi(false)}>
+          Varsayılana dön
+        </button>
+      </div>
       <p className="pb-1 text-xs font-semibold text-white/70">Satır görünümü</p>
       <div className="flex flex-wrap gap-1" role="group" aria-label="Satır görünümü">
         {([["A", "Sade", "Sade liste"], ["C", "Renk şeritli", "Satır kenarında Açık/Kapalı rengi ve Hepsi/Açık/Kapalı süzgeci"]] as const).map(([g, e, t]) => (
