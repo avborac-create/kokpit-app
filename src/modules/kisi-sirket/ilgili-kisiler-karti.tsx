@@ -42,11 +42,16 @@ export async function IlgiliKisilerKarti({ dosyaId }: { dosyaId: string }) {
       <details className="mt-2">
         <summary className="cursor-pointer font-semibold text-[#6db8ff]">+ İlgili kişi ekle</summary>
         <form action={ilgiliKisiEkle.bind(null, dosyaId)} className="mt-2 grid gap-2 sm:grid-cols-2">
-          <Secim name="musteriId" required defaultValue="">
-            <option value="" disabled>Kişi / kayıt seç…</option>
+          <Secim name="musteriId" defaultValue="">
+            <option value="">Kişi / kayıt seç… (ya da aşağıya yaz)</option>
             {adaylar.map((a) => <option key={a.id} value={a.id}>{a.adSoyadUnvan}</option>)}
           </Secim>
           <Girdi name="sifat" placeholder="Sıfat (ör. şirket yetkilisi)" />
+          <Girdi name="yeniAd" placeholder="Listede yoksa adını elle yaz (yeni kayıt açılır)" />
+          <Secim name="yeniTip" defaultValue="gercek_kisi">
+            <option value="gercek_kisi">Gerçek kişi</option>
+            <option value="tuzel_kisi">Tüzel kişi (şirket)</option>
+          </Secim>
           <div className="sm:col-span-2"><GonderButonu>Ekle</GonderButonu></div>
         </form>
       </details>

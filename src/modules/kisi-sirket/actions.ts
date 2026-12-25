@@ -3,6 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/core/db/prisma";
 import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
+import { secenekleriGetir } from "@/core/secenek/secenek-service";
+import { eksikBilgiGoreviOlustur } from "@/core/unvan/unvan-gorevi";
+import { kimlikNoAdi } from "@/core/metin/kimlik-no";
 
 async function girisYap() {
   const k = await mevcutKullanici();
@@ -36,8 +39,26 @@ export async function bagliKisiAyarla(musteriId: string, formData: FormData) {
 // C: dosyaya ilgili kisi ekle (taraf degil; sifat serbest metin).
 export async function ilgiliKisiEkle(dosyaId: string, formData: FormData) {
   const k = await girisYap();
-  const musteriId = metin(formData, "musteriId");
-  if (!musteriId) throw new Error("Kişi seçilmedi.");
+  let musteriId = metin(formData, "musteriId");
+  // Listede olmayan kişi elle yazılabilir: kayıt açılır, eksik bilgi için görev düşer (sonradan tamamlanınca kapanır).
+  const yeniAd = metin(formData, "yeniAd");
+  if (!musteriId && yeniAd) {
+    const ad = yeniAd.toLocaleUpperCase("tr-TR");
+    const mevcut = await prisma.musteri.findFirst({ where: { adSoyadUnvan: ad }, select: { id: true } });
+    if (mevcut) {
+      musteriId = mevcut.id;
+    } else {
+      const tuzel = metin(formData, "yeniTip") === "tuzel_kisi";
+      const [tipler, durumlar] = await Promise.all([secenekleriGetir("musteri_tipi"), secenekleriGetir("musteri_durumu")]);
+      const tip = tipler.find((t) => t.kod === (tuzel ? "tuzel_kisi" : "gercek_kisi"));
+      const durum = durumlar.find((d) => /aktif/i.test(d.kod) || /aktif/i.test(d.etiket)) ?? durumlar[0];
+      if (!tip || !durum) throw new Error("Müvekkil tipi/durumu listesi bulunamadı.");
+      const m = await prisma.musteri.create({ data: { adSoyadUnvan: ad, tipId: tip.id, durumId: durum.id } });
+      await eksikBilgiGoreviOlustur({ ad, eksikler: ["Telefon", "Adres", kimlikNoAdi(tuzel)], kayitId: m.id, kullaniciId: k.kullaniciId });
+      musteriId = m.id;
+    }
+  }
+  if (!musteriId) throw new Error("Kişi seçilmedi ya da adı yazılmadı.");
   const var_ = await prisma.dosyaIlgiliKisi.findFirst({ where: { dosyaId, musteriId, kaldirmaTarihi: null } });
   if (var_) {
     await prisma.dosyaIlgiliKisi.update({ where: { id: var_.id }, data: { sifat: metin(formData, "sifat") } });
