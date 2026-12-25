@@ -309,7 +309,6 @@ export function DavaDosyasiFormIcerik({
     <form
       ref={formRef}
       action={formAction}
-      className="max-w-2xl"
       autoComplete="off"
       onSubmit={() => {
         try {
@@ -365,6 +364,8 @@ export function DavaDosyasiFormIcerik({
         <input type="hidden" name="surum" value={durum?.guncelSurum ?? dosya.surum} readOnly />
       )}
       {!yeniMi && <DavaDosyasiSekmeleri dosyaId={dosyaId} aktif="genel" />}
+      {/* Sekme çubuğu tam genişlikte kalır (Harcamalar sekmesi şeritten taşmasın); yalnız kartlar dar sütunda. */}
+      <div className="max-w-2xl">
       {alanSirasi.map((a) => (
         <input key={a} type="hidden" name="gorunenAlanlar" value={a} />
       ))}
@@ -419,6 +420,7 @@ export function DavaDosyasiFormIcerik({
       </FormKarti>
       {durum?.hata && <p className="mb-4 text-sm text-[#ff7a70]">{durum.hata}</p>}
       <GonderButonu>{gonderButonuMetni}</GonderButonu>
+      </div>
     </form>
   );
 }
