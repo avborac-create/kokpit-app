@@ -3184,3 +3184,69 @@ model MasrafFoyuSatiri {
   @@index([foyId])
   @@map("masraf_foyu_satirlari")
 }
+
+// ============================================================
+// Tahsilat Yonetimi (Finans): banka hesap hareketi listesi yuklenir, GELEN para satirlari once
+// TASLAK olur; dosyaya / Para Havuzu'na islenince GelenOdemeKaydi (teyitli) + cari hareket olusur.
+// Para kaydinin tek sahibi GelenOdemeKaydi'dir; bu tablolar yalniz banka satirini ve sonucunu izler. Duz id'ler (FK yok).
+// ============================================================
+model BankaYuklemesi {
+  id              String    @id @default(cuid())
+  dosyaAdi        String
+  hesapId         String
+  // Baslik satirinin imzasi + kullanilan sutun eslemesi: ayni bicimdeki sonraki dosyada tekrar sorulmaz.
+  imza            String
+  esleme          Json
+  satirSayisi     Int
+  tekrarSayisi    Int       @default(0)
+  cikanSayisi     Int       @default(0)
+  ilkTarih        DateTime?
+  sonTarih        DateTime?
+  kullaniciId     String
+  kullaniciAdi    String
+  // AKTIF | GERI_ALINDI
+  durum           String    @default("AKTIF")
+  geriAlan        String?
+  geriAlmaTarihi  DateTime?
+  olusturmaTarihi DateTime  @default(now())
+
+  @@index([olusturmaTarihi])
+  @@index([imza])
+  @@map("banka_yuklemeleri")
+}
+
+model BankaSatiri {
+  id              String    @id @default(cuid())
+  // Bos = elle eklenen satir (nakit, cek, baska banka)
+  yuklemeId       String?
+  hesapId         String
+  // Mukerrer engeli: hesap + tarih + saat + tutar + gonderen + aciklama + referans + ayni satirin dosyadaki sirasi
+  iz              String    @unique
+  tarih           DateTime
+  saat            String?
+  tutar           Decimal   @db.Decimal(14, 2)
+  gonderen        String?
+  aciklama        String?
+  referans        String?
+  tur             String?
+  // TASLAK | ISLENDI | TAHSILAT_DEGIL
+  durum           String    @default("TASLAK")
+  dosyaId         String?
+  gelenOdemeId    String?
+  // true: GelenOdemeKaydi bu satirdan acildi (geri alinca silinir); false: onceden var olan Tahsilat Bildirimi (geri alinca teyit bekler)
+  kayitAcildi     Boolean   @default(false)
+  // Odeme Kokpit'e daha once elle girilmisse yeni kayit acilmaz, o kayda baglanir ("cari:<id>" | "havuz:<id>").
+  mevcutKayit     String?   @unique
+  // BEKLIYOR | ISLENDI | GEREKMEZ (Objekt IcraW'a girildi mi)
+  objekt          String    @default("GEREKMEZ")
+  // [{ t, kim, ne }]
+  gecmis          Json      @default("[]")
+  olusturmaTarihi DateTime  @default(now())
+
+  @@index([durum])
+  @@index([objekt])
+  @@index([yuklemeId])
+  @@index([gelenOdemeId])
+  @@index([tarih])
+  @@map("banka_satirlari")
+}

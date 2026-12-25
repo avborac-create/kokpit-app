@@ -38,6 +38,7 @@ const GRUPLAR: Grup[] = [
     ozet: "Gelmiş ama henüz kime/hangi dosyaya ait olduğu kesinleşmemiş para.",
     renk: "#2fb5c9",
     kartlar: [
+      { ad: "Tahsilat Yönetimi", aciklama: "Banka listesini yükleyin: gelen paralar taslak tabloya düşer, dosyaya ya da Para Havuzu'na işlenir; Objekt'e girilecekler izlenir.", yol: "/kokpit/finans/tahsilat-yonetimi", aktif: true },
       { ad: "Para Havuzu", aciklama: "Sahibi belli olmayan para önce havuza girilir; avukattan öğrenilince müvekkile ya da dosyaya aktarılır.", yol: "/kokpit/finans/para-havuzu", aktif: true },
       { ad: "Teyit bekleyen ödemeler", aciklama: "Dekontla girilmiş, muhasebe teyidi bekleyen gelen ödemeler.", yol: "/kokpit/hizli-veri-girisi/para-trafigi", aktif: true },
     ],
@@ -47,7 +48,6 @@ const GRUPLAR: Grup[] = [
     ozet: "Büronun kendi kazancı ve harcamaları.",
     renk: "#ef6a5b",
     kartlar: [
-      { ad: "Tahsilat Listesi", aciklama: "Tüm tahsilatların tek listede takibi ve raporu.", yol: "/kokpit/finans/tahsilat-listesi", aktif: false },
       { ad: "Büro Genel Giderleri", aciklama: "Kira, personel, sabit giderler gibi büronun kendi masrafları.", yol: "/kokpit/finans/buro-giderleri", aktif: false },
     ],
   },
