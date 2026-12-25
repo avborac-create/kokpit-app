@@ -61,6 +61,8 @@ export const MODUL_KAYIT_DEFTERI: ModulTanimi[] = [
   { anahtar: "masraf-foyu", ad: "Masraf Föyü Teslimi", yol: "/kokpit/masraf-foyu", aktif: true },
   // Otopilot: UYAP Excel'inden otomatik dava / muvekkil / masraf girisi (23 Ara 2026 kullanici istegi ve adi).
   { anahtar: "otopilot", ad: "Otopilot", yol: "/kokpit/otopilot", aktif: true },
+  // Infaz Hesaplama (25 Ara 2026 kullanici istegi): simdilik Av. Emrah Karatay'in yayinladigi dis araca baglanti; kendi hesaplayicimiz ayri is.
+  { anahtar: "infaz-hesaplama", ad: "İnfaz Hesaplama", yol: "/kokpit/infaz-hesaplama", aktif: true },
   {
     anahtar: "oneriler",
     ad: "Öneriler",

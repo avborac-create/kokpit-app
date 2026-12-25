@@ -170,3 +170,12 @@ export function PersonelIzinIkonu(props: SVGProps<SVGSVGElement>) {
     </Dolu>
   );
 }
+
+// Infaz Hesaplama: terazi (adalet).
+export function InfazHesaplamaIkonu(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Dolu {...props}>
+      <path d="M10 2a.75.75 0 0 1 .75.75v.6l4.1.82a.75.75 0 1 1-.3 1.47L10.75 4.9v10.35h2.5a.75.75 0 0 1 0 1.5h-6.5a.75.75 0 0 1 0-1.5h2.5V4.9L5.45 5.64a.75.75 0 0 1-.3-1.47l4.1-.82v-.6A.75.75 0 0 1 10 2M4.6 8.2a.75.75 0 0 1 .7.45l1.9 4.3a.75.75 0 0 1-.2.88A3.4 3.4 0 0 1 4.6 14a3.4 3.4 0 0 1-2.4-1.07.75.75 0 0 1-.2-.88l1.9-4.3a.75.75 0 0 1 .7-.45m10.8 0a.75.75 0 0 1 .7.45l1.9 4.3a.75.75 0 0 1-.2.88A3.4 3.4 0 0 1 15.4 14a3.4 3.4 0 0 1-2.4-1.07.75.75 0 0 1-.2-.88l1.9-4.3a.75.75 0 0 1 .7-.45" />
+    </Dolu>
+  );
+}
