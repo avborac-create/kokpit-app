@@ -3297,3 +3297,60 @@ model TahsilatTabloSatiri {
   @@index([donem])
   @@map("tahsilat_tablo_satirlari")
 }
+
+// Büro Gideri: aylık gider kalemleri ve tutarları (finans yetkilisinin Excel'inin karşılığı).
+// Kalem = satır adı (ör. "Personel yemek"), kayıt = o kalemin bir aydaki tutarı.
+model BuroGiderKalemi {
+  id       String   @id @default(cuid())
+  grup     String // PERSONEL | SABIT | MUHASEBE | PRIM | AYHAN
+  ad       String
+  kanal    String? // QNB, elden, otomatik talimat vb. serbest metin
+  sira     Int      @default(0)
+  aktif    Boolean  @default(true)
+  olusturmaTarihi DateTime @default(now())
+  kayitlar BuroGiderKaydi[]
+
+  @@unique([grup, ad])
+  @@map("buro_gider_kalemleri")
+}
+
+model BuroGiderKaydi {
+  id        String   @id @default(cuid())
+  kalemId   String
+  kalem     BuroGiderKalemi @relation(fields: [kalemId], references: [id], onDelete: Restrict)
+  yil       Int
+  ay        Int
+  // null = tutar henüz bilinmiyor (BEKLIYOR); girilince durum GIRILDI olur.
+  tutar     Decimal? @db.Decimal(14, 2)
+  durum     String   @default("GIRILDI") // GIRILDI | BEKLIYOR | IPTAL
+  aciklama  String?
+  kaynak    String   @default("ELLE") // ELLE | EXCEL | GECEN_AY
+  // Nakit ödemeyse aynı parayı iki kez yazmamak için kasadaki hareketle eşlenir.
+  kasaHareketiId String?
+  olusturanAdi    String?
+  guncelleyenAdi  String?
+  olusturmaTarihi DateTime @default(now())
+  guncellemeTarihi DateTime @updatedAt
+  izler     BuroGiderIzi[]
+
+  @@unique([kalemId, yil, ay])
+  @@index([yil, ay])
+  @@map("buro_gider_kayitlari")
+}
+
+// Kim, ne zaman, neyi değiştirdi: geri alma ve denetim izi.
+model BuroGiderIzi {
+  id        String   @id @default(cuid())
+  kayitId   String
+  kayit     BuroGiderKaydi @relation(fields: [kayitId], references: [id], onDelete: Cascade)
+  islem     String // OLUSTUR | DUZELT | IPTAL | GERI_AL | BEKLEMEYE_AL
+  eskiTutar Decimal? @db.Decimal(14, 2)
+  yeniTutar Decimal? @db.Decimal(14, 2)
+  eskiDurum String?
+  yeniDurum String?
+  kimAdi    String
+  tarih     DateTime @default(now())
+
+  @@index([kayitId])
+  @@map("buro_gider_izleri")
+}

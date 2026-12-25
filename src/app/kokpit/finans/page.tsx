@@ -48,7 +48,7 @@ const GRUPLAR: Grup[] = [
     ozet: "Büronun kendi kazancı ve harcamaları.",
     renk: "#ef6a5b",
     kartlar: [
-      { ad: "Büro Genel Giderleri", aciklama: "Kira, personel, sabit giderler gibi büronun kendi masrafları.", yol: "/kokpit/finans/buro-giderleri", aktif: false },
+      { ad: "Büro Gideri", aciklama: "Aylık personel, sabit gider, muhasebe ve prim kayıtları; düzeltme, iptal ve geçmiş izi.", yol: "/kokpit/finans/buro-giderleri", aktif: true },
     ],
   },
 ];
