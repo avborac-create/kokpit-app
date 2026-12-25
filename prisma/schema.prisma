@@ -1002,6 +1002,8 @@ model DosyaIlgiliKisi {
   musteri   Musteri     @relation(fields: [musteriId], references: [id], onDelete: Cascade)
 
   sifat          String?
+  // Serbest ek bilgiler: [{ ad, deger }]; kullanici istedigi alani kendisi ekler/kaldirir.
+  ekBilgiler     Json?
   ekleyenId      String?
   kaldirmaTarihi DateTime?
   kaldiranId     String?

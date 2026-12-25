@@ -1,14 +1,20 @@
 import { prisma } from "@/core/db/prisma";
 import { Girdi, Secim } from "@/core/ui/form";
 import { GonderButonu } from "@/core/ui/gonder-butonu";
-import { ilgiliKisiEkle, ilgiliKisiGeriAl, ilgiliKisiKaldir } from "./actions";
+import { TelefonGirdisi } from "@/core/ui/telefon-girdisi";
+import { ilgiliKisiEkle, ilgiliKisiEkBilgiKaydet, ilgiliKisiGeriAl, ilgiliKisiKaldir } from "./actions";
+import { EkBilgiSatirlari } from "./ek-bilgi-satirlari";
 
 // Dosyada "ilgili kisi": taraf olmayan ama buro acisindan ilgili (ör. muşteki sirketin yetkilisi).
+function ekBilgiler(v: unknown): { ad: string; deger: string }[] {
+  return Array.isArray(v) ? (v as { ad: string; deger: string }[]).filter((e) => e && typeof e.ad === "string") : [];
+}
+
 export async function IlgiliKisilerKarti({ dosyaId }: { dosyaId: string }) {
   const [kayitlar, adaylar] = await Promise.all([
     prisma.dosyaIlgiliKisi.findMany({
       where: { dosyaId },
-      include: { musteri: { select: { id: true, adSoyadUnvan: true } } },
+      include: { musteri: { select: { id: true, adSoyadUnvan: true, eposta: true, telefonlar: { select: { telefon: true }, orderBy: { siraNo: "asc" } } } } },
       orderBy: { olusturmaTarihi: "asc" },
     }),
     prisma.musteri.findMany({ select: { id: true, adSoyadUnvan: true }, orderBy: { adSoyadUnvan: "asc" } }),
@@ -23,9 +29,28 @@ export async function IlgiliKisilerKarti({ dosyaId }: { dosyaId: string }) {
         <div key={k.id} className="flex flex-wrap items-center gap-2 py-0.5">
           <a href={`/kokpit/musteriler/${k.musteri.id}`} className="font-medium text-white hover:underline">{k.musteri.adSoyadUnvan}</a>
           {k.sifat && <span className="rounded-md bg-[#4a3a1c] px-2 py-0.5 text-xs text-[#f0c97a]">{k.sifat}</span>}
+          {k.musteri.telefonlar.map((t) => <span key={t.telefon} className="text-xs text-white/70">{t.telefon}</span>)}
+          {k.musteri.eposta && <span className="text-xs text-white/70">{k.musteri.eposta}</span>}
           <form action={ilgiliKisiKaldir.bind(null, dosyaId, k.id)} className="ml-auto">
             <button className="text-xs text-white/50 hover:text-white">Kaldır</button>
           </form>
+          <div className="basis-full pl-1 text-xs text-white/70">
+            {ekBilgiler(k.ekBilgiler).map((e, i) => (
+              <form key={i} action={ilgiliKisiEkBilgiKaydet.bind(null, dosyaId, k.id)} className="flex items-center gap-2 py-0.5">
+                <input type="hidden" name="sira" value={i} />
+                <span className="text-white/50">{e.ad}:</span> <span>{e.deger}</span>
+                <button name="sil" value="1" className="text-white/40 hover:text-white">×</button>
+              </form>
+            ))}
+            <details>
+              <summary className="cursor-pointer text-[#6db8ff]">+ Bilgi ekle</summary>
+              <form action={ilgiliKisiEkBilgiKaydet.bind(null, dosyaId, k.id)} className="mt-1 grid gap-2 sm:grid-cols-3">
+                <Girdi name="ekAd" placeholder="Bilgi adı" required />
+                <Girdi name="ekDeger" placeholder="Değeri" required />
+                <GonderButonu>Kaydet</GonderButonu>
+              </form>
+            </details>
+          </div>
         </div>
       ))}
       {kaldirilan.length > 0 && (
@@ -52,6 +77,9 @@ export async function IlgiliKisilerKarti({ dosyaId }: { dosyaId: string }) {
             <option value="gercek_kisi">Gerçek kişi</option>
             <option value="tuzel_kisi">Tüzel kişi (şirket)</option>
           </Secim>
+          <TelefonGirdisi name="telefon" aria-label="Telefon" />
+          <Girdi name="eposta" type="email" placeholder="E-posta" />
+          <EkBilgiSatirlari />
           <div className="sm:col-span-2"><GonderButonu>Ekle</GonderButonu></div>
         </form>
       </details>
