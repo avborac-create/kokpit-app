@@ -719,6 +719,38 @@ export async function muvekkilSifatiniAyarla(dosyaId: string, secimId: string, y
   revalidatePath("/kokpit/dava-dosyalari");
 }
 
+// Dosya Kapağı'ndan yalnız karşı tarafların yerinde düzenlenmesi (ana formla aynı çözümleme).
+// Kaldırılan karşı tarafın kaydı silinmez, yalnız bu dosyayla bağı kalkar.
+export async function dosyaKarsiTaraflariniAyarla(dosyaId: string, formData: FormData): Promise<{ hata?: string; onceki?: string[] }> {
+  try {
+    if (!(await mevcutKullanici())) throw new Error("Bu işlem için yetkiniz yok.");
+    const dosya = await prisma.davaDosyasi.findUniqueOrThrow({
+      where: { id: dosyaId },
+      select: { muvekkiller: { select: { musteriId: true } }, karsiTaraflar: { select: { karsiTarafId: true } } },
+    });
+    if (formData.has("yeniKarsiTarafAdlari") && dosya.muvekkiller.length === 0) {
+      throw new Error("Yeni karşı taraf eklemek için önce dosyaya müvekkil bağlayın.");
+    }
+    const idler = await karsiTarafIdleriniCozumle(formData, dosya.muvekkiller.map((m) => m.musteriId));
+    await prisma.$transaction(async (tx) => {
+      await tx.dosyaKarsiTarafi.deleteMany({ where: { dosyaId, karsiTarafId: { notIn: idler } } });
+      for (const karsiTarafId of idler) {
+        await tx.dosyaKarsiTarafi.upsert({
+          where: { dosyaId_karsiTarafId: { dosyaId, karsiTarafId } },
+          update: {},
+          create: { dosyaId, karsiTarafId },
+        });
+      }
+      await tx.davaDosyasi.update({ where: { id: dosyaId }, data: { surum: { increment: 1 } } });
+    });
+    revalidatePath("/kokpit/dava-dosyalari");
+    revalidatePath(`/kokpit/dava-dosyalari/${dosyaId}`);
+    return { onceki: dosya.karsiTaraflar.map((k) => k.karsiTarafId) };
+  } catch (e) {
+    return { hata: e instanceof Error ? e.message : "Kaydedilemedi." };
+  }
+}
+
 export async function dosyaAlanlariniGuncelle(dosyaId: string, degerler: Record<string, string>) {
   const kullanici = await mevcutKullanici();
   if (!kullanici) throw new Error("Bu işlem için yetkiniz yok.");

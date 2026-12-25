@@ -49,6 +49,7 @@ import { CMKEkModulu } from "@/modules/cmk-dosyalari/components/cmk-ek-modulu";
 import { DosyaBaglayici } from "@/modules/dava-dosyasi/components/dosya-baglayici";
 import { kokpitNoGoster, kayitNoGoster, buroNoGoster } from "@/modules/dava-dosyasi/lib/kokpit-no";
 import { Dugme } from "@/core/ui/button";
+import { KarsiTarafYerinde } from "@/modules/dava-dosyasi/components/karsi-taraf-yerinde";
 import { DuzenlenebilirKart, type KartAlani } from "@/core/ui/duzenlenebilir-kart";
 import type { DurumTuruKaydi } from "@/modules/dava-dosyasi/lib/actions";
 import { DosyaDurumBandi } from "@/modules/dava-dosyasi/components/dosya-durum-bandi";
@@ -737,7 +738,9 @@ export default async function DavaDosyasiDetaySayfasi({
               <div className={`min-w-0 md:border-l md:border-white/15 md:px-5 ${muvekkilDavali ? "order-1 md:!border-l-0 md:!pl-0" : "order-2"}`}>
                 <dt className="karsi-etiket text-xs">Karşı Taraf</dt>
                 <dd className="break-words text-base font-semibold text-white">
-                  <NumaraliAdlar adlar={dosya.karsiTaraflar.map((kt) => kt.karsiTaraf.ad)} />
+                  <KarsiTarafYerinde dosyaId={dosya.id} karsiTaraflar={dosya.karsiTaraflar.map((kt) => ({ id: kt.karsiTarafId, ad: kt.karsiTaraf.ad, tc: kt.karsiTaraf.tanimlayiciKod, detsis: kt.karsiTaraf.detsisNo }))}>
+                    <NumaraliAdlar adlar={dosya.karsiTaraflar.map((kt) => kt.karsiTaraf.ad)} />
+                  </KarsiTarafYerinde>
                 </dd>
               </div>
               {(dosya.birimAdi || dosya.dosyaNo) && (
