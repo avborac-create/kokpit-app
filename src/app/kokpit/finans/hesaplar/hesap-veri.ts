@@ -16,7 +16,7 @@ export async function hesapHareketleri() {
     }),
     prisma.gelenOdemeKaydi.findMany({ where: { durum: "TEYIT_EDILDI" }, select: { id: true, tarih: true, tutar: true, odeyenAdi: true, aciklama: true, hesapId: true, havuzGirisiId: true } }),
     prisma.paraHavuzuGirisi.findMany({ select: { id: true, tarih: true, tutar: true, kaynak: true, aciklama: true, hesapId: true } }),
-    prisma.kasaHareketi.findMany({ include: { kod: true } }),
+    prisma.kasaHareketi.findMany({ where: { iptalZamani: null }, include: { kod: true } }),
   ]);
   const varsayilan = hesaplar.find((h) => h.varsayilanMi)?.id ?? hesaplar[0]?.id ?? "";
   const nakit = hesaplar.find((h) => h.tur === "NAKIT")?.id ?? varsayilan;

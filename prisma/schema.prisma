@@ -2178,6 +2178,12 @@ model KasaHareketi {
   tutar        Decimal  @db.Decimal(14, 2)
   aciklama     String?
   personelId   String?
+  // Fis, fatura, makbuz... (serbest metin)
+  belge        String?
+  // [{ t, kim, ne }]
+  gecmis       Json     @default("[]")
+  // Dolu ise hareket silinmis sayilir; geri getirilebilir.
+  iptalZamani  DateTime?
   olusturanId  String?
   olusturmaTarihi DateTime @default(now())
 
@@ -2194,6 +2200,8 @@ model KasaSayimi {
   beklenen    Decimal  @db.Decimal(14, 2)
   fark        Decimal  @db.Decimal(14, 2)
   aciklama    String?
+  iptalZamani DateTime?
+  iptalEden   String?
   olusturanId String?
   olusturmaTarihi DateTime @default(now())
 

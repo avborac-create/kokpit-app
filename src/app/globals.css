@@ -587,6 +587,11 @@ html:not([data-sol="normal"]) .sol-panel .sol-panel-ust { padding: 0.625rem 0.75
   html:not([data-sol="normal"]) .sol-panel-nav .menu-satir { height: 1.625rem; font-size: 0.8125rem; }
   html:not([data-sol="normal"]) .sol-panel-nav .menu-ikon, html:not([data-sol="normal"]) .sol-panel-nav .menu-ikon svg { width: 1rem; height: 1rem; }
 }
+/* Alt satirda uzun ad kesilmez, iki satira iner */
+html .menu-satir.menu-satir-alt, html[data-palet="fluent"] .menu-satir.menu-satir-alt, html:not([data-sol="normal"]) .sol-panel-nav .menu-satir.menu-satir-alt { height: auto; min-height: 1.625rem; }
+@media (max-width: 767px) {
+  html .menu-satir.menu-satir-alt, html:not([data-sol="normal"]) .sol-panel-nav .menu-satir.menu-satir-alt { min-height: 2.25rem; }
+}
 /* Dosya Ekonomisi sol hesap menusu (Musteri/Dosya hesaplari, 100-109 satirlari) */
 html:not([data-sol="normal"]) .eko-menu { row-gap: 0.375rem; }
 html:not([data-sol="normal"]) .eko-menu > * + * { margin-top: 0; }

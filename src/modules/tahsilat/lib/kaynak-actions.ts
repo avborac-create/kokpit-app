@@ -8,7 +8,8 @@ import { modulErisimiVarMi } from "@/core/auth/modul-izni";
 import { kaynagiEsitle, sheetKimligi } from "./esitle";
 
 type Sonuc = { hata?: string; mesaj?: string };
-const YOL = "/kokpit/finans/tahsilat-yonetimi/tablo";
+// Tablo, Nakit Kasa ve Müvekkil Nakit Akışı aynı satırları okur.
+const yenile = () => revalidatePath("/kokpit/finans", "layout");
 const ESKIME_MS = 30 * 60 * 1000;
 const hataMetni = (e: unknown) => (e instanceof Error ? e.message : "İşlem yapılamadı.");
 
@@ -32,7 +33,7 @@ export async function kaynakEkle(fd: FormData): Promise<Sonuc> {
     });
     try {
       const r = await kaynagiEsitle(kaynak);
-      revalidatePath(YOL);
+      yenile();
       return { mesaj: `Liste bağlandı, ${r.satir} satır aktarıldı.${r.atlanan.length > 0 ? ` Alınmayan sayfalar: ${r.atlanan.join(", ")}.` : ""}` };
     } catch (e) {
       // Hiç satır alınamadıysa yarım bir bağlantı bırakılmaz.
@@ -51,10 +52,10 @@ export async function kaynakEsitle(id: string, zorla = false): Promise<Sonuc> {
     if (!k) throw new Error("Liste bulunamadı.");
     if (!k.aktif) throw new Error("Bu listenin eşitlemesi durdurulmuş.");
     const r = await kaynagiEsitle(k, zorla === true);
-    revalidatePath(YOL);
+    yenile();
     return { mesaj: `${k.ad}: ${ozet(r)}` };
   } catch (e) {
-    revalidatePath(YOL);
+    yenile();
     return { hata: hataMetni(e) };
   }
 }
@@ -73,7 +74,7 @@ export async function bayatlariEsitle(): Promise<{ degisti: boolean }> {
       degisti = true;
     }
   }
-  if (kaynaklar.length > 0) revalidatePath(YOL);
+  if (kaynaklar.length > 0) yenile();
   return { degisti };
 }
 
@@ -81,7 +82,7 @@ export async function esitlemeDurumu(id: string, aktif: boolean): Promise<Sonuc>
   try {
     await yetkili();
     await prisma.tahsilatKaynagi.update({ where: { id }, data: { aktif: aktif === true } });
-    revalidatePath(YOL);
+    yenile();
     return { mesaj: aktif ? "Eşitleme yeniden açıldı." : "Eşitleme durduruldu. Aktarılan satırlar Kokpit'te kalır." };
   } catch (e) {
     return { hata: hataMetni(e) };
@@ -93,7 +94,7 @@ export async function kaynakKaldir(id: string): Promise<Sonuc> {
   try {
     await yetkili();
     await prisma.tahsilatKaynagi.delete({ where: { id } });
-    revalidatePath(YOL);
+    yenile();
     return { mesaj: "Liste ve aktarılan satırları kaldırıldı. Google Sheets'teki liste duruyor." };
   } catch (e) {
     return { hata: hataMetni(e) };
