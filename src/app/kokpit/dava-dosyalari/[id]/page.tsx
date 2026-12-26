@@ -50,6 +50,8 @@ import { CMKEkModulu } from "@/modules/cmk-dosyalari/components/cmk-ek-modulu";
 import { DosyaBaglayici } from "@/modules/dava-dosyasi/components/dosya-baglayici";
 import { kokpitNoGoster, kayitNoGoster, buroNoGoster } from "@/modules/dava-dosyasi/lib/kokpit-no";
 import { Dugme } from "@/core/ui/button";
+import { KutuEkle, SatirKutulari } from "@/modules/dava-dosyasi/components/satir-kutulari";
+import { SATIR_PANEL_ONEKI } from "@/modules/dava-dosyasi/lib/satir-kutusu";
 import { KarsiTarafYerinde } from "@/modules/dava-dosyasi/components/karsi-taraf-yerinde";
 import { DuzenlenebilirKart, type KartAlani } from "@/core/ui/duzenlenebilir-kart";
 import type { DurumTuruKaydi } from "@/modules/dava-dosyasi/lib/actions";
@@ -98,6 +100,16 @@ function SiraRozeti({ no }: { no: number }) {
       {no}
     </span>
   );
+}
+
+// Karşı taraf başına tutulan kutu değeri ({tarafId: yazı}) vitrinde düz yazı olarak görünür.
+function tarafliDegeriYaz(deger: string): string {
+  if (!deger.startsWith("{")) return deger;
+  try {
+    return Object.values(JSON.parse(deger) as Record<string, string>).join(", ");
+  } catch {
+    return deger;
+  }
 }
 
 function NumaraliAdlar({ adlar }: { adlar: string[] }) {
@@ -312,7 +324,7 @@ export default async function DavaDosyasiDetaySayfasi({
       orderBy: [{ panel: { sira: "asc" } }, { sira: "asc" }],
       select: { id: true, ad: true, veriTuru: true, degerler: { where: { dosyaId: id }, select: { deger: true } } },
     })
-  ).map((a) => ({ anahtar: `ozel:${a.id}`, ad: a.ad, deger: a.degerler[0] ? (a.veriTuru === "tarih" ? tarihDegeriYaz(a.degerler[0].deger) : a.degerler[0].deger) : null }));
+  ).map((a) => ({ anahtar: `ozel:${a.id}`, ad: a.ad, deger: a.degerler[0] ? (a.veriTuru === "tarih" ? tarihDegeriYaz(a.degerler[0].deger) : tarafliDegeriYaz(a.degerler[0].deger)) : null }));
   const vitrinOgeleri = [...vitrinYerlesik, ...vitrinOzel];
   const vitrinKayitlari = await prisma.vitrinTercihi.findMany({ where: { kapsam: { in: ["STANDART", `K:${kullanici?.kullaniciId ?? "-"}`] } }, select: { kapsam: true, anahtarlar: true } });
   const vitrinOku = (kapsam: string): string[] | null => {
@@ -346,6 +358,21 @@ export default async function DavaDosyasiDetaySayfasi({
           alanlar: p.alanlar.map((a) => ({ id: a.id, ad: a.ad, veriTuru: a.veriTuru, zorunluluk: a.zorunluluk, gizli: a.gizli, deger: a.degerler[0]?.deger ?? "", secenekler: secenekDizisi(a.secenekler) })),
         }))
       : [];
+  const yonetici = kullanici?.rol === "YONETICI";
+  const turKodu = dosya.tur?.kod ?? null;
+  const satirKutulari = new Map<string, OzelPanel["alanlar"]>();
+  for (const p of ozelPaneller) {
+    if (!p.ad.startsWith(SATIR_PANEL_ONEKI)) continue;
+    const satir = p.ad.slice(SATIR_PANEL_ONEKI.length);
+    satirKutulari.set(satir, [...(satirKutulari.get(satir) ?? []), ...p.alanlar]);
+  }
+  const karsiTaraflar = dosya.karsiTaraflar.map((kt) => ({ id: kt.karsiTarafId, ad: kt.karsiTaraf.ad }));
+  const kutular = (satir: string) => (
+    <SatirKutulari dosyaId={id} alanlar={satirKutulari.get(satir) ?? []} yonetici={yonetici} taraflar={satir === "karsiTaraflar" ? karsiTaraflar : undefined} />
+  );
+  const satirAlti = Object.fromEntries([...satirKutulari.keys()].map((s) => [s, kutular(s)]));
+  const satirEkle = (anahtarlar: string[]) =>
+    yonetici ? Object.fromEntries(anahtarlar.map((s) => [s, <KutuEkle key={s} turKodu={turKodu} satir={s} />])) : undefined;
   const cmkMi = dosya.tur?.kod === "cmk_dosyasi";
   // Yargi Kolu alani dava ve CMK dosyalarinda anlamlidir.
   const davaMi = dosya.tur?.kod === "dava_dosyasi" || cmkMi;
@@ -742,6 +769,10 @@ export default async function DavaDosyasiDetaySayfasi({
                   <KarsiTarafYerinde dosyaId={dosya.id} karsiTaraflar={dosya.karsiTaraflar.map((kt) => ({ id: kt.karsiTarafId, ad: kt.karsiTaraf.ad, tc: kt.karsiTaraf.tanimlayiciKod, detsis: kt.karsiTaraf.detsisNo }))}>
                     <NumaraliAdlar adlar={dosya.karsiTaraflar.map((kt) => kt.karsiTaraf.ad)} />
                   </KarsiTarafYerinde>
+                  <div className="text-sm font-normal">
+                    {kutular("karsiTaraflar")}
+                    {yonetici && <KutuEkle turKodu={turKodu} satir="karsiTaraflar" />}
+                  </div>
                 </dd>
               </div>
               {(dosya.birimAdi || dosya.dosyaNo) && (
@@ -1040,6 +1071,8 @@ export default async function DavaDosyasiDetaySayfasi({
               varsayilanBaslik="Künye"
               etiketler={etiketler}
               alanlar={kunyeAlanlari}
+              satirAlti={satirAlti}
+              satirEkle={satirEkle(kunyeAlanlari.map((a) => a.anahtar))}
               etiketDuzenleyebilir={etiketDuzenleyebilir}
               onKaydet={dosyaAlanlariniGuncelle.bind(null, id)}
             />
@@ -1053,6 +1086,8 @@ export default async function DavaDosyasiDetaySayfasi({
               varsayilanBaslik="İçerik"
               etiketler={etiketler}
               alanlar={icerikAlanlari}
+              satirAlti={satirAlti}
+              satirEkle={satirEkle(icerikAlanlari.map((a) => a.anahtar))}
               etiketDuzenleyebilir={etiketDuzenleyebilir}
               onKaydet={dosyaAlanlariniGuncelle.bind(null, id)}
             />
@@ -1133,7 +1168,7 @@ export default async function DavaDosyasiDetaySayfasi({
 ) }] : []),
 { anahtar: "ozel", ad: "Eklediğim paneller", icerik: (
 <div>
-            <GenelOzelPaneller dosyaId={id} turKodu={dosya.tur?.kod ?? null} yonetici={Boolean(kullanici && kullanici.rol === "YONETICI")} paneller={ozelPaneller} />
+            <GenelOzelPaneller dosyaId={id} turKodu={dosya.tur?.kod ?? null} yonetici={Boolean(kullanici && kullanici.rol === "YONETICI")} paneller={ozelPaneller.filter((p) => !p.ad.startsWith(SATIR_PANEL_ONEKI))} />
 </div>
 ) },
 { anahtar: "ilgili", ad: "İlgili Kişiler", icerik: (
