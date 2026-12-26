@@ -3362,3 +3362,39 @@ model BuroGiderIzi {
   @@index([kayitId])
   @@map("buro_gider_izleri")
 }
+
+// Durusma Listesi: bir durusmanin (dosya ya da takvim ogesi + gun) hazirlik bilgisi.
+// anahtar: "d:<davaDosyasiId>" | "t:<takvimOgesiId>".
+model DurusmaHazirligi {
+  id               String   @id @default(cuid())
+  anahtar          String
+  gun              DateTime @db.Date
+  katilim          String? // KATILACAK | KATILMAYACAK
+  katilanId        String?
+  katilanDis       String? // buro disindan katilacak kisi (yetki belgeli vb.)
+  sekil            String? // FIZIKI | E_DURUSMA
+  dilekce          String? // "Mazeret", "Bekletme", ... ya da "Gerek yok"
+  dilekceSunuldu   Boolean  @default(false)
+  notlar           String?
+  guncelleyenId    String?
+  guncellemeTarihi DateTime @updatedAt
+
+  @@unique([anahtar, gun])
+  @@index([gun])
+  @@map("durusma_hazirliklari")
+}
+
+// Kim, ne zaman, neyi degistirdi; "Geri al" bu izden calisir.
+model DurusmaHazirlikIzi {
+  id          String   @id @default(cuid())
+  anahtar     String
+  gun         DateTime @db.Date
+  kullaniciId String?
+  onceki      Json
+  sonraki     Json
+  geriAlindi  Boolean  @default(false)
+  tarih       DateTime @default(now())
+
+  @@index([anahtar, gun])
+  @@map("durusma_hazirlik_izleri")
+}

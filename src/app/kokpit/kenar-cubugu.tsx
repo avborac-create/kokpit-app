@@ -13,6 +13,7 @@ import { MODUL_KAYIT_DEFTERI, type ModulTanimi } from "@/core/modul-kayit-defter
 import {
   AnaSayfaIkonu,
   TakvimIkonu,
+  DurusmaListesiIkonu,
   GorevlerIkonu,
   MuvekkillerIkonu,
   DosyalarIkonu,
@@ -141,6 +142,10 @@ export function KenarCubugu({
           {/* Kullanici istegi: Gorevler takvimin alt ogesi degil, kendi basina ana ogedir. */}
           {gorunurMu("buro-takvimi") && (
             <MenuBagi modul={modulHaritasi.get("buro-takvimi")!} ikon={TakvimIkonu} renk="#f97316" seciliMi={yolda("/kokpit/takvim")} telefondaGizli />
+          )}
+          {/* Kullanici istegi (26 Ara): Buro Takvimi'ne bagli ama ayri ekran. Telefonda da menude kalir. */}
+          {gorunurMu("buro-takvimi") && (
+            <MenuBagi alt modul={{ anahtar: "buro-takvimi", ad: "Duruşma Listesi", yol: "/kokpit/durusma-listesi", aktif: true }} ikon={DurusmaListesiIkonu} renk="#6366f1" seciliMi={yolda("/kokpit/durusma-listesi")} />
           )}
           {gorunurMu("isler") && (
             <MenuBagi modul={modulHaritasi.get("isler")!} ikon={GorevlerIkonu} renk="#14b8c4" seciliMi={yolda("/kokpit/isler")} rozetSayisi={isSayisi} notrRozet telefondaGizli />

@@ -23,6 +23,14 @@ export function TakvimIkonu(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+export function DurusmaListesiIkonu(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Dolu {...props}>
+      <path d="M3 5a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0m5 0a1 1 0 0 1 1-1h7a1 1 0 1 1 0 2H9a1 1 0 0 1-1-1m-5 5a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0m5 0a1 1 0 0 1 1-1h7a1 1 0 1 1 0 2H9a1 1 0 0 1-1-1m-5 5a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0m5 0a1 1 0 0 1 1-1h7a1 1 0 1 1 0 2H9a1 1 0 0 1-1-1" />
+    </Dolu>
+  );
+}
+
 export function GorevlerIkonu(props: SVGProps<SVGSVGElement>) {
   return (
     <Dolu {...props}>
