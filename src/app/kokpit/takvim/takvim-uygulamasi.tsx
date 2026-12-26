@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { dosyaDurusmasiniOtele } from "../takvim-actions";
 import { durumDegistir, isBilgisiniGuncelle, sorumluDegistir, vadeGuncelle } from "../isler/actions";
@@ -772,6 +773,7 @@ export function TakvimUygulamasi({
       </div>
       <div className="glass flex flex-wrap items-center gap-x-4 gap-y-2 rounded-3xl px-5 py-3 max-md:!rounded-none max-md:!border-0 max-md:!bg-transparent max-md:!px-0 max-md:!shadow-none max-md:![backdrop-filter:none]">
         <h1 className="text-3xl font-bold tracking-tight text-white max-md:w-full md:text-xl md:font-semibold">Büro Takvimi</h1>
+        <Link href="/kokpit/durusma-listesi" className={dugme}>Duruşma Listesi</Link>
         <div className="flex items-center gap-1">
           {gorunum !== "TABLO" && gorunum !== "PANO" && (
             <>
