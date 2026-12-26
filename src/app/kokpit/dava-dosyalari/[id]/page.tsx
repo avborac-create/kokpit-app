@@ -70,6 +70,8 @@ import { aktifHesaplar } from "@/core/hesap/hesaplar";
 import { talepNo } from "@/modules/odeme-talebi/lib/ortak";
 import { turAdi } from "@/modules/dava-dosyasi/lib/harcama-turu";
 import { masrafTuruDuzenleyici } from "@/modules/dava-dosyasi/components/masraf-turu-duzenleyici";
+import { AcilisPaketi } from "@/modules/dava-dosyasi/components/acilis-paketi";
+import { acilisVerisi } from "@/modules/dava-dosyasi/lib/acilis-paketi";
 import { MasrafFormu } from "@/modules/dava-dosyasi/components/masraf-formu";
 import { masrafEkle } from "@/modules/dava-dosyasi/lib/cari-sistem-actions";
 
@@ -691,6 +693,11 @@ export default async function DavaDosyasiDetaySayfasi({
     };
   });
 
+  // Açılış paketi yalnız icra takibi dosyalarında.
+  const acilis = aktifSekme === "harcamalar" && musteriId && ["icra_dosyasi", "ihtiyati_haciz_dosyasi"].includes(dosya.tur?.kod ?? "")
+    ? await acilisVerisi(id, harcamaSatirlari, dosya.karsiTaraflar.map((kt) => kt.karsiTaraf.ad))
+    : null;
+
   const kapakYerlesimi = await kapakYerlesimiGetir();
 
   const sayfa = (
@@ -934,6 +941,7 @@ export default async function DavaDosyasiDetaySayfasi({
       ) : aktifSekme === "harcamalar" ? (
         <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_18rem]">
           <div className="flex min-w-0 flex-col gap-3">
+            {acilis && <AcilisPaketi dosyaId={id} {...acilis} />}
             <div className="glass rounded-2xl p-4">
               <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className="text-base font-semibold text-white">Para Çıkışı Oluştur</h2>
