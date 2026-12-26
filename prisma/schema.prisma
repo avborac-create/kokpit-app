@@ -750,6 +750,7 @@ model DavaDosyasi {
   // Yalniz tur=cmk_dosyasi olan dosyalarda dolu: CMK'ya ozgu ek bilgiler (ek modul).
   cmkEki                 CMKDosyaEki?
   cmkNufusKisileri       CMKNufusKisisi[]
+  acilisPartileri AcilisPartisi[]
 
   genelAlanDegerleri GenelAlanDegeri[]
   @@index([buroNo])
@@ -3397,4 +3398,22 @@ model DurusmaHazirlikIzi {
 
   @@index([anahtar, gun])
   @@map("durusma_hazirlik_izleri")
+}
+
+// Takip açılışında tek seferde yazılan masraf paketi (bkz. acilis-paketi.ts). Geri alınınca masraf
+// satırları silinir, paket GERI_ALINDI olarak (satır dökümüyle) kalır.
+model AcilisPartisi {
+  id              String      @id @default(cuid())
+  dosyaId         String
+  dosya           DavaDosyasi @relation(fields: [dosyaId], references: [id], onDelete: Cascade)
+  durum           String      @default("AKTIF") // AKTIF | GERI_ALINDI
+  takipMiktari    Decimal?    @db.Decimal(14, 2)
+  satirlar        Json
+  surum           Int         @default(0)
+  kullaniciId     String
+  izler           String[]    @default([])
+  olusturmaTarihi DateTime    @default(now())
+
+  @@index([dosyaId])
+  @@map("acilis_partileri")
 }

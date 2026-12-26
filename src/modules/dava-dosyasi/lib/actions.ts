@@ -5,6 +5,7 @@ import { zorunluGorevleriniEsitle, zorunluIlerlemeHatasi } from "@/modules/dava-
 import { hesapIdAl } from "@/core/hesap/hesaplar";
 import { dekontGoreviniEsitle, harcamaGorevleriniKapat, izSatiri, karsiKararGoreviniEsitle, karsiTahsilAl } from "@/modules/dava-dosyasi/lib/harcama-takip";
 import { asamaKisaltmasi, asamaMi } from "@/modules/dava-dosyasi/lib/odeme-asamasi";
+import { regulasyonluMasrafEngeli } from "@/modules/dava-dosyasi/lib/acilis-paketi";
 import { turAl, YOK_ADI } from "@/modules/dava-dosyasi/lib/harcama-turu";
 import { silmeSifresiniDogrula } from "@/core/auth/silme-dogrulama";
 import { revalidatePath, updateTag } from "next/cache";
@@ -1106,6 +1107,7 @@ export async function dosyaMasrafiGuncelle(dosyaId: string, masrafId: string, fo
     throw new Error("Tarih, cari kod, tür, açıklama ve tutar alanları zorunludur.");
   }
 
+  await regulasyonluMasrafEngeli(masrafId);
   await prisma.dosyaMasrafi.update({
     where: { id: masrafId },
     data: {
@@ -1135,6 +1137,7 @@ export async function dosyaMasrafiGuncelle(dosyaId: string, masrafId: string, fo
 // Listeden tek tikla "kime yansitilsin" degistirme (Muvekkil / Buro / Borclu).
 export async function dosyaMasrafiYansitmaDegistir(id: string, dosyaId: string, hedef: MasrafYansitmaHedefi) {
   if (!GECERLI_YANSITMA_HEDEFLERI.includes(hedef)) throw new Error("Geçerli bir yansıtma hedefi seçin.");
+  await regulasyonluMasrafEngeli(id);
   const kim = (await mevcutKullanici())?.adSoyad ?? "?";
   await prisma.dosyaMasrafi.update({
     where: { id },
@@ -1221,6 +1224,7 @@ export async function dosyaMasrafiSil(id: string, dosyaId: string, sifre?: strin
   await silmeSifresiniDogrula(sifre);
   await ekonomiYetkisiniDogrula();
 
+  await regulasyonluMasrafEngeli(id);
   await prisma.dosyaMasrafi.delete({ where: { id } });
   await harcamaGorevleriniKapat(id);
   revalidatePath(`/kokpit/dava-dosyalari/${dosyaId}`);
@@ -1389,6 +1393,7 @@ export async function karsiTarafAlacagiSil(id: string, dosyaId: string, sifre?: 
 // dahil edilmez (cariHesapOzetiHesapla'nin masrafWhere'i durumu
 // "iptal_edildi" olanlari disliyor).
 export async function dosyaMasrafiDurumDegistir(id: string, dosyaId: string, durumKodu: "odendi" | "iptal_edildi") {
+  await regulasyonluMasrafEngeli(id);
   const durum = await prisma.secenekDegeri.findFirst({
     where: { kod: durumKodu, liste: { anahtar: "masraf_durumu" } },
   });
