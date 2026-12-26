@@ -7,6 +7,10 @@ description: kokpit-app'te yeni bir sistem, form, panel, liste, alan ya da ayar 
 
 Kullanıcı kararı (22 Aralık 2026): Ortada bir sistem kurulacaksa sistem **her zaman esnek** olmalı. Mümkün olan her durumda kullanıcıya **"yerinde müdahale"** imkânı verilmeli: geliştiriciye (Claude'a) gerek kalmadan, kullanıcı ekranın içinde düzenleyebilmeli.
 
+## 0. Temel kural (kullanıcı, 24 Aralık 2026)
+Bir **parametre, ayar, güncelleme ya da değer** söz konusu olduğunda kullanıcıya **her zaman yerinde müdahale imkânı** tanımak esastır. **Veri girişi yapılan tüm alanlarda** mümkün mertebe bu kural geçerlidir (etiket, seçenek listesi, zorunluluk, varsayılan değer, sıra, görünürlük). Sabit kodlanmış bir seçenek listesi, etiket ya da varsayılan bırakmak istisnadır; bırakılırsa gerekçesi PR açıklamasında yazılır.
+Ayrıca uygulamanın genelinde bu imkânın getirilebileceği yerler için **envanter + öncelik sırası çalışması** yürütülür (iş: "Yaygınlaştır yerinde müdahaleyi uygulamada"); mevcut altyapı yeniden kullanılır: `core/secenek` (seçenek listeleri), `core/form-duzeni` (alan düzeni), `core/arayuz-etiketi` (etiket), `core/tablo-duzeni` (sütunlar), `GenelPanelTanimi/GenelAlanTanimi` (serbest panel/alan).
+
 ## 1. Yapboz metodu
 Sistem sabit bir blok değil, **parçalardan** (alan, panel, sekme, kutu) oluşur. Her parça ayrı ayrı eklenir, çıkarılır, yeniden adlandırılır, yeri değiştirilir. Sabit kodlanmış alan listesi yerine, kayıtlı bir **alan tanımı** (ad, tür, zorunluluk, sıra, görünürlük) üzerinden çizim yapılır. Yeni ihtiyaç = yeni parça; sistemi yeniden yazmak gerekmemeli.
 

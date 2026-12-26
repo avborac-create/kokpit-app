@@ -55,3 +55,13 @@ export const secenekleriGetir = unstable_cache(
   ["secenekleri-getir"],
   { tags: ["secenek-listeleri"] },
 );
+
+// Yerinde mudahale: listesi henuz veritabaninda olmayan (kodda sabit) secenekler icin.
+// Liste kurulmus ve en az bir degeri varsa onu verir; yoksa kodtaki varsayilanlari
+// "sanal" satir olarak verir (id "varsayilan:N"). Editor ilk duzenlemede listeyi kurar
+// (bkz. secenekListesiniHazirla); kayitli veriye dokunulmaz.
+export async function secenekleriVarsayilanla(listeAnahtari: string, varsayilanlar: readonly string[]) {
+  const kayitli = await secenekleriGetir(listeAnahtari);
+  if (kayitli.length > 0) return kayitli.map((d) => ({ id: d.id, etiket: d.etiket, varsayilanMi: false }));
+  return varsayilanlar.map((etiket, i) => ({ id: `varsayilan:${i}`, etiket, varsayilanMi: true }));
+}

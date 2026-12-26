@@ -1,11 +1,9 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { SecenekDuzenleyici } from "./secenek-duzenleyici";
 import { talepKalemleriniKaydet } from "@/modules/dava-dosyasi/lib/actions";
 import {
-  ARTIS_TURLERI,
-  KALEM_ONERILERI,
-  KALEM_TURLERI,
   artisToplami,
   bosEkstra,
   PARA_BIRIMLERI,
@@ -30,8 +28,17 @@ export function TalepKalemleriPaneli({
   maddeler,
   baslangic,
   icraMi = false,
+  kalemTurleri,
+  artisTurleri,
+  kalemOnerileri,
+  duzenleyebilir = false,
 }: {
   icraMi?: boolean;
+  // Yerinde düzenlenebilir listeler (seçenek listesi ya da kodtaki varsayılan).
+  kalemTurleri: { id: string; etiket: string }[];
+  artisTurleri: { id: string; etiket: string }[];
+  kalemOnerileri: { id: string; etiket: string }[];
+  duzenleyebilir?: boolean;
   dosyaId: string;
   maddeler: string[];
   baslangic: TalepEkstrasi[];
@@ -39,7 +46,7 @@ export function TalepKalemleriPaneli({
   const [ekstralar, setEkstralar] = useState<TalepEkstrasi[]>(maddeler.map((_, i) => baslangic[i] ?? bosEkstra()));
   const [acikArtis, setAcikArtis] = useState<number | null>(null);
   const [acikAyrinti, setAcikAyrinti] = useState<Set<number>>(new Set());
-  const [artis, setArtis] = useState<{ tarih: string; tur: string; tutar: string }>({ tarih: "", tur: "Islah", tutar: "" });
+  const [artis, setArtis] = useState<{ tarih: string; tur: string; tutar: string }>({ tarih: "", tur: artisTurleri[0]?.etiket ?? "Islah", tutar: "" });
   const [degisti, setDegisti] = useState(false);
   const [mesaj, setMesaj] = useState("");
   const [bekliyor, basla] = useTransition();
@@ -70,9 +77,9 @@ export function TalepKalemleriPaneli({
       setMesaj("Artış için tarih ve tutar girin.");
       return;
     }
-    const tur = ARTIS_TURLERI.find((t) => t === artis.tur) ?? "Islah";
+    const tur = artisTurleri.find((t) => t.etiket === artis.tur)?.etiket ?? artisTurleri[0]?.etiket ?? "Islah";
     guncelle(i, { artislar: [...ekstralar[i].artislar, { tarih: artis.tarih, tur, tutar }].sort((a, b) => a.tarih.localeCompare(b.tarih)) });
-    setArtis({ tarih: "", tur: "Islah", tutar: "" });
+    setArtis({ tarih: "", tur: artisTurleri[0]?.etiket ?? "Islah", tutar: "" });
     setAcikArtis(null);
   }
 
@@ -90,9 +97,16 @@ export function TalepKalemleriPaneli({
 
   return (
     <div className="flex flex-col gap-3">
+      {duzenleyebilir && (
+        <div className="flex flex-wrap gap-x-5">
+          <SecenekDuzenleyici listeAnahtari="talep_kalem_turu" kurulum={{ ad: "Talep kalemi türü" }} secenekler={kalemTurleri} baslik="Kalem türlerini düzenle" />
+          <SecenekDuzenleyici listeAnahtari="talep_artis_turu" kurulum={{ ad: "Talep artış türü" }} secenekler={artisTurleri} baslik="Artış türlerini düzenle" />
+          <SecenekDuzenleyici listeAnahtari="talep_kalem_onerisi" kurulum={{ ad: "Talep kalemi önerisi" }} secenekler={kalemOnerileri} baslik="Kalem önerilerini düzenle" />
+        </div>
+      )}
       <datalist id="talep-kalem-onerileri">
-        {KALEM_ONERILERI.map((k) => (
-          <option key={k} value={k} />
+        {kalemOnerileri.map((k) => (
+          <option key={k.id} value={k.etiket} />
         ))}
       </datalist>
       {maddeler.map((metin, i) => {
@@ -147,9 +161,9 @@ export function TalepKalemleriPaneli({
                 <div className="flex flex-wrap items-center gap-3">
                   <select value={e.tur} onChange={(ev) => guncelle(i, { tur: ev.target.value })} className={alan} aria-label="Tür">
                     <option value="">Tür</option>
-                    {KALEM_TURLERI.map((t) => (
-                      <option key={t} value={t}>
-                        {t}
+                    {kalemTurleri.map((t) => (
+                      <option key={t.id} value={t.etiket}>
+                        {t.etiket}
                       </option>
                     ))}
                   </select>
@@ -202,8 +216,8 @@ export function TalepKalemleriPaneli({
                   <div className="flex flex-wrap items-center gap-2">
                     <input type="date" value={artis.tarih} onChange={(ev) => setArtis({ ...artis, tarih: ev.target.value })} className={alan} aria-label="Artış tarihi" />
                     <select value={artis.tur} onChange={(ev) => setArtis({ ...artis, tur: ev.target.value })} className={alan} aria-label="Artış türü">
-                      {ARTIS_TURLERI.map((t) => (
-                        <option key={t}>{t}</option>
+                      {artisTurleri.map((t) => (
+                        <option key={t.id}>{t.etiket}</option>
                       ))}
                     </select>
                     <input

@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
+  secenekListesiniHazirla,
   secenekDegeriAktifligiDegistir,
   secenekDegeriEkleAnahtarla,
   secenekDegeriEtiketGuncelle,
@@ -27,7 +28,10 @@ export function SecenekDuzenleyici({
   secenekler,
   dallar,
   baslik = "Seçenekleri düzenle",
+  kurulum,
 }: {
+  // Liste henüz kurulmamışsa (kodtaki varsayılanlar gösteriliyorsa) ilk düzenlemede kurulur.
+  kurulum?: { ad: string };
   listeAnahtari: string;
   secenekler: Satir[];
   // Verilirse her satirda ve yeni eklemede hukuk dali secilebilir.
@@ -40,6 +44,11 @@ export function SecenekDuzenleyici({
   const [yeniAd, setYeniAd] = useState("");
   const [yeniUstId, setYeniUstId] = useState("");
   const router = useRouter();
+  const sanal = secenekler.some((s) => s.id.startsWith("varsayilan:"));
+
+  function kur() {
+    calistir(() => secenekListesiniHazirla(listeAnahtari, kurulum?.ad ?? listeAnahtari, secenekler.map((s) => s.etiket)));
+  }
 
   function calistir(is: () => Promise<unknown>) {
     setHata("");
@@ -75,7 +84,13 @@ export function SecenekDuzenleyici({
       {acik && (
         <div className="mt-2 space-y-2 rounded-xl border border-white/10 bg-white/[0.03] p-2.5">
           {secenekler.length === 0 && <p className="text-xs text-white/40">Henüz seçenek yok.</p>}
-          {secenekler.map((s, i) => (
+          {sanal && (
+            <div className="space-y-1.5 text-xs text-white/60">
+              <p>Bu liste şimdilik hazır (varsayılan) değerlerle çalışıyor: {secenekler.map((s) => s.etiket).join(", ")}.</p>
+              <Dugme type="button" onClick={kur} disabled={bekliyor} className="!px-3 !py-1.5 text-xs">Düzenlemeye başla</Dugme>
+            </div>
+          )}
+          {!sanal && secenekler.map((s, i) => (
             <Satiri
               key={s.id}
               satir={s}
@@ -86,7 +101,7 @@ export function SecenekDuzenleyici({
               calistir={calistir}
             />
           ))}
-          <div className="flex flex-wrap items-center gap-2 border-t border-white/10 pt-2">
+          {!sanal && <div className="flex flex-wrap items-center gap-2 border-t border-white/10 pt-2">
             <Girdi
               value={yeniAd}
               onChange={(e) => setYeniAd(e.target.value)}
@@ -118,7 +133,7 @@ export function SecenekDuzenleyici({
             <Dugme type="button" onClick={ekle} disabled={!yeniAd.trim() || bekliyor} className="shrink-0 !px-3 !py-1.5 text-xs">
               + Ekle
             </Dugme>
-          </div>
+          </div>}
           {hata && <p className="text-xs text-[#ff7a70]">{hata}</p>}
           <p className="text-xs text-white/35">
             Ad değişikliği bu seçeneği kullanan tüm dosyalarda görünür. “Kaldır” seçeneği yalnız listeden gizler;
