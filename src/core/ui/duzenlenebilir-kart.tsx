@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { Fragment, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { etiketleriKaydet } from "@/core/arayuz-etiketi/actions";
 import { Dugme } from "./button";
@@ -31,6 +31,8 @@ export function DuzenlenebilirKart({
   onKaydet,
   children,
   duz = false,
+  satirAlti,
+  satirEkle,
 }: {
   etiketOnEki: string; // ör. "dosya-detay.dosya-bilgileri"
   varsayilanBaslik: string;
@@ -41,6 +43,9 @@ export function DuzenlenebilirKart({
   children?: React.ReactNode;
   // true: ayri cam kart yerine ortak bir kartin icinde ince ayiracli bolum olarak cizilir.
   duz?: boolean;
+  // Satır anahtarına göre: satırın hemen altında görünen ek içerik, ve satır açıkken gösterilen "kutu ekle".
+  satirAlti?: Record<string, React.ReactNode>;
+  satirEkle?: Record<string, React.ReactNode>;
 }) {
   const router = useRouter();
   const [duzenleniyor, setDuzenleniyor] = useState(false);
@@ -183,10 +188,10 @@ export function DuzenlenebilirKart({
       {duz && !duzenleniyor ? (
         <>
           <div className={`-mx-4 overflow-hidden border-white/[0.08] sm:-mx-5 ${dolular.length > 0 ? "border-y" : ""}`}>
-            {dolular.map((a) =>
-              tekAlan === a.anahtar ? (
+            {dolular.map((a) => (
+              <Fragment key={a.anahtar}>
+              {tekAlan === a.anahtar ? (
                 <div
-                  key={a.anahtar}
                   className="border-b border-l-2 border-b-white/[0.06] border-l-[var(--link)] bg-black/20 px-4 py-2 last:border-b-0 sm:px-5"
                   onKeyDown={(e) => {
                     if (e.key === "Escape") setTekAlan(null);
@@ -218,10 +223,10 @@ export function DuzenlenebilirKart({
                       Vazgeç
                     </Dugme>
                   </div>
+                  {satirEkle?.[a.anahtar]}
                 </div>
               ) : (
                 <div
-                  key={a.anahtar}
                   onClick={(e) => {
                     if (satirdaDuzenlenir(a) && !(e.target as HTMLElement).closest("a,button")) satirAc(a);
                   }}
@@ -239,8 +244,10 @@ export function DuzenlenebilirKart({
                     )}
                   </div>
                 </div>
-              ),
-            )}
+              )}
+              {satirAlti?.[a.anahtar]}
+              </Fragment>
+            ))}
           </div>
           {bosAlanlar.length > 0 && (
             <p className="mt-2 text-xs text-white/45" title={bosAlanlar.map((a) => gecerliEtiket(a)).join(", ")}>

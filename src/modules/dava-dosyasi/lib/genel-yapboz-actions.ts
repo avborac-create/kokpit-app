@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/core/db/prisma";
 import { zorunluGorevleriniEsitle } from "@/modules/dava-dosyasi/lib/genel-zorunlu";
 import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
+import { SATIR_PANEL_ONEKI } from "./satir-kutusu";
 
 // Dosya kartı "Genel" ekranı: yapboz (yerinde düzenlenen) özel paneller ve alanlar.
 // Kurallar: mevcut dosya verisine dokunulmaz; silmek yerine gizlenir (geri alınır); her düzenleme iz bırakır.
@@ -11,7 +12,7 @@ import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
 
 type Sonuc = { ok: true } | { ok: false; hata: string };
 
-const VERI_TURLERI = ["metin", "uzun", "tarih", "sayi", "tutar", "evethayir", "liste"] as const;
+const VERI_TURLERI = ["metin", "uzun", "tarih", "sayi", "tutar", "evethayir", "liste", "esnek"] as const;
 const ZORUNLULUKLAR = ["ISTEGE_BAGLI", "ENGELLER", "GOREV"] as const;
 type Zorunluluk = (typeof ZORUNLULUKLAR)[number];
 
@@ -106,6 +107,18 @@ export async function genelAlanEkle(panelId: string, ad: string, veriTuru: strin
   await iz("alan-ekle", a.id, undefined, { ad: temiz, veriTuru, zorunluluk }, y.kullanici.adSoyad);
   yenile();
   return { ok: true, id: a.id };
+}
+
+// Dosya Kapağı'nda bir satırın (ör. Karşı Taraf) hemen altına kutu: satıra bağlı gizli panel "satir:<anahtar>" altında tutulur.
+export async function genelSatirAlaniEkle(dosyaTuruKodu: string | null, satir: string, ad: string, veriTuru: string): Promise<Sonuc & { id?: string }> {
+  const y = await yonetici();
+  if (!y.ok) return { ok: false, hata: y.hata };
+  if (!/^[A-Za-z]{1,40}$/.test(satir)) return { ok: false, hata: "Satır geçersiz." };
+  const panelAd = `${SATIR_PANEL_ONEKI}${satir}`;
+  const panel =
+    (await prisma.genelPanelTanimi.findFirst({ where: { dosyaTuruKodu, ad: panelAd }, select: { id: true } })) ??
+    (await prisma.genelPanelTanimi.create({ data: { dosyaTuruKodu, ad: panelAd, sira: 1000, olusturan: y.kullanici.adSoyad }, select: { id: true } }));
+  return genelAlanEkle(panel.id, ad, veriTuru, "ISTEGE_BAGLI");
 }
 
 // Alan başlığı, zorunluluğu, gizliliği. Veri türü değişince eski değerler silinmez/dönüştürülmez (olduğu gibi korunur).

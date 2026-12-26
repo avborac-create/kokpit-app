@@ -1,4 +1,5 @@
 import { prisma } from "@/core/db/prisma";
+import { SATIR_PANEL_ONEKI } from "./satir-kutusu";
 import { dosyaEtiketiYaz } from "@/modules/dava-dosyasi/lib/cari-sistem";
 
 // Genel ekranı yapboz alanlarının zorunluluğu (sunucu tarafı).
@@ -25,7 +26,7 @@ async function zorunluAlanlar(dosyaId: string): Promise<(Eksik & { dolu: boolean
     p.alanlar.map((a) => ({
       alanId: a.id,
       ad: a.ad,
-      panelAd: p.ad,
+      panelAd: p.ad.startsWith(SATIR_PANEL_ONEKI) ? "Dosya Kapağı satırı" : p.ad,
       zorunluluk: a.zorunluluk as "ENGELLER" | "GOREV",
       dolu: Boolean(a.degerler[0]?.deger?.trim()),
     })),
