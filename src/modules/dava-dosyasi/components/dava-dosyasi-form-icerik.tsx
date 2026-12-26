@@ -4,6 +4,7 @@ import { konuTuru } from "@/modules/dava-dosyasi/lib/davanin-konusu";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Alan, Etiket, Girdi, Secim } from "@/core/ui/form";
 import { FormKarti } from "@/core/ui/form-karti";
+import { Satir, SatirSatirListe } from "./satir-satir";
 import { GonderButonu } from "@/core/ui/gonder-butonu";
 import type { DavaDosyasiSonucu } from "@/modules/dava-dosyasi/lib/actions";
 import { MuvekkilSecici } from "./muvekkil-secici";
@@ -51,6 +52,11 @@ const KARTLAR: { baslik: string; alanlar: string[]; ekBilgi?: boolean }[] = [
     ekBilgi: true,
   },
 ];
+
+// Yeni dosyada satır satır görünüm kart başlığı çizmez; düzenlemede klasik kart.
+function Kart({ baslik, duz, children }: { baslik: string; duz: boolean; children: React.ReactNode }) {
+  return duz ? <FormKarti baslik={baslik}>{children}</FormKarti> : <div className="contents">{children}</div>;
+}
 
 // DavaDosyasiFormu (sunucu bileseni) veriyi ceker, gerceklestirmeyi
 // (useActionState, hata sonrasi deger geri yukleme, admin siralamasi)
@@ -310,6 +316,9 @@ export function DavaDosyasiFormIcerik({
       ref={formRef}
       action={formAction}
       autoComplete="off"
+      // React, kayıt denemesinden sonra formu sıfırlar; hata dönerse seçim kutuları ilk seçeneğe
+      // (Tür: Arabuluculuk) kayıyor ve ikinci "Kaydet" bunu veriye yazabiliyordu. Sıfırlamayı engelle.
+      onReset={(e) => e.preventDefault()}
       onSubmit={() => {
         try {
           sessionStorage.removeItem(taslakAnahtari);
@@ -369,44 +378,60 @@ export function DavaDosyasiFormIcerik({
       {alanSirasi.map((a) => (
         <input key={a} type="hidden" name="gorunenAlanlar" value={a} />
       ))}
-      <FormKarti baslik="1 · Taraf Bilgileri">
-        <div key={anahtar}>
-          <MuvekkilSecici musteriler={musteriler} seciliIdler={seciliIdlerGuncel} />
-        </div>
-        {sinifVarMi && (
-          <div key={`${anahtar}-s`}>
-            <DosyaSinifiAlanlari {...sinifOzellikleri} secim={sinifSecim} bolum="sifat" />
+      {/* Yeni dosyada kartlar yerine satır satır ilerleme; düzenlemede klasik kartlar. */}
+      <SatirSatirListe etkin={yeniMi}>
+      <Kart baslik="1 · Taraf Bilgileri" duz={!yeniMi}>
+        <Satir anahtar="muvekkil" baslik="Müvekkil">
+          <div key={anahtar}>
+            <MuvekkilSecici musteriler={musteriler} seciliIdler={seciliIdlerGuncel} />
           </div>
-        )}
-        <KarsiTarafEkleyici key={taslak ? "taslak" : "ilk"} baslangicKarsiTaraflar={baslangicKarsiTaraflar} taslakCipler={taslakCipler} />
-      </FormKarti>
-      <FormKarti baslik="2 · Dosya Bilgileri">
+        </Satir>
         {sinifVarMi && (
-          <div key={`${anahtar}-t`}>
-            <DosyaSinifiAlanlari {...sinifOzellikleri} secim={sinifSecim} bolum="tur" />
-          </div>
+          <Satir anahtar="sifat" baslik="Müvekkil sıfatı">
+            <div key={`${anahtar}-s`}>
+              <DosyaSinifiAlanlari {...sinifOzellikleri} secim={sinifSecim} bolum="sifat" />
+            </div>
+          </Satir>
         )}
-        <div key={`${anahtar}-k`}>
-          <DosyaKimligiAlanlari
-            varsayilanBirim={g?.birimAdi ?? dosya?.birimAdi ?? ""}
-            birimler={birimler}
-            varsayilanDosyaNo={g?.dosyaNo ?? dosya?.dosyaNo ?? ""}
-            varsayilanEkNumaralar={g?.ekNumaralarJson ?? JSON.stringify((dosya?.ekNumaralar ?? []).map((n) => ({ id: n.id, birimAdi: n.birimAdi, dosyaNo: n.dosyaNo })))}
-            birimGoster={alanSirasi.includes("birimAdi")}
-            dosyaNoGoster={alanSirasi.includes("dosyaNo")}
-            etiketler={{
-              birim: bilgi("birimAdi", "Birim"),
-              dosyaNo: bilgi("dosyaNo", "Dosya Numarası"),
-            }}
-          />
-        </div>
-      </FormKarti>
-      <FormKarti baslik="3 · İçerik Bilgileri">
-        <div key={`${anahtar}-b`}>
-          {yeniAlanlar.map((a) => (
-            <div key={a}>{alanRenderHaritasi[a]?.()}</div>
-          ))}
-        </div>
+        <Satir anahtar="karsi" baslik="Karşı taraf">
+          <KarsiTarafEkleyici key={taslak ? "taslak" : "ilk"} baslangicKarsiTaraflar={baslangicKarsiTaraflar} taslakCipler={taslakCipler} />
+        </Satir>
+      </Kart>
+      <Kart baslik="2 · Dosya Bilgileri" duz={!yeniMi}>
+        {sinifVarMi && (
+          <Satir anahtar="tur" baslik="Tür">
+            <div key={`${anahtar}-t`}>
+              <DosyaSinifiAlanlari {...sinifOzellikleri} secim={sinifSecim} bolum="tur" />
+            </div>
+          </Satir>
+        )}
+        <Satir anahtar="kimlik" baslik="Birim ve dosya no">
+          <div key={`${anahtar}-k`}>
+            <DosyaKimligiAlanlari
+              varsayilanBirim={g?.birimAdi ?? dosya?.birimAdi ?? ""}
+              birimler={birimler}
+              varsayilanDosyaNo={g?.dosyaNo ?? dosya?.dosyaNo ?? ""}
+              varsayilanEkNumaralar={g?.ekNumaralarJson ?? JSON.stringify((dosya?.ekNumaralar ?? []).map((n) => ({ id: n.id, birimAdi: n.birimAdi, dosyaNo: n.dosyaNo })))}
+              birimGoster={alanSirasi.includes("birimAdi")}
+              dosyaNoGoster={alanSirasi.includes("dosyaNo")}
+              etiketler={{
+                birim: bilgi("birimAdi", "Birim"),
+                dosyaNo: bilgi("dosyaNo", "Dosya Numarası"),
+              }}
+            />
+          </div>
+        </Satir>
+      </Kart>
+      <Kart baslik="3 · İçerik Bilgileri" duz={!yeniMi}>
+        {/* Sunucu bu alanı zorunlu tutuyor; alan sırası ayarından bağımsız olarak hep çizilir. */}
+        <Satir anahtar="davaKonusu" baslik={bilgi("davaKonusu", konuSecimi.ad)}>
+          <div key={`${anahtar}-davaKonusu`}>{alanRenderHaritasi.davaKonusu()}</div>
+        </Satir>
+        {yeniAlanlar.map((a) => (
+          <Satir key={a} anahtar={a} baslik={a === "talepSonucu" ? degerEtiketleri(icraSecili).baslik : "Dava türü ve konusu"}>
+            <div key={`${anahtar}-${a}`}>{alanRenderHaritasi[a]?.()}</div>
+          </Satir>
+        ))}
         {!yeniMi && ekAlanlar.length > 0 && (
           <details open={ekDoluMu || Boolean(durum?.hata)} className="mt-2">
             <summary className="cursor-pointer text-sm font-medium text-white/80">Ek Bilgiler (isteğe bağlı)</summary>
@@ -417,7 +442,8 @@ export function DavaDosyasiFormIcerik({
             </div>
           </details>
         )}
-      </FormKarti>
+      </Kart>
+      </SatirSatirListe>
       {durum?.hata && <p className="mb-4 text-sm text-[#ff7a70]">{durum.hata}</p>}
       <GonderButonu>{gonderButonuMetni}</GonderButonu>
       </div>
