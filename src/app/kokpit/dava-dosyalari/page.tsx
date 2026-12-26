@@ -17,7 +17,6 @@ import { SutunDuzeniPaneli } from "@/core/tablo-duzeni/sutun-duzeni-paneli";
 import type { TabloSutunSatiri } from "@/core/tablo-duzeni/tablo-sutun-listesi";
 import { musteriGetir } from "@/modules/musteri/lib/queries";
 import { DosyalarTablosu } from "./dosyalar-tablosu";
-import { DosyalarTelefonListesi } from "./dosyalar-telefon-listesi";
 import { FiltreKaydedici } from "./filtre-kaydedici";
 import { DosyaFiltre } from "./dosya-filtre";
 import { catiSecenekleri } from "@/modules/cati-kavram/queries";
@@ -97,8 +96,8 @@ export default async function DavaDosyalariSayfasi({
   return (
     <div className="pt-3">
       <FiltreKaydedici />
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-3xl font-bold tracking-tight text-white md:text-2xl md:font-semibold">Dosyalar</h1>
+      <div className="mb-6 flex items-center justify-between max-md:mb-2">
+        <h1 className="text-3xl max-md:text-2xl font-bold tracking-tight text-white md:text-2xl md:font-semibold">Dosyalar</h1>
         <div className="flex items-center gap-2">
           {silmeYetkisiVar && (
             <span className="max-md:hidden">
@@ -160,8 +159,7 @@ export default async function DavaDosyalariSayfasi({
         durumlar={durumlar.map((d) => ({ id: d.id, kod: d.kod, etiket: d.etiket }))}
       />
 
-      <DosyalarTelefonListesi dosyalar={dosyalar} />
-      <div className="max-md:hidden">
+      <div>
       <DosyalarTablosu
         dosyalar={dosyalar}
         gorunurSutunlar={gorunurSutunlar}

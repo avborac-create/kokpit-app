@@ -1,3 +1,4 @@
+import { turAdi } from "@/modules/dava-dosyasi/lib/harcama-turu";
 import { kokpitNoGoster } from "@/modules/dava-dosyasi/lib/kokpit-no";
 import { varyantlarla } from "@/core/arama";
 import { catiKimlikleri } from "@/modules/cati-kavram/queries";
@@ -592,7 +593,7 @@ export async function kumeDokumSatirlari(uyusmazlikGrubuId: string): Promise<Dok
       tutar: Number(m.tutar),
       dosyaId: m.dosyaId,
       dosyaKonu: m.dosya.konu,
-      aciklama: `${m.tur.etiket} — ${m.aciklama}`,
+      aciklama: `${[turAdi(m), m.aciklama].filter(Boolean).join(" — ")}`,
     })),
     ...dagitimlar.map((d) => ({
       id: `dagitim-${d.id}`,

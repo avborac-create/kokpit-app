@@ -8,6 +8,7 @@ import { GonderButonu } from "@/core/ui/gonder-butonu";
 import { MasrafFormu } from "@/modules/dava-dosyasi/components/masraf-formu";
 import { MasrafListesi } from "@/modules/dava-dosyasi/components/masraf-listesi";
 import { AdliBirimHareketFormu } from "@/modules/dava-dosyasi/components/adli-birim-hareket-formu";
+import { ekonomiDuzenleyebilirMi } from "@/core/auth/finans-yetki";
 import { KarsiTarafAlacagiFormu } from "@/modules/dava-dosyasi/components/karsi-taraf-alacagi-formu";
 import { Defter } from "@/modules/dava-dosyasi/components/ekonomi/defter";
 import { HesapListesiDuzenle } from "@/modules/dava-dosyasi/components/ekonomi/hesap-listesi-duzenle";
@@ -409,7 +410,7 @@ export async function EkonomiPaneli({
           )}
           {seciliHesap && aktif === String(seciliHesap.no) && seciliHesap.paraHesabiMi && seciliHesap.grup === "BORCLU" && kapsam.dosyaId && (
             <details className="mt-6 rounded-2xl border border-white/10 p-4">
-              <summary className="cursor-pointer text-sm text-white/70">Eski kayıtlar: karşı taraftan beklenen alacaklar ve tahsil durumu</summary>
+              <summary className="cursor-pointer text-sm text-white/70">İlam alacakları ve ödemeleri (İKÖ / İKSÖ)</summary>
               <div className="mt-4">
                 <BorcluSekmesi dosyaId={kapsam.dosyaId} silmeYetkisiVar={silmeYetkisiVar} />
               </div>
@@ -1430,7 +1431,7 @@ async function AdliyeSekmesi({ dosyaId, silmeYetkisiVar }: { dosyaId: string; si
 }
 
 async function BorcluSekmesi({ dosyaId, silmeYetkisiVar }: { dosyaId: string; silmeYetkisiVar: boolean }) {
-  const satirlar = await borcluDefteri(dosyaId);
+  const [satirlar, odemeGirebilir] = await Promise.all([borcluDefteri(dosyaId), ekonomiDuzenleyebilirMi()]);
   return (
     <div>
       <p className="mb-3 text-sm text-white/55">Karşı taraftan beklenen ve tahsil edilen tutarlar.</p>
@@ -1446,7 +1447,7 @@ async function BorcluSekmesi({ dosyaId, silmeYetkisiVar }: { dosyaId: string; si
         {bakiyeYorumuBorclu(satirlar.reduce((t, s) => t + s.borc - s.alacak, 0))}
       </p>
       <h3 className="mb-2 mt-6 text-sm font-semibold text-white">Karşı Taraf Alacağı Ekle</h3>
-      <KarsiTarafAlacagiFormu action={karsiTarafAlacagiEkle.bind(null, dosyaId)} />
+      <KarsiTarafAlacagiFormu action={karsiTarafAlacagiEkle.bind(null, dosyaId)} odemeGirebilir={odemeGirebilir} />
     </div>
   );
 }

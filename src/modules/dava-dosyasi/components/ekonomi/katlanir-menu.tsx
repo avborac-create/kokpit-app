@@ -241,7 +241,7 @@ export function MenuDuzeni({ menu, children }: { menu: ReactNode; children: Reac
           </span>
         </div>
       )}
-      <div className={`min-w-0 ${acik ? "lg:pt-[2.625rem]" : ""}`}>{children}</div>
+      <div className="min-w-0">{children}</div>
     </div>
   );
 }

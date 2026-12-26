@@ -768,6 +768,7 @@ model DavaDosyasi {
   @@index([anaDosyaId])
   @@map("dava_dosyalari")
   receteler            Recete[]
+  smmHesaplari         SmmHesabi[]
 }
 
 // Dosyada UYAP'ta vekil olarak kayitli avukatlar (dosya kartindaki onay kutusu paneli).
@@ -819,6 +820,13 @@ model KarsiTarafAlacagi {
 
   tahsilEdildiMi Boolean   @default(false)
   tahsilTarihi   DateTime?
+  // Odemenin asamasi: IKO (icraya konulmadan odendi) | IKSO (icraya konulduktan sonra odendi). Bos = secilmedi.
+  odemeAsamasi String?
+  dekontUrl    String?
+  dekontAd     String?
+  dekontTur    String?
+  // Kim, ne zaman, ne degistirdi (bkz. izSatiri).
+  izler        String[] @default([])
 
   olusturmaTarihi DateTime @default(now())
 
@@ -876,6 +884,20 @@ model DosyaMasrafi {
   // Borclu/karsi tarafa yansitilan masrafta opsiyonel: hangi karsi taraf.
   karsiTarafId   String?
   karsiTaraf     KarsiTaraf?          @relation(fields: [karsiTarafId], references: [id], onDelete: SetNull)
+
+  // "Elle gir" / "Açıklama yok" ile girilen tür adı (turId "Diğer"e bağlı kalır).
+  turElle           String?
+  // Harcama takibi (hepsi isteğe bağlı; eski kayıtlar boş kalır).
+  // Müvekkilden isteme: Ödeme Talebi bağı ya da talep dışı "zaten istedim" notu.
+  odemeTalebiId     String?
+  istenmeTarihi     DateTime?
+  istenmeNotu       String?
+  // Karşı taraftan alınabilir mi: HAYIR | EVET | BELIRSIZ (null = sorulmadı).
+  karsiTahsil       String?
+  karsiTahsilTarihi DateTime?
+  dekontBekleniyor  Boolean   @default(false)
+  // Kim, ne zaman, ne değiştirdi.
+  izler             String[]  @default([])
 
   olusturmaTarihi DateTime @default(now())
 
@@ -981,6 +1003,8 @@ model DosyaIlgiliKisi {
   musteri   Musteri     @relation(fields: [musteriId], references: [id], onDelete: Cascade)
 
   sifat          String?
+  // Serbest ek bilgiler: [{ ad, deger }]; kullanici istedigi alani kendisi ekler/kaldirir.
+  ekBilgiler     Json?
   ekleyenId      String?
   kaldirmaTarihi DateTime?
   kaldiranId     String?
@@ -1969,6 +1993,10 @@ model Is {
   sinif            String?
   // Oncelik (A / B / C): bos = belirlenmemis. Siniftan bagimsiz; Notion'daki "!!!" alaninin karsiligi.
   oncelik          String?
+  // Surec asamasi (Notion Durum Kodu karsiligi): GELEN_KUTUSU | KUYRUKTA | GUNDEMDE | DURDURULDU | KAPATILDI. Bos = belirtilmedi.
+  surecAsamasi     String?
+  // Elle (surukle-birak) siralama. Bos = otomatik sira.
+  sira             Int?
   haftalikHedef    Int?
   // Periyodik gorevde donem: HAFTA / AY / YIL (haftalikHedef = donemdeki hedef kez).
   periyot          String       @default("HAFTA")
@@ -2150,6 +2178,12 @@ model KasaHareketi {
   tutar        Decimal  @db.Decimal(14, 2)
   aciklama     String?
   personelId   String?
+  // Fis, fatura, makbuz... (serbest metin)
+  belge        String?
+  // [{ t, kim, ne }]
+  gecmis       Json     @default("[]")
+  // Dolu ise hareket silinmis sayilir; geri getirilebilir.
+  iptalZamani  DateTime?
   olusturanId  String?
   olusturmaTarihi DateTime @default(now())
 
@@ -2166,6 +2200,8 @@ model KasaSayimi {
   beklenen    Decimal  @db.Decimal(14, 2)
   fark        Decimal  @db.Decimal(14, 2)
   aciklama    String?
+  iptalZamani DateTime?
+  iptalEden   String?
   olusturanId String?
   olusturmaTarihi DateTime @default(now())
 
@@ -2806,6 +2842,29 @@ model DosyaNotSurumu {
 
 // Recete: isaretlenebilir kontrol listesi (Araclar > Receteler). sablonMu=true ise buronun ortak kalibi;
 // dosyaId doluysa dosyaya bagli, bossa serbest recete. Silinmez, arsive alinir (geri getirilebilir).
+// SMM Hesapla: kaydedilen serbest meslek makbuzu hesabi. Dosyaya baglanabilir (dosyaId), sonradan baska dosyaya
+// tasinabilir ya da ayrilabilir; silinmez, arsive alinir. sonuc: hesabin kaydedildigi andaki dokumu (kurus).
+model SmmHesabi {
+  id               String       @id @default(cuid())
+  ad               String
+  dosyaId          String?
+  dosya            DavaDosyasi? @relation(fields: [dosyaId], references: [id], onDelete: SetNull)
+  oranlar          Json
+  kalemler         Json
+  sonuc            Json
+  not              String?
+  arsivde          Boolean      @default(false)
+  olusturanAd      String?
+  guncelleyenAd    String?
+  gecmis           Json         @default("[]")
+  olusturmaTarihi  DateTime     @default(now())
+  guncellemeTarihi DateTime     @default(now())
+
+  @@index([dosyaId])
+  @@index([arsivde, guncellemeTarihi])
+  @@map("smm_hesaplari")
+}
+
 model Recete {
   id               String          @id @default(cuid())
   ad               String
@@ -2995,6 +3054,27 @@ model VitrinTercihi {
   @@map("vitrin_tercihleri")
 }
 
+// Otopilot: UYAP Excel'inden toplu dava/muvekkil/masraf girisi. Her yukleme bir
+// "parti"dir; olusan kayit kimlikleri `kayitlar`da tutulur, boylece tum parti tek
+// tusla geri alinabilir (bkz. src/modules/otopilot).
+model OtopilotPartisi {
+  id              String    @id @default(cuid())
+  kullaniciId     String
+  kullaniciAdi    String
+  dosyaAdi        String?
+  ozet            String
+  // { musteriIdleri, karsiTarafIdleri, dosyaIdleri, masrafIdleri, kumeIdleri, gorevIdleri }
+  kayitlar        Json
+  // UYGULANDI | GERI_ALINDI
+  durum           String    @default("UYGULANDI")
+  geriAlmaNotu    String?
+  geriAlmaTarihi  DateTime?
+  olusturmaTarihi DateTime  @default(now())
+
+  @@index([olusturmaTarihi])
+  @@map("otopilot_partileri")
+}
+
 // "Yabanci Kimlik Kunyesi": yalniz musteri tipi "Yabanci" olan kayitlarda kullanilir.
 // Tum alanlar istege baglidir. Tarihler gg.aa.yyyy metni. "onceki": son kayittan onceki
 // degerlerin JSON'u (tek adim geri alma); "guncelleyen": kim, ne zaman.
@@ -3024,4 +3104,261 @@ model MusteriYabanciBilgi {
   updatedAt   DateTime @updatedAt
 
   @@map("musteri_yabanci_bilgileri")
+}
+
+
+// ============================================================
+// Masraf Foyu Teslimi (kullanici karari 24 Ara): AVANS ile HARCAMA ayri defterlerde tutulur (cari mantigi).
+//  - MasrafAvansi ("Avans Defteri"): tarihli avans girisleri (ve acilis/duzeltme, eksi olabilir).
+//  - MasrafFoyu: aylik harcama foyu. Teslim aninda ustumuzdeki guncel avans OTOMATIK hesaplanir:
+//    toplam avans - (bu foye kadarki tum foylerin harcamasi). Teslimde hesap foyde dondurulur.
+// Hicbir kayit silinmez, IPTAL edilir (geri alinabilir); her satirda kim/ne zaman izi vardir.
+// ============================================================
+model MasrafAvansi {
+  id          String    @id @default(cuid())
+  kisiId      String?
+  kisiAdi     String
+  tur         String    @default("AVANS") // AVANS | ACILIS (devir/duzeltme; eksi olabilir)
+  tarih       DateTime
+  tutar       Decimal   @db.Decimal(14, 2)
+  aciklama    String?
+  mecra       String? // banka (havale/EFT), nakit, kredi karti...
+  iptalZamani DateTime?
+  iptalEden   String?
+  iz          Json      @default("[]")
+  olusturmaTarihi DateTime @default(now())
+
+  @@index([kisiId, tarih])
+  @@map("masraf_avanslari")
+}
+
+model MasrafFoyu {
+  id             String    @id @default(cuid())
+  kisiId         String?
+  kisiAdi        String
+  donem          String // YYYY-AA
+  etiket         String? // ayni ay icin birden cok foy (ornegin "Part 2")
+  durum          String    @default("TASLAK") // TASLAK | TESLIM
+  teslimTarihi   DateTime?
+  teslimAlan     String?
+  teslimBaglanti String?
+  // Teslim aninda dondurulen hesap (teslimi geri alinca silinir)
+  teslimAvans    Decimal?  @db.Decimal(14, 2)
+  teslimOnceki   Decimal?  @db.Decimal(14, 2)
+  teslimBakiye   Decimal?  @db.Decimal(14, 2)
+  // Sunum sonrasi akis: veri girisini yapacak kisi ve finans yetkilisinin onayi
+  islemciId        String?
+  finansOnayZamani DateTime?
+  finansOnaylayan  String?
+  notMetni       String?
+  iz             Json      @default("[]")
+  olusturmaTarihi  DateTime @default(now())
+  guncellemeTarihi DateTime @updatedAt
+
+  satirlar MasrafFoyuSatiri[]
+
+  @@index([kisiId, donem])
+  @@map("masraf_foyleri")
+}
+
+model MasrafFoyuSatiri {
+  id          String     @id @default(cuid())
+  foyId       String
+  foy         MasrafFoyu @relation(fields: [foyId], references: [id], onDelete: Cascade)
+  tarih       DateTime?
+  aciklama    String
+  tutar       Decimal    @db.Decimal(14, 2)
+  siklik      String? // TEKRAR | TEK
+  // Is turu: DURUSMA | HACIZ | SAHA | BURO | DIGER. Turu olan satirin icinde kendi harcama dokumu vardir
+  // (dokum: [{kalem, tutar, not}]); satir tutari dokumun toplamidir.
+  isTuru      String?
+  dokum       Json       @default("[]")
+  isKonusu    String?
+  muvekkil    String?
+  karsiTaraf  String?
+  dosyaBilgisi String?
+  teyitGerekli Boolean   @default(false)
+  // Finans yetkilisinin bu kalemde gordugu sorun (bosaltilinca cozulmus sayilir) ve veri girisi isareti
+  finansSorunu   String?
+  finansSorunEden String?
+  islendiZamani  DateTime?
+  islendiEden    String?
+  iptalZamani DateTime?
+  iptalEden   String?
+  iz          Json       @default("[]")
+  sira        Int        @default(0)
+  olusturmaTarihi DateTime @default(now())
+
+  @@index([foyId])
+  @@map("masraf_foyu_satirlari")
+}
+
+// ============================================================
+// Tahsilat Yonetimi (Finans): banka hesap hareketi listesi yuklenir, GELEN para satirlari once
+// TASLAK olur; dosyaya / Para Havuzu'na islenince GelenOdemeKaydi (teyitli) + cari hareket olusur.
+// Para kaydinin tek sahibi GelenOdemeKaydi'dir; bu tablolar yalniz banka satirini ve sonucunu izler. Duz id'ler (FK yok).
+// ============================================================
+model BankaYuklemesi {
+  id              String    @id @default(cuid())
+  dosyaAdi        String
+  hesapId         String
+  // Baslik satirinin imzasi + kullanilan sutun eslemesi: ayni bicimdeki sonraki dosyada tekrar sorulmaz.
+  imza            String
+  esleme          Json
+  satirSayisi     Int
+  tekrarSayisi    Int       @default(0)
+  cikanSayisi     Int       @default(0)
+  ilkTarih        DateTime?
+  sonTarih        DateTime?
+  kullaniciId     String
+  kullaniciAdi    String
+  // AKTIF | GERI_ALINDI
+  durum           String    @default("AKTIF")
+  geriAlan        String?
+  geriAlmaTarihi  DateTime?
+  olusturmaTarihi DateTime  @default(now())
+
+  @@index([olusturmaTarihi])
+  @@index([imza])
+  @@map("banka_yuklemeleri")
+}
+
+model BankaSatiri {
+  id              String    @id @default(cuid())
+  // Bos = elle eklenen satir (nakit, cek, baska banka)
+  yuklemeId       String?
+  hesapId         String
+  // Mukerrer engeli: hesap + tarih + saat + tutar + gonderen + aciklama + referans + ayni satirin dosyadaki sirasi
+  iz              String    @unique
+  tarih           DateTime
+  saat            String?
+  tutar           Decimal   @db.Decimal(14, 2)
+  gonderen        String?
+  aciklama        String?
+  referans        String?
+  tur             String?
+  // TASLAK | ISLENDI | TAHSILAT_DEGIL
+  durum           String    @default("TASLAK")
+  dosyaId         String?
+  gelenOdemeId    String?
+  // true: GelenOdemeKaydi bu satirdan acildi (geri alinca silinir); false: onceden var olan Tahsilat Bildirimi (geri alinca teyit bekler)
+  kayitAcildi     Boolean   @default(false)
+  // Odeme Kokpit'e daha once elle girilmisse yeni kayit acilmaz, o kayda baglanir ("cari:<id>" | "havuz:<id>").
+  mevcutKayit     String?   @unique
+  // BEKLIYOR | ISLENDI | GEREKMEZ (Objekt IcraW'a girildi mi)
+  objekt          String    @default("GEREKMEZ")
+  // [{ t, kim, ne }]
+  gecmis          Json      @default("[]")
+  olusturmaTarihi DateTime  @default(now())
+
+  @@index([durum])
+  @@index([objekt])
+  @@index([yuklemeId])
+  @@index([gelenOdemeId])
+  @@index([tarih])
+  @@map("banka_satirlari")
+}
+
+// Tahsilat Tablosu: gecis doneminde Google Sheets'teki tahsilat listelerinin salt okunur kopyasi.
+// Hesaplara dokunmaz; her esitlemede yalniz degisen sayfalar yenilenir.
+model TahsilatKaynagi {
+  id          String    @id @default(cuid())
+  ad          String
+  tur         String    @default("LISTE") // LISTE | SIGORTA
+  sheetId     String    @unique
+  aktif       Boolean   @default(true)
+  // Sayfa adi -> { imza, satir, uyari? }
+  sayfalar    Json      @default("{}")
+  sonEsitleme DateTime?
+  sonHata     String?
+  kilit       DateTime?
+  ekleyenAdi  String
+
+  olusturmaTarihi DateTime              @default(now())
+  satirlar        TahsilatTabloSatiri[]
+
+  @@map("tahsilat_kaynaklari")
+}
+
+model TahsilatTabloSatiri {
+  id         String          @id @default(cuid())
+  kaynakId   String
+  kaynak     TahsilatKaynagi @relation(fields: [kaynakId], references: [id], onDelete: Cascade)
+  sayfa      String
+  satirNo    Int
+  donem      String? // YYYY-AA
+  muvekkil   String?
+  karsiTaraf String?
+  odeyen     String?
+  dosyaNo    String?
+  tutar      Decimal?        @db.Decimal(14, 2)
+  tarih      DateTime?
+  kanal      String?
+  tur        String?
+  // ISLENDI | GEREKMEZ | ISLENMEDI | BOS; sayfada bu sutun yoksa null
+  objekt     String?
+  cari       String?
+  // Satirin butun dolu hucreleri: [[sutun, deger], ...]
+  alanlar    Json
+
+  @@unique([kaynakId, sayfa, satirNo])
+  @@index([donem])
+  @@map("tahsilat_tablo_satirlari")
+}
+
+// Büro Gideri: aylık gider kalemleri ve tutarları (finans yetkilisinin Excel'inin karşılığı).
+// Kalem = satır adı (ör. "Personel yemek"), kayıt = o kalemin bir aydaki tutarı.
+model BuroGiderKalemi {
+  id       String   @id @default(cuid())
+  grup     String // PERSONEL | SABIT | MUHASEBE | PRIM | AYHAN
+  ad       String
+  kanal    String? // QNB, elden, otomatik talimat vb. serbest metin
+  sira     Int      @default(0)
+  aktif    Boolean  @default(true)
+  olusturmaTarihi DateTime @default(now())
+  kayitlar BuroGiderKaydi[]
+
+  @@unique([grup, ad])
+  @@map("buro_gider_kalemleri")
+}
+
+model BuroGiderKaydi {
+  id        String   @id @default(cuid())
+  kalemId   String
+  kalem     BuroGiderKalemi @relation(fields: [kalemId], references: [id], onDelete: Restrict)
+  yil       Int
+  ay        Int
+  // null = tutar henüz bilinmiyor (BEKLIYOR); girilince durum GIRILDI olur.
+  tutar     Decimal? @db.Decimal(14, 2)
+  durum     String   @default("GIRILDI") // GIRILDI | BEKLIYOR | IPTAL
+  aciklama  String?
+  kaynak    String   @default("ELLE") // ELLE | EXCEL | GECEN_AY
+  // Nakit ödemeyse aynı parayı iki kez yazmamak için kasadaki hareketle eşlenir.
+  kasaHareketiId String?
+  olusturanAdi    String?
+  guncelleyenAdi  String?
+  olusturmaTarihi DateTime @default(now())
+  guncellemeTarihi DateTime @updatedAt
+  izler     BuroGiderIzi[]
+
+  @@unique([kalemId, yil, ay])
+  @@index([yil, ay])
+  @@map("buro_gider_kayitlari")
+}
+
+// Kim, ne zaman, neyi değiştirdi: geri alma ve denetim izi.
+model BuroGiderIzi {
+  id        String   @id @default(cuid())
+  kayitId   String
+  kayit     BuroGiderKaydi @relation(fields: [kayitId], references: [id], onDelete: Cascade)
+  islem     String // OLUSTUR | DUZELT | IPTAL | GERI_AL | BEKLEMEYE_AL
+  eskiTutar Decimal? @db.Decimal(14, 2)
+  yeniTutar Decimal? @db.Decimal(14, 2)
+  eskiDurum String?
+  yeniDurum String?
+  kimAdi    String
+  tarih     DateTime @default(now())
+
+  @@index([kayitId])
+  @@map("buro_gider_izleri")
 }

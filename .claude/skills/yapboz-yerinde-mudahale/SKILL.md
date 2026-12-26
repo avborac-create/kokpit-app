@@ -21,6 +21,11 @@ Her alan/kutu için, ekranın içinden:
 - **Sıra, görünürlük, hangi dosya türünde çıkacağı** (temel paneller aynı kalır, türe göre alanlar değişir).
 - Seçenek listelerinde seçenek ekleme/çıkarma/yeniden adlandırma.
 
+### Satırın altına kutu ekleme (kullanıcı kararı, 25 Aralık 2026)
+Uygulamanın **her ekranında, her bölümün içinde** (hazır bölümler dahil, yalnız ayrı "özel paneller" değil) kullanıcı istediği satırın **hemen altına** yeni kutu ekleyebilmeli. Örnek: Taraflar bölümünde "Karşı taraf" altına "Karşı taraf sıfatı". Akış: kutu ekle → ad ver → veri türünü seç → veriyi gir. Kayıt birden çoksa (ör. birden fazla karşı taraf) kutu her biri için ayrı tutulur.
+
+Veri türlerinde **"Esnek"** (Excel hücresi gibi her türlü veriyi kabul eder) her zaman bulunur; yazı, sayı, tutar (lira) ve tarih de sunulur.
+
 ## 3. Yönetici standardı, kişisel ayar, varsayılana dön
 - **Yönetici (admin)** herkes için geçerli standardı belirler.
 - **Kullanıcı** bu standardın üstüne kendi kişisel düzenini kurar (görünürlük, sıra, kişisel alanlar).

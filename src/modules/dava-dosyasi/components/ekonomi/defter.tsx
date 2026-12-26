@@ -164,7 +164,7 @@ export function Defter({
       );
     const silBolumu = s.silme && (silmeYetkisiVar || s.silme.tip === "adliBirim") ? <SilButonu satir={s} /> : null;
     const tahsilBolumu = s.tahsilDegistir ? (
-      <TahsilDegistirButonu alacakId={s.tahsilDegistir.id} dosyaId={s.dosyaId ?? ""} tahsilEdildiMi={s.tahsilDegistir.tahsilEdildiMi} />
+      <TahsilDegistirButonu alacak={s.tahsilDegistir} dosyaId={s.dosyaId ?? ""} />
     ) : null;
     if (!duzenleBolumu && !silBolumu && !tahsilBolumu) return null;
     if (menu)

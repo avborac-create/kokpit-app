@@ -39,6 +39,33 @@ export function ReceteIkonu(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+// SMM Hesapla: makbuz sayfasi uzerinde yuzde isareti.
+export function SmmIkonu(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Dolu {...props}>
+      <path d="M6 2a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zm1.2 3.4a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2m5.6 0 .7.7-6.3 6.5-.7-.7zm0 4.9a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2" />
+    </Dolu>
+  );
+}
+
+// Otopilot: yukle, kontrol et, otomatik gir (yukari ok + tik).
+export function OtopilotIkonu(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Dolu {...props}>
+      <path d="M10 2a.75.75 0 0 1 .53.22l3.5 3.5a.75.75 0 1 1-1.06 1.06L10.75 4.56V12a.75.75 0 0 1-1.5 0V4.56L7.03 6.78a.75.75 0 0 1-1.06-1.06l3.5-3.5A.75.75 0 0 1 10 2M4 13.25a.75.75 0 0 1 .75.75v1.25c0 .14.11.25.25.25h10a.25.25 0 0 0 .25-.25V14a.75.75 0 0 1 1.5 0v1.25A1.75 1.75 0 0 1 15 17H5a1.75 1.75 0 0 1-1.75-1.75V14a.75.75 0 0 1 .75-.75" />
+    </Dolu>
+  );
+}
+
+// Masraf Foyu Teslimi: fis/foy (kagit + cizgiler).
+export function MasrafFoyuIkonu(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Dolu {...props}>
+      <path d="M5 2a2 2 0 0 0-2 2v13.2a.8.8 0 0 0 1.25.66L5.5 17l1.25.86a.75.75 0 0 0 .85 0L8.85 17l1.25.86a.75.75 0 0 0 .85 0l1.25-.86 1.25.86a.75.75 0 0 0 .85 0L15.5 17l1.25.86A.8.8 0 0 0 18 17.2V4a2 2 0 0 0-2-2zm1.75 4h6.5a.75.75 0 0 1 0 1.5h-6.5a.75.75 0 0 1 0-1.5m0 3.25h6.5a.75.75 0 0 1 0 1.5h-6.5a.75.75 0 0 1 0-1.5m0 3.25h3.5a.75.75 0 0 1 0 1.5h-3.5a.75.75 0 0 1 0-1.5" />
+    </Dolu>
+  );
+}
+
 export function HizliGirisIkonu(props: SVGProps<SVGSVGElement>) {
   return (
     <Dolu {...props}>
@@ -140,6 +167,15 @@ export function PersonelIzinIkonu(props: SVGProps<SVGSVGElement>) {
   return (
     <Dolu {...props}>
       <path d="M6 2a.75.75 0 0 1 .75.75V4h6.5V2.75a.75.75 0 0 1 1.5 0V4H15a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h.25V2.75A.75.75 0 0 1 6 2m-1 6.5V15a.5.5 0 0 0 .5.5h9a.5.5 0 0 0 .5-.5V8.5zm6.4 1.6a.75.75 0 0 1 .1 1.06l-2.1 2.5a.75.75 0 0 1-1.1.05l-1-1a.75.75 0 1 1 1.06-1.06l.43.43 1.58-1.9a.75.75 0 0 1 1.03-.08" />
+    </Dolu>
+  );
+}
+
+// Infaz Hesaplama: terazi (adalet).
+export function InfazHesaplamaIkonu(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Dolu {...props}>
+      <path d="M10 2a.75.75 0 0 1 .75.75v.6l4.1.82a.75.75 0 1 1-.3 1.47L10.75 4.9v10.35h2.5a.75.75 0 0 1 0 1.5h-6.5a.75.75 0 0 1 0-1.5h2.5V4.9L5.45 5.64a.75.75 0 0 1-.3-1.47l4.1-.82v-.6A.75.75 0 0 1 10 2M4.6 8.2a.75.75 0 0 1 .7.45l1.9 4.3a.75.75 0 0 1-.2.88A3.4 3.4 0 0 1 4.6 14a3.4 3.4 0 0 1-2.4-1.07.75.75 0 0 1-.2-.88l1.9-4.3a.75.75 0 0 1 .7-.45m10.8 0a.75.75 0 0 1 .7.45l1.9 4.3a.75.75 0 0 1-.2.88A3.4 3.4 0 0 1 15.4 14a3.4 3.4 0 0 1-2.4-1.07.75.75 0 0 1-.2-.88l1.9-4.3a.75.75 0 0 1 .7-.45" />
     </Dolu>
   );
 }

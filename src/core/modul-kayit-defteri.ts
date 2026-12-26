@@ -55,6 +55,14 @@ export const MODUL_KAYIT_DEFTERI: ModulTanimi[] = [
   // Geri getirmek icin satiri ve kenar-cubugu.tsx'teki FINANS blogunu geri ekleyin.
   // Araclar: gunluk ise yarayan yardimci araclar (sol menude "Araçlar" basligi). Ilk madde: Receteler (kontrol listeleri).
   { anahtar: "receteler", ad: "Reçeteler", yol: "/kokpit/receteler", aktif: true },
+  // SMM Hesapla (25 Ara 2026 kullanici istegi ve adi): serbest meslek makbuzu hesabi; kaydedilir, dosyaya ozgulenir.
+  { anahtar: "smm-hesapla", ad: "SMM Hesapla", yol: "/kokpit/smm-hesapla", aktif: true },
+  // Masraf Foyu Teslimi (24 Ara 2026 kullanici istegi ve adi): aylik harcama foyleri + Avans Defteri.
+  { anahtar: "masraf-foyu", ad: "Masraf Föyü Teslimi", yol: "/kokpit/masraf-foyu", aktif: true },
+  // Otopilot: UYAP Excel'inden otomatik dava / muvekkil / masraf girisi (23 Ara 2026 kullanici istegi ve adi).
+  { anahtar: "otopilot", ad: "Otopilot", yol: "/kokpit/otopilot", aktif: true },
+  // Infaz Hesaplama (25 Ara 2026 kullanici istegi): simdilik Av. Emrah Karatay'in yayinladigi dis araca baglanti; kendi hesaplayicimiz ayri is.
+  { anahtar: "infaz-hesaplama", ad: "İnfaz Hesaplama", yol: "/kokpit/infaz-hesaplama", aktif: true },
   {
     anahtar: "oneriler",
     ad: "Öneriler",

@@ -14,6 +14,7 @@ import {
 import { dosyaNoAyristir, sorusturmaMi } from "@/modules/dava-dosyasi/lib/dosya-kimligi";
 import { etiketleriKaydet } from "@/core/arayuz-etiketi/actions";
 import { sutunSirasiniVarsayilanYap } from "@/core/tablo-duzeni/actions";
+import { SurukleSirala } from "@/core/ui/surukle-sirala";
 import { MuvekkilHucresi, IlgiliKisiGorunumSecici } from "./ilgili-kisi-gorunumu";
 import { KonuHucresi } from "./konu-hucresi";
 import { konuTuru } from "@/modules/dava-dosyasi/lib/davanin-konusu";
@@ -284,7 +285,30 @@ function gizlileriYaz(liste: string[]) {
 }
 
 // Kisiye ozel sutun sirasi (basliklari surukleyerek ya da Sutunlar menusundeki oklarla); tarayicida saklanir.
+const TELEFON_BASLANGIC_SIRASI = ["sifat", "muvekkiller", "karsiTaraflar", "tur", "dosyaNo", "dosyaTipi", "birimAdi", "durum", "asama", "davaKonusu", "kayitNo"];
+function darEkranAbone(cb: () => void) {
+  const m = window.matchMedia("(max-width: 767px)");
+  m.addEventListener("change", cb);
+  return () => m.removeEventListener("change", cb);
+}
+// Liste tasarımı adayları (A/B/C/D): satır yüksekliği ve yazı sıkılığı; yalnız bu cihazda saklanır, veriye dokunmaz.
+const LISTE_TASARIMLARI = [
+  { kod: "A", ad: "A · Rahat", ipucu: "Bugünkü geniş satırlar" },
+  { kod: "B", ad: "B · Kompakt", ipucu: "Dar satır, aday tablo sıkılığı" },
+  { kod: "C", ad: "C · Sıkı", ipucu: "En dar satır, küçük yazı" },
+  { kod: "D", ad: "D · Sıkı + sabit ilk sütun", ipucu: "Sıkı satır; ilk sütun sağa kaydırınca sabit kalır" },
+] as const;
+type ListeTasarimi = (typeof LISTE_TASARIMLARI)[number]["kod"];
+const LISTE_TASARIMI_ANAHTARI = "dosyalar-liste-tasarimi";
 const SIRA_ANAHTARI = "kokpit-dava-dosyalari-sutun-sirasi";
+
+// Hazır sütun sırası düzenleri (A/B/C): kişisel sıra + gizli sütunlar olarak bu cihazda saklanır.
+// Yalnız görünümü değiştirir; "Varsayılana dön" ikisini de temizler. Kokpit No gizlenemez, yoksa sona konur.
+const SUTUN_DUZENLERI: { kod: string; ad: string; ipucu: string; sutunlar: string[] }[] = [
+  { kod: "A", ad: "A · Kimlik önce", ipucu: "Sıfat, Müvekkil, Karşı Taraf solda", sutunlar: ["sifat", "muvekkiller", "karsiTaraflar", "tur", "dosyaNo", "dosyaTipi", "birimAdi", "durum", "asama"] },
+  { kod: "B", ad: "B · Numara önce", ipucu: "Kokpit No ve Dosya No solda", sutunlar: ["kayitNo", "dosyaNo", "dosyaTipi", "sifat", "muvekkiller", "karsiTaraflar", "birimAdi", "durum"] },
+  { kod: "C", ad: "C · Durum önce", ipucu: "Durum Kodu solda", sutunlar: ["durum", "sifat", "muvekkiller", "karsiTaraflar", "dosyaNo", "dosyaTipi", "birimAdi", "tur", "asama"] },
+];
 const siraDinleyicileri = new Set<() => void>();
 let siraOnbellek: { ham: string | null; sonuc: string[] } = { ham: undefined as unknown as string, sonuc: [] };
 
@@ -614,6 +638,26 @@ function agacSatirlari(dosyalar: Dosya[], daraltilmis: Set<string>): Satir[] {
   return satirlar;
 }
 
+const secenekSinifi = (secili: boolean) =>
+  `rounded-full px-3 py-1 text-xs font-medium ${secili ? "bg-[var(--accent-soft)] text-[#6db8ff]" : "bg-white/[0.06] text-white/70 hover:bg-white/10"}`;
+
+// Tablo üstü araç satırının açılır menüsü; aynı anda yalnız biri açık kalır.
+function AracMenusu({ etiket, ad, hiza = "sag", children }: { etiket: string; ad?: string; hiza?: "sol" | "sag"; children: ReactNode }) {
+  return (
+    <details name="dosyalar-arac-menusu" className="relative">
+      <summary title={ad} aria-label={ad} className="cursor-pointer list-none rounded-full px-3 py-1 text-white/60 hover:bg-white/10 hover:text-white [&::-webkit-details-marker]:hidden">
+        {etiket}
+      </summary>
+      <div
+        data-kaydirma
+        className={`absolute z-30 mt-1 max-h-[70vh] w-72 overflow-y-auto rounded-xl border border-white/20 bg-[var(--yuzey,#1c2432)] p-2 text-left shadow-2xl max-md:fixed max-md:inset-x-3 max-md:w-auto max-md:max-h-[60vh] ${hiza === "sol" ? "left-0" : "right-0"}`}
+      >
+        {children}
+      </div>
+    </details>
+  );
+}
+
 export function DosyalarTablosu({
   dosyalar: tumDosyalar,
   gorunurSutunlar: tumSutunlar,
@@ -644,10 +688,24 @@ export function DosyalarTablosu({
   // Görünüm: A = sade liste (varsayılan), C = satır kenarında Açık/Kapalı rengi + üstte Hepsi/Açık/Kapalı çipleri.
   // Seçim bu cihazda hatırlanır; kayıtlı veriye dokunmaz.
   const [gorunum, setGorunum] = useState<"A" | "C">("A");
+  const [duzen, setDuzen] = useState<"A" | "B" | "C">("A");
+  const [listeTasarimi, setListeTasarimi] = useState<ListeTasarimi>("B");
+  function listeTasarimiDegistir(k: ListeTasarimi) {
+    setListeTasarimi(k);
+    window.localStorage.setItem(LISTE_TASARIMI_ANAHTARI, k);
+  }
+  function duzenDegistir(k: "A" | "B" | "C") {
+    setDuzen(k);
+    window.localStorage.setItem("dosyalar-arac-satiri", k);
+  }
   const [acikKapali, setAcikKapali] = useState<"hepsi" | "acik" | "kapali">("hepsi");
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- cihazda saklanan seçim yalnızca istemcide okunabilir
     if (window.localStorage.getItem("dosyalar-liste-gorunumu") === "C") setGorunum("C");
+    const kayitliTasarim = window.localStorage.getItem(LISTE_TASARIMI_ANAHTARI);
+    if (kayitliTasarim === "A" || kayitliTasarim === "B" || kayitliTasarim === "C" || kayitliTasarim === "D") setListeTasarimi(kayitliTasarim);
+    const kayitliDuzen = window.localStorage.getItem("dosyalar-arac-satiri");
+    if (kayitliDuzen === "B" || kayitliDuzen === "C") setDuzen(kayitliDuzen);
   }, []);
   function gorunumDegistir(g: "A" | "C") {
     setGorunum(g);
@@ -677,7 +735,10 @@ export function DosyalarTablosu({
   }
   const gizliSutunlar = useSyncExternalStore(gizlileriAbone, gizlileriOku, () => BOS_LISTE);
   // Kisiye ozel sira (varsa) yonetici sirasinin ustune biner; listede olmayan sutunlar sona eklenir.
-  const kisiSirasi = useSyncExternalStore(siraAbone, siraOku, () => BOS_LISTE);
+  const kayitliKisiSirasi = useSyncExternalStore(siraAbone, siraOku, () => BOS_LISTE);
+  // Telefonda (dar ekran) kişisel sıra yoksa aday tablodaki "Kimlik önce" sırası başlangıç olur: Sıfat ve Müvekkil solda görünür.
+  const darEkran = useSyncExternalStore(darEkranAbone, () => window.matchMedia("(max-width: 767px)").matches, () => false);
+  const kisiSirasi = kayitliKisiSirasi.length === 0 && darEkran ? TELEFON_BASLANGIC_SIRASI : kayitliKisiSirasi;
   const siraliSutunlar = [...kisiSirasi.filter((a) => tumSutunlar.includes(a)), ...tumSutunlar.filter((a) => !kisiSirasi.includes(a))];
   const gorunurSutunlar = siraliSutunlar.filter((a) => !gizliSutunlar.includes(a));
   const [suruklenenSutun, setSuruklenenSutun] = useState<string | null>(null);
@@ -902,142 +963,231 @@ export function DosyalarTablosu({
     window.addEventListener("pointercancel", birak);
   }
 
-  return (
+  const sutunPaneli = (
     <>
+        <p className="px-2 pt-1 text-xs font-semibold text-white/70">Sütunlar</p>
+        <p className="px-2 pb-1 text-xs text-white/40">Sırayı değiştirmek için ⠿ tutamacını basılı tutup sürükleyin (tablo başlığını da sürükleyebilirsiniz). Yanlış olursa “Sıralamayı varsayılana döndür”.</p>
+        <SurukleSirala
+          onSirala={siraYaz}
+          satirSinifi="rounded-lg px-2 hover:bg-white/10"
+          ogeler={siraliSutunlar.map((anahtar) => ({
+            anahtar,
+            ad: sutunEtiketleri[anahtar] ?? anahtar,
+            icerik: (
+              <label className="flex min-h-11 cursor-pointer items-center gap-2 py-1 text-sm text-white">
+                <input
+                  type="checkbox"
+                  className="onay-kutusu"
+                  checked={!gizliSutunlar.includes(anahtar)}
+                  disabled={anahtar === "kayitNo"}
+                  onChange={() => sutunGizlemeDegistir(anahtar)}
+                />
+                <span className="truncate">{sutunEtiketleri[anahtar] ?? anahtar}</span>
+              </label>
+            ),
+          }))}
+        />
+        {etiketDuzenlenebilir && kisiSirasi.length > 0 && (
+          <button type="button" onClick={siraVarsayilanYap} className="mt-1 w-full rounded-lg px-2 py-2 text-left text-sm font-semibold text-[var(--link)] hover:bg-white/10">
+            Bu sıralamayı herkes için varsayılan yap
+          </button>
+        )}
+        {varsayilanMesaji && <p className="px-2 py-1 text-xs text-white/60">{varsayilanMesaji}</p>}
+        {kisiSirasi.length > 0 && (
+          <button type="button" onClick={() => siraYaz([])} className="mt-1 w-full rounded-lg px-2 py-2 text-left text-sm text-[var(--link)] hover:bg-white/10">
+            Sıralamayı varsayılana döndür
+          </button>
+        )}
+        {kayitliGenislikler && Object.keys(kayitliGenislikler).length > 0 && (
+          <button type="button" onClick={() => genislikleriYaz({})} className="mt-1 w-full rounded-lg px-2 py-2 text-left text-sm text-[var(--link)] hover:bg-white/10">
+            Sütun genişliklerini otomatiğe döndür
+          </button>
+        )}
+        {gizliSutunlar.length > 0 && (
+          <button type="button" onClick={() => gizlileriYaz([])} className="mt-1 w-full rounded-lg px-2 py-2 text-left text-sm text-[var(--link)] hover:bg-white/10">
+            Tümünü göster
+          </button>
+        )}
+    </>
+  );
+  function sutunDuzeniUygula(sutunlar: string[]) {
+    const liste = sutunlar.includes("kayitNo") ? sutunlar : [...sutunlar, "kayitNo"];
+    siraYaz(liste);
+    gizlileriYaz(tumSutunlar.filter((a) => !liste.includes(a)));
+  }
+  const satirPaneli = (
+    <div>
+      <p className="pb-1 text-xs font-semibold text-white/70">Liste tasarımı (yalnız bu cihaz)</p>
+      <div className="mb-2 flex flex-wrap gap-1" role="group" aria-label="Liste tasarımı">
+        {LISTE_TASARIMLARI.map((t) => (
+          <button key={t.kod} type="button" title={t.ipucu} onClick={() => listeTasarimiDegistir(t.kod)} aria-pressed={listeTasarimi === t.kod} className={secenekSinifi(listeTasarimi === t.kod)}>
+            {t.ad}
+          </button>
+        ))}
+      </div>
+      <p className="pb-1 text-xs font-semibold text-white/70">Sütun sırası (yalnız bu cihaz)</p>
+      <div className="mb-2 flex flex-wrap gap-1" role="group" aria-label="Sütun sırası">
+        {SUTUN_DUZENLERI.map((d) => (
+          <button key={d.kod} type="button" title={d.ipucu} onClick={() => sutunDuzeniUygula(d.sutunlar)} className={secenekSinifi(false)}>
+            {d.ad}
+          </button>
+        ))}
+        <button type="button" onClick={() => { siraYaz([]); gizlileriYaz([]); }} className={secenekSinifi(false)}>
+          Varsayılana dön
+        </button>
+      </div>
+      <p className="pb-1 text-xs font-semibold text-white/70">Satır görünümü</p>
+      <div className="flex flex-wrap gap-1" role="group" aria-label="Satır görünümü">
+        {([["A", "Sade", "Sade liste"], ["C", "Renk şeritli", "Satır kenarında Açık/Kapalı rengi ve Hepsi/Açık/Kapalı süzgeci"]] as const).map(([g, e, t]) => (
+          <button key={g} type="button" title={t} onClick={() => gorunumDegistir(g)} aria-pressed={gorunum === g} className={secenekSinifi(gorunum === g)}>
+            {e}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+  const kumePaneli = anaDosyaIdleri.length > 0 && (
+    <div>
+      <p className="pb-1 text-xs font-semibold text-white/70">Kümeler</p>
+      <div className="flex flex-wrap gap-1">
+        <button type="button" onClick={tumunuGenislet} disabled={daraltilmis.size === 0} className={`${secenekSinifi(false)} disabled:opacity-40`}>
+          Tümünü genişlet
+        </button>
+        <button type="button" onClick={tumunuDaralt} disabled={daraltilmis.size >= anaDosyaIdleri.length} className={`${secenekSinifi(false)} disabled:opacity-40`}>
+          Tümünü daralt
+        </button>
+      </div>
+    </div>
+  );
+  const duzenPaneli = (
+    <div>
+      <p className="pb-1 text-xs font-semibold text-white/70">Araç satırı düzeni (yalnız bu cihaz)</p>
+      <div className="flex flex-wrap gap-1" role="group" aria-label="Araç satırı düzeni">
+        {([["A", "Tek menü"], ["B", "İki katman"], ["C", "Simgeler"]] as const).map(([k, e]) => (
+          <button key={k} type="button" onClick={() => duzenDegistir(k)} aria-pressed={duzen === k} className={secenekSinifi(duzen === k)}>
+            {e}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+  const bolum = "mt-2 border-t border-white/10 px-2 pt-2";
+  const dugme = "rounded-full px-3 py-1 text-white/60 hover:bg-white/10 hover:text-white";
+  const acikKapaliCipleri =
+    gorunum === "C" &&
+    ([["hepsi", `Hepsi ${tumDosyalar.length}`], ["acik", `Açık ${tumDosyalar.length - kapaliSayi}`], ["kapali", `Kapalı ${kapaliSayi}`]] as const).map(([k, e]) => (
+      <button
+        key={k}
+        type="button"
+        onClick={() => setAcikKapali(k)}
+        aria-pressed={acikKapali === k}
+        className={`rounded-full px-3 py-1 font-medium ${acikKapali === k ? "bg-[var(--accent-soft)] text-[#6db8ff]" : "bg-white/[0.06] text-white/70 hover:bg-white/10"}`}
+      >
+        {e}
+      </button>
+    ));
+  const filtreleriTemizle = (
+    <button type="button" onClick={() => filtreleriYaz({})} className="rounded-full px-3 py-1 text-[var(--link)] hover:bg-white/10">
+      Filtreleri temizle ✕
+    </button>
+  );
+  const secDugmesi = (icerik: string) => (
+    <button
+      type="button"
+      onClick={secimModunuDegistir}
+      aria-pressed={secimModu}
+      aria-label={secimModu ? "Seçimi bitir" : "Seç"}
+      title={secimModu ? "Seçimi bitir" : "Seç"}
+      className={`rounded-full px-3 py-1 hover:bg-white/10 ${secimModu ? "bg-white/15 font-semibold text-white" : "text-white/60 hover:text-white"}`}
+    >
+      {icerik}
+    </button>
+  );
+  const gizliEki = gizliSutunlar.length > 0 ? ` (${gizliSutunlar.length} gizli)` : "";
+
+  let aracSatiri;
+  if (duzen === "B") {
+    aracSatiri = (
+      <div className="mb-2 text-xs">
+        {etkinFiltreSayisi > 0 && (
+          <div className="mb-1 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-400/40 px-3 py-0.5 text-amber-300">
+            <span>Sütun filtresi: {dosyalar.length} / {tumDosyalar.length} dosya gösteriliyor</span>
+            {filtreleriTemizle}
+          </div>
+        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {secDugmesi(secimModu ? "Seçimi bitir" : "Seç")}
+          <AracMenusu etiket={`Sütunlar${gizliEki}`} hiza="sol">{sutunPaneli}</AracMenusu>
+          {anaDosyaIdleri.length > 0 && (
+            <button type="button" onClick={daraltilmis.size > 0 ? tumunuGenislet : tumunuDaralt} className={dugme}>
+              {daraltilmis.size > 0 ? "Kümeleri aç" : "Kümeleri kapat"}
+            </button>
+          )}
+          {acikKapaliCipleri}
+          <span className="ml-auto">
+            <AracMenusu etiket="Satır ayarı ▾">
+              <div className="px-2 pt-1"><IlgiliKisiGorunumSecici /></div>
+              <div className={bolum}>{satirPaneli}</div>
+              <div className={bolum}>{duzenPaneli}</div>
+            </AracMenusu>
+          </span>
+        </div>
+      </div>
+    );
+  } else if (duzen === "C") {
+    aracSatiri = (
+      <div className="mb-2 flex flex-wrap items-center justify-end gap-1 text-xs">
+        {etkinFiltreSayisi > 0 && (
+          <span className="mr-auto flex items-center gap-1 text-white/50">
+            {dosyalar.length} / {tumDosyalar.length} dosya
+            {filtreleriTemizle}
+          </span>
+        )}
+        {acikKapaliCipleri}
+        {secDugmesi("☑")}
+        <AracMenusu etiket={`▦${gizliSutunlar.length > 0 ? ` ${gizliSutunlar.length}` : ""}`} ad={`Sütunlar${gizliEki}`}>{sutunPaneli}</AracMenusu>
+        {anaDosyaIdleri.length > 0 && (
+          <AracMenusu etiket="⛶" ad="Kümeleri genişlet / daralt">
+            <div className="px-2 py-1">{kumePaneli}</div>
+          </AracMenusu>
+        )}
+        <AracMenusu etiket="👤" ad="İlgili kişi gösterimi">
+          <div className="px-2 py-1"><IlgiliKisiGorunumSecici /></div>
+        </AracMenusu>
+        <AracMenusu etiket="◐" ad="Satır görünümü ve araç satırı düzeni">
+          <div className="px-2 py-1">{satirPaneli}</div>
+          <div className={bolum}>{duzenPaneli}</div>
+        </AracMenusu>
+      </div>
+    );
+  } else {
+    aracSatiri = (
       <div className="mb-2 flex flex-wrap items-center justify-end gap-2 text-xs">
         {etkinFiltreSayisi > 0 && (
           <>
             <span className="text-white/50">
               Sütun filtresi: {dosyalar.length} / {tumDosyalar.length} dosya gösteriliyor
             </span>
-            <button type="button" onClick={() => filtreleriYaz({})} className="rounded-full px-3 py-1 text-[var(--link)] hover:bg-white/10">
-              Filtreleri temizle ✕
-            </button>
+            {filtreleriTemizle}
           </>
         )}
-        <button
-          type="button"
-          onClick={secimModunuDegistir}
-          aria-pressed={secimModu}
-          className={`rounded-full px-3 py-1 hover:bg-white/10 ${secimModu ? "bg-white/15 font-semibold text-white" : "text-white/60 hover:text-white"}`}
-        >
-          {secimModu ? "Seçimi bitir" : "Seç"}
-        </button>
-        <details className="relative">
-          <summary className="cursor-pointer list-none rounded-full px-3 py-1 text-white/60 hover:bg-white/10 hover:text-white [&::-webkit-details-marker]:hidden">
-            Sütunlar{gizliSutunlar.length > 0 ? ` (${gizliSutunlar.length} gizli)` : ""}
-          </summary>
-          <div className="absolute right-0 z-30 mt-1 w-56 rounded-xl max-md:fixed max-md:inset-x-3 max-md:w-auto max-md:max-h-[60vh] max-md:overflow-y-auto border border-white/20 bg-[var(--yuzey,#1c2432)] p-2 shadow-2xl">
-            <p className="px-2 pb-1 text-xs text-white/40">Sırayı değiştirmek için okları kullanın ya da tablo başlığını sürükleyip bırakın.</p>
-            {siraliSutunlar.map((anahtar, i) => (
-              <div key={anahtar} className="flex items-center gap-1 rounded-lg px-2 py-1 text-sm text-white hover:bg-white/10">
-                <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 py-1">
-                  <input
-                    type="checkbox"
-                    className="onay-kutusu"
-                    checked={!gizliSutunlar.includes(anahtar)}
-                    disabled={anahtar === "kayitNo"}
-                    onChange={() => sutunGizlemeDegistir(anahtar)}
-                  />
-                  <span className="truncate">{sutunEtiketleri[anahtar] ?? anahtar}</span>
-                </label>
-                {(
-                  <>
-                    <button
-                      type="button"
-                      aria-label="Sola taşı"
-                      disabled={i === 0}
-                      onClick={() => sutunKaydir(anahtar, -1)}
-                      className="rounded px-1.5 py-1 text-xs text-white/50 hover:text-white disabled:opacity-25"
-                    >
-                      ↑
-                    </button>
-                    <button
-                      type="button"
-                      aria-label="Sağa taşı"
-                      disabled={i === siraliSutunlar.length - 1}
-                      onClick={() => sutunKaydir(anahtar, 1)}
-                      className="rounded px-1.5 py-1 text-xs text-white/50 hover:text-white disabled:opacity-25"
-                    >
-                      ↓
-                    </button>
-                  </>
-                )}
-              </div>
-            ))}
-            {etiketDuzenlenebilir && kisiSirasi.length > 0 && (
-              <button type="button" onClick={siraVarsayilanYap} className="mt-1 w-full rounded-lg px-2 py-2 text-left text-sm font-semibold text-[var(--link)] hover:bg-white/10">
-                Bu sıralamayı herkes için varsayılan yap
-              </button>
-            )}
-            {varsayilanMesaji && <p className="px-2 py-1 text-xs text-white/60">{varsayilanMesaji}</p>}
-            {kisiSirasi.length > 0 && (
-              <button type="button" onClick={() => siraYaz([])} className="mt-1 w-full rounded-lg px-2 py-2 text-left text-sm text-[var(--link)] hover:bg-white/10">
-                Sıralamayı varsayılana döndür
-              </button>
-            )}
-            {kayitliGenislikler && Object.keys(kayitliGenislikler).length > 0 && (
-              <button type="button" onClick={() => genislikleriYaz({})} className="mt-1 w-full rounded-lg px-2 py-2 text-left text-sm text-[var(--link)] hover:bg-white/10">
-                Sütun genişliklerini otomatiğe döndür
-              </button>
-            )}
-            {gizliSutunlar.length > 0 && (
-              <button type="button" onClick={() => gizlileriYaz([])} className="mt-1 w-full rounded-lg px-2 py-2 text-left text-sm text-[var(--link)] hover:bg-white/10">
-                Tümünü göster
-              </button>
-            )}
-          </div>
-        </details>
-        <IlgiliKisiGorunumSecici />
-        <span className="ml-auto flex flex-wrap items-center gap-1 text-white/50" role="group" aria-label="Liste görünümü">
-          Görünüm:
-          {(["A", "C"] as const).map((g) => (
-            <button
-              key={g}
-              type="button"
-              onClick={() => gorunumDegistir(g)}
-              aria-pressed={gorunum === g}
-              title={g === "A" ? "Sade liste" : "Kenar rengi ve süzgeç çipleri"}
-              className={`rounded-full px-3 py-1 font-medium ${gorunum === g ? "bg-[var(--accent-soft)] text-[#6db8ff]" : "bg-white/[0.06] text-white/70 hover:bg-white/10"}`}
-            >
-              {g}
-            </button>
-          ))}
-          {gorunum === "C" &&
-            ([["hepsi", `Hepsi ${tumDosyalar.length}`], ["acik", `Açık ${tumDosyalar.length - kapaliSayi}`], ["kapali", `Kapalı ${kapaliSayi}`]] as const).map(([k, e]) => (
-              <button
-                key={k}
-                type="button"
-                onClick={() => setAcikKapali(k)}
-                aria-pressed={acikKapali === k}
-                className={`rounded-full px-3 py-1 font-medium ${acikKapali === k ? "bg-[var(--accent-soft)] text-[#6db8ff]" : "bg-white/[0.06] text-white/70 hover:bg-white/10"}`}
-              >
-                {e}
-              </button>
-            ))}
-        </span>
-        {anaDosyaIdleri.length > 0 && (
-          <>
-            <button
-              type="button"
-              onClick={tumunuGenislet}
-              disabled={daraltilmis.size === 0}
-              className="rounded-full px-3 py-1 text-white/60 hover:bg-white/10 hover:text-white disabled:opacity-40 disabled:hover:bg-transparent"
-            >
-              Tümünü genişlet
-            </button>
-            <button
-              type="button"
-              onClick={tumunuDaralt}
-              disabled={daraltilmis.size >= anaDosyaIdleri.length}
-              className="rounded-full px-3 py-1 text-white/60 hover:bg-white/10 hover:text-white disabled:opacity-40 disabled:hover:bg-transparent"
-            >
-              Tümünü daralt
-            </button>
-          </>
-        )}
+        {secDugmesi(secimModu ? "Seçimi bitir" : "Seç")}
+        <AracMenusu etiket={`⚙ Görünüm${gizliSutunlar.length > 0 ? ` (${gizliSutunlar.length} sütun gizli)` : ""}`}>
+          {sutunPaneli}
+          <div className={bolum}><IlgiliKisiGorunumSecici /></div>
+          <div className={bolum}>{satirPaneli}</div>
+          {kumePaneli && <div className={bolum}>{kumePaneli}</div>}
+          <div className={bolum}>{duzenPaneli}</div>
+        </AracMenusu>
+        {acikKapaliCipleri}
       </div>
-      <div className={`glass overflow-x-auto rounded-2xl`}>
+    );
+  }
+
+  return (
+    <>
+      {aracSatiri}
+      <div data-liste={listeTasarimi} className={`glass overflow-x-auto rounded-2xl`}>
         <table
           data-sutun-ayari="kapali"
           className="table-fixed text-left text-sm [@media(pointer:coarse)]:[--ac-sutun:52px]"
@@ -1171,7 +1321,7 @@ export function DosyalarTablosu({
                 {gorunurSutunlar.map((anahtar, sutunIndex) => (
                   <td
                     key={anahtar}
-                    className={`${sutunIndex === 0 ? "pl-2.5 pr-2" : "px-2"} py-1 [@media(pointer:coarse)]:py-1.5 ${anahtar === "konu" ? "text-white/85" : "text-white/60"}`}
+                    className={`${sutunIndex === 0 ? "pl-2.5 pr-2" : "px-2"} py-1 [@media(pointer:coarse)]:py-1 ${anahtar === "konu" ? "text-white/85" : "text-white/60"}`}
                   >
                     {sutunIndex === 0 ? (
                       <div className="flex items-center gap-1">

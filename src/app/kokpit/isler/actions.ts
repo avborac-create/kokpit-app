@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/core/db/prisma";
 import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
 import { pushGonder } from "@/core/bildirim/push";
-import { DURUMLAR, ONCELIKLER, SINIFLAR, TURLER, ZAMAN_BASKILARI } from "./durum";
+import { DURUMLAR, ONCELIKLER, SUREC_ASAMALARI, SINIFLAR, TURLER, ZAMAN_BASKILARI } from "./durum";
 import { PERIYOTLAR } from "./hafta";
 import { isDurumuGunlukle, isSilmeyiGunlukle } from "@/core/gunluk/islem-gunlugu";
 
@@ -363,6 +363,22 @@ export async function sinifDegistir(isId: string, sinif: string) {
   await girisli();
   const s = SINIFLAR.find((x) => x.anahtar === sinif)?.anahtar ?? null;
   await prisma.is.update({ where: { id: isId }, data: { sinif: s, guncellemeTarihi: new Date() } });
+  revalidatePath(`/kokpit/isler/${isId}`);
+  revalidatePath("/kokpit/isler");
+}
+
+// Surukle-birak sirasi. Yalniz "sira" alanini yazar (son degisiklik tarihine dokunmaz); geri alma icin eski degerler ayni yolla yazilir.
+export async function isSirala(siralar: { id: string; sira: number | null }[]) {
+  await girisli();
+  const gecerli = siralar.slice(0, 400).filter((x) => typeof x.id === "string" && (x.sira === null || Number.isInteger(x.sira)));
+  await prisma.$transaction(gecerli.map((x) => prisma.is.updateMany({ where: { id: x.id }, data: { sira: x.sira } })));
+  revalidatePath("/kokpit/isler");
+}
+
+export async function surecAsamasiDegistir(isId: string, asama: string) {
+  await girisli();
+  const a = SUREC_ASAMALARI.find((x) => x.anahtar === asama)?.anahtar ?? null;
+  await prisma.is.update({ where: { id: isId }, data: { surecAsamasi: a, guncellemeTarihi: new Date() } });
   revalidatePath(`/kokpit/isler/${isId}`);
   revalidatePath("/kokpit/isler");
 }

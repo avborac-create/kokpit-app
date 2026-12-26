@@ -1,116 +1,113 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { modulErisimiVarMi } from "@/core/auth/modul-izni";
+import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
+import { silebilirMi } from "@/core/auth/yetki";
 import { prisma } from "@/core/db/prisma";
+import { FINANS_MENUSU } from "@/core/finans-menusu";
+import { adiVarMi, tahsilatKayitlari } from "@/modules/tahsilat/lib/kayitlar";
+import { ArkadaEsitle } from "./arkada-esitle";
 import { kasaOzeti } from "./kasa/kasa-veri";
+import { tl } from "./tahsilat-yonetimi/bicim";
 
-const para = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY", maximumFractionDigits: 0 });
-
-type Kart = { ad: string; aciklama: string; yol: string; aktif: boolean };
-type Grup = { ad: string; ozet: string; renk: string; kartlar: Kart[] };
+type Kart = { ad: string; aciklama: string; yol: string };
+type Grup = { ad: string; kartlar: Kart[] };
 
 // Hesap mantığına göre gruplama: paranın NEREDE durduğu ve KİME ait olduğu.
 const GRUPLAR: Grup[] = [
   {
-    ad: "1 · Büronun varlıkları",
-    ozet: "Büronun elinde fiilen duran para.",
-    renk: "#f2b04c",
+    ad: "Büronun varlıkları",
     kartlar: [
-      { ad: "Kasa / Nakit Yönetimi", aciklama: "Nakit tahsilatlar, personele avans/ödeme, bankaya yatırma, kod bazlı takip ve gün sonu sayımı.", yol: "/kokpit/finans/kasa", aktif: true },
-      { ad: "Para Hesapları", aciklama: "Büro hesabı, nakit kasa ve sigortalı avukatın kişisel hesabı: hangi para nereden çıktı/nereye geldi, büro ile avukat arasındaki mahsup.", yol: "/kokpit/finans/hesaplar", aktif: true },
-      { ad: "Banka", aciklama: "Banka hesapları, hareketler ve mutabakat.", yol: "/kokpit/finans/banka", aktif: false },
+      { ad: "Para Hesapları", aciklama: "Büro hesabı, nakit kasa ve sigortalı avukatın kişisel hesabı: hangi para nereden çıktı/nereye geldi, büro ile avukat arasındaki mahsup.", yol: "/kokpit/finans/hesaplar" },
     ],
   },
   {
-    ad: "2 · Müvekkil emanet hesapları",
-    ozet: "Müvekkile ait olup büroda duran ya da müvekkilden beklenen para; büronun geliri sayılmaz.",
-    renk: "#8b6cf0",
+    ad: "Müvekkil emanet hesapları",
     kartlar: [
-      { ad: "Müvekkil Finansal İlişkiler", aciklama: "Cari hesaplar: para trafiği, masraf, vekalet, bloke para ve dosya bazlı bakiye takibi.", yol: "/kokpit/finans/musteri-iliskileri", aktif: true },
-      { ad: "İadesi Bekleyen Tutarlar", aciklama: "Dosyalarda artan ve müvekkile geri ödenecek paralar (103 - İade Edilecek Tutarlar): kim, hangi dosya, ne kadar bekliyor.", yol: "/kokpit/finans/iade-bekleyenler", aktif: true },
-      { ad: "Müvekkilden Ödeme İste", aciklama: "Tüm müvekkiller tek panelde: İstendi / Geldi rozetleri ve filtre; formu hazırlayıp WhatsApp ya da Outlook ile gönder.", yol: "/kokpit/finans/odeme-iste", aktif: true },
-      { ad: "Müvekkilden İstenen Paralar", aciklama: "İstenen ödemeler: ne zaman istendi, geldi mi, hangi hesaba geldi; para geldi teyidi.", yol: "/kokpit/finans/istenen-paralar", aktif: true },
+      { ad: "Müvekkil Finansal İlişkiler", aciklama: "Cari hesaplar: para trafiği, masraf, vekalet, bloke para ve dosya bazlı bakiye takibi.", yol: "/kokpit/finans/musteri-iliskileri" },
+      { ad: "İadesi Bekleyen Tutarlar", aciklama: "Dosyalarda artan ve müvekkile geri ödenecek paralar (103 - İade Edilecek Tutarlar): kim, hangi dosya, ne kadar bekliyor.", yol: "/kokpit/finans/iade-bekleyenler" },
+      { ad: "Müvekkilden Ödeme İste", aciklama: "Tüm müvekkiller tek panelde: İstendi / Geldi rozetleri ve filtre; formu hazırlayıp WhatsApp ya da Outlook ile gönder.", yol: "/kokpit/finans/odeme-iste" },
+      { ad: "Seçili Dosyalar Alacak Raporu", aciklama: "Elle seçtiğiniz dosyaların toplam harcaması ve bu dosyalar yüzünden müvekkillerden olan alacağımız.", yol: "/kokpit/finans/alacak-raporu" },
+      { ad: "Müvekkilden İstenen Paralar", aciklama: "İstenen ödemeler: ne zaman istendi, geldi mi, hangi hesaba geldi; para geldi teyidi.", yol: "/kokpit/finans/istenen-paralar" },
     ],
   },
   {
-    ad: "3 · Askıdaki tahsilat",
-    ozet: "Gelmiş ama henüz kime/hangi dosyaya ait olduğu kesinleşmemiş para.",
-    renk: "#2fb5c9",
+    ad: "Askıdaki tahsilat",
     kartlar: [
-      { ad: "Para Havuzu", aciklama: "Sahibi belli olmayan para önce havuza girilir; avukattan öğrenilince müvekkile ya da dosyaya aktarılır.", yol: "/kokpit/finans/para-havuzu", aktif: true },
-      { ad: "Teyit bekleyen ödemeler", aciklama: "Dekontla girilmiş, muhasebe teyidi bekleyen gelen ödemeler.", yol: "/kokpit/hizli-veri-girisi/para-trafigi", aktif: true },
-    ],
-  },
-  {
-    ad: "4 · Gelir ve gider",
-    ozet: "Büronun kendi kazancı ve harcamaları.",
-    renk: "#ef6a5b",
-    kartlar: [
-      { ad: "Tahsilat Listesi", aciklama: "Tüm tahsilatların tek listede takibi ve raporu.", yol: "/kokpit/finans/tahsilat-listesi", aktif: false },
-      { ad: "Büro Genel Giderleri", aciklama: "Kira, personel, sabit giderler gibi büronun kendi masrafları.", yol: "/kokpit/finans/buro-giderleri", aktif: false },
+      { ad: "Gelen Paralar", aciklama: "Banka listesini yükleyin: gelen paralar taslak tabloya düşer, dosyaya ya da Para Havuzu'na işlenir.", yol: "/kokpit/finans/tahsilat-yonetimi" },
+      { ad: "Para Havuzu", aciklama: "Sahibi belli olmayan para önce havuza girilir; avukattan öğrenilince müvekkile ya da dosyaya aktarılır.", yol: "/kokpit/finans/para-havuzu" },
+      { ad: "Teyit bekleyen ödemeler", aciklama: "Dekontla girilmiş, muhasebe teyidi bekleyen gelen ödemeler.", yol: "/kokpit/hizli-veri-girisi/para-trafigi" },
     ],
   },
 ];
 
 export default async function FinansSayfasi() {
   if (!(await modulErisimiVarMi("finans"))) redirect("/kokpit");
-  const [kasa, havuzlar, teyitBekleyen] = await Promise.all([
+  const k = await mevcutKullanici();
+  const yonetici = !!k && silebilirMi(k.rol);
+  const [kasa, kayitlar, havuzlar, teyitBekleyen] = await Promise.all([
     kasaOzeti(),
+    tahsilatKayitlari(),
     prisma.paraHavuzuGirisi.findMany({ select: { tutar: true, dagitimlar: { select: { tutar: true } } } }),
     prisma.gelenOdemeKaydi.count({ where: { durum: "TEYIT_BEKLIYOR" } }),
   ]);
   const havuz = havuzlar.reduce((t, g) => t + Number(g.tutar) - g.dagitimlar.reduce((a, d) => a + Number(d.tutar), 0), 0);
-
-  const ozetler = [
-    { ad: "Kasadaki nakit", deger: para.format(kasa.bakiye), renk: "#f2b04c" },
-    { ad: "Havuzda bekleyen", deger: para.format(havuz), renk: "#2fb5c9" },
-    { ad: "Teyit bekleyen ödeme", deger: String(teyitBekleyen), renk: "#8b6cf0" },
-  ];
+  const buAy = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" }).slice(0, 7);
+  const gelen = (liste: string) => tl(kayitlar.reduce((t, k) => t + (k.liste === liste && k.donem === buAy && adiVarMi(k) ? (k.tutar ?? 0) : 0), 0));
+  const sayilar: Record<string, string> = {
+    "/kokpit/finans/tahsilat-yonetimi/tablo": `Bu ay gelen ${gelen("GENEL")}`,
+    "/kokpit/finans/tahsilat-yonetimi/sigorta": `Bu ay gelen ${gelen("SIGORTA")}`,
+    "/kokpit/finans/kasa": kasa.sayimVar ? `Kasada ${tl(kasa.bakiye)}` : "Kasa henüz sayılmadı",
+  };
+  const bekleyen = [havuz > 0.005 && `Para Havuzu'nda ${tl(havuz)}`, teyitBekleyen > 0 && `${teyitBekleyen} teyit bekleyen ödeme`].filter(Boolean).join(", ");
 
   return (
     <div className="mx-auto max-w-4xl pt-3">
-      <h1 className="mb-1 text-2xl font-semibold tracking-tight text-white">Finans / Muhasebe</h1>
-      <p className="mb-5 text-sm text-white/55">
-        Ekranlar paranın nerede durduğuna ve kime ait olduğuna göre gruplandı. Yeni kayıt girmek için sol menüdeki <b>Hızlı Veri Girişi</b>&apos;ni kullanın.
-      </p>
-
-      <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {ozetler.map((o) => (
-          <div key={o.ad} className="glass rounded-2xl p-4">
-            <p className="text-xs font-semibold uppercase tracking-wider text-white/50">{o.ad}</p>
-            <p className="mt-1 text-xl font-semibold tabular-nums" style={{ color: o.renk }}>
-              {o.deger}
-            </p>
-          </div>
+      <h1 className="mb-4 text-2xl font-semibold tracking-tight text-white">Finans</h1>
+      <ArkadaEsitle />
+      <ul className="glass divide-y divide-white/10 rounded-2xl">
+        {FINANS_MENUSU.filter((m) => yonetici || !m.yalnizYonetici).map((m) => (
+          <li key={m.yol}>
+            {m.aktif ? (
+              <Link href={m.yol} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-4 py-3.5 hover:bg-white/[0.06]">
+                <span>
+                  <span className="font-medium text-white">{m.ad}</span>
+                  <span className="block text-sm text-white/55">{m.aciklama}</span>
+                </span>
+                {sayilar[m.yol] && <span className="tabular-nums text-white/85">{sayilar[m.yol]}</span>}
+              </Link>
+            ) : (
+              <span className="flex items-baseline justify-between gap-4 px-4 py-3.5 text-white/45">
+                {m.ad}
+                <span className="text-sm">Hazırlanıyor</span>
+              </span>
+            )}
+          </li>
         ))}
-      </div>
+      </ul>
 
-      <div className="flex flex-col gap-6">
-        {GRUPLAR.map((g) => (
-          <section key={g.ad}>
-            <h2 className="text-sm font-semibold text-white">{g.ad}</h2>
-            <p className="mb-2 text-xs text-white/45">{g.ozet}</p>
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              {g.kartlar.map((k) =>
-                k.aktif ? (
-                  <Link key={k.ad} href={k.yol} className="glass block rounded-2xl border-l-4 p-4 transition-colors hover:bg-white/[0.06]" style={{ borderLeftColor: g.renk }}>
-                    <p className="font-medium text-white">{k.ad}</p>
-                    <p className="mt-1 text-sm text-white/55">{k.aciklama}</p>
-                  </Link>
-                ) : (
-                  <div key={k.ad} className="glass rounded-2xl border-l-4 p-4 opacity-50" style={{ borderLeftColor: g.renk }}>
-                    <div className="flex items-center gap-2">
-                      <p className="font-medium text-white">{k.ad}</p>
-                      <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-xs font-medium text-white/50">Yakında</span>
-                    </div>
-                    <p className="mt-1 text-sm text-white/40">{k.aciklama}</p>
-                  </div>
-                ),
-              )}
-            </div>
-          </section>
-        ))}
-      </div>
+      <details className="mt-5">
+        <summary className="w-fit cursor-pointer text-sm text-white/70 hover:text-white">
+          Diğer finans ekranları{bekleyen && <span className="text-[#f2b04c]"> ({bekleyen})</span>}
+        </summary>
+        <div className="mt-3 flex flex-col gap-5">
+          {GRUPLAR.map((g) => (
+            <section key={g.ad}>
+              <h2 className="mb-1 text-sm font-semibold text-white/80">{g.ad}</h2>
+              <ul className="glass divide-y divide-white/10 rounded-2xl">
+                {g.kartlar.map((k) => (
+                  <li key={k.ad}>
+                    <Link href={k.yol} className="block px-4 py-2.5 hover:bg-white/[0.06]">
+                      <span className="text-sm font-medium text-white/90">{k.ad}</span>
+                      <span className="block text-xs text-white/50">{k.aciklama}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      </details>
     </div>
   );
 }

@@ -8,6 +8,7 @@ import { usePathname } from "next/navigation";
 import { cikisYap } from "@/core/auth/actions";
 import type { BuroRolu, KullaniciRolu } from "@prisma/client";
 import { cantaDegistir } from "@/core/hizli-dosya/actions";
+import { FINANS_MENUSU } from "@/core/finans-menusu";
 import { MODUL_KAYIT_DEFTERI, type ModulTanimi } from "@/core/modul-kayit-defteri";
 import {
   AnaSayfaIkonu,
@@ -27,6 +28,10 @@ import {
   AyarlarIkonu,
   OkKirilimIkonu,
   ReceteIkonu,
+  SmmIkonu,
+  OtopilotIkonu,
+  MasrafFoyuIkonu,
+  InfazHesaplamaIkonu,
 } from "./kenar-cubugu-ikonlari";
 
 // Son acilan modul: ana sayfaya (telefonda menu listesine) donuldugunde menude
@@ -189,7 +194,12 @@ export function KenarCubugu({
           )}
 
           {gorunurMu("finans") && (
-            <MenuBagi modul={modulHaritasi.get("finans")!} ikon={FinansIkonu} renk="#7fae2e" seciliMi={yolda("/kokpit/finans")} />
+            <AnaBaslik ad="Finans" ikon={FinansIkonu} renk="#7fae2e" aktif={yolda("/kokpit/finans")}>
+              {FINANS_MENUSU.filter((m) => m.aktif && (!m.yalnizYonetici || kullaniciRol === "YONETICI")).map((m) => (
+                <MenuBagi key={m.yol} alt modul={{ anahtar: "finans", ad: m.ad, yol: m.yol, aktif: true }} ikon={FinansIkonu} renk="#7fae2e" seciliMi={yolda(m.yol)} />
+              ))}
+              <MenuBagi alt modul={{ anahtar: "finans", ad: "Tüm finans ekranları", yol: "/kokpit/finans", aktif: true }} ikon={FinansIkonu} renk="#7a8597" seciliMi={yol === "/kokpit/finans"} />
+            </AnaBaslik>
           )}
         </Grup>
 
@@ -206,6 +216,18 @@ export function KenarCubugu({
               <div className="mt-1.5 rounded-lg bg-white/[0.04] py-1.5">
                 <Grup>
                   <MenuBagi modul={modulHaritasi.get("receteler")!} ikon={ReceteIkonu} renk="#e0a93d" seciliMi={yolda("/kokpit/receteler")} />
+                  {gorunurMu("otopilot") && (
+                    <MenuBagi modul={modulHaritasi.get("otopilot")!} ikon={OtopilotIkonu} renk="#3dc2b0" seciliMi={yol.startsWith("/kokpit/otopilot")} />
+                  )}
+                  {gorunurMu("smm-hesapla") && (
+                    <MenuBagi modul={modulHaritasi.get("smm-hesapla")!} ikon={SmmIkonu} renk="#8f7ae0" seciliMi={yol.startsWith("/kokpit/smm-hesapla")} />
+                  )}
+                  {gorunurMu("masraf-foyu") && (
+                    <MenuBagi modul={modulHaritasi.get("masraf-foyu")!} ikon={MasrafFoyuIkonu} renk="#e0734d" seciliMi={yol.startsWith("/kokpit/masraf-foyu")} />
+                  )}
+                  {gorunurMu("infaz-hesaplama") && (
+                    <MenuBagi modul={modulHaritasi.get("infaz-hesaplama")!} ikon={InfazHesaplamaIkonu} renk="#6aa8ff" seciliMi={yol.startsWith("/kokpit/infaz-hesaplama")} />
+                  )}
                 </Grup>
               </div>
             </details>
@@ -417,7 +439,7 @@ function MenuBagi({
     </span>
   );
   const gizle = telefondaGizli ? "max-md:hidden " : "";
-  const olcu = `${gizle}menu-satir ${alt ? "h-10 pl-9 pr-3 text-sm md:h-[34px]" : "h-11 px-3 text-base md:h-[38px]"}`;
+  const olcu = `${gizle}menu-satir ${alt ? "menu-satir-alt min-h-10 py-1 pl-9 pr-3 text-sm md:min-h-[34px]" : "h-11 px-3 text-base md:h-[38px]"}`;
 
   if (!modul.aktif) {
     return (
@@ -439,7 +461,7 @@ function MenuBagi({
       className={`${SATIR} ${olcu} ${secili ? seciliSinif : "text-white/85 hover:bg-white/[0.06]"}`}
     >
       {kutu}
-      <span className="flex-1 truncate md:group-data-[dar=true]/menu:hidden">{modul.ad}</span>
+      <span className={`flex-1 ${alt ? "leading-tight" : "truncate"} md:group-data-[dar=true]/menu:hidden`}>{modul.ad}</span>
       {rozetSayisi > 0 && (
         <span className={`menu-rozet ${notrRozet ? "menu-rozet-notr" : ""} min-w-[1.375rem] rounded-full bg-[#e7222e] px-1.5 py-0.5 text-center text-xs font-bold leading-4 text-[#fff] md:group-data-[dar=true]/menu:hidden`}>{rozetSayisi}</span>
       )}

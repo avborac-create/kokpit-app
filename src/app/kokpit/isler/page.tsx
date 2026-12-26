@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { dosyaOzetleri } from "./dosya-ozeti";
+import { eksikTutar } from "@/modules/dava-dosyasi/lib/eksi-bakiye-gorevi";
+import { kapsamOzeti } from "@/modules/dava-dosyasi/lib/cari-sistem";
 import { prisma } from "@/core/db/prisma";
 import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
 import { IsListesi } from "./is-listesi";
@@ -50,10 +53,22 @@ export default async function IslerSayfasi({ searchParams }: { searchParams: Pro
     orderBy: { olusturmaTarihi: "asc" },
     select: { id: true, baslik: true, kaynak: true, vade: true },
   });
-  const eksiUyarilari = eksiIsleri
+  const eksiAcik = eksiIsleri
     .filter((i) => !i.vade || i.vade.toISOString().slice(0, 10) <= bugun)
     .map((i) => ({ id: i.id, baslik: i.baslik.replace(/^Müvekkilden bakiye istenecek:\s*/, ""), dosyaId: (i.kaynak ?? "").split(":")[1] ?? "" }));
-  const eksiErtelenen = eksiIsleri.length - eksiUyarilari.length;
+  const eksiErtelenen = eksiIsleri.length - eksiAcik.length;
+  // Gorevlerin ve uyarilarin dosyalari: otomatik gorevlerde dosya, gorevin kaynagindadir.
+  const gorevDosyasi = (i: { dosyaId: string | null; kaynak: string | null }) => i.dosyaId || (/^(eksi|smm):/.test(i.kaynak ?? "") ? (i.kaynak ?? "").split(":")[1] : "");
+  const dosyalar = await dosyaOzetleri([...isler.map(gorevDosyasi), ...eksiAcik.map((u) => u.dosyaId), ...smmUyarilari.map((u) => u.dosyaId)].filter(Boolean));
+  // Istenecek tutar uyarida canli hesaplanir (gorev acildigi gunku tutar degil).
+  const eksiUyarilari = await Promise.all(
+    eksiAcik.map(async (u) => {
+      const musteriler = await prisma.cariHareketi.findMany({ where: { dosyaId: u.dosyaId }, distinct: ["musteriId"], select: { musteriId: true } });
+      let tutar = 0;
+      for (const m of musteriler) tutar += eksikTutar((await kapsamOzeti({ musteriId: m.musteriId, dosyaId: u.dosyaId })).hesaplar);
+      return { ...u, dosya: dosyalar.get(u.dosyaId), tutar };
+    }),
+  );
   // Teyit bekleyen dekont gorevleri: sorumlusuna ve finans yetkililerine/yoneticiye gorunur.
   const dekontTum = await prisma.is.findMany({
     where: { kaynak: { startsWith: "dekont:" }, durum: { not: "TAMAMLANDI" } },
@@ -101,19 +116,10 @@ export default async function IslerSayfasi({ searchParams }: { searchParams: Pro
 
   return (
     <div className={detay ? "xl:pr-[var(--yan-panel-w,500px)]" : ""}>
-    <div className="max-w-7xl pt-3">
-      <div className="flex flex-wrap items-center gap-3">
+    <div className="max-w-7xl pt-3 md:px-6">
+      <div className="flex flex-wrap items-center gap-3 max-md:mb-3">
         <h1 className="text-3xl font-bold tracking-tight text-white md:text-2xl md:font-semibold">Görevler</h1>
-        <div className="ml-auto">
-          <DekontGonder kisiler={kisiler} varsayilanId={dekontVarsayilanId} />
-        </div>
-        {k && sistemYoneticisiMi(k.rol) && (
-          <Link href="/kokpit/isler/yonetim" className="rounded-lg border border-[var(--accent)]/50 bg-[var(--accent)]/15 px-3 py-1.5 text-sm font-semibold text-white hover:bg-[var(--accent)]/25">
-            Görev Yönetimi (yönetici)
-          </Link>
-        )}
       </div>
-      <p className="mb-5 mt-1 text-sm text-white/60 max-md:hidden">Sizden beklenen her şey burada. Görünümü (liste ya da kanban) kendiniz seçebilirsiniz; bir göreve tıklayınca sağda ayrıntısı açılır.</p>
       {dekontIsleri.length > 0 && (
         <section aria-label="Teyit bekleyen dekontlar" className="mb-5 overflow-hidden rounded-xl border border-[var(--glass-cizgi)] bg-[var(--yuzey)]">
           <h2 className="flex items-center gap-2 border-b border-[var(--glass-cizgi)] px-4 py-3 text-base font-semibold text-white">
@@ -136,11 +142,49 @@ export default async function IslerSayfasi({ searchParams }: { searchParams: Pro
           </ul>
         </section>
       )}
-      <OdakKutusu
-        bugun={bugun}
-        kartlar={odaklar.map((o) => ({ id: o.is.id, baslik: o.is.baslik, durum: o.is.durum, tur: o.is.tur, vade: o.is.vade ? o.is.vade.toISOString().slice(0, 10) : "", maddeToplam: o.is.maddeler.length, maddeTamam: o.is.maddeler.filter((m) => m.tamam).length, sorumluAd: o.is.sorumluId ? (ad.get(o.is.sorumluId) ?? "—") : "Atanmadı" }))}
-      />
       <IsListesi
+        delegasyonNotu={
+          delegasyonlar.length > 0 ? (
+        <section aria-label="Delegasyon" className="mt-3 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-white/70">
+          <p className="font-semibold text-white/85">Delegasyon <span className="ml-1 rounded-full bg-white/10 px-2 text-xs font-normal">{delegasyonlar.length}</span></p>
+          <p className="mt-0.5 text-xs text-white/50">
+            {ad.get(delegasyonlar[0].sorumluId ?? "") ?? "Finans yetkilisi"} adına devredildi; serbest meslek makbuzu kesilmesi bekleniyor. Bu bir göreviniz değildir.
+          </p>
+          <ul className="mt-1.5 flex flex-col gap-0.5 text-xs text-white/60">
+            {delegasyonlar.map((i) => (
+              <li key={i.id}>• {i.baslik.replace(/^SMM kesilecek:s*/, "")}</li>
+            ))}
+          </ul>
+        </section>
+          ) : null
+        }
+        yonetici={!!k && sistemYoneticisiMi(k.rol)}
+        klasikUst={
+          <div className="flex w-full flex-col gap-3">
+            <div className="flex flex-wrap justify-end gap-3">
+              <DekontGonder kisiler={kisiler} varsayilanId={dekontVarsayilanId} />
+              {k && sistemYoneticisiMi(k.rol) && (
+                <Link href="/kokpit/isler/yonetim" className="rounded-lg border border-[var(--accent)]/50 bg-[var(--accent)]/15 px-3 py-1.5 text-sm font-semibold text-white hover:bg-[var(--accent)]/25">
+                  Görev Yönetimi (yönetici)
+                </Link>
+              )}
+            </div>
+            <OdakKutusu
+              bugun={bugun}
+              kartlar={odaklar.map((o) => ({ id: o.is.id, baslik: o.is.baslik, durum: o.is.durum, tur: o.is.tur, vade: o.is.vade ? o.is.vade.toISOString().slice(0, 10) : "", maddeToplam: o.is.maddeler.length, maddeTamam: o.is.maddeler.filter((m) => m.tamam).length, sorumluAd: o.is.sorumluId ? (ad.get(o.is.sorumluId) ?? "—") : "Atanmadı" }))}
+            />
+          </div>
+        }
+        ustDugmeler={
+          <>
+            <DekontGonder kisiler={kisiler} varsayilanId={dekontVarsayilanId} />
+            {k && sistemYoneticisiMi(k.rol) && (
+              <Link href="/kokpit/isler/yonetim" className="rounded-lg border border-[var(--accent)]/50 bg-[var(--accent)]/15 px-3 py-1.5 text-sm font-semibold text-white">
+                Görev Yönetimi (yönetici)
+              </Link>
+            )}
+          </>
+        }
         odakIdleri={[...odakIdleri]}
         benimId={k?.kullaniciId ?? ""}
         secili={secili}
@@ -148,7 +192,7 @@ export default async function IslerSayfasi({ searchParams }: { searchParams: Pro
         yargiTurleri={yargiTurleri}
         bugun={bugun}
         takvimOgeleri={takvimOgeleri}
-        smmUyarilari={smmUyarilari}
+        smmUyarilari={smmUyarilari.map((u) => ({ ...u, dosya: dosyalar.get(u.dosyaId) }))}
         eksiUyarilari={eksiUyarilari}
         eksiErtelenen={eksiErtelenen}
         seciliId={detay ? seciliId : undefined}
@@ -164,9 +208,12 @@ export default async function IslerSayfasi({ searchParams }: { searchParams: Pro
           maddeToplam: i.maddeler.length,
           maddeTamam: i.maddeler.filter((m) => m.tamam).length,
           dosyaId: i.dosyaId ?? "",
+          dosya: dosyalar.get(gorevDosyasi(i)),
           tur: i.tur,
           sinif: i.sinif ?? "",
           oncelik: i.oncelik ?? "",
+          surecAsamasi: i.surecAsamasi ?? "",
+          sira: i.sira,
           hedef: i.haftalikHedef ?? 0,
           periyot: i.periyot,
           zamanBaskisi: i.zamanBaskisi ?? "",
@@ -178,19 +225,6 @@ export default async function IslerSayfasi({ searchParams }: { searchParams: Pro
           tarih: i.guncellemeTarihi.toLocaleDateString("tr-TR", { day: "numeric", month: "long", timeZone: "Europe/Istanbul" }),
         }))}
       />
-      {delegasyonlar.length > 0 && (
-        <section aria-label="Delegasyon" className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-white/70">
-          <p className="font-semibold text-white/85">Delegasyon <span className="ml-1 rounded-full bg-white/10 px-2 text-xs font-normal">{delegasyonlar.length}</span></p>
-          <p className="mt-0.5 text-xs text-white/50">
-            {ad.get(delegasyonlar[0].sorumluId ?? "") ?? "Finans yetkilisi"} adına devredildi; serbest meslek makbuzu kesilmesi bekleniyor. Bu bir göreviniz değildir.
-          </p>
-          <ul className="mt-1.5 flex flex-col gap-0.5 text-xs text-white/60">
-            {delegasyonlar.map((i) => (
-              <li key={i.id}>• {i.baslik.replace(/^SMM kesilecek:s*/, "")}</li>
-            ))}
-          </ul>
-        </section>
-      )}
       {detay && (
         <>
           <Link href={kapatHref} aria-label="Paneli kapat" className="fixed inset-0 z-40 bg-black/50 xl:hidden" />

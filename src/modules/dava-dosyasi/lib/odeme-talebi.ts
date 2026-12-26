@@ -1,3 +1,4 @@
+import { turAdi } from "@/modules/dava-dosyasi/lib/harcama-turu";
 import { prisma } from "@/core/db/prisma";
 import { dosyaEtiketiYaz, kapsamOzeti, muvekkilDosyalari } from "@/modules/dava-dosyasi/lib/cari-sistem";
 
@@ -131,7 +132,7 @@ export async function masrafDokumu(musteriId: string, dosyaIdleri?: string[]): P
     // Belgede dosya, birim adi ve esas numarasiyla yazilir (ör. "Bursa 18. İş Mahkemesi 2026/213"); bilgi yoksa KN numarasi.
     dosya: [m.dosya.birimAdi, m.dosya.dosyaNo].filter(Boolean).join(" ") || dosyaEtiketiYaz(m.dosya),
     tarih: m.tarih.toISOString().slice(0, 10),
-    tur: m.tur.etiket,
+    tur: turAdi(m),
     aciklama: m.aciklama,
     tutar: para2(Number(m.tutar)),
   }));
