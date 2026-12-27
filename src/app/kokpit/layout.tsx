@@ -1,5 +1,6 @@
 import { MetinDuzeniDinleyici } from "@/core/metin/metin-duzeni-dinleyici";
 import { Suspense } from "react";
+import { YaziDuzenlemeSaglayici } from "@/core/yazi-duzenleme/yazi-baglami";
 import { KokpitKabuk } from "./kokpit-kabuk";
 import { KenarCubuguVerisi, UstBilgiVerisi, EmpatiYapVerisi } from "./kokpit-kabuk-verisi";
 import { AltSekmelerVerisi } from "./alt-sekmeler-verisi";
@@ -17,6 +18,7 @@ import { GunlukBasligi, GunlukCubugu } from "@/core/gunluk/gunluk-verisi";
 // onlari beklemeden akar.
 export default function KokpitLayout({ children }: { children: React.ReactNode }) {
   return (
+    <YaziDuzenlemeSaglayici>
     <KokpitKabuk
       kenarCubugu={
         <Suspense fallback={<KenarCubuguIskeleti />}>
@@ -50,6 +52,7 @@ export default function KokpitLayout({ children }: { children: React.ReactNode }
       </Suspense>
       {children}
     </KokpitKabuk>
+    </YaziDuzenlemeSaglayici>
   );
 }
 
