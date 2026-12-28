@@ -6,7 +6,7 @@ import { DurusmaListesi } from "@/modules/durusma-listesi/components/durusma-lis
 import { durusmaSatirlari } from "@/modules/durusma-listesi/lib/veri";
 import { aralik, DILEKCE_GEREKSIZ, DILEKCE_TURLERI, gunEkle, gunGecerliMi, istanbulBugun } from "@/modules/durusma-listesi/lib/ortak";
 
-export const metadata = { title: "Duruşma Listesi" };
+export const metadata = { title: "Duruşma Listeleri" };
 
 const dugme = "rounded-full border border-white/15 px-3 py-1 text-sm text-white/70 hover:bg-white/10 hover:text-white";
 const aktif = "rounded-full border border-transparent bg-[var(--accent)] px-3 py-1 text-sm text-white";
@@ -45,7 +45,7 @@ export default async function DurusmaListesiSayfasi({ searchParams }: { searchPa
 
   return (
     <div className="pt-3">
-      <h1 className="mb-3 text-2xl font-semibold tracking-tight text-white">Duruşma Listesi</h1>
+      <h1 className="mb-3 text-2xl font-semibold tracking-tight text-white">Duruşma Listeleri</h1>
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <Link href={yol({ g: "hafta" })} className={gorunum === "hafta" ? aktif : dugme}>Hafta</Link>
         <Link href={yol({ g: "gun" })} className={gorunum === "gun" ? aktif : dugme}>Gün</Link>
