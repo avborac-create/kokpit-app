@@ -17,6 +17,8 @@ Font.registerHyphenationCallback((kelime) => [kelime]);
 export type TakipTalebiBelgesi = {
   daire: string;
   dosyaNo: string;
+  /** Acik bir takibe bagli ek takip: baslik "EK TAKİP TALEBİ" olur, daire ve esas no zorunludur. */
+  ek?: boolean;
   /** Her oge bir satir; `kalin` unvan ve adlar icin. */
   alacakli: { metin: string; kalin?: boolean }[];
   borclular: { metin: string; kalin?: boolean }[][];
@@ -72,12 +74,14 @@ export function TakipTalebiPdf({ b }: { b: TakipTalebiBelgesi }) {
   const toplam = para(b.satirlar.reduce((t, x) => t + x.tutar, 0));
   // Toplam tutar metnin basinda ise kalin yazilir.
   const kalinBas = b.talepMetni.startsWith(`${toplam} TL`) ? `${toplam} TL` : "";
+  if (b.ek && !(b.daire && b.dosyaNo)) throw new Error("Ek takip talebinde icra dairesi ve esas numarası yazılmalı.");
+  const baslik = b.ek ? "EK TAKİP TALEBİ" : "TAKİP TALEBİ";
   return (
-    <Document title={`Takip Talebi ${b.dosyaNo}`}>
+    <Document title={`${b.ek ? "Ek " : ""}Takip Talebi ${b.dosyaNo}`}>
       <Page size="A4" style={s.sayfa}>
         <View style={s.ust}>
           <Text>
-            <Text style={s.baslik}>TAKİP TALEBİ :</Text>
+            <Text style={s.baslik}>{baslik} :</Text>
             <Text style={s.no}>
               {"   "}
               {[b.daire, b.dosyaNo].filter(Boolean).join(", ")}
