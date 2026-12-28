@@ -14,6 +14,7 @@ import {
   AnaSayfaIkonu,
   TakvimIkonu,
   DurusmaListesiIkonu,
+  TakvimGrubuIkonu,
   GorevlerIkonu,
   MuvekkillerIkonu,
   DosyalarIkonu,
@@ -141,7 +142,7 @@ export function KenarCubugu({
 
           {/* Kullanici istegi (28 Ara): "Takvim" basligi altinda Buro Takvimi ve Duruşma Listeleri. Gorevler ayri ana ogedir. */}
           {gorunurMu("buro-takvimi") && (
-            <AnaBaslik ad="Takvim" ikon={TakvimIkonu} renk="#f97316" aktif={yolda("/kokpit/takvim", "/kokpit/durusma-listesi")}>
+            <AnaBaslik ad="Takvim" ikon={TakvimGrubuIkonu} renk="#c026d3" aktif={yolda("/kokpit/takvim", "/kokpit/durusma-listesi")}>
               <MenuBagi alt modul={modulHaritasi.get("buro-takvimi")!} ikon={TakvimIkonu} renk="#f97316" seciliMi={yolda("/kokpit/takvim")} />
               <MenuBagi alt modul={{ anahtar: "buro-takvimi", ad: "Duruşma Listeleri", yol: "/kokpit/durusma-listesi", aktif: true }} ikon={DurusmaListesiIkonu} renk="#6366f1" seciliMi={yolda("/kokpit/durusma-listesi")} />
             </AnaBaslik>

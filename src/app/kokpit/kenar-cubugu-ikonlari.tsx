@@ -23,6 +23,16 @@ export function TakvimIkonu(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+// "Takvim" basligi: altindaki Buro Takvimi simgesinden ayirt edilsin diye saatli takvim.
+export function TakvimGrubuIkonu(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Dolu {...props}>
+      <path d="M5.5 3A2.5 2.5 0 0 0 3 5.5V6h14v-.5A2.5 2.5 0 0 0 14.5 3zM3 7h14v2.3A5.5 5.5 0 0 0 9.6 17H5.5A2.5 2.5 0 0 1 3 14.5z" />
+      <path d="M14.5 10a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9m0 2a.6.6 0 0 0-.6.6v2.15c0 .16.06.31.18.42l1.3 1.3a.6.6 0 0 0 .85-.85l-1.13-1.12v-1.9a.6.6 0 0 0-.6-.6" />
+    </Dolu>
+  );
+}
+
 export function DurusmaListesiIkonu(props: SVGProps<SVGSVGElement>) {
   return (
     <Dolu {...props}>
