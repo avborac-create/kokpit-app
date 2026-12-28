@@ -29,7 +29,7 @@ export type Takip = {
   takipTarihi: string;
   /** Doluysa ilamli para alacagi takibidir (Ornek 4-5). */
   ilam?: Ilam;
-  /** Talep metnine takibe ozgu ek (ornek: mutesselsil olmayan borclularin paylari). */
+  /** Talep metninin sonuna takibe ozgu ek (ornek: mutesselsil olmayan borclularin paylari). */
   talepEki?: string;
   /** Doluysa takip cekle kambiyo takibidir (Ornek 10). */
   cek?: Cek;
@@ -136,14 +136,14 @@ function guncelOran(takipTarihi: string, turu: FaizTuru): number {
 const faizlidir = (k: AlacakKalemi) => !k.tur || k.tur === "ASIL" || k.tur === "YARGILAMA_GIDERI";
 
 /** ekCumle: takip turune ozgu ek (ornek: cekte "tazminat ve komisyondan yalniz kesideci ve aval veren sorumludur"). */
-export function talepMetni(takipMiktari: number, kalemler: AlacakKalemi[], takipTarihi: string, ekCumle = ""): string {
+export function talepMetni(takipMiktari: number, kalemler: AlacakKalemi[], takipTarihi: string, ekCumle = "", sonEk = ""): string {
   const parcalar = kalemler.filter(faizlidir).map((k, i) => {
     const oran = String(guncelOran(takipTarihi, k.faizTuru)).replace(".", ",");
     return `${para(k.tutar)} TL ${k.ad ?? kalemAdi(i)}'a takipten sonra işleyecek DEĞİŞEN ORANLARDA ${FAIZ_UYAP[k.faizTuru].kisa} (% ${oran})`;
   });
   const son = parcalar.pop();
   const liste = parcalar.length ? `${parcalar.join(", ")} ve ${son}` : son;
-  return `${para(takipMiktari)} TL Toplam Alacağın İcra Masrafları, Vekalet Ücreti ve ${liste} faizi ile (hesapta hata ve fazlaya ilişkin hakları saklı tutarak ve tahsilde tekerrür olmamak kaydıyla) tahsili istemidir.${ekCumle ? ` ${ekCumle}` : ""} (Türk Borçlar Kanunu 100. madde gereği yapılacak kısmi ödemeler öncelikle alacağın faiz ve fer'ilerine sayılacaktır.)`;
+  return `${para(takipMiktari)} TL Toplam Alacağın İcra Masrafları, Vekalet Ücreti ve ${liste} faizi ile (hesapta hata ve fazlaya ilişkin hakları saklı tutarak ve tahsilde tekerrür olmamak kaydıyla) tahsili istemidir.${ekCumle ? ` ${ekCumle}` : ""} (Türk Borçlar Kanunu 100. madde gereği yapılacak kısmi ödemeler öncelikle alacağın faiz ve fer'ilerine sayılacaktır.)${sonEk ? ` ${sonEk}` : ""}`;
 }
 
 export const belgeAciklamasi = (kalemler: AlacakKalemi[]) =>
@@ -225,7 +225,7 @@ export function uyapXmlUret(t: Takip): string {
     `  <dosyalar>`,
     `    <dosya ${nit({
       dosyaTuru: "0", takipTuru: t.ilam ? "0" : "1", takipYolu: t.cek ? "3" : t.ilam ? "1" : "0", takipSekli: "0",
-      alacaklininTalepEttigiHak: t.talepMetni?.trim() || talepMetni(h.takipMiktari, t.kalemler, t.takipTarihi, [t.cek ? CEK_SORUMLULUK : "", t.talepEki?.trim()].filter(Boolean).join(" ")),
+      alacaklininTalepEttigiHak: t.talepMetni?.trim() || talepMetni(h.takipMiktari, t.kalemler, t.takipTarihi, t.cek ? CEK_SORUMLULUK : "", t.talepEki?.trim()),
       aciklama48e9: t.cek ? "H A C İ Z (KAMBİYO) (Örnek 10)" : t.ilam ? "H A C İ Z (Örnek 4-5)" : "H A C İ Z (Örnek 7)", aciklama48e5: "", BK84MaddeUygulansin: "E", BSMVUygulansin: "H",
       rehinIpotek15Aciklama: "", KKDFUygulansin: "H", dosyaBelirleyicisi: tarafAdi(t.borclular[0]),
       dosyaTipi: "Genel İcra Dairesi", mahiyetKodu: t.cek || t.ilam ? "4045" : "1407",
