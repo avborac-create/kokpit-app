@@ -1,6 +1,7 @@
 "use client";
 
 import { SatirYildizi } from "@/core/hizli-dosya/canta-deposu";
+import { SUZGEC_GORUNUMLERI, suzgecGorunumuYaz, useSuzgecGorunumu } from "./suzgec-gorunumu";
 import { Fragment, useSyncExternalStore, useState, useEffect, useRef, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -698,6 +699,7 @@ export function DosyalarTablosu({
     setDuzen(k);
     window.localStorage.setItem("dosyalar-arac-satiri", k);
   }
+  const suzgecGorunumu = useSuzgecGorunumu();
   const [acikKapali, setAcikKapali] = useState<"hepsi" | "acik" | "kapali">("hepsi");
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- cihazda saklanan seçim yalnızca istemcide okunabilir
@@ -1017,6 +1019,16 @@ export function DosyalarTablosu({
   }
   const satirPaneli = (
     <div>
+      <div className="md:hidden">
+        <p className="pb-1 text-xs font-semibold text-white/70">Süzgeç alanı (yalnız bu cihaz)</p>
+        <div className="mb-2 flex flex-wrap gap-1" role="group" aria-label="Süzgeç alanı">
+          {SUZGEC_GORUNUMLERI.map((g) => (
+            <button key={g.kod} type="button" title={g.ipucu} onClick={() => suzgecGorunumuYaz(g.kod)} aria-pressed={suzgecGorunumu === g.kod} className={secenekSinifi(suzgecGorunumu === g.kod)}>
+              {g.ad}
+            </button>
+          ))}
+        </div>
+      </div>
       <p className="pb-1 text-xs font-semibold text-white/70">Liste tasarımı (yalnız bu cihaz)</p>
       <div className="mb-2 flex flex-wrap gap-1" role="group" aria-label="Liste tasarımı">
         {LISTE_TASARIMLARI.map((t) => (
