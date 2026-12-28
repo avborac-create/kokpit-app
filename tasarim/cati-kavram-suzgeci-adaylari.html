@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Çatı Kavram süzgeci adayları</title>
+<meta name="claude:search" content="Telefon görünümünde Çatı Kavram seçim kutusu için tıklanabilir tasarım adayları. Mevcut hal ile A, B, C adayları arasında geçiş yapılır; liste uydurma örneklerden oluşur. Koyu mod.">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#1b222c;color:rgba(255,255,255,.92);font:15px/1.45 system-ui,sans-serif;padding:16px}
+main{max-width:393px;margin:0 auto}
+h1{font-size:18px;margin:0 0 4px}
+.sok{color:rgba(255,255,255,.6);font-size:13px;margin:0 0 12px}
+.sec{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;background:rgba(255,255,255,.06);border:0;border-radius:999px;padding:8px 4px;font-size:13px}
+.sec button[aria-pressed=true]{background:rgba(63,127,203,.35);color:#cfe4ff;font-weight:700}
+.tel{border:1px solid rgba(255,255,255,.16);border-radius:22px;padding:14px 12px;background:#202834;position:relative;overflow:hidden;min-height:400px}
+.bas{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.bas b{font-size:22px}
+.yeni{background:#3f7fcb;border-radius:999px;padding:10px 16px;font-weight:700;font-size:14px}
+.ara{width:100%;height:40px;border:0;border-left:4px solid rgba(255,255,255,.2);border-radius:999px;background:rgba(255,255,255,.07);padding:0 14px;font-size:14px;margin-bottom:6px}
+.satir{display:flex;gap:8px;align-items:center}
+.kutu{flex:1;min-width:0;height:36px;border:0;border-left:4px solid rgba(255,255,255,.22);border-radius:0;background:rgba(255,255,255,.07);padding:0 6px;font-size:14px;color-scheme:dark;appearance:none;-webkit-appearance:none;text-overflow:ellipsis}
+.link{color:#6db8ff;font-size:12px;white-space:nowrap}
+.cmk{text-align:right;font-size:12px;color:rgba(255,255,255,.7);margin:6px 0 10px}
+.alan{flex:1;min-width:0;position:relative}
+.alan .kutu{width:100%}
+.isaret{outline:2px dashed #f5b942;outline-offset:3px}
+.etk .kutu{height:44px;padding:14px 8px 0;font-weight:600}
+.etk small{position:absolute;left:10px;top:4px;font-size:9px;letter-spacing:.02em;white-space:nowrap;font-weight:700;color:rgba(255,255,255,.55);pointer-events:none}
+.cip{width:100%;height:36px;border:1px solid rgba(255,255,255,.22);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 10px}
+.secili{outline:2px solid #3f7fcb;background-color:rgba(63,127,203,.24)}
+.dosya{border-top:1px solid rgba(255,255,255,.1);padding:8px 2px;font-size:13px}
+.dosya span{display:block;color:rgba(255,255,255,.55);font-size:12px}
+.sayfa{position:absolute;left:0;right:0;bottom:0;background:#2b3442;border-radius:18px 18px 0 0;padding:12px;box-shadow:0 -12px 40px rgba(0,0,0,.6);z-index:2}
+.sayfa button{display:block;width:100%;text-align:left;border-radius:10px;padding:12px;margin-top:6px;font-size:15px}
+.not{font-size:13px;background:rgba(255,255,255,.06);border-radius:12px;padding:10px 12px;margin-top:12px}
+[hidden]{display:none!important}
+</style></head><body><main>
+<h1>Çatı Kavram süzgeci</h1>
+<p class="sok">Yalnız sarı çerçeveli kutu değişiyor; ekranın geri kalanı aynı. Dosyalar uydurma örnektir.</p>
+<div class="sec" role="group" aria-label="Aday">
+<button data-a="M">Mevcut</button><button data-a="A">A</button><button data-a="B">B</button><button data-a="C">C</button></div>
+<div class="tel">
+<div class="bas"><b>Dosyalar</b><span class="yeni">+ Yeni Dosya</span></div>
+<input class="ara" placeholder="Müvekkil, karşı taraf, büro no…" aria-label="Arama" disabled>
+<div class="satir">
+<select class="kutu" aria-label="Durum"><option>Tüm durumlar</option></select>
+<div class="alan isaret" id="alan"></div>
+<span class="link">Çatı Kavramları düzenle</span></div>
+<div class="cmk">☐ CMK dahil</div>
+<div id="liste"></div>
+<div class="sayfa" id="sayfa" hidden></div>
+</div>
+<div class="not" id="not"></div>
+<p class="sok" style="margin-top:12px">Beğendiğiniz harfi yazmanız yeterli (ör. “B”). İşaretlediğiniz yer bu kutu değilse ya da başka parçalar da varsa ekran görüntüsünü sohbete ekleyin.</p>
+</main><script>
+const KAVRAM=["Örnek İnşaat Uyuşmazlığı","Örnek Miras Paylaşımı"];
+const DOSYA=[["Örnek dosya 1","Asliye Hukuk · Açık",0],["Örnek dosya 2","İcra · Açık",0],["Örnek dosya 3","Sulh Hukuk · Açık",1],["Örnek dosya 4","İş Mahkemesi · Kapalı",-1]];
+const NOT={M:"<b>Mevcut:</b> dar telefonda kutu “Çatı K…” diye kesiliyor; ne seçili olduğu okunmuyor.",
+A:"<b>A · Kısa ad:</b> aynı kutu, “Çatı: Tümü” yazar; seçince yalnız kavramın adı görünür. En az değişiklik. Uzun adlar yine kesilebilir.<br>Ofiste: kutuya dokunur, telefonun seçim listesinden seçerim.",
+B:"<b>B · Üstte başlık:</b> “ÇATI KAVRAM” küçük başlık, altında seçilen değer. Kutunun ne olduğu her zaman görünür. Uzun kavram adları yine kesilir. Kutu 8 piksel yükselir.<br>Ofiste: kutuya dokunur, listeden seçerim.",
+C:"<b>C · Düğme ve alt liste:</b> yuvarlak düğme; dokununca alttan liste açılır, uzun adlar tam okunur. “Düzenle” bağlantısı da listede bulunur. En büyük değişiklik.<br>Ofiste: dokunur, adı tam okuyup seçerim."};
+let aday="A",sec=-1;
+const $=id=>document.getElementById(id);
+function ciz(){
+ document.querySelectorAll(".sec button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.a===aday));
+ const al=$("alan");al.className="alan isaret"+(aday==="B"?" etk":"");
+ if(aday==="C"){al.innerHTML=`<button class="cip${sec>=0?" secili":""}" id="ac"></button>`;$("ac").textContent=(sec<0?"Çatı: Tümü":KAVRAM[sec])+" ▾";$("ac").onclick=()=>ac(true)}
+ else{const bos={M:"Çatı Kavram: tümü",A:"Çatı: Tümü",B:"Tümü"}[aday];
+  al.innerHTML=(aday==="B"?"<small>ÇATI KAVRAM</small>":"")+`<select class="kutu${sec>=0?" secili":""}" aria-label="Çatı Kavram"><option value="-1">${bos}</option>${KAVRAM.map((k,i)=>`<option value="${i}">${aday==="M"?"Çatı Kavram: ":""}${k}</option>`).join("")}</select>`;
+  const s=al.querySelector("select");s.value=sec;s.onchange=()=>{sec=+s.value;ciz()}}
+ const l=DOSYA.filter(d=>sec<0||d[2]===sec);
+ $("liste").innerHTML=(sec>=0?`<div class="sok">⚠ Liste filtreli: ${l.length} dosya · geri almak için “Tümü”yü seçin</div>`:"")+l.map(d=>`<div class="dosya">${d[0]}<span>${d[1]}</span></div>`).join("");
+ $("not").innerHTML=NOT[aday];
+}
+function ac(v){const s=$("sayfa");s.hidden=!v;if(!v)return;
+ s.innerHTML="<b>Çatı Kavram</b>"+["Tümü",...KAVRAM].map((k,i)=>`<button data-i="${i-1}">${i-1===sec?"✓ ":""}${k}</button>`).join("")+'<button data-k="1" class="link">Çatı Kavramları düzenle</button>';
+ s.querySelectorAll("button").forEach(b=>b.onclick=()=>{if(!b.dataset.k)sec=+b.dataset.i;ac(false);ciz()})}
+document.querySelectorAll(".sec button").forEach(b=>b.onclick=()=>{aday=b.dataset.a;ac(false);ciz()});
+ciz();
+</script></body></html>
