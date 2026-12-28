@@ -89,14 +89,15 @@ function guncelOran(takipTarihi: string): string {
   return String(donem[1]).replace(".", ",");
 }
 
-export function talepMetni(takipMiktari: number, kalemler: AlacakKalemi[], takipTarihi: string): string {
+/** ekCumle: takip turune ozgu ek (ornek: cekte "tazminat ve komisyondan yalniz kesideci ve aval veren sorumludur"). */
+export function talepMetni(takipMiktari: number, kalemler: AlacakKalemi[], takipTarihi: string, ekCumle = ""): string {
   const oran = guncelOran(takipTarihi);
   const parcalar = kalemler.map(
     (k, i) => `${para(k.tutar)} TL ${kalemAdi(i)}'a takipten sonra işleyecek DEĞİŞEN ORANLARDA Avans (% ${oran})`,
   );
   const son = parcalar.pop();
   const liste = parcalar.length ? `${parcalar.join(", ")} ve ${son}` : son;
-  return `${para(takipMiktari)} TL Toplam Alacağın İcra Masrafları, Vekalet Ücreti ve ${liste} faizi ile (hesapta hata ve fazlaya ilişkin hakları saklı tutarak ve tahsilde tekerrür olmamak kaydıyla) tahsili istemidir. (Türk Borçlar Kanunu 100. madde gereği yapılacak kısmi ödemeler öncelikle alacağın faiz ve fer'ilerine sayılacaktır.)`;
+  return `${para(takipMiktari)} TL Toplam Alacağın İcra Masrafları, Vekalet Ücreti ve ${liste} faizi ile (hesapta hata ve fazlaya ilişkin hakları saklı tutarak ve tahsilde tekerrür olmamak kaydıyla) tahsili istemidir.${ekCumle ? ` ${ekCumle}` : ""} (Türk Borçlar Kanunu 100. madde gereği yapılacak kısmi ödemeler öncelikle alacağın faiz ve fer'ilerine sayılacaktır.)`;
 }
 
 export const belgeAciklamasi = (kalemler: AlacakKalemi[]) =>
