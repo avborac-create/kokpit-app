@@ -5,7 +5,15 @@ import { faizHesapla, kurus, type FaizTuru } from "./faiz";
 
 export type AlacakKalemi = {
   tutar: number;
-  faizTuru: FaizTuru;
+  /** DIGER: oran sozlesme vb. kaynaktan elle girilir. */
+  faizTuru: FaizTuru | "DIGER";
+  faizOrani?: number;
+  /** Takipten sonra faiz istenmeyen kalem. */
+  faizsiz?: boolean;
+  /** Takip sonrasi faiz baslangici takip tarihinden farkliysa. */
+  sonrakiFaizBaslangic?: string;
+  /** Kalemin bagli oldugu dayanagin sirasi (0'dan). */
+  dayanak?: number;
   /** yyyy-aa-gg. Bos ise takip oncesi faiz istenmez. */
   faizBaslangic?: string;
   /** Kullanici islemis faizi elle duzelttiyse. */
@@ -13,7 +21,7 @@ export type AlacakKalemi = {
   belgeTarihi?: string;
   belgeNo?: string;
   /** Kambiyo kalem turu; bos ise asil alacak. */
-  tur?: "ASIL" | "CEK_TAZMINATI" | "YARGILAMA_GIDERI" | "MASRAF" | "VEKALET" | "KOMISYON";
+  tur?: "ASIL" | "CEK_TAZMINATI" | "YARGILAMA_GIDERI" | "MASRAF" | "VEKALET" | "KOMISYON" | "PROTESTO";
   /** Kalemin gorunen adi (ornek: "%10 ÇEK TAZMİNATI", "İLAM VEKALET ÜCRETİ"). */
   ad?: string;
   /** Takip miktarina girer ama pesin harc matrahina girmez (ihtiyati haciz masrafi ve vekil ucreti). */
@@ -77,7 +85,7 @@ export function takipHesabi(
   tarife: Tarife = TARIFE_2026_2027,
 ) {
   const satirlar = kalemler.map((k) => {
-    const hesap = k.faizBaslangic ? faizHesapla(k.tutar, k.faizBaslangic, takipTarihi, k.faizTuru) : null;
+    const hesap = k.faizBaslangic && k.faizTuru !== "DIGER" ? faizHesapla(k.tutar, k.faizBaslangic, takipTarihi, k.faizTuru) : null;
     return { ...k, islemisFaiz: k.islemisFaizElle ?? hesap?.tutar ?? 0, gun: hesap?.gun ?? 0 };
   });
   const asil = kurus(satirlar.reduce((t, s) => t + s.tutar, 0));
