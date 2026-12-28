@@ -12,6 +12,10 @@ export type AlacakKalemi = {
   islemisFaizElle?: number;
   belgeTarihi?: string;
   belgeNo?: string;
+  /** Kambiyo kalem turu; bos ise asil alacak. */
+  tur?: "ASIL" | "CEK_TAZMINATI" | "YARGILAMA_GIDERI" | "MASRAF" | "VEKALET" | "KOMISYON";
+  /** Kalemin gorunen adi (ornek: "%10 ÇEK TAZMİNATI", "İLAM VEKALET ÜCRETİ"). */
+  ad?: string;
   /** Takip miktarina girer ama pesin harc matrahina girmez (ihtiyati haciz masrafi ve vekil ucreti). */
   pesinHarcDisi?: boolean;
 };
