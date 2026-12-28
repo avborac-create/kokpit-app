@@ -26,6 +26,7 @@ type CMKAlanlari = {
   telefon: string | null;
   tckn: string | null;
   smsGonderilebilirMi: boolean;
+  atamaTarihi: Date | null;
   cmkGorevlendirmeVarMi: boolean;
   suc: string;
   birim: string;
@@ -108,6 +109,7 @@ async function formVerisiniHazirla(formData: FormData, mevcutDurumKoduId?: strin
     telefon,
     tckn: tcknHam || null,
     smsGonderilebilirMi: formData.get("smsGonderilebilirMi") === "on",
+    atamaTarihi: tarihYaAlNull(formData, "atamaTarihi"),
     cmkGorevlendirmeVarMi: formData.get("cmkGorevlendirmeVarMi") === "on",
     suc,
     birim,
@@ -164,6 +166,7 @@ function ekVerisi(v: CMKAlanlari) {
     telefon: v.telefon,
     tckn: v.tckn,
     smsGonderilebilirMi: v.smsGonderilebilirMi,
+    atamaTarihi: v.atamaTarihi,
     cmkGorevlendirmeVarMi: v.cmkGorevlendirmeVarMi,
     hukum: v.hukum,
     cezaMiktari: v.cezaMiktari,

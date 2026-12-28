@@ -150,6 +150,8 @@ export default async function CMKDosyalariSayfasi({
           birim: d.birim,
           dosyaNo: d.dosyaNo,
           durusma: d.durusmaTarihi ? tarihSaatFormatlayici.format(d.durusmaTarihi) : null,
+          atama: d.atamaTarihi ? tarihSaatFormatlayici.format(d.atamaTarihi) : null,
+          atamaMs: d.atamaTarihi ? d.atamaTarihi.getTime() : null,
           durusmaMs: d.durusmaTarihi ? d.durusmaTarihi.getTime() : null,
           durusmaIsareti: !d.durusmaTarihi
             ? null

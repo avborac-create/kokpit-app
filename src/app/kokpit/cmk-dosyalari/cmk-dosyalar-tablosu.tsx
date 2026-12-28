@@ -18,6 +18,8 @@ export type CMKSatiri = {
   dosyaNo: string;
   durusma: string | null;
   durusmaMs: number | null;
+  atama: string | null;
+  atamaMs: number | null;
   durusmaIsareti: "yaklasiyor" | "gecmis" | null;
   durumKoduId: string;
   durumKoduEtiketi: string;
@@ -45,6 +47,7 @@ const SUTUNLAR: { anahtar: string; etiket: string; genislik: number }[] = [
   { anahtar: "dosyaNo", etiket: "Dosya No", genislik: 90 },
   { anahtar: "vekil", etiket: "Vekil", genislik: 56 },
   { anahtar: "durusma", etiket: "Duruşma", genislik: 190 },
+  { anahtar: "atama", etiket: "Atama (SMS)", genislik: 150 },
   { anahtar: "durumKodu", etiket: "Durum Kodu", genislik: 120 },
   { anahtar: "asama", etiket: "Aşama", genislik: 180 },
   { anahtar: "hukum", etiket: "Hüküm", genislik: 100 },
@@ -74,15 +77,26 @@ function Isaret({ var_ }: { var_: boolean }) {
 // en altta tarihsizler. "uzak": tersi (tarihsizler yine en altta). "yok": sunucudan gelen sıra.
 type DurusmaSirasi = "yok" | "yakin" | "uzak";
 const SIRA_ANAHTARI = "cmk-durusma-sirasi";
+// Atama (SMS geliş) tarihi sıralaması: "yeni" = en son atanan üstte, "eski" = tersi; tarihsizler hep altta.
+type AtamaSirasi = "yok" | "yeni" | "eski";
+const ATAMA_SIRA_ANAHTARI = "cmk-atama-sirasi";
+function atamayaGoreSirala(satirlar: CMKSatiri[], sira: AtamaSirasi): CMKSatiri[] {
+  if (sira === "yok") return satirlar;
+  const grup = (g: CMKSatiri[]) => {
+    const tarihli = g.filter((d) => d.atamaMs !== null).sort((a, b) => (sira === "yeni" ? b.atamaMs! - a.atamaMs! : a.atamaMs! - b.atamaMs!));
+    return [...tarihli, ...g.filter((d) => d.atamaMs === null)];
+  };
+  return [...grup(satirlar.filter((d) => !d.kapali)), ...grup(satirlar.filter((d) => d.kapali))];
+}
 // Görünüm: A = sade liste (varsayılan), C = satır kenarında Açık/Kapalı rengi + üstte süzgeç çipleri.
 // Seçim bu cihazda hatırlanır; kayıtlı veriye dokunmaz.
 type Gorunum = "A" | "C";
 const GORUNUM_ANAHTARI = "cmk-liste-gorunumu";
 const SUTUN_SIRASI_ANAHTARI = "cmk-sutun-sirasi";
 const SUTUN_DUZENLERI: { kod: string; ad: string; ipucu: string; sutunlar: string[] }[] = [
-  { kod: "A", ad: "A · Kimlik önce", ipucu: "Müvekkil sıfatı, Müvekkil, Suç solda", sutunlar: ["sifat", "adSoyad", "suc", "birim", "dosyaNo", "vekil", "durusma", "durumKodu", "asama"] },
-  { kod: "B", ad: "B · Numara önce", ipucu: "Dosya No ve Birim solda", sutunlar: ["dosyaNo", "birim", "sifat", "adSoyad", "suc", "vekil", "durusma", "durumKodu", "asama"] },
-  { kod: "C", ad: "C · Durum önce", ipucu: "Durum Kodu ve Aşama solda", sutunlar: ["durumKodu", "asama", "sifat", "adSoyad", "suc", "vekil", "durusma", "dosyaNo", "birim"] },
+  { kod: "A", ad: "A · Kimlik önce", ipucu: "Müvekkil sıfatı, Müvekkil, Suç solda", sutunlar: ["sifat", "adSoyad", "suc", "birim", "dosyaNo", "vekil", "durusma", "atama", "durumKodu", "asama"] },
+  { kod: "B", ad: "B · Numara önce", ipucu: "Dosya No ve Birim solda", sutunlar: ["dosyaNo", "birim", "sifat", "adSoyad", "suc", "vekil", "durusma", "atama", "durumKodu", "asama"] },
+  { kod: "C", ad: "C · Durum önce", ipucu: "Durum Kodu ve Aşama solda", sutunlar: ["durumKodu", "asama", "sifat", "adSoyad", "suc", "vekil", "durusma", "atama", "dosyaNo", "birim"] },
 ];
 const GENISLIK_ANAHTARI = "cmk-sutun-genislikleri-v2";
 type Suzgec = "hepsi" | "acik" | "kapali";
@@ -104,6 +118,7 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumKodl
   const router = useRouter();
   const [aktifId, setAktifId] = useState<string | null>(null);
   const [sira, setSira] = useState<DurusmaSirasi>("yakin");
+  const [atamaSirasi, setAtamaSirasi] = useState<AtamaSirasi>("yok");
   const [gorunum, setGorunum] = useState<Gorunum>("A");
   // Elle ayarlanan sütun genişlikleri (yalnız değiştirilenler saklanır; bu cihazda hatırlanır, otomatiğe döndürülebilir).
   const [elleGenislik, setElleGenislik] = useState<Record<string, number>>({});
@@ -169,10 +184,26 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumKodl
     const kayitli = window.sessionStorage.getItem(SIRA_ANAHTARI);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- oturumda saklanan seçim yalnızca istemcide okunabilir
     if (kayitli === "yakin" || kayitli === "uzak" || kayitli === "yok") setSira(kayitli);
+    const atamaKayitli = window.sessionStorage.getItem(ATAMA_SIRA_ANAHTARI);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- oturumda saklanan seçim yalnızca istemcide okunabilir
+    if (atamaKayitli === "yeni" || atamaKayitli === "eski") setAtamaSirasi(atamaKayitli);
   }, []);
   function siraDegistir(yeni: DurusmaSirasi) {
     setSira(yeni);
     window.sessionStorage.setItem(SIRA_ANAHTARI, yeni);
+    // Tek seferde tek sıralama: duruşma seçilince atama sıralaması kalkar.
+    if (yeni !== "yok") atamaSiraDegistir("yok");
+  }
+  function atamaSiraDegistir(yeni: AtamaSirasi) {
+    setAtamaSirasi(yeni);
+    window.sessionStorage.setItem(ATAMA_SIRA_ANAHTARI, yeni);
+    if (yeni !== "yok") {
+      setSira("yok");
+      window.sessionStorage.setItem(SIRA_ANAHTARI, "yok");
+    }
+  }
+  function atamaBasligaTiklandi() {
+    atamaSiraDegistir(atamaSirasi === "yeni" ? "eski" : "yeni");
   }
   function durusmaBasligaTiklandi() {
     siraDegistir(sira === "yakin" ? "uzak" : "yakin");
@@ -180,8 +211,8 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumKodl
   const acikSayi = gelenSatirlar.filter((d) => !d.kapali).length;
   const kapaliSayi = gelenSatirlar.length - acikSayi;
   const satirlar = useMemo(
-    () => durusmayaGoreSirala(gelenSatirlar, sira, simdiMs).filter((d) => gorunum === "A" || suzgec === "hepsi" || (suzgec === "kapali") === d.kapali),
-    [gelenSatirlar, sira, simdiMs, gorunum, suzgec],
+    () => atamayaGoreSirala(durusmayaGoreSirala(gelenSatirlar, sira, simdiMs), atamaSirasi).filter((d) => gorunum === "A" || suzgec === "hepsi" || (suzgec === "kapali") === d.kapali),
+    [gelenSatirlar, sira, atamaSirasi, simdiMs, gorunum, suzgec],
   );
   // Varsayılan: sütun içeriğine göre sıkışır (SUTUNLAR'daki genişlik üst sınırdır, kısa içerikte daralır).
   const OLCU: Record<string, (d: CMKSatiri) => string> = {
@@ -190,6 +221,7 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumKodl
     suc: (d) => d.suc,
     birim: (d) => birimAdiniKisalt(d.birim),
     dosyaNo: (d) => d.dosyaNo,
+    atama: (d) => d.atama ?? "—",
     durusma: (d) => (d.durusma ?? "—") + (d.durusmaIsareti ? "  Yaklaşıyor" : ""),
     durumKodu: (d) => d.durumKoduEtiketi,
     asama: (d) => d.asamaEtiketi ?? "—",
@@ -280,6 +312,11 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumKodl
         </Hucre>
       </td>
     ),
+    atama: (d) => (
+      <td className="px-2 py-1 [@media(pointer:coarse)]:py-1.5 text-white/60">
+        <Hucre>{d.atama ?? "—"}</Hucre>
+      </td>
+    ),
     durumKodu: (d) => (
       <td className="px-2 py-0.5">
         <CMKDurumSecici id={d.id} alan="durumKodu" deger={d.durumKoduId} secenekler={durumKodlari} />
@@ -346,6 +383,14 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumKodl
       >
         Duruşmaya göre sırala
       </button>
+      <button
+        type="button"
+        onClick={() => atamaSiraDegistir("yeni")}
+        aria-pressed={atamaSirasi !== "yok"}
+        className={`rounded-full px-3 py-1.5 font-medium ${atamaSirasi !== "yok" ? "bg-[var(--accent-soft)] text-[#6db8ff]" : "bg-white/[0.06] text-white/70 hover:bg-white/10"}`}
+      >
+        Atamaya (SMS) göre sırala
+      </button>
       <span className="ml-auto flex items-center gap-1 text-white/50" role="group" aria-label="Liste görünümü">
         Görünüm:
         {(["A", "C"] as const).map((g) => (
@@ -400,6 +445,14 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumKodl
           Sütun genişliklerini otomatiğe döndür
         </button>
       )}
+      {atamaSirasi !== "yok" && (
+        <>
+          <span className="text-white/50">{atamaSirasi === "yeni" ? "Yeni atanan üstte" : "Eski atanan üstte"}</span>
+          <button type="button" onClick={() => atamaSiraDegistir("yok")} className="text-[var(--link)] hover:underline">
+            Sıralamayı kaldır
+          </button>
+        </>
+      )}
       {sira !== "yok" && (
         <>
           <span className="text-white/50">{sira === "yakin" ? "Yakından uzağa" : "Uzaktan yakına"}</span>
@@ -431,6 +484,11 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumKodl
                   <button type="button" onClick={durusmaBasligaTiklandi} className="font-medium hover:text-white" title="Duruşma tarihine göre sırala (tekrar tıklayınca ters çevirir)">
                     {s.etiket}
                     {sira !== "yok" && <span className="ml-1 text-[#6db8ff]">{sira === "yakin" ? "▲" : "▼"}</span>}
+                  </button>
+                ) : s.anahtar === "atama" ? (
+                  <button type="button" onClick={atamaBasligaTiklandi} className="font-medium hover:text-white" title="Atama (SMS geliş) tarihine göre sırala (tekrar tıklayınca ters çevirir)">
+                    {s.etiket}
+                    {atamaSirasi !== "yok" && <span className="ml-1 text-[#6db8ff]">{atamaSirasi === "yeni" ? "▼" : "▲"}</span>}
                   </button>
                 ) : (
                   s.etiket

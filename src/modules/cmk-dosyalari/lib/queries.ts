@@ -32,6 +32,7 @@ export function cmkDuzles(d: CmkKayit) {
     telefon: e?.telefon ?? m?.telefon ?? null,
     tckn: e?.tckn ?? null,
     smsGonderilebilirMi: e?.smsGonderilebilirMi ?? false,
+    atamaTarihi: e?.atamaTarihi ?? null,
     cmkGorevlendirmeVarMi: e?.cmkGorevlendirmeVarMi ?? true,
     suc: d.konu,
     vekilAdlari: d.uyapVekilleri.flatMap((v) => { const ad = v.kullanici?.adSoyad ?? v.calisilanAvukat?.adSoyad; return ad ? [ad] : []; }),
