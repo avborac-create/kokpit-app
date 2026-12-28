@@ -139,13 +139,12 @@ export function KenarCubugu({
             <MenuBagi modul={modulHaritasi.get("hizli-veri-girisi")!} ikon={HizliGirisIkonu} renk="#10b981" seciliMi={yolda("/kokpit/hizli-veri-girisi")} />
           )}
 
-          {/* Kullanici istegi: Gorevler takvimin alt ogesi degil, kendi basina ana ogedir. */}
+          {/* Kullanici istegi (28 Ara): "Takvim" basligi altinda Buro Takvimi ve Duruşma Listeleri. Gorevler ayri ana ogedir. */}
           {gorunurMu("buro-takvimi") && (
-            <MenuBagi modul={modulHaritasi.get("buro-takvimi")!} ikon={TakvimIkonu} renk="#f97316" seciliMi={yolda("/kokpit/takvim")} telefondaGizli />
-          )}
-          {/* Kullanici istegi (26 Ara): Buro Takvimi'ne bagli ama ayri ekran. Telefonda da menude kalir. */}
-          {gorunurMu("buro-takvimi") && (
-            <MenuBagi alt modul={{ anahtar: "buro-takvimi", ad: "Duruşma Listesi", yol: "/kokpit/durusma-listesi", aktif: true }} ikon={DurusmaListesiIkonu} renk="#6366f1" seciliMi={yolda("/kokpit/durusma-listesi")} />
+            <AnaBaslik ad="Takvim" ikon={TakvimIkonu} renk="#f97316" aktif={yolda("/kokpit/takvim", "/kokpit/durusma-listesi")}>
+              <MenuBagi alt modul={modulHaritasi.get("buro-takvimi")!} ikon={TakvimIkonu} renk="#f97316" seciliMi={yolda("/kokpit/takvim")} />
+              <MenuBagi alt modul={{ anahtar: "buro-takvimi", ad: "Duruşma Listeleri", yol: "/kokpit/durusma-listesi", aktif: true }} ikon={DurusmaListesiIkonu} renk="#6366f1" seciliMi={yolda("/kokpit/durusma-listesi")} />
+            </AnaBaslik>
           )}
           {gorunurMu("isler") && (
             <MenuBagi modul={modulHaritasi.get("isler")!} ikon={GorevlerIkonu} renk="#14b8c4" seciliMi={yolda("/kokpit/isler")} rozetSayisi={isSayisi} notrRozet telefondaGizli />
