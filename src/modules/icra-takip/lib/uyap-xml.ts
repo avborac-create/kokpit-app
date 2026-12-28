@@ -237,6 +237,9 @@ function eksikler(t: Takip): string[] {
   // Mernis/Mersis adresi daire tarafindan cekilir; digerlerinde adres yazilmali.
   if (t.borclular.some((b) => !b.vasi && !b.adres.adres.trim() && !b.adres.ilce && (b.adres.turu === "IKAMET" || b.adres.turu === "ISYERI"))) e.push("borçlu adresi eksik");
   if (!t.alacakli.iban.trim()) e.push("alacaklı IBAN eksik");
+  // Objekt'in toplu hazirlamada verdigi UYAP on kontrolleri.
+  for (const a of [t.alacakli, ...(t.digerAlacaklilar ?? [])]) if (a.tur === "KISI" && !a.tcKimlikNo.trim()) e.push("müvekkilin TC kimlik numarası eksik");
+  if ([t.alacakli, ...(t.digerAlacaklilar ?? []), ...t.borclular].some((x) => /[()]/.test(tarafAdi(x)))) e.push("unvan ya da adda parantez var (UYAP kabul etmiyor)");
   for (const d of t.dayanaklar) {
     if (d.tur === "CEK" && !d.seriNo.trim()) e.push("çek seri numarası eksik");
     if (d.tur === "ILAM" && !d.kurumAdi.trim()) e.push("ilam bilgisi eksik");
