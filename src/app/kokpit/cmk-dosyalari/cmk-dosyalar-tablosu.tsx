@@ -138,6 +138,8 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumKodl
   function genislikSurukle(anahtar: string, e: React.PointerEvent, baslangic: number) {
     e.preventDefault();
     e.stopPropagation();
+    // Sürükleme, imleç başka öğelerin (seçim kutuları, rozetler) üstüne geçse de kesilmesin.
+    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
     const x0 = e.clientX;
     let son = baslangic;
     const hareket = (ev: PointerEvent) => {
@@ -499,9 +501,16 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumKodl
                     aria-orientation="vertical"
                     aria-label={`${s.etiket} sütun genişliği`}
                     onPointerDown={(e) => genislikSurukle(s.anahtar, e, genislikler[s.anahtar])}
-                    className="group absolute right-0 top-0 flex h-full w-5 cursor-col-resize touch-none justify-end md:w-2"
+                    onDoubleClick={() => {
+                      // Çift tıklama: yalnız bu sütunun elle ayarını kaldırır, otomatik genişliğe döner.
+                      const { [s.anahtar]: _atilan, ...kalan } = elleGenislik;
+                      void _atilan;
+                      genislikKaydet(kalan);
+                    }}
+                    title="Sürükleyerek genişlet / daralt; çift tıklayınca otomatik genişliğe döner"
+                    className="group absolute -right-1.5 top-0 z-10 flex h-full w-5 cursor-col-resize touch-none justify-center select-none md:w-3"
                   >
-                    <span className="h-full w-0.5 bg-white/25 group-hover:bg-white/40 group-active:bg-[var(--accent)] md:bg-transparent" />
+                    <span className="h-full w-0.5 bg-white/25 group-hover:bg-[#6db8ff] group-active:bg-[var(--accent)] md:bg-white/10" />
                   </div>
                 )}
               </th>
