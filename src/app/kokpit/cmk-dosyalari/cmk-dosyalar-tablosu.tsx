@@ -13,6 +13,7 @@ export type CMKSatiri = {
   adSoyad: string;
   sifat: string | null;
   suc: string;
+  vekilAdlari: string[];
   birim: string;
   dosyaNo: string;
   durusma: string | null;
@@ -42,6 +43,7 @@ const SUTUNLAR: { anahtar: string; etiket: string; genislik: number }[] = [
   { anahtar: "suc", etiket: "Suç", genislik: 210 },
   { anahtar: "birim", etiket: "Birim", genislik: 220 },
   { anahtar: "dosyaNo", etiket: "Dosya No", genislik: 90 },
+  { anahtar: "vekil", etiket: "Vekil", genislik: 56 },
   { anahtar: "durusma", etiket: "Duruşma", genislik: 190 },
   { anahtar: "durumKodu", etiket: "Durum Kodu", genislik: 120 },
   { anahtar: "asama", etiket: "Aşama", genislik: 180 },
@@ -78,9 +80,9 @@ type Gorunum = "A" | "C";
 const GORUNUM_ANAHTARI = "cmk-liste-gorunumu";
 const SUTUN_SIRASI_ANAHTARI = "cmk-sutun-sirasi";
 const SUTUN_DUZENLERI: { kod: string; ad: string; ipucu: string; sutunlar: string[] }[] = [
-  { kod: "A", ad: "A · Kimlik önce", ipucu: "Müvekkil sıfatı, Müvekkil, Suç solda", sutunlar: ["sifat", "adSoyad", "suc", "birim", "dosyaNo", "durusma", "durumKodu", "asama"] },
-  { kod: "B", ad: "B · Numara önce", ipucu: "Dosya No ve Birim solda", sutunlar: ["dosyaNo", "birim", "sifat", "adSoyad", "suc", "durusma", "durumKodu", "asama"] },
-  { kod: "C", ad: "C · Durum önce", ipucu: "Durum Kodu ve Aşama solda", sutunlar: ["durumKodu", "asama", "sifat", "adSoyad", "suc", "durusma", "dosyaNo", "birim"] },
+  { kod: "A", ad: "A · Kimlik önce", ipucu: "Müvekkil sıfatı, Müvekkil, Suç solda", sutunlar: ["sifat", "adSoyad", "suc", "birim", "dosyaNo", "vekil", "durusma", "durumKodu", "asama"] },
+  { kod: "B", ad: "B · Numara önce", ipucu: "Dosya No ve Birim solda", sutunlar: ["dosyaNo", "birim", "sifat", "adSoyad", "suc", "vekil", "durusma", "durumKodu", "asama"] },
+  { kod: "C", ad: "C · Durum önce", ipucu: "Durum Kodu ve Aşama solda", sutunlar: ["durumKodu", "asama", "sifat", "adSoyad", "suc", "vekil", "durusma", "dosyaNo", "birim"] },
 ];
 const GENISLIK_ANAHTARI = "cmk-sutun-genislikleri-v2";
 type Suzgec = "hepsi" | "acik" | "kapali";
@@ -250,6 +252,19 @@ export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumKodl
     dosyaNo: (d) => (
       <td className="px-2 py-1 [@media(pointer:coarse)]:py-1.5 text-white/60">
         <Hucre>{d.dosyaNo}</Hucre>
+      </td>
+    ),
+    vekil: (d) => (
+      <td className="px-2 py-1 [@media(pointer:coarse)]:py-1.5">
+        <input
+          type="checkbox"
+          checked={d.vekilAdlari.length > 0}
+          readOnly
+          tabIndex={-1}
+          aria-label={d.vekilAdlari.length > 0 ? `UYAP vekil kaydı var: ${d.vekilAdlari.join(", ")}` : "UYAP vekil kaydı yok"}
+          title={d.vekilAdlari.length > 0 ? `Vekil kaydı var: ${d.vekilAdlari.join(", ")}` : "Vekil kaydı yok (dosya kartında Vekil panelinden işaretlenir)"}
+          className="pointer-events-none h-4 w-4 accent-[#32d74b]"
+        />
       </td>
     ),
     durusma: (d) => (
