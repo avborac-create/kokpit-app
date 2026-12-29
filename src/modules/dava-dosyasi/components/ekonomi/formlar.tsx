@@ -231,7 +231,7 @@ export function VirmanFormu({
   }
 
   return (
-    <HataliForm ref={formRef} action={action} onSubmit={gonderilirken} className={kutu}>
+    <HataliForm ref={formRef} action={action} onSubmit={gonderilirken} className="glass grid grid-cols-1 gap-3 rounded-2xl p-4">
       {sabitHedefId ? (
         <input type="hidden" name="hedefHesapId" value={sabitHedefId} />
       ) : (
