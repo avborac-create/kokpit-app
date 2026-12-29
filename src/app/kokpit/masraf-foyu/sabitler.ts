@@ -19,3 +19,15 @@ export const IS_TURLERI: IsTuruTanimi[] = [
 ];
 
 export const turBul = (k: string | null | undefined) => IS_TURLERI.find((t) => t.k === k);
+
+export const MECRALAR = ["Banka (havale/EFT)", "Nakit", "Kredi kartı", "Büro hesabı", "Diğer"];
+export const mecraAdi = (m: string | null) => m || "Mecra belirtilmemiş";
+
+export const GORUNUMLER = [
+  { k: "TABLO", ad: "Tablo" },
+  { k: "CEP", ad: "Cep Föyü" },
+  { k: "IS", ad: "İş Kartları" },
+] as const;
+export type Gorunum = (typeof GORUNUMLER)[number]["k"];
+export const GORUNUM_ANAHTARI = "masraf-foyu-gorunum";
+export const ISLEMCI_ANAHTARI = "masraf-foyu-islemci";

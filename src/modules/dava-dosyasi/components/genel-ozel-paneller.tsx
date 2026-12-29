@@ -19,7 +19,7 @@ const ZORUNLULUK_ETIKETI: Record<OzelAlan["zorunluluk"], string> = {
   ENGELLER: "Zorunlu · ilerlemeyi engeller",
   GOREV: "Zorunlu · görev panosuna gönderir",
 };
-const TUR_ETIKETI: Record<string, string> = { metin: "Yazı", uzun: "Uzun yazı", tarih: "Tarih", sayi: "Sayı", tutar: "Tutar", evethayir: "Evet/Hayır", liste: "Seçenek listesi" };
+const TUR_ETIKETI: Record<string, string> = { metin: "Yazı", uzun: "Uzun yazı", tarih: "Tarih", sayi: "Sayı", tutar: "Tutar", evethayir: "Evet/Hayır", liste: "Seçenek listesi", esnek: "Esnek (her veri)" };
 const secenekAyir = (metin: string) => metin.split(",").map((x) => x.trim()).filter(Boolean);
 
 const girdi = "w-full rounded-lg border border-white/15 bg-black/20 px-3 py-2 text-sm text-white placeholder:text-white/35";

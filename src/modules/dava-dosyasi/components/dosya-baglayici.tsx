@@ -1,5 +1,6 @@
 "use client";
 
+import { birimAdiniKisalt } from "@/modules/dava-dosyasi/lib/birim-kisaltma";
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { dosyaBaglantisiniKaldir, dosyalariBagla, anaDosyaBagla } from "@/modules/dava-dosyasi/lib/actions";
@@ -149,7 +150,7 @@ export function DosyaBaglayici({
                     className="block w-full px-3 py-2 text-left text-sm hover:bg-white/[0.06]"
                   >
                     <span className="block font-medium text-white/90">{adayBasligi(a)}</span>
-                    {a.birimAdi && <span className="block text-xs text-white/55">{a.birimAdi}</span>}
+                    {a.birimAdi && <span className="block text-xs text-white/55">{birimAdiniKisalt(a.birimAdi)}</span>}
                     <span className="block text-xs text-white/65">
                       <span className="text-white/40">Müvekkil: </span>
                       {a.muvekkiller.join(", ") || "—"}

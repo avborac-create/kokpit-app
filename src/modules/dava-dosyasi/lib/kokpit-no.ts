@@ -8,16 +8,21 @@ function doldur(no: number) {
   return `KN-${no}`;
 }
 
-// Bagimsiz dosya "KN-19", alt dosya "KN-19A", "KN-19B" ... gosterilir (bkz.
-// DavaDosyasi.anaDosyaId). Alt dosyanin kendi kayitNo'su DB'de tutulur ve
-// ekranda gosterilmez; ana dosyadan ayrilinca eski numarasina doner.
+// Her dosya yalniz kendi sayisini gosterir: "KN-38". Dosya Kumesi sistemine gecildigi icin
+// alt dosya harfi ("KN-38A") ekranda artik kullanilmaz; alt dosyanin kendi kayitNo'su zaten
+// DB'de tutuluyordu, veriye dokunulmadi. Eski "KN-38A" yazimi aramada hala bulunur (bkz. queries.ts),
+// ve eskiKokpitNo() ile gerekirse ikincil bilgi olarak gosterilebilir.
 export function altHarf(sira: number): string {
   return sira >= 1 && sira <= 26 ? String.fromCharCode(64 + sira) : `/${sira}`;
 }
 
 export function kokpitNoGoster(dosya: KokpitNoGirdisi): string {
-  if (dosya.anaDosya && dosya.altSiraNo) return `${doldur(dosya.anaDosya.kayitNo)}${altHarf(dosya.altSiraNo)}`;
   return doldur(dosya.kayitNo);
+}
+
+// Eski ana/alt duzenindeki yazim ("KN-38A"); alt dosya degilse null.
+export function eskiKokpitNo(dosya: KokpitNoGirdisi): string | null {
+  return dosya.anaDosya && dosya.altSiraNo ? `${doldur(dosya.anaDosya.kayitNo)}${altHarf(dosya.altSiraNo)}` : null;
 }
 
 export function kayitNoGoster(kayitNo: number): string {

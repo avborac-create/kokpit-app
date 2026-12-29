@@ -55,7 +55,12 @@ export function ParaGirdisi({
         inputMode="decimal"
         id={id}
         value={gosterilenDeger}
-        onFocus={() => setOdaklandi(true)}
+        onFocus={(e) => {
+          setOdaklandi(true);
+          // Deger duz sayiya donunce tarayici Tab secimini kaybeder; yeni tutar eskisinin sonuna eklenmesin.
+          const girdi = e.currentTarget;
+          if (metin) requestAnimationFrame(() => girdi.select());
+        }}
         onBlur={() => setOdaklandi(false)}
         onChange={(e) => {
           // Virgul (Turkce ondalik) da nokta gibi kabul edilir; tek ondalik ayraci, en fazla 2 hane.

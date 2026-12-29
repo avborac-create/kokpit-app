@@ -4,6 +4,9 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/core/db/prisma";
 import { mevcutKullanici, gercekKullanici } from "@/core/auth/mevcut-kullanici";
 import { silebilirMi } from "@/core/auth/yetki";
+import { ekonomiDuzenleyebilirMi } from "@/core/auth/finans-yetki";
+import { foyGorevleriniGuncelle } from "./gorev";
+import { GORUNUMLER, GORUNUM_ANAHTARI, ISLEMCI_ANAHTARI } from "./sabitler";
 import { toplam } from "./hesap";
 import { foyDurumu } from "./veri";
 
@@ -20,12 +23,31 @@ async function kim() {
   return { id: k.kullaniciId, ad, yonetici: silebilirMi(k.rol) };
 }
 
-async function foyuYukle(foyId: string) {
+// sahipGerekli=false: sunulmus foyde finans yetkilisi ve veri girisi yapacak kisi de erisir.
+async function foyuYukle(foyId: string, sahipGerekli = true) {
   const u = await kim();
   const foy = await prisma.masrafFoyu.findUnique({ where: { id: foyId }, include: { satirlar: true } });
   if (!foy) throw new Error("Föy bulunamadı.");
-  if (!u.yonetici && foy.kisiId !== u.id) throw new Error("Bu föy size ait değil.");
-  return { u, foy };
+  const finans = await ekonomiDuzenleyebilirMi();
+  const sahip = u.yonetici || foy.kisiId === u.id;
+  if (sahipGerekli ? !sahip : !(sahip || finans || foy.islemciId === u.id)) throw new Error("Bu föy size ait değil.");
+  return { u, foy, finans, sahip };
+}
+
+// Teslim edilmis foyde yalniz finansin sorun bildirdigi satir degistirilebilir.
+function degistirilebilir(foy: { durum: string }, s: { finansSorunu: string | null }) {
+  if (!s.finansSorunu) acikFoy(foy);
+}
+
+// Sunulmus foyde satir duzeltilince dondurulan hesap yeniden alinir.
+async function sonrasi(foyId: string) {
+  const foy = await prisma.masrafFoyu.findUnique({ where: { id: foyId }, include: { satirlar: true } });
+  if (foy?.durum === "TESLIM") {
+    const d = await foyDurumu({ ...foy, durum: "TASLAK" }, toplam(foy.satirlar));
+    await prisma.masrafFoyu.update({ where: { id: foyId }, data: { teslimAvans: d.avans, teslimOnceki: d.onceki, teslimBakiye: d.bakiye } });
+  }
+  await foyGorevleriniGuncelle(foyId);
+  revalidatePath("/kokpit/masraf-foyu", "layout");
 }
 
 function acikFoy(foy: { durum: string }) {
@@ -126,11 +148,11 @@ export async function satirDuzelt(satirId: string, g: SatirGirdisi): Promise<Son
     const s = await prisma.masrafFoyuSatiri.findUnique({ where: { id: satirId } });
     if (!s) throw new Error("Satır bulunamadı.");
     const { u, foy } = await foyuYukle(s.foyId);
-    acikFoy(foy);
+    degistirilebilir(foy, s);
     const v = satirVerisi(g);
     const eski = `${s.tutar} "${s.aciklama}" ${s.tarih ? s.tarih.toISOString().slice(0, 10) : "tarihsiz"} döküm:${JSON.stringify(s.dokum)}`;
-    await prisma.masrafFoyuSatiri.update({ where: { id: satirId }, data: { ...v, iz: izle(s.iz, iz(u.ad, `Düzeltildi (eski: ${eski})`)) } });
-    revalidatePath(`/kokpit/masraf-foyu/${s.foyId}`);
+    await prisma.masrafFoyuSatiri.update({ where: { id: satirId }, data: { ...v, finansSorunu: null, finansSorunEden: null, islendiZamani: null, islendiEden: null, iz: izle(s.iz, iz(u.ad, `Düzeltildi (eski: ${eski})${s.finansSorunu ? `; finans sorunu giderildi: ${s.finansSorunu}` : ""}`)) } });
+    await sonrasi(s.foyId);
     return {};
   } catch (e) {
     return hata(e, "Düzeltilemedi.");
@@ -143,13 +165,14 @@ export async function satirIptalDegistir(satirId: string): Promise<Sonuc> {
     const s = await prisma.masrafFoyuSatiri.findUnique({ where: { id: satirId } });
     if (!s) throw new Error("Satır bulunamadı.");
     const { u, foy } = await foyuYukle(s.foyId);
-    acikFoy(foy);
+    // Sorunlu satir teslim sonrasi iptal edildiyse geri alinabilsin diye sorun metni korunur.
+    degistirilebilir(foy, s);
     const iptal = !s.iptalZamani;
     await prisma.masrafFoyuSatiri.update({
       where: { id: satirId },
       data: { iptalZamani: iptal ? new Date() : null, iptalEden: iptal ? u.ad : null, iz: izle(s.iz, iz(u.ad, iptal ? "İptal edildi" : "İptal geri alındı")) },
     });
-    revalidatePath(`/kokpit/masraf-foyu/${s.foyId}`);
+    await sonrasi(s.foyId);
     return {};
   } catch (e) {
     return hata(e, "İşlem yapılamadı.");
@@ -199,49 +222,134 @@ export async function tekrarEdenleriGetir(foyId: string): Promise<Sonuc & { ekle
   }
 }
 
-export async function teslimEt(foyId: string, teslimAlan: string, baglanti: string): Promise<Sonuc> {
+// "Onayla ve sun": foy sahibinin onayi. Hesap dondurulur; veri girisi yapacak kisiye ve finans yetkililerine gorev duser.
+export async function teslimEt(foyId: string, islemciId: string, baglanti: string): Promise<Sonuc> {
   try {
     const { u, foy } = await foyuYukle(foyId);
     acikFoy(foy);
-    if (!teslimAlan.trim()) throw new Error("Teslim alan kişiyi yazın.");
+    const islemci = await prisma.kullanici.findFirst({ where: { id: islemciId, aktifMi: true }, select: { id: true, adSoyad: true } });
+    if (!islemci) throw new Error("Veri girişini yapacak kişiyi seçin.");
     const b = baglanti.trim();
     if (b && !/^https?:\/\//i.test(b)) throw new Error("Bağlantı http(s):// ile başlamalı (boş bırakılabilir).");
     const acik = foy.satirlar.filter((s) => !s.iptalZamani && s.teyitGerekli).length;
+    const finanscilar = await prisma.kullanici.findMany({ where: { aktifMi: true, finansYetkilisiMi: true }, select: { adSoyad: true }, orderBy: { adSoyad: "asc" } });
+    const teslimAlan = [...new Set([islemci.adSoyad, ...finanscilar.map((f) => f.adSoyad)])].join(", ");
     const d = await foyDurumu({ ...foy, durum: "TASLAK" }, toplam(foy.satirlar));
     await prisma.masrafFoyu.update({
       where: { id: foyId },
       data: {
         teslimAvans: d.avans, teslimOnceki: d.onceki, teslimBakiye: d.bakiye,
-        durum: "TESLIM", teslimTarihi: new Date(), teslimAlan: teslimAlan.trim().slice(0, 100), teslimBaglanti: b || null,
-        iz: izle(foy.iz, iz(u.ad, `Teslim edildi: ${teslimAlan.trim()}, güncel avans ${d.bakiye}${acik ? ` (${acik} satır teyit bekliyor)` : ""}`)),
+        durum: "TESLIM", teslimTarihi: new Date(), teslimAlan, teslimBaglanti: b || null, islemciId: islemci.id,
+        finansOnayZamani: null, finansOnaylayan: null,
+        iz: izle(foy.iz, iz(u.ad, `Onaylanıp sunuldu: ${teslimAlan}; güncel avans ${d.bakiye}${acik ? ` (${acik} satır teyit bekliyor)` : ""}`)),
       },
     });
-    revalidatePath(`/kokpit/masraf-foyu/${foyId}`);
-    revalidatePath("/kokpit/masraf-foyu");
+    const anahtar = { sahip: u.id, anahtar: ISLEMCI_ANAHTARI };
+    await prisma.ekranTercihi.upsert({ where: { sahip_anahtar: anahtar }, create: { ...anahtar, deger: islemci.id }, update: { deger: islemci.id } });
+    await foyGorevleriniGuncelle(foyId);
+    revalidatePath("/kokpit/masraf-foyu", "layout");
     return {};
   } catch (e) {
-    return hata(e, "Teslim edilemedi.");
+    return hata(e, "Sunulamadı.");
   }
 }
 
 export async function teslimiGeriAl(foyId: string): Promise<Sonuc> {
   try {
-    const { u, foy } = await foyuYukle(foyId);
-    if (foy.durum !== "TESLIM") throw new Error("Föy zaten teslim edilmemiş.");
+    const { u, foy, finans } = await foyuYukle(foyId, false);
+    if (foy.durum !== "TESLIM") throw new Error("Föy zaten sunulmamış.");
+    if (foy.finansOnayZamani && !finans) throw new Error("Finans onayladı. Geri almayı finans yetkilisi yapabilir.");
+    if (!finans && foy.kisiId !== u.id) throw new Error("Geri almayı föy sahibi ya da finans yetkilisi yapabilir.");
     await prisma.masrafFoyu.update({
       where: { id: foyId },
-      data: { durum: "TASLAK", teslimAvans: null, teslimOnceki: null, teslimBakiye: null, iz: izle(foy.iz, iz(u.ad, `Teslim geri alındı (teslim alan: ${foy.teslimAlan ?? "-"})`)) },
+      data: { durum: "TASLAK", teslimAvans: null, teslimOnceki: null, teslimBakiye: null, finansOnayZamani: null, finansOnaylayan: null, iz: izle(foy.iz, iz(u.ad, `Sunum geri alındı (sunulan: ${foy.teslimAlan ?? "-"})`)) },
     });
-    revalidatePath(`/kokpit/masraf-foyu/${foyId}`);
-    revalidatePath("/kokpit/masraf-foyu");
+    await foyGorevleriniGuncelle(foyId);
+    revalidatePath("/kokpit/masraf-foyu", "layout");
     return {};
   } catch (e) {
     return hata(e, "Geri alınamadı.");
   }
 }
 
+// Finans yetkilisinin foy onayi; onay=false ile geri alinir. Acik sorun varken onaylanamaz.
+export async function finansOnayi(foyId: string, onay: boolean): Promise<Sonuc> {
+  try {
+    const { u, foy, finans } = await foyuYukle(foyId, false);
+    if (!finans) throw new Error("Onayı finans yetkilisi verebilir.");
+    if (foy.durum !== "TESLIM") throw new Error("Föy henüz sunulmadı.");
+    if (onay && foy.satirlar.some((s) => !s.iptalZamani && s.finansSorunu)) throw new Error("Sorunlu kalem varken onaylanamaz.");
+    await prisma.masrafFoyu.update({
+      where: { id: foyId },
+      data: { finansOnayZamani: onay ? new Date() : null, finansOnaylayan: onay ? u.ad : null, iz: izle(foy.iz, iz(u.ad, onay ? "Finans onayı verildi" : "Finans onayı geri alındı")) },
+    });
+    await foyGorevleriniGuncelle(foyId);
+    revalidatePath("/kokpit/masraf-foyu", "layout");
+    return {};
+  } catch (e) {
+    return hata(e, "Kaydedilemedi.");
+  }
+}
+
+// Tek kalemde sorun bildirme; bos metin sorunu kaldirir.
+export async function finansSorunBildir(satirId: string, metin: string): Promise<Sonuc> {
+  try {
+    const s = await prisma.masrafFoyuSatiri.findUnique({ where: { id: satirId } });
+    if (!s) throw new Error("Satır bulunamadı.");
+    const { u, foy, finans } = await foyuYukle(s.foyId, false);
+    if (!finans) throw new Error("Sorunu finans yetkilisi bildirebilir.");
+    if (foy.durum !== "TESLIM") throw new Error("Föy henüz sunulmadı.");
+    const sorun = kes(metin, 300);
+    await prisma.masrafFoyuSatiri.update({
+      where: { id: satirId },
+      data: { finansSorunu: sorun, finansSorunEden: sorun ? u.ad : null, iz: izle(s.iz, iz(u.ad, sorun ? `Finans sorun bildirdi: ${sorun}` : "Finans sorunu kaldırdı")) },
+    });
+    if (sorun && foy.finansOnayZamani) {
+      await prisma.masrafFoyu.update({ where: { id: foy.id }, data: { finansOnayZamani: null, finansOnaylayan: null, iz: izle(foy.iz, iz(u.ad, "Sorun bildirildiği için finans onayı kalktı")) } });
+    }
+    await foyGorevleriniGuncelle(s.foyId);
+    revalidatePath("/kokpit/masraf-foyu", "layout");
+    return {};
+  } catch (e) {
+    return hata(e, "Kaydedilemedi.");
+  }
+}
+
+// Veri girisi yapan kisinin "girildi" isareti (geri alinabilir).
+export async function girildiDegistir(satirId: string): Promise<Sonuc> {
+  try {
+    const s = await prisma.masrafFoyuSatiri.findUnique({ where: { id: satirId } });
+    if (!s) throw new Error("Satır bulunamadı.");
+    const { u, foy, finans } = await foyuYukle(s.foyId, false);
+    if (!finans && foy.islemciId !== u.id) throw new Error("Bu işareti veri girişini yapan kişi ya da finans yetkilisi koyar.");
+    if (foy.durum !== "TESLIM") throw new Error("Föy henüz sunulmadı.");
+    const isaretle = !s.islendiZamani;
+    await prisma.masrafFoyuSatiri.update({
+      where: { id: satirId },
+      data: { islendiZamani: isaretle ? new Date() : null, islendiEden: isaretle ? u.ad : null, iz: izle(s.iz, iz(u.ad, isaretle ? "Girişi yapıldı" : "Giriş işareti kaldırıldı")) },
+    });
+    await foyGorevleriniGuncelle(s.foyId);
+    revalidatePath("/kokpit/masraf-foyu", "layout");
+    return {};
+  } catch (e) {
+    return hata(e, "Kaydedilemedi.");
+  }
+}
+
+export async function gorunumSec(gorunum: string): Promise<Sonuc> {
+  try {
+    const u = await kim();
+    if (!GORUNUMLER.some((g) => g.k === gorunum)) throw new Error("Bilinmeyen görünüm.");
+    const anahtar = { sahip: u.id, anahtar: GORUNUM_ANAHTARI };
+    await prisma.ekranTercihi.upsert({ where: { sahip_anahtar: anahtar }, create: { ...anahtar, deger: gorunum }, update: { deger: gorunum } });
+    return {};
+  } catch (e) {
+    return hata(e, "Kaydedilemedi.");
+  }
+}
+
 // ---------------- Avans Defteri ----------------
-export type AvansGirdisi = { tur?: "AVANS" | "ACILIS"; tarih: string; tutar: string; aciklama?: string };
+export type AvansGirdisi = { tur?: "AVANS" | "ACILIS"; tarih: string; tutar: string; aciklama?: string; mecra?: string };
 
 function avansVerisi(g: AvansGirdisi) {
   const tur = g.tur === "ACILIS" ? "ACILIS" : "AVANS";
@@ -252,7 +360,9 @@ function avansVerisi(g: AvansGirdisi) {
     tutar = Number(g.tutar.replace(/\./g, "").replace(",", "."));
     if (!Number.isFinite(tutar) || tutar === 0) throw new Error("Açılış/düzeltme tutarı sıfırdan farklı olmalı (eksi olabilir).");
   } else tutar = tutarOku(g.tutar);
-  return { tur, tarih, tutar, aciklama: kes(g.aciklama, 300) };
+  const mecra = kes(g.mecra, 60);
+  if (tur === "AVANS" && !mecra) throw new Error("Avansın mecrasını seçin (banka, nakit vb.).");
+  return { tur, tarih, tutar, mecra, aciklama: kes(g.aciklama, 300) };
 }
 
 async function kisiyiBelirle(kisiId?: string) {
@@ -291,7 +401,7 @@ export async function avansDuzelt(id: string, g: AvansGirdisi): Promise<Sonuc> {
     const v = avansVerisi(g);
     await prisma.masrafAvansi.update({
       where: { id },
-      data: { ...v, iz: izle(a.iz, iz(u.ad, `Düzeltildi (eski: ${a.tutar}, ${a.tarih.toISOString().slice(0, 10)}, "${a.aciklama ?? ""}")`)) },
+      data: { ...v, iz: izle(a.iz, iz(u.ad, `Düzeltildi (eski: ${a.tutar}, ${a.tarih.toISOString().slice(0, 10)}, ${a.mecra ?? "mecrasız"}, "${a.aciklama ?? ""}")`)) },
     });
     revalidatePath("/kokpit/masraf-foyu", "layout");
     return {};

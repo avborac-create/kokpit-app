@@ -94,6 +94,21 @@ export async function MasrafFormu({
     </Alan>
   );
 
+  // Para normalde büro hesabından çıkar: hesap sorulmaz, varsayılan hesap yazılır. İstisna için kapalı satır;
+  // kayıtta başka bir hesap seçiliyse açık gelir.
+  const varsayilanHesapId = (hesaplar.find((h) => h.varsayilanMi) ?? hesaplar[0])?.id;
+  const hesapAlani = (baslik: string) => (
+    <details className="col-span-1 basis-full sm:col-span-2 md:col-span-4" open={Boolean(duzenlemeVerisi?.hesapId && duzenlemeVerisi.hesapId !== varsayilanHesapId)}>
+      <summary className="cursor-pointer text-xs text-white/55">{baslik}</summary>
+      <div className="mt-2 max-w-sm">
+        <Alan>
+          <Etiket htmlFor={`${idOnEki}hesapId`}>Paranın çıktığı hesap</Etiket>
+          <HesapSecici id={`${idOnEki}hesapId`} hesaplar={hesaplar} defaultValue={duzenlemeVerisi?.hesapId} />
+        </Alan>
+      </div>
+    </details>
+  );
+
   if (satir) {
     const cariKod = cariKodlar.find((k) => k.kod === varsayilanCariKod) ?? cariKodlar[0];
     return (
@@ -110,12 +125,6 @@ export async function MasrafFormu({
           </Alan>
         </div>
         <GonderButonu>Para Çıkışı Ekle</GonderButonu>
-        <div className="w-64">
-          <Alan>
-            <Etiket htmlFor={`${idOnEki}hesapId`}>Parayı kim ödedi? (hesap)</Etiket>
-            <HesapSecici id={`${idOnEki}hesapId`} hesaplar={hesaplar} />
-          </Alan>
-        </div>
         <div className="basis-full">
           <MasrafYansitmaSecici idOnEki={idOnEki} zorunlu varsayilanHedef="MUVEKKIL" karsiTaraflar={karsiTaraflar} />
         </div>
@@ -133,6 +142,7 @@ export async function MasrafFormu({
             </Alan>
           </div>
         </details>
+        {hesapAlani("Büro dışı biri cebinden ödediyse")}
         <div className="basis-full">
           <TarihTeyitKutusu />
         </div>
@@ -190,10 +200,7 @@ export async function MasrafFormu({
             varsayilanKarsiTarafId={duzenlemeVerisi?.karsiTarafId}
             varsayilanKarsiTahsil={duzenlemeVerisi ? (duzenlemeVerisi.karsiTahsil ?? null) : undefined}
           />
-          <Alan>
-            <Etiket htmlFor={`${idOnEki}hesapId`}>Masraf hangi hesaptan çıktı?</Etiket>
-            <HesapSecici id={`${idOnEki}hesapId`} hesaplar={hesaplar} defaultValue={duzenlemeVerisi?.hesapId} />
-          </Alan>
+          {hesapAlani("Büro dışı biri cebinden ödediyse")}
         </>
       )}
       {!sade && mecraAlani}

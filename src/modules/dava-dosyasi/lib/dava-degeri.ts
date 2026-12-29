@@ -94,7 +94,8 @@ export const KALEM_ONERILERI = [
 export const KALEM_TURLERI = ["Asıl alacak", "Tazminat", "Faiz", "Yargılama gideri / vekâlet ücreti", "Tespit / diğer"];
 export const ARTIS_TURLERI = ["Islah", "Talep artırımı"] as const;
 
-export type TalepArtisi = { tarih: string; tur: (typeof ARTIS_TURLERI)[number]; tutar: number };
+// Tür artık kullanıcının düzenleyebildiği bir listeden gelir (seçenek listesi "talep_artis_turu"); kayıtlı değer serbest metindir.
+export type TalepArtisi = { tarih: string; tur: string; tutar: number };
 export type TalepEkstrasi = {
   tutar: number | null;
   para: ParaKodu | ""; // bos = madde metninden okunan birim, o da yoksa TL
@@ -124,7 +125,7 @@ export function ekstralariAyikla(ham: unknown): TalepEkstrasi[] {
       artislar: artislar.slice(0, 50).flatMap((a) => {
         const x = (a && typeof a === "object" ? a : {}) as Record<string, unknown>;
         const t = sayi(x.tutar);
-        const tur = ARTIS_TURLERI.find((v) => v === x.tur);
+        const tur = typeof x.tur === "string" ? x.tur.trim().slice(0, 80) : "";
         return t !== null && tur && typeof x.tarih === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x.tarih) ? [{ tarih: x.tarih, tur, tutar: t }] : [];
       }),
     };

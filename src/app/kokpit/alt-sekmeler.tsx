@@ -24,7 +24,7 @@ function hangiSekme(yol: string, sekmeler: AltSekme[]): string {
   const kural: Record<string, string[]> = {
     dosyalar: ["/kokpit/dava-dosyalari", "/kokpit/cmk-dosyalari"],
     gorevler: ["/kokpit/isler"],
-    takvim: ["/kokpit/takvim"],
+    takvim: ["/kokpit/takvim", "/kokpit/durusma-listesi"],
     canta: ["/kokpit/canta"],
   };
   for (const s of sekmeler) if (kural[s.anahtar]?.some((o) => yol.startsWith(o))) return s.anahtar;

@@ -4,14 +4,16 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { KullaniciRolu } from "@prisma/client";
 
+// 26 Ara 2026 (kullanıcı kararı): Menü Düzeni ve Sütun Düzeni hiç kullanılmadığı için
+// sekmelerden gizlendi. Sayfalar, kod ve veri silinmedi; geri açmak için gizli: false yapın.
 const SEKMELER = [
-  { yol: "/kokpit/ayarlar/kullanicilar", ad: "Kullanıcılar" },
-  { yol: "/kokpit/ayarlar/secenekler", ad: "Seçenek Listeleri" },
-  { yol: "/kokpit/ayarlar/menu", ad: "Menü Düzeni" },
-  { yol: "/kokpit/ayarlar/form-duzeni", ad: "Form Düzeni" },
-  { yol: "/kokpit/ayarlar/sutun-duzeni", ad: "Sütun Düzeni" },
-  { yol: "/kokpit/ayarlar/telefon-erisimleri", ad: "Telefon Erişimleri" },
-];
+  { yol: "/kokpit/ayarlar/kullanicilar", ad: "Kullanıcılar", gizli: false },
+  { yol: "/kokpit/ayarlar/secenekler", ad: "Seçenek Listeleri", gizli: false },
+  { yol: "/kokpit/ayarlar/menu", ad: "Menü Düzeni", gizli: true },
+  { yol: "/kokpit/ayarlar/form-duzeni", ad: "Form Düzeni", gizli: false },
+  { yol: "/kokpit/ayarlar/sutun-duzeni", ad: "Sütun Düzeni", gizli: true },
+  { yol: "/kokpit/ayarlar/telefon-erisimleri", ad: "Telefon Erişimleri", gizli: false },
+].filter((s) => !s.gizli);
 
 // Geliştirme Kutusu, normal kullanıcının sol menüsünden kaldırıldı (bkz.
 // ARCHITECTURE.md) - artık yalnızca sistem yöneticisi (YONETICI) rolüne

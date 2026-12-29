@@ -23,6 +23,24 @@ export function TakvimIkonu(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+// "Takvim" basligi: altindaki Buro Takvimi simgesinden ayirt edilsin diye saatli takvim.
+export function TakvimGrubuIkonu(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Dolu {...props}>
+      <path d="M5.5 3A2.5 2.5 0 0 0 3 5.5V6h14v-.5A2.5 2.5 0 0 0 14.5 3zM3 7h14v2.3A5.5 5.5 0 0 0 9.6 17H5.5A2.5 2.5 0 0 1 3 14.5z" />
+      <path d="M14.5 10a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9m0 2a.6.6 0 0 0-.6.6v2.15c0 .16.06.31.18.42l1.3 1.3a.6.6 0 0 0 .85-.85l-1.13-1.12v-1.9a.6.6 0 0 0-.6-.6" />
+    </Dolu>
+  );
+}
+
+export function DurusmaListesiIkonu(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Dolu {...props}>
+      <path d="M3 5a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0m5 0a1 1 0 0 1 1-1h7a1 1 0 1 1 0 2H9a1 1 0 0 1-1-1m-5 5a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0m5 0a1 1 0 0 1 1-1h7a1 1 0 1 1 0 2H9a1 1 0 0 1-1-1m-5 5a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0m5 0a1 1 0 0 1 1-1h7a1 1 0 1 1 0 2H9a1 1 0 0 1-1-1" />
+    </Dolu>
+  );
+}
+
 export function GorevlerIkonu(props: SVGProps<SVGSVGElement>) {
   return (
     <Dolu {...props}>
@@ -35,6 +53,15 @@ export function ReceteIkonu(props: SVGProps<SVGSVGElement>) {
   return (
     <Dolu {...props}>
       <path d="M6 2a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zm1.85 4.35a.5.5 0 0 0-.7-.7L5.9 6.9l-.4-.4a.5.5 0 0 0-.7.7l.75.75c.2.2.5.2.7 0zM9.5 6h4a.5.5 0 0 1 0 1h-4a.5.5 0 0 1 0-1m-1.65 4.35a.5.5 0 0 0-.7-.7L5.9 10.9l-.4-.4a.5.5 0 0 0-.7.7l.75.75c.2.2.5.2.7 0zM9.5 10h4a.5.5 0 0 1 0 1h-4a.5.5 0 0 1 0-1m0 4h4a.5.5 0 0 1 0 1h-4a.5.5 0 0 1 0-1" />
+    </Dolu>
+  );
+}
+
+// SMM Hesapla: makbuz sayfasi uzerinde yuzde isareti.
+export function SmmIkonu(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Dolu {...props}>
+      <path d="M6 2a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zm1.2 3.4a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2m5.6 0 .7.7-6.3 6.5-.7-.7zm0 4.9a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2" />
     </Dolu>
   );
 }
@@ -158,6 +185,24 @@ export function PersonelIzinIkonu(props: SVGProps<SVGSVGElement>) {
   return (
     <Dolu {...props}>
       <path d="M6 2a.75.75 0 0 1 .75.75V4h6.5V2.75a.75.75 0 0 1 1.5 0V4H15a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h.25V2.75A.75.75 0 0 1 6 2m-1 6.5V15a.5.5 0 0 0 .5.5h9a.5.5 0 0 0 .5-.5V8.5zm6.4 1.6a.75.75 0 0 1 .1 1.06l-2.1 2.5a.75.75 0 0 1-1.1.05l-1-1a.75.75 0 1 1 1.06-1.06l.43.43 1.58-1.9a.75.75 0 0 1 1.03-.08" />
+    </Dolu>
+  );
+}
+
+// Infaz Hesaplama: terazi (adalet).
+export function InfazHesaplamaIkonu(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Dolu {...props}>
+      <path d="M10 2a.75.75 0 0 1 .75.75v.6l4.1.82a.75.75 0 1 1-.3 1.47L10.75 4.9v10.35h2.5a.75.75 0 0 1 0 1.5h-6.5a.75.75 0 0 1 0-1.5h2.5V4.9L5.45 5.64a.75.75 0 0 1-.3-1.47l4.1-.82v-.6A.75.75 0 0 1 10 2M4.6 8.2a.75.75 0 0 1 .7.45l1.9 4.3a.75.75 0 0 1-.2.88A3.4 3.4 0 0 1 4.6 14a3.4 3.4 0 0 1-2.4-1.07.75.75 0 0 1-.2-.88l1.9-4.3a.75.75 0 0 1 .7-.45m10.8 0a.75.75 0 0 1 .7.45l1.9 4.3a.75.75 0 0 1-.2.88A3.4 3.4 0 0 1 15.4 14a3.4 3.4 0 0 1-2.4-1.07.75.75 0 0 1-.2-.88l1.9-4.3a.75.75 0 0 1 .7-.45" />
+    </Dolu>
+  );
+}
+
+// Çizelgeler: ızgara (satır/sütun) ve işaret.
+export function CizelgeIkonu(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Dolu {...props}>
+      <path d="M5 3a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 1h10a1 1 0 0 1 1 1v2H4V5a1 1 0 0 1 1-1M4 8h4v3H4zm5 0h7v3H9zm-5 4h4v3H5a1 1 0 0 1-1-1zm5 0h7v2a1 1 0 0 1-1 1H9z" />
     </Dolu>
   );
 }
