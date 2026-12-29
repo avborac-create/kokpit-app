@@ -53,6 +53,7 @@ import { kokpitNoGoster, kayitNoGoster, buroNoGoster } from "@/modules/dava-dosy
 import { Dugme } from "@/core/ui/button";
 import { KutuEkle, SatirKutulari } from "@/modules/dava-dosyasi/components/satir-kutulari";
 import { SATIR_PANEL_ONEKI } from "@/modules/dava-dosyasi/lib/satir-kutusu";
+import { MuvekkilYerinde } from "@/modules/dava-dosyasi/components/muvekkil-yerinde";
 import { KarsiTarafYerinde } from "@/modules/dava-dosyasi/components/karsi-taraf-yerinde";
 import { DuzenlenebilirKart, type KartAlani } from "@/core/ui/duzenlenebilir-kart";
 import type { DurumTuruKaydi } from "@/modules/dava-dosyasi/lib/actions";
@@ -773,7 +774,9 @@ export default async function DavaDosyasiDetaySayfasi({
               <div className={`min-w-0 md:border-l md:border-white/15 md:px-5 ${muvekkilDavali ? "order-2" : "order-1 md:!border-l-0 md:!pl-0"}`}>
                 <dt className="muv-etiket text-xs">Müvekkil</dt>
                 <dd className="break-words text-base font-semibold text-white">
-                  <MuvekkilAdlari muvekkiller={dosya.muvekkiller.map((m) => ({ id: m.musteriId, ad: m.musteri.adSoyadUnvan, kimlikNo: m.musteri.kimlikNo, tuzel: m.musteri.tip.kod === "tuzel_kisi" }))} serbestAd={dosya.cmkEki?.muvekkilAdi} serbestTckn={dosya.cmkEki?.tckn} />
+                  <MuvekkilYerinde dosyaId={dosya.id} seciliIdler={dosya.muvekkiller.map((m) => m.musteriId)}>
+                    <MuvekkilAdlari muvekkiller={dosya.muvekkiller.map((m) => ({ id: m.musteriId, ad: m.musteri.adSoyadUnvan, kimlikNo: m.musteri.kimlikNo, tuzel: m.musteri.tip.kod === "tuzel_kisi" }))} serbestAd={dosya.cmkEki?.muvekkilAdi} serbestTckn={dosya.cmkEki?.tckn} />
+                  </MuvekkilYerinde>
                 </dd>
               </div>
               <div className={`min-w-0 md:border-l md:border-white/15 md:px-5 ${muvekkilDavali ? "order-1 md:!border-l-0 md:!pl-0" : "order-2"}`}>
