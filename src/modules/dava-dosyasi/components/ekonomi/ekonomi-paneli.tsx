@@ -496,10 +496,13 @@ async function OzetSekmesi({
     .filter((k) => k.yon === "BORC" && !k.virmanId)
     .map((k) => ({ id: k.id, hesapId: k.hesapId, tutar: Number(k.tutar), aciklama: k.aciklama, tahsil: odemeler.get(k.id)?.tahsil ?? 0 }));
 
+  const musteriKaydi = await prisma.musteri.findUnique({ where: { id: kapsam.musteriId }, select: { adSoyadUnvan: true } });
   return (
     <div>
       <div className="max-w-xl">
         <DosyaOzetiNet
+          musteriAdi={musteriKaydi?.adSoyadUnvan ?? "Müvekkil"}
+          dagitimBekleyen={ozet.paraBakiyesi}
           baslik={kapsam.dosyaId ? "Dosya özeti" : "Müvekkil özeti"}
           anahtar={kapsam.dosyaId ?? kapsam.musteriId}
           hesaplar={ozetHesaplari.filter((h) => !h.paraHesabiMi).map((h) => ({ hesapId: h.hesapId, no: h.no, ad: h.ad, tur: h.tur, varlikTuru: h.varlikTuru, borc: h.borc, alacak: h.alacak }))}
