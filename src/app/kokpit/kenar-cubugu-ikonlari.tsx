@@ -197,3 +197,12 @@ export function InfazHesaplamaIkonu(props: SVGProps<SVGSVGElement>) {
     </Dolu>
   );
 }
+
+// Çizelgeler: ızgara (satır/sütun) ve işaret.
+export function CizelgeIkonu(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Dolu {...props}>
+      <path d="M5 3a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 1h10a1 1 0 0 1 1 1v2H4V5a1 1 0 0 1 1-1M4 8h4v3H4zm5 0h7v3H9zm-5 4h4v3H5a1 1 0 0 1-1-1zm5 0h7v2a1 1 0 0 1-1 1H9z" />
+    </Dolu>
+  );
+}
