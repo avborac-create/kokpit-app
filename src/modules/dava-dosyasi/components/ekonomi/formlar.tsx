@@ -303,7 +303,7 @@ export function VirmanFormu({
             onClick={() => setDoldurulan({ sayac: (doldurulan?.sayac ?? 0) + 1, tutar: Math.round(kaynakBakiyesi * 100) / 100 })}
             className="mt-1 self-start text-xs text-[var(--accent)] hover:underline"
           >
-            Tamamını aktar (hesabı sıfırla)
+            Tamamını virman yap (hesabı sıfırla)
           </button>
         )}
       </Alan>
@@ -359,7 +359,7 @@ export function VirmanFormu({
         </div>
       )}
       <div className="flex items-end">
-        <GonderButonu>Mahsup Yap</GonderButonu>
+        <GonderButonu>Mahsup / Virman Yap</GonderButonu>
       </div>
     </HataliForm>
   );

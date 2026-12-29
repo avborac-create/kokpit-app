@@ -1059,8 +1059,8 @@ async function HesapSekmesi({
           {aktarilabilir > 0.001 && kapsam.dosyaId && !cariSayfaHref && (
             <div id="aktar" className="scroll-mt-20">
               <PanelBasligi
-                baslik="⇄ Fazla Bakiyeyi Başka Hesaba Aktar"
-                ipucu={`Bu hesapta borcu aşan ${para.format(aktarilabilir)} artı bakiye var. Hedef hesabı seçip tutarı yazın: bu hesaba borç, hedef hesaba alacak olarak iki satır yazılır. Yanlış yaptıysanız defterdeki mahsup satırından Düzenle / Sil ile geri alırsınız; kim ne zaman yaptı işlem günlüğünde görünür.`}
+                baslik="⇄ Hesaplar Arası Mahsup / Virman"
+                ipucu={`Bu hesapta ${para.format(aktarilabilir)} artı bakiye var. Hedef hesabı seçip tutarı yazın. Hedef hesapta açık borç varsa MAHSUP, değilse VİRMAN olur: bu hesaba borç, hedef hesaba alacak olarak iki satır yazılır. Yanlış yaptıysanız defterdeki mahsup satırından Düzenle / Sil ile geri alırsınız; kim ne zaman yaptı işlem günlüğünde görünür.`}
               />
               <VirmanFormu
                 action={virmanYapSonuclu.bind(null, karsiPara, kapsam.musteriId, kapsamDosyaId)}
@@ -1068,7 +1068,7 @@ async function HesapSekmesi({
                 dosyalar={dosyalar}
                 sabitDosyaId={kapsam.dosyaId}
                 mevcutBakiye={aktarilabilir}
-                kaynaklar={[{ deger: `hesap:${hesap.id}`, etiket: `${hesap.no} - ${hesap.ad} (fazla bakiye)`, bakiye: aktarilabilir }]}
+                kaynaklar={[{ deger: `hesap:${hesap.id}`, etiket: `${hesap.no} - ${hesap.ad} (artı bakiye)`, bakiye: aktarilabilir }]}
               />
             </div>
           )}
