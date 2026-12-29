@@ -4,14 +4,14 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { etiketleriKaydet } from "@/core/arayuz-etiketi/actions";
 import { yaziDurumu } from "./actions";
 
-// Geliştirici modu: yönetici, arayüz yazılarına yerinde müdahale eder (menü adı, başlık, kutu adı...).
-// Yalnız mod açıkken çalışır; kapalıyken ekran normaldir. Değişiklik yalnız görünen yazıyı etkiler
+// Geliştirici modu: yetkili hesap (yönetici ve kullanıcının kendi hesapları), arayüz yazılarına yerinde müdahale eder (menü adı, başlık, kutu adı...).
+// Yüzen kaleme dokununca açılır; kapalıyken ekran normaldir. Değişiklik yalnız görünen yazıyı etkiler
 // (etiket kaydı); kayıtlı veriye ve veritabanı alanlarına dokunmaz. Boş bırakmak ilk hâline döndürür.
 // Her değişiklik geri alınabilir / yinelenebilir. Kullanıcı modu (çalışırken veri düzeltme) ayrı bir sistemdir.
 
 type Gecmis = { k: string; onceki: string | undefined; sonraki: string | undefined };
 type Baglam = {
-  yonetici: boolean;
+  yetkili: boolean;
   gelistirici: boolean;
   gelistiriciDegistir: (acik: boolean) => void;
   duzenleme: boolean;
@@ -29,9 +29,9 @@ export const yaziAnahtari = (on: string, ad: string) =>
   `${on}.${ad.toLocaleLowerCase("tr-TR").replace(/[^a-z0-9çğıöşü]+/gi, "-").replace(/^-+|-+$/g, "")}`.slice(0, 120);
 
 export function YaziDuzenlemeSaglayici({ children }: { children: React.ReactNode }) {
-  const [yonetici, setYonetici] = useState(false);
+  const [yetkili, setYetkili] = useState(false);
   const [gelistirici, setGelistirici] = useState(false);
-  const [duzenleme, setDuzenleme] = useState(true);
+  const [duzenleme, setDuzenleme] = useState(false);
   const [etiketler, setEtiketler] = useState<Record<string, string>>({});
   const [geri, setGeri] = useState<Gecmis[]>([]);
   const [ileri, setIleri] = useState<Gecmis[]>([]);
@@ -45,10 +45,10 @@ export function YaziDuzenlemeSaglayici({ children }: { children: React.ReactNode
       const o = sessionStorage.getItem(ONBELLEK);
       // eslint-disable-next-line react-hooks/set-state-in-effect
       if (o) setEtiketler(JSON.parse(o));
-      setGelistirici(localStorage.getItem(DEPO) === "1");
+      setGelistirici(localStorage.getItem(DEPO) !== "0");
     } catch {}
     yaziDurumu().then((d) => {
-      setYonetici(d.yonetici);
+      setYetkili(d.yetkili);
       setEtiketler(d.etiketler);
       try {
         sessionStorage.setItem(ONBELLEK, JSON.stringify(d.etiketler));
@@ -58,7 +58,7 @@ export function YaziDuzenlemeSaglayici({ children }: { children: React.ReactNode
 
   const gelistiriciDegistir = useCallback((a: boolean) => {
     setGelistirici(a);
-    setDuzenleme(true);
+    setDuzenleme(false);
     try {
       localStorage.setItem(DEPO, a ? "1" : "0");
     } catch {}
@@ -111,8 +111,8 @@ export function YaziDuzenlemeSaglayici({ children }: { children: React.ReactNode
 
   const deger = useMemo<Baglam>(
     () => ({
-      yonetici,
-      gelistirici: yonetici && gelistirici,
+      yetkili,
+      gelistirici: yetkili && gelistirici,
       gelistiriciDegistir,
       duzenleme,
       etiketler,
@@ -120,26 +120,36 @@ export function YaziDuzenlemeSaglayici({ children }: { children: React.ReactNode
       ac: (k, varsayilan) => setAcik({ k, varsayilan }),
       kaydi: (k, v) => void kayitlar.current.set(k, v),
     }),
-    [yonetici, gelistirici, gelistiriciDegistir, duzenleme, etiketler, kaydet],
+    [yetkili, gelistirici, gelistiriciDegistir, duzenleme, etiketler, kaydet],
   );
 
-  const bar = yonetici && gelistirici;
+  const kalem = yetkili && gelistirici;
+  const bar = kalem && duzenleme;
   const dugme = "rounded-full px-3 py-2 text-sm font-medium disabled:opacity-30";
   return (
     <Ctx.Provider value={deger}>
       {children}
+      {kalem && !duzenleme && (
+        <button
+          type="button"
+          onClick={() => setDuzenleme(true)}
+          aria-label="Yazıları düzenle"
+          title="Yazıları düzenle"
+          className="fixed bottom-24 right-4 z-[60] grid h-12 w-12 place-items-center rounded-full bg-[#f4a07a] text-xl text-[#1b1f28] shadow-xl md:bottom-6"
+        >
+          ✎
+        </button>
+      )}
       {bar && (
         <div className="fixed bottom-20 left-1/2 z-[60] flex max-w-[calc(100vw-1rem)] -translate-x-1/2 flex-col items-center gap-2 md:bottom-6">
           {mesaj && <p className="rounded-lg bg-[#3a1d1d] px-3 py-1.5 text-xs text-[#ff7a70]">{mesaj}</p>}
-          {duzenleme && <p className="rounded-xl bg-white px-3 py-1.5 text-xs text-[#14181f]">Değiştirmek istediğin yazıya dokun. Boş bırakırsan ilk hâline döner.</p>}
+          <p className="rounded-xl bg-white px-3 py-1.5 text-xs text-[#14181f]">Değiştirmek istediğin yazıya dokun. Boş bırakırsan ilk hâline döner.</p>
           <div className="flex items-center gap-1 rounded-full border border-white/15 bg-[#1b1f28] p-1 text-white shadow-xl">
-            <button type="button" onClick={() => setDuzenleme((d) => !d)} aria-pressed={duzenleme} className={`${dugme} ${duzenleme ? "bg-[#f4a07a] text-[#1b1f28]" : "text-white/80"}`}>
-              ✎ {duzenleme ? "Düzenleme açık" : "Yazıları düzenle"}
-            </button>
+            <span className={`${dugme} bg-[#f4a07a] text-[#1b1f28]`}>✎ Düzenleme açık</span>
             <button type="button" onClick={geriAl} disabled={geri.length === 0} aria-label="Geri al" className={dugme}>↶</button>
             <button type="button" onClick={yinele} disabled={ileri.length === 0} aria-label="Yinele" className={dugme}>↷</button>
             <button type="button" onClick={() => setKatalog([...kayitlar.current.entries()])} className={dugme}>Katalog</button>
-            <button type="button" onClick={() => gelistiriciDegistir(false)} aria-label="Geliştirici modunu kapat" className={dugme}>✕</button>
+            <button type="button" onClick={() => setDuzenleme(false)} aria-label="Düzenlemeyi kapat" className={dugme}>✕</button>
           </div>
         </div>
       )}

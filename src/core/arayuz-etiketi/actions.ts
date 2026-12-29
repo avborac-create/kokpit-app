@@ -2,14 +2,17 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/core/db/prisma";
-import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
+import { gercekKullanici, mevcutKullanici } from "@/core/auth/mevcut-kullanici";
 import { silebilirMi } from "@/core/auth/yetki";
+import { yetkiliGonderenMi } from "@/core/oneri/gelistirme-koprusu";
 
 // Baslik/etiket degisiklikleri TUM kullanicilari etkiledigi icin yalnizca
 // yonetici yetkisiyle yapilir. Bos metin = varsayilana don (kayit silinir).
 export async function etiketleriKaydet(degisiklikler: Record<string, string>) {
   const kullanici = await mevcutKullanici();
-  if (!kullanici || !silebilirMi(kullanici.rol)) {
+  const gercek = await gercekKullanici();
+  // Yönetici ya da geliştirici moduna yetkili hesap (kullanıcının kendi hesapları).
+  if (!(kullanici && silebilirMi(kullanici.rol)) && !(gercek && yetkiliGonderenMi(gercek.rol, gercek.eposta))) {
     throw new Error("Başlıkları ve etiketleri yalnızca yönetici değiştirebilir.");
   }
 

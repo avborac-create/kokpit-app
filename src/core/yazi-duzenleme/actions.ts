@@ -1,13 +1,14 @@
 "use server";
 
-import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
-import { silebilirMi } from "@/core/auth/yetki";
+import { gercekKullanici } from "@/core/auth/mevcut-kullanici";
+import { yetkiliGonderenMi } from "@/core/oneri/gelistirme-koprusu";
 import { etiketleriGetir } from "@/core/arayuz-etiketi/queries";
 
-// Geliştirici modu için: giriş yapan yönetici mi ve şu an kayıtlı arayüz yazıları (anahtar -> metin).
-// Yazıları kaydetmek için mevcut etiketleriKaydet kullanılır (yalnız yönetici, boş = ilk hâline dön).
-export async function yaziDurumu(): Promise<{ yonetici: boolean; etiketler: Record<string, string> }> {
-  const kullanici = await mevcutKullanici();
+// Geliştirici modu için: giriş yapan kişi bu moda yetkili mi ve şu an kayıtlı arayüz yazıları (anahtar -> metin).
+// Yetki: yönetici hesabı ya da kullanıcının kendi hesapları (OZEL_HESAP_EPOSTALARI) - "Öneri Yolla" ile aynı kural.
+// "Kullanıcı gözüyle çalış" açıkken de gerçek kişiye bakılır.
+export async function yaziDurumu(): Promise<{ yetkili: boolean; etiketler: Record<string, string> }> {
+  const kisi = await gercekKullanici();
   const etiketler = await etiketleriGetir();
-  return { yonetici: !!kullanici && silebilirMi(kullanici.rol), etiketler };
+  return { yetkili: !!kisi && yetkiliGonderenMi(kisi.rol, kisi.eposta), etiketler };
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Yazi, yaziAnahtari } from "@/core/yazi-duzenleme/yazi-baglami";
 import { Fragment, useEffect, useRef, useState } from "react";
 
 export type DosyaSekmesi = "genel" | "evrak" | "gorevler" | "tebligat" | "notlar" | "ekonomi" | "harcamalar" | "receteler" | "smm";
@@ -67,7 +68,7 @@ export function DavaDosyasiSekmeleri({ dosyaId, aktif, kimlik, taraflar, eylemle
             <Fragment key={sekme.anahtar}>
               {sira > 0 && <Ayrac />}
               <div role="tab" aria-selected={aktifMi} ref={aktifMi ? aktifSekme : undefined} className={siniflar}>
-                {sekme.etiket}
+                <Yazi k={yaziAnahtari("sekme", sekme.etiket)} v={sekme.etiket} />
               </div>
             </Fragment>
           );
@@ -82,7 +83,7 @@ export function DavaDosyasiSekmeleri({ dosyaId, aktif, kimlik, taraflar, eylemle
             href={sekme.anahtar === "genel" ? `/kokpit/dava-dosyalari/${dosyaId}` : `/kokpit/dava-dosyalari/${dosyaId}?sekme=${sekme.anahtar}`}
             className={siniflar}
           >
-            {sekme.etiket}
+            <Yazi k={yaziAnahtari("sekme", sekme.etiket)} v={sekme.etiket} />
           </Link>
           </Fragment>
         );
