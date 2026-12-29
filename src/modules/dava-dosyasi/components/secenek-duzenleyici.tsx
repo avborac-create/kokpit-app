@@ -29,7 +29,12 @@ export function SecenekDuzenleyici({
   dallar,
   baslik = "Seçenekleri düzenle",
   kurulum,
+  ustEtiketi = "Hukuk dalı",
+  ustYok = "Dal yok (hepsinde)",
 }: {
+  // Üst seçimin adı ve "üst yok" yazısı (varsayılan: hukuk dalı; Harcama Tipleri'nde Ana tip).
+  ustEtiketi?: string;
+  ustYok?: string;
   // Liste henüz kurulmamışsa (kodtaki varsayılanlar gösteriliyorsa) ilk düzenlemede kurulur.
   kurulum?: { ad: string };
   listeAnahtari: string;
@@ -97,6 +102,8 @@ export function SecenekDuzenleyici({
               ilkMi={i === 0}
               sonMu={i === secenekler.length - 1}
               dallar={dallar}
+              ustEtiketi={ustEtiketi}
+              ustYok={ustYok}
               bekliyor={bekliyor}
               calistir={calistir}
             />
@@ -119,10 +126,10 @@ export function SecenekDuzenleyici({
               <Secim
                 value={yeniUstId}
                 onChange={(e) => setYeniUstId(e.target.value)}
-                aria-label="Hukuk dalı"
+                aria-label={ustEtiketi}
                 className="!w-auto max-w-[11rem] !py-1.5"
               >
-                <option value="">Dal yok (hepsinde)</option>
+                <option value="">{ustYok}</option>
                 {dallar.map((d) => (
                   <option key={d.id} value={d.id}>
                     {d.etiket}
@@ -150,9 +157,13 @@ function Satiri({
   ilkMi,
   sonMu,
   dallar,
+  ustEtiketi,
+  ustYok,
   bekliyor,
   calistir,
 }: {
+  ustEtiketi: string;
+  ustYok: string;
   satir: Satir;
   ilkMi: boolean;
   sonMu: boolean;
@@ -191,12 +202,12 @@ function Satiri({
         <Secim
           value={satir.ustId ?? ""}
           onChange={(e) => calistir(() => secenekDegeriUstDegistir(satir.id, e.target.value || null))}
-          aria-label={`${satir.etiket} hukuk dalı`}
+          aria-label={`${satir.etiket} ${ustEtiketi.toLowerCase()}`}
           className="!w-auto max-w-[11rem] !py-1.5"
           disabled={bekliyor}
         >
-          <option value="">Dal yok (hepsinde)</option>
-          {dallar.map((d) => (
+          <option value="">{ustYok}</option>
+          {dallar.filter((d) => d.id !== satir.id).map((d) => (
             <option key={d.id} value={d.id}>
               {d.etiket}
             </option>

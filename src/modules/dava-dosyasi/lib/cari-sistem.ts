@@ -338,7 +338,7 @@ export async function hesapDefteri(kapsam: Kapsam, hesap: { id: string; paraHesa
     hesap.eskiKod
       ? prisma.dosyaMasrafi.findMany({
           where: { dosyaId: { in: dosyaIdleri }, yansitmaHedefi: "MUVEKKIL", cariKod: { kod: hesap.eskiKod } },
-          include: { tur: true, dosya: dosyaSecimi },
+          include: { tur: { include: { ust: true } }, dosya: dosyaSecimi },
         })
       : Promise.resolve([]),
     hesap.eskiKod

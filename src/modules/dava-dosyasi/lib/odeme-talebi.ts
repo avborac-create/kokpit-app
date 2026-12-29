@@ -121,7 +121,7 @@ export async function masrafDokumu(musteriId: string, dosyaIdleri?: string[]): P
   const masraflar = await prisma.dosyaMasrafi.findMany({
     where: { yansitmaHedefi: "MUVEKKIL", ...(dosyaIdleri ? { dosyaId: { in: dosyaIdleri } } : {}), dosya: { muvekkiller: { some: { musteriId } }, ekonomiDisi: false } },
     include: {
-      tur: true,
+      tur: { include: { ust: true } },
       dosya: { select: { kayitNo: true, altSiraNo: true, buroNo: true, dosyaNo: true, birimAdi: true, anaDosya: { select: { kayitNo: true } }, karsiTaraflar: { select: { karsiTaraf: { select: { ad: true } } } } } },
     },
     orderBy: [{ tarih: "asc" }],

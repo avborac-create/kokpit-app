@@ -660,7 +660,7 @@ export default async function DavaDosyasiDetaySayfasi({
 
   const [harcamaSatirlari, harcamaTurleri] = aktifSekme === "harcamalar"
     ? await Promise.all([
-        prisma.dosyaMasrafi.findMany({ where: { dosyaId: id }, include: { tur: true, durum: true }, orderBy: [{ tarih: "desc" }, { olusturmaTarihi: "desc" }] }),
+        prisma.dosyaMasrafi.findMany({ where: { dosyaId: id }, include: { tur: { include: { ust: true } }, durum: true }, orderBy: [{ tarih: "desc" }, { olusturmaTarihi: "desc" }] }),
         secenekleriGetir("masraf_turu"),
       ])
     : [[], []];
