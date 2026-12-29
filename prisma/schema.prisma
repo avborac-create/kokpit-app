@@ -1342,6 +1342,8 @@ model CMKDosyaEki {
   telefon               String?
   tckn                  String?
   smsGonderilebilirMi   Boolean @default(false)
+  // CMK'dan atamanin yapildigi (SMS'in geldigi) tarih ve saat; bos olabilir.
+  atamaTarihi           DateTime?
   cmkGorevlendirmeVarMi Boolean @default(true)
   // Eski CMK durum degeri (Durusmasi Bekleniyor gibi ince ayrim kaybolmasin diye aynen saklanir).
   // ESKI alan (kapali enum): artik YAZILMAZ/OKUNMAZ, yalniz geri donus guvencesi icin saklanir.

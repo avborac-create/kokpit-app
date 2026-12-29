@@ -146,9 +146,12 @@ export default async function CMKDosyalariSayfasi({
           adSoyad: muvekkilAdiniAyir(d.adSoyad).ad,
           sifat: muvekkilAdiniAyir(d.adSoyad).sifat,
           suc: d.suc,
+          vekilAdlari: d.vekilAdlari,
           birim: d.birim,
           dosyaNo: d.dosyaNo,
           durusma: d.durusmaTarihi ? tarihSaatFormatlayici.format(d.durusmaTarihi) : null,
+          atama: d.atamaTarihi ? tarihSaatFormatlayici.format(d.atamaTarihi) : null,
+          atamaMs: d.atamaTarihi ? d.atamaTarihi.getTime() : null,
           durusmaMs: d.durusmaTarihi ? d.durusmaTarihi.getTime() : null,
           durusmaIsareti: !d.durusmaTarihi
             ? null
