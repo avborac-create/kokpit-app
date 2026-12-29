@@ -15,6 +15,7 @@ import {
   AnaSayfaIkonu,
   TakvimIkonu,
   DurusmaListesiIkonu,
+  TakvimGrubuIkonu,
   GorevlerIkonu,
   MuvekkillerIkonu,
   DosyalarIkonu,
@@ -34,6 +35,7 @@ import {
   OtopilotIkonu,
   MasrafFoyuIkonu,
   InfazHesaplamaIkonu,
+  CizelgeIkonu,
 } from "./kenar-cubugu-ikonlari";
 
 // Son acilan modul: ana sayfaya (telefonda menu listesine) donuldugunde menude
@@ -140,13 +142,12 @@ export function KenarCubugu({
             <MenuBagi modul={modulHaritasi.get("hizli-veri-girisi")!} ikon={HizliGirisIkonu} renk="#10b981" seciliMi={yolda("/kokpit/hizli-veri-girisi")} />
           )}
 
-          {/* Kullanici istegi: Gorevler takvimin alt ogesi degil, kendi basina ana ogedir. */}
+          {/* Kullanici istegi (28 Ara): "Takvim" basligi altinda Buro Takvimi ve Duruşma Listeleri. Gorevler ayri ana ogedir. */}
           {gorunurMu("buro-takvimi") && (
-            <MenuBagi modul={modulHaritasi.get("buro-takvimi")!} ikon={TakvimIkonu} renk="#f97316" seciliMi={yolda("/kokpit/takvim")} telefondaGizli />
-          )}
-          {/* Kullanici istegi (26 Ara): Buro Takvimi'ne bagli ama ayri ekran. Telefonda da menude kalir. */}
-          {gorunurMu("buro-takvimi") && (
-            <MenuBagi alt modul={{ anahtar: "buro-takvimi", ad: "Duruşma Listesi", yol: "/kokpit/durusma-listesi", aktif: true }} ikon={DurusmaListesiIkonu} renk="#6366f1" seciliMi={yolda("/kokpit/durusma-listesi")} />
+            <AnaBaslik ad="Takvim" ikon={TakvimGrubuIkonu} renk="#c026d3" aktif={yolda("/kokpit/takvim", "/kokpit/durusma-listesi")}>
+              <MenuBagi alt modul={modulHaritasi.get("buro-takvimi")!} ikon={TakvimIkonu} renk="#f97316" seciliMi={yolda("/kokpit/takvim")} />
+              <MenuBagi alt modul={{ anahtar: "buro-takvimi", ad: "Duruşma Listeleri", yol: "/kokpit/durusma-listesi", aktif: true }} ikon={DurusmaListesiIkonu} renk="#6366f1" seciliMi={yolda("/kokpit/durusma-listesi")} />
+            </AnaBaslik>
           )}
           {gorunurMu("isler") && (
             <MenuBagi modul={modulHaritasi.get("isler")!} ikon={GorevlerIkonu} renk="#14b8c4" seciliMi={yolda("/kokpit/isler")} rozetSayisi={isSayisi} notrRozet telefondaGizli />
@@ -222,6 +223,9 @@ export function KenarCubugu({
               <div className="mt-1.5 rounded-lg bg-white/[0.04] py-1.5">
                 <Grup>
                   <MenuBagi modul={modulHaritasi.get("receteler")!} ikon={ReceteIkonu} renk="#e0a93d" seciliMi={yolda("/kokpit/receteler")} />
+                  {gorunurMu("cizelgeler") && (
+                    <MenuBagi modul={modulHaritasi.get("cizelgeler")!} ikon={CizelgeIkonu} renk="#5fc98a" seciliMi={yol.startsWith("/kokpit/cizelgeler")} />
+                  )}
                   {gorunurMu("otopilot") && (
                     <MenuBagi modul={modulHaritasi.get("otopilot")!} ikon={OtopilotIkonu} renk="#3dc2b0" seciliMi={yol.startsWith("/kokpit/otopilot")} />
                   )}

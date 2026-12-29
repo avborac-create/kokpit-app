@@ -23,6 +23,16 @@ export function TakvimIkonu(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+// "Takvim" basligi: altindaki Buro Takvimi simgesinden ayirt edilsin diye saatli takvim.
+export function TakvimGrubuIkonu(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Dolu {...props}>
+      <path d="M5.5 3A2.5 2.5 0 0 0 3 5.5V6h14v-.5A2.5 2.5 0 0 0 14.5 3zM3 7h14v2.3A5.5 5.5 0 0 0 9.6 17H5.5A2.5 2.5 0 0 1 3 14.5z" />
+      <path d="M14.5 10a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9m0 2a.6.6 0 0 0-.6.6v2.15c0 .16.06.31.18.42l1.3 1.3a.6.6 0 0 0 .85-.85l-1.13-1.12v-1.9a.6.6 0 0 0-.6-.6" />
+    </Dolu>
+  );
+}
+
 export function DurusmaListesiIkonu(props: SVGProps<SVGSVGElement>) {
   return (
     <Dolu {...props}>
@@ -184,6 +194,15 @@ export function InfazHesaplamaIkonu(props: SVGProps<SVGSVGElement>) {
   return (
     <Dolu {...props}>
       <path d="M10 2a.75.75 0 0 1 .75.75v.6l4.1.82a.75.75 0 1 1-.3 1.47L10.75 4.9v10.35h2.5a.75.75 0 0 1 0 1.5h-6.5a.75.75 0 0 1 0-1.5h2.5V4.9L5.45 5.64a.75.75 0 0 1-.3-1.47l4.1-.82v-.6A.75.75 0 0 1 10 2M4.6 8.2a.75.75 0 0 1 .7.45l1.9 4.3a.75.75 0 0 1-.2.88A3.4 3.4 0 0 1 4.6 14a3.4 3.4 0 0 1-2.4-1.07.75.75 0 0 1-.2-.88l1.9-4.3a.75.75 0 0 1 .7-.45m10.8 0a.75.75 0 0 1 .7.45l1.9 4.3a.75.75 0 0 1-.2.88A3.4 3.4 0 0 1 15.4 14a3.4 3.4 0 0 1-2.4-1.07.75.75 0 0 1-.2-.88l1.9-4.3a.75.75 0 0 1 .7-.45" />
+    </Dolu>
+  );
+}
+
+// Çizelgeler: ızgara (satır/sütun) ve işaret.
+export function CizelgeIkonu(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Dolu {...props}>
+      <path d="M5 3a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 1h10a1 1 0 0 1 1 1v2H4V5a1 1 0 0 1 1-1M4 8h4v3H4zm5 0h7v3H9zm-5 4h4v3H5a1 1 0 0 1-1-1zm5 0h7v2a1 1 0 0 1-1 1H9z" />
     </Dolu>
   );
 }
