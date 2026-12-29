@@ -1187,7 +1187,8 @@ export function DosyalarTablosu({
   return (
     <>
       {aracSatiri}
-      <div data-liste={listeTasarimi} className={`glass overflow-x-auto rounded-2xl`}>
+      {/* md+: kutu ekran yüksekliğiyle sınırlı, başlık satırı kutunun üstünde donuk kalır. */}
+      <div data-liste={listeTasarimi} className="glass overflow-x-auto rounded-2xl md:max-h-[max(20rem,calc(100svh-8rem))]">
         <table
           data-sutun-ayari="kapali"
           className="table-fixed text-left text-sm [@media(pointer:coarse)]:[--ac-sutun:52px]"
@@ -1203,10 +1204,10 @@ export function DosyalarTablosu({
             ))}
             <col className="hidden [@media(pointer:coarse)]:table-column" style={{ width: 52 }} />
           </colgroup>
-          <thead className="text-white/50">
+          <thead className="text-white/50 md:[&_th]:sticky md:[&_th]:top-0 md:[&_th]:z-20 md:[&_th]:bg-[var(--yuzey,#1c2432)]">
             <tr>
               {secimModu && (
-                <th className="sticky left-0 z-10 bg-[var(--yuzey,#1c2432)] p-0">
+                <th className="sticky left-0 z-10 bg-[var(--yuzey,#1c2432)] p-0 md:!z-30">
                   <div className="flex h-9 items-center justify-center">
                     <input
                       type="checkbox"
@@ -1277,7 +1278,7 @@ export function DosyalarTablosu({
                   setHedefSutun(null);
                 }}
               />
-              <th className="sticky right-0 hidden w-[52px] bg-[var(--yuzey,#1c2432)] p-0 [@media(pointer:coarse)]:table-cell" />
+              <th className="sticky right-0 hidden w-[52px] bg-[var(--yuzey,#1c2432)] p-0 md:!z-30 [@media(pointer:coarse)]:table-cell" />
             </tr>
           </thead>
           <tbody>
@@ -1303,7 +1304,7 @@ export function DosyalarTablosu({
                 onDoubleClick={(e) => {
                   if (!window.matchMedia("(pointer: coarse)").matches) satirdanAc(e, dosya.id, false);
                 }}
-                className={`group/satir border-t border-white/[0.06] ${kumeSon ? CERCEVE_SON : kumeUyesi ? CERCEVE_UYE : ""} hover:bg-white/[0.04] [@media(pointer:fine)]:cursor-pointer ${secim.has(dosya.id) ? "bg-[var(--accent-soft)]" : ""} ${aktifId === dosya.id ? "bg-[color-mix(in_srgb,var(--accent)_16%,transparent)] shadow-[inset_3px_0_0_var(--accent)]" : gorunum === "C" ? (dosya.durum.kod === "kapali" ? "opacity-60 shadow-[inset_4px_0_0_#ff6b60]" : "shadow-[inset_4px_0_0_#3ecf8e]") : ""}`}
+                className={`group/satir md:scroll-mt-10 border-t border-white/[0.06] ${kumeSon ? CERCEVE_SON : kumeUyesi ? CERCEVE_UYE : ""} hover:bg-white/[0.04] [@media(pointer:fine)]:cursor-pointer ${secim.has(dosya.id) ? "bg-[var(--accent-soft)]" : ""} ${aktifId === dosya.id ? "bg-[color-mix(in_srgb,var(--accent)_16%,transparent)] shadow-[inset_3px_0_0_var(--accent)]" : gorunum === "C" ? (dosya.durum.kod === "kapali" ? "opacity-60 shadow-[inset_4px_0_0_#ff6b60]" : "shadow-[inset_4px_0_0_#3ecf8e]") : ""}`}
               >
                 {secimModu && (
                   <td className={`sticky left-0 z-10 p-0 ${secim.has(dosya.id) ? "bg-[color-mix(in_srgb,var(--yuzey,#1c2432),var(--accent)_22%)]" : "bg-[var(--yuzey,#1c2432)]"}`}>
