@@ -23,6 +23,7 @@ import { EK_NUMARA_ANAHTARI, ekNumaralariniOku, ekNumaraHatasi } from "./ek-numa
 import { ekNumaralariniYaz } from "./ek-numaralar-yaz";
 import { birimKatalogHatasi } from "./adli-birim";
 import { KISA_UNVAN_UYARISI, unvanKisaMi } from "@/core/unvan/unvan-kontrol";
+import { musterileriListele } from "@/modules/musteri/lib/queries";
 import { unvanGoreviOlustur } from "@/core/unvan/unvan-gorevi";
 
 function metinYaAlNull(formData: FormData, alan: string): string | null {
@@ -750,6 +751,56 @@ export async function dosyaKarsiTaraflariniAyarla(dosyaId: string, formData: For
   } catch (e) {
     return { hata: e instanceof Error ? e.message : "Kaydedilemedi." };
   }
+}
+
+// Dosya Kapağı'ndan yalnız müvekkillerin yerinde değiştirilmesi.
+// Dosyada para kaydı varsa mevcut müvekkil çıkarılamaz: kayıtlar sahipsiz kalır ya da başka müvekkile kayar.
+export async function dosyaMuvekkilleriniAyarla(dosyaId: string, musteriIdleri: string[]): Promise<{ hata?: string; onceki?: string[] }> {
+  try {
+    if (!(await mevcutKullanici())) throw new Error("Bu işlem için yetkiniz yok.");
+    const idler = [...new Set(musteriIdleri.filter(Boolean))];
+    const dosya = await prisma.davaDosyasi.findUniqueOrThrow({
+      where: { id: dosyaId },
+      select: {
+        muvekkiller: { select: { musteriId: true } },
+        cmkEki: { select: { muvekkilAdi: true } },
+        _count: {
+          select: {
+            cariHareketleri: true, masraflar: true, paraGirisleri: true, paraTrafigiKayitlari: true,
+            cariTahakkuklari: true, cariDagitimlari: true, paraTrafigiDagitimlari: true,
+            anlasmalar: true, karsiTarafAlacaklari: true, finansHareketleri: true,
+          },
+        },
+      },
+    });
+    if (idler.length === 0 && !dosya.cmkEki) throw new Error("En az bir müvekkil seçilmelidir.");
+    const onceki = dosya.muvekkiller.map((m) => m.musteriId);
+    if (onceki.some((id) => !idler.includes(id)) && Object.values(dosya._count).some((n) => n > 0)) {
+      throw new Error("Bu dosyada para kaydı var; mevcut müvekkil buradan çıkarılamaz. Yeni müvekkil ekleyebilirsiniz.");
+    }
+    await prisma.$transaction(async (tx) => {
+      await tx.dosyaMuvekkili.deleteMany({ where: { dosyaId, musteriId: { notIn: idler } } });
+      for (const musteriId of idler) {
+        await tx.dosyaMuvekkili.upsert({
+          where: { dosyaId_musteriId: { dosyaId, musteriId } },
+          update: {},
+          create: { dosyaId, musteriId },
+        });
+      }
+      await tx.davaDosyasi.update({ where: { id: dosyaId }, data: { surum: { increment: 1 } } });
+    });
+    revalidatePath("/kokpit/dava-dosyalari");
+    revalidatePath(`/kokpit/dava-dosyalari/${dosyaId}`);
+    return { onceki };
+  } catch (e) {
+    return { hata: e instanceof Error ? e.message : "Kaydedilemedi." };
+  }
+}
+
+// Seçim listesi yalnız düzenleme açılınca yüklenir.
+export async function muvekkilSecenekleriGetir(): Promise<{ id: string; adSoyadUnvan: string }[]> {
+  if (!(await mevcutKullanici())) throw new Error("Bu işlem için yetkiniz yok.");
+  return (await musterileriListele()).map((m) => ({ id: m.id, adSoyadUnvan: m.adSoyadUnvan }));
 }
 
 export async function dosyaAlanlariniGuncelle(dosyaId: string, degerler: Record<string, string>) {
