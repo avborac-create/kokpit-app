@@ -55,6 +55,7 @@ export async function secenekDegeriEkle(listeId: string, formData: FormData) {
   });
 
   const ustId = String(formData.get("ustId") ?? "").trim() || null;
+  await ikiKademeDenetle(null, ustId);
 
   await prisma.secenekDegeri.create({
     data: {
@@ -68,6 +69,16 @@ export async function secenekDegeriEkle(listeId: string, formData: FormData) {
 
   revalidatePath(AYARLAR_YOLU);
   updateTag("secenek-listeleri");
+}
+
+// Harcama tipleri gibi iki kademeli listelerde (Ana tip > Alt tip) üçüncü kademe oluşmasın:
+// üst seçilecekse kendisi bir alt değer olamaz, altı olan değer başkasının altına konamaz.
+async function ikiKademeDenetle(id: string | null, ustId: string | null) {
+  if (!ustId) return;
+  const ust = await prisma.secenekDegeri.findUnique({ where: { id: ustId }, select: { ustId: true, liste: { select: { anahtar: true } } } });
+  if (ust?.liste.anahtar !== "masraf_turu") return;
+  if (ust.ustId) throw new Error("Alt tipin altına yeni kademe eklenemez; önce ana tipi seçin.");
+  if (id && (await prisma.secenekDegeri.count({ where: { ustId: id } })) > 0) throw new Error("Altında tip olan bir ana tip başka bir ana tipin altına taşınamaz.");
 }
 
 // Dosya formundaki yerinde duzenleme paneli icin: liste anahtariyla ekler.
@@ -84,6 +95,7 @@ export async function secenekDegeriEkleAnahtarla(listeAnahtari: string, etiket: 
 // Bir degerin bagli oldugu ust degeri (ör. konunun hukuk dali) degistirir; null = hicbir dala bagli degil.
 export async function secenekDegeriUstDegistir(id: string, ustId: string | null) {
   await yetkiKontrolEt();
+  await ikiKademeDenetle(id, ustId);
   await prisma.secenekDegeri.update({ where: { id }, data: { ustId } });
   revalidatePath(AYARLAR_YOLU);
   updateTag("secenek-listeleri");

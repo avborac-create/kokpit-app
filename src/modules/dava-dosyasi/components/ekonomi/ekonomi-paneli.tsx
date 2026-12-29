@@ -5,6 +5,7 @@ import Link from "next/link";
 import { OnayliButon } from "@/core/ui/onayli-buton";
 import { Girdi, Secim } from "@/core/ui/form";
 import { GonderButonu } from "@/core/ui/gonder-butonu";
+import { masrafTuruDuzenleyici } from "@/modules/dava-dosyasi/components/masraf-turu-duzenleyici";
 import { MasrafFormu } from "@/modules/dava-dosyasi/components/masraf-formu";
 import { MasrafListesi } from "@/modules/dava-dosyasi/components/masraf-listesi";
 import { AdliBirimHareketFormu } from "@/modules/dava-dosyasi/components/adli-birim-hareket-formu";
@@ -867,7 +868,7 @@ async function HesapSekmesi({
           where: kapsam.dosyaId
             ? { dosyaId: kapsam.dosyaId }
             : { dosya: { muvekkiller: { some: { musteriId: kapsam.musteriId } } } },
-          include: { cariKod: true, tur: true },
+          include: { cariKod: true, tur: { include: { ust: true } } },
           orderBy: { tarih: "desc" },
         })
       ).map((m) => ({ ...m, tutar: Number(m.tutar), cariKod: { ...m.cariKod, maktuTutar: null }, tur: { ...m.tur, maktuTutar: null } }))
@@ -1092,9 +1093,10 @@ async function HesapSekmesi({
           )}
           {hesap.masrafHesabiMi && (
             <>
-              <h3 id="borclandir" className="mb-2 mt-6 scroll-mt-20 text-sm font-semibold text-white">+ Masraf Ekle</h3>
+              <h3 id="borclandir" className="mb-2 mt-6 scroll-mt-20 text-sm font-semibold text-white">+ Harcama Ekle</h3>
               <MasrafFormu
                 sade
+                turDuzenleyici={await masrafTuruDuzenleyici()}
                 action={masrafEkleSonuclu.bind(null, kapsam.musteriId)}
                 varsayilanCariKod={hesap.eskiKod ?? undefined}
                 dosyaSecimi={{ sabitDosyaId: kapsam.dosyaId, dosyalar }}

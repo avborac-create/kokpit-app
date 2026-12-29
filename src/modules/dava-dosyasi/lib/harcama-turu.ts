@@ -5,7 +5,9 @@ export const TUR_ELLE = "__elle";
 export const TUR_YOK = "__yok";
 export const YOK_ADI = "Açıklama yok";
 
-export const turAdi = (m: { turElle?: string | null; tur: { etiket: string } }) => m.turElle || m.tur.etiket;
+// Alt tip seçilmişse "Ana Tip › Alt Tip" (ust ilişkisi yüklüyse); eski tek kademeli kayıtlar aynen kalır.
+export const turAdi = (m: { turElle?: string | null; tur: { etiket: string; ust?: { etiket: string } | null } }) =>
+  m.turElle || (m.tur.ust ? `${m.tur.ust.etiket} › ${m.tur.etiket}` : m.tur.etiket);
 
 export async function turAl(formData: FormData): Promise<{ turId: string; turElle: string | null }> {
   const secim = String(formData.get("turId") ?? "");
