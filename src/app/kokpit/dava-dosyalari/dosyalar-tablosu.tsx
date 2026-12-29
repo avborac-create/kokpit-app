@@ -39,7 +39,7 @@ export function sifatMetni(dosya: Dosya): string {
 // Sütun anahtarı -> hücre içeriği. Görünür sütun kümesi/sırası admin
 // tarafında (Ayarlar > Sütun Düzeni) belirlenir - bu harita sadece NASIL
 // render edileceğini tanımlar (bkz. dava-dosyalari/page.tsx).
-// Tür sütunu kısa tutulur: Hukuk / Ceza / Soruşturma / İdari / İcra / AYM.
+// Tür sütunu kısa tutulur: Hukuk / Ceza / Soruşturma / İdari / İcra / AYM (icra için bkz. turGorunumu).
 // Konu ayrı sütunda; diğer dosya türleri (İhtar vb.) kendi adıyla görünür.
 function turMetni(dosya: Dosya): string {
   const kod = dosya.tur?.kod;
@@ -54,6 +54,16 @@ function turMetni(dosya: Dosya): string {
         ? "AYM"
         : yargi
       : (dosya.tur?.etiket.replace(/ Dosyası$/, "") ?? "—");
+}
+
+// Listede görünen tür: icra dosyası müvekkilin sıfatına göre adlanır. turMetni "İcra" döndürmeyi
+// sürdürür, çünkü "Davanın konusu" seçenekleri (konuTuru) ona bakar. 3. kişi sıfatında yalnız "İcra".
+function turGorunumu(dosya: Dosya): string {
+  if (dosya.tur?.kod === "icra_dosyasi") {
+    if (dosya.muvekkilSifati === "ALACAKLI") return "Alacaklı İcra";
+    if (dosya.muvekkilSifati === "BORCLU") return "Borçlu İcra";
+  }
+  return turMetni(dosya);
 }
 
 // Dosya No yalnız "2026/1" kısmıdır; "Esas / Talimat / Değişik İş" ayrı Dosya Tipi sütununda.
@@ -74,7 +84,7 @@ const OLCU_METINLERI: Record<string, (dosya: Dosya) => string> = {
   buroNo: (d) => String(buroNoGoster(d.buroNo) ?? ""),
   dosyaNo: (d) => dosyaNoMetni(d),
   dosyaTipi: (d) => dosyaTipiMetni(d),
-  tur: (d) => turMetni(d),
+  tur: (d) => turGorunumu(d),
   birimAdi: (d) => (d.birimAdi ? birimAdiniKisalt(d.birimAdi) : "—"),
   konu: (d) => d.konu ?? "",
   karsiTaraflar: (d) =>
@@ -90,7 +100,7 @@ const OLCU_METINLERI: Record<string, (dosya: Dosya) => string> = {
 
 // Sutun filtresi: sutundaki (birden cok olabilen) degerler. Bos olan "—" sayilir.
 const FILTRE_DEGERLERI: Record<string, (dosya: Dosya) => string[]> = {
-  tur: (d) => [turMetni(d)],
+  tur: (d) => [turGorunumu(d)],
   dosyaTipi: (d) => [dosyaTipiMetni(d)],
   birimAdi: (d) => [d.birimAdi ?? "—"],
   karsiTaraflar: (d) => (d.karsiTaraflar.length > 0 ? d.karsiTaraflar.map((kt) => kt.karsiTaraf.ad) : ["—"]),
@@ -118,11 +128,7 @@ const SUTUN_HUCRELERI: Record<string, (dosya: Dosya, sifatlar: SifatSecenegi[], 
   buroNo: (dosya) => buroNoGoster(dosya.buroNo),
   dosyaNo: (dosya) => dosyaNoMetni(dosya),
   dosyaTipi: (dosya) => dosyaTipiMetni(dosya),
-  tur: (dosya) => {
-    const borcluIcra = dosya.muvekkilSifati === "BORCLU" && dosya.tur?.kod === "icra_dosyasi";
-    const metin = borcluIcra ? "Borçlu İcra" : turMetni(dosya);
-    return <span className="truncate">{metin}</span>;
-  },
+  tur: (dosya) => <span className="truncate">{turGorunumu(dosya)}</span>,
   // Görünüm kısaltması ("Mahkemesi" → "Mah."): kayıtlı ad, arama ve süzgeç değerleri aynen kalır.
   birimAdi: (dosya) => (dosya.birimAdi ? birimAdiniKisalt(dosya.birimAdi) : "—"),
   // Listede yalnız ilk kaydedilen karşı taraf; fazlası "+N" ile, tamamı imleç üstüne gelince.
