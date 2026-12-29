@@ -41,30 +41,42 @@ export function useIlgiliKisiGorunumu(): IlgiliKisiGorunumu {
 
 export type IlgiliKisiOzet = { ad: string; sifat: string | null };
 
-function etiket(k: IlgiliKisiOzet) {
-  return k.sifat?.trim() ? `${k.ad} · ${k.sifat.trim()}` : `${k.ad} · İlgili Kişi`;
-}
+const ilgiliIbaresi = (k: IlgiliKisiOzet) => `(${k.sifat?.trim() || "İlgili Kişi"})`;
+const etiket = (k: IlgiliKisiOzet) => `${k.ad} ${ilgiliIbaresi(k)}`;
 
 export function MuvekkilHucresi({ muvekkiller, ilgiliKisiler }: { muvekkiller: string[]; ilgiliKisiler: IlgiliKisiOzet[] }) {
   const gorunum = useIlgiliKisiGorunumu();
   const ad = muvekkiller.join(", ") || "—";
-  if (gorunum === "KAPALI" || ilgiliKisiler.length === 0) return <>{ad}</>;
-  const tumu = ilgiliKisiler.map(etiket).join("\n");
-  if (gorunum === "A") {
-    // Birden fazla ad varsa her adın başına belli belirsiz bir madde işareti konur.
-    const cok = muvekkiller.length + ilgiliKisiler.length > 1;
-    const nokta = cok ? <span aria-hidden className="mr-1.5 text-white/25">•</span> : null;
+  // "Altında" görünümünde birden fazla ad (müvekkil ya da ilgili kişi) alt alta, aynı yazı boyutunda dizilir.
+  // Madde işareti yalnız ilk satırdadır; diğer satırlar aynı hizadan başlar.
+  if (gorunum === "A" && muvekkiller.length + ilgiliKisiler.length > 1) {
+    const satirlar = [
+      ...(muvekkiller.length > 0 ? muvekkiller : ["—"]).map((m) => ({ ad: m, ibare: null as string | null })),
+      ...ilgiliKisiler.map((k) => ({ ad: k.ad, ibare: ilgiliIbaresi(k) })),
+    ];
+    const tumu = [...muvekkiller, ...ilgiliKisiler.map(etiket)].join("\n");
     return (
       <span className="block min-w-0" title={tumu}>
-        {(muvekkiller.length > 0 ? muvekkiller : ["—"]).map((m, i) => (
-          <span key={`m${i}`} className="block truncate">{nokta}{m}</span>
-        ))}
-        {ilgiliKisiler.map((k, i) => (
-          <span key={i} className="block truncate text-xs text-white/55">{nokta}{etiket(k)}</span>
+        {satirlar.map((s, i) => (
+          <span key={i} className="flex min-w-0 items-baseline">
+            <span aria-hidden className="w-3 shrink-0 text-white/25">{i === 0 ? "•" : ""}</span>
+            <span className="truncate">{s.ad}</span>
+            {s.ibare && <span className="ml-1 max-w-[50%] shrink-0 truncate text-xs text-white/55">{s.ibare}</span>}
+          </span>
         ))}
       </span>
     );
   }
+  if (gorunum === "KAPALI" || ilgiliKisiler.length === 0) return <>{ad}</>;
+  if (gorunum === "A") {
+    // Müvekkil kaydı olmayan, tek ilgili kişili dosya.
+    return (
+      <span className="block truncate" title={etiket(ilgiliKisiler[0])}>
+        {ilgiliKisiler[0].ad} <span className="text-xs text-white/55">{ilgiliIbaresi(ilgiliKisiler[0])}</span>
+      </span>
+    );
+  }
+  const tumu = ilgiliKisiler.map(etiket).join("\n");
   if (gorunum === "B") {
     return (
       <span className="flex min-w-0 items-center gap-1.5" title={tumu}>
