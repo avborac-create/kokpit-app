@@ -8,6 +8,7 @@ import { usePathname } from "next/navigation";
 import { cikisYap } from "@/core/auth/actions";
 import type { BuroRolu, KullaniciRolu } from "@prisma/client";
 import { cantaDegistir } from "@/core/hizli-dosya/actions";
+import { Yazi, yaziAnahtari } from "@/core/yazi-duzenleme/yazi-baglami";
 import { FINANS_MENUSU } from "@/core/finans-menusu";
 import { MODUL_KAYIT_DEFTERI, type ModulTanimi } from "@/core/modul-kayit-defteri";
 import {
@@ -376,7 +377,7 @@ function AnaBaslik({
           <Ikon className="h-5 w-5" />
           {rozetSayisi > 0 && <span className="absolute -right-1 -top-1 hidden h-2.5 w-2.5 rounded-full bg-[#ff5f56] group-open/baslik:!hidden md:group-data-[dar=true]/menu:block" />}
         </span>
-        <span className="flex-1 truncate md:group-data-[dar=true]/menu:hidden">{ad}</span>
+        <span className="flex-1 truncate md:group-data-[dar=true]/menu:hidden"><Yazi k={yaziAnahtari("menu", ad)} v={ad} /></span>
         {rozetSayisi > 0 && (
           <span className="menu-rozet min-w-[1.375rem] rounded-full bg-[#e7222e] px-1.5 py-0.5 text-center text-xs font-bold leading-4 text-[#fff] group-open/baslik:hidden md:group-data-[dar=true]/menu:hidden">{rozetSayisi}</span>
         )}
@@ -454,7 +455,7 @@ function MenuBagi({
     return (
       <span className={`${SATIR} ${olcu} text-white/30`} title="Bu bölüm henüz geliştirilmedi">
         <span className="opacity-40">{kutu}</span>
-        <span className="flex-1 truncate md:group-data-[dar=true]/menu:hidden">{modul.ad}</span>
+        <span className="flex-1 truncate md:group-data-[dar=true]/menu:hidden"><Yazi k={yaziAnahtari("menu", modul.ad)} v={modul.ad} /></span>
         <span className="rounded-full bg-white/[0.06] px-1.5 py-0.5 text-xs font-medium md:group-data-[dar=true]/menu:hidden">Yakında</span>
       </span>
     );
@@ -470,7 +471,7 @@ function MenuBagi({
       className={`${SATIR} ${olcu} ${secili ? seciliSinif : "text-white/85 hover:bg-white/[0.06]"}`}
     >
       {kutu}
-      <span className={`flex-1 ${alt ? "leading-tight" : "truncate"} md:group-data-[dar=true]/menu:hidden`}>{modul.ad}</span>
+      <span className={`flex-1 ${alt ? "leading-tight" : "truncate"} md:group-data-[dar=true]/menu:hidden`}><Yazi k={yaziAnahtari("menu", modul.ad)} v={modul.ad} /></span>
       {rozetSayisi > 0 && (
         <span className={`menu-rozet ${notrRozet ? "menu-rozet-notr" : ""} min-w-[1.375rem] rounded-full bg-[#e7222e] px-1.5 py-0.5 text-center text-xs font-bold leading-4 text-[#fff] md:group-data-[dar=true]/menu:hidden`}>{rozetSayisi}</span>
       )}
