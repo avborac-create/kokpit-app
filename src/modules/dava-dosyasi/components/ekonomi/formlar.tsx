@@ -287,7 +287,7 @@ export function VirmanFormu({
         <Etiket htmlFor="vf-tutar">
           Tutar{" "}
           {kaynakBakiyesi !== undefined && (
-            <span className="text-xs text-white/40">(aktarılabilir: {tl(kaynakBakiyesi)})</span>
+            <span className="text-xs text-white/40">(artı bakiye: {tl(kaynakBakiyesi)})</span>
           )}
         </Etiket>
         <ParaGirdisi
@@ -473,7 +473,7 @@ export function DosyalarArasiVirmanFormu({
         <Girdi id="dav-aciklama" name="aciklama" placeholder="ör. avans dosyalar arası düzeltme" />
       </Alan>
       <div className="flex items-end">
-        <GonderButonu>Dosyalar Arası Aktar</GonderButonu>
+        <GonderButonu>Dosyalar Arası Virman Yap</GonderButonu>
       </div>
     </HataliForm>
   );

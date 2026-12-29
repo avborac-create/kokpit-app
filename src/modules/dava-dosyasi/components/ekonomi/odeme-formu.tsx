@@ -196,7 +196,7 @@ export function OdemeFormu({
           <input type="hidden" name="virman" value="1" />
           <input type="hidden" name="virmanHedefId" value={sabitVirmanHedefi.id} />
           <p className="col-span-1 text-xs text-white/50 sm:col-span-2 md:col-span-4">
-            Gelen para önce Para Trafiği’ne alacak olarak işlenir, ardından aynı tarihle {sabitVirmanHedefi.etiket} hesabına aktarılır (mahsup).
+            Gelen para önce Para Trafiği’ne alacak olarak işlenir, ardından aynı tarihle {sabitVirmanHedefi.etiket} hesabına mahsup / virman yapılır.
           </p>
         </>
       )}
@@ -240,7 +240,7 @@ export function OdemeFormu({
                         defaultValue={v.tutar}
                         onDegerDegisti={(d) => setVirmanlar((o) => o.map((x) => (x.anahtar === v.anahtar ? { ...x, tutar: d } : x)))}
                       />
-                      {virmanlar.length === 1 && <span className="mt-1 block text-xs text-white/45">Boş bırakırsanız ödemenin tamamı aktarılır.</span>}
+                      {virmanlar.length === 1 && <span className="mt-1 block text-xs text-white/45">Boş bırakırsanız ödemenin tamamı mahsup edilir.</span>}
                     </Alan>
                     <Alan>
                       <Etiket>Hedef hesabı da borçlandır</Etiket>
@@ -273,7 +273,7 @@ export function OdemeFormu({
                 </div>
               )}
               {toplam > 0 && virmanlar.length === 1 && !virmanlar[0].tutar && (
-                <p className="text-xs text-white/50">Tutar boş: ödemenin tamamı ({para.format(toplam)}) bu hesaba aktarılacak. Bölmek için tutar yazın.</p>
+                <p className="text-xs text-white/50">Tutar boş: ödemenin tamamı ({para.format(toplam)}) bu hesaba mahsup edilecek. Bölmek için tutar yazın.</p>
               )}
             </div>
           )}

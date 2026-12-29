@@ -47,7 +47,7 @@ function SilButonu({ satir }: { satir: DefterSatiri }) {
         <OnayliButon
           sifreIste
           eylem={avansAktarimiSil.bind(null, silme.id, satir.dosyaId ?? "")}
-          mesaj="Bu aktarım silinsin mi? Bakiyeler eski haline döner."
+          mesaj="Bu mahsup / virman silinsin mi? Bakiyeler eski haline döner."
         >
           Sil
         </OnayliButon>
