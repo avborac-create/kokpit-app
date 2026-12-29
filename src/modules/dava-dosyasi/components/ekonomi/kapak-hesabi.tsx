@@ -44,7 +44,7 @@ export async function KapakHesabi({
       const g = grupOf.get(h.virmanId);
       if (g === "BORCLU") return "Karşı taraf tahsilatı";
       if (g === "MUVEKKIL") return "Müvekkil ödemesi";
-      return "Hesaplar arası aktarım";
+      return "Hesaplar arası virman";
     }
     return /^İNDİRİM/i.test(h.aciklama ?? "") ? "İndirim" : "Diğer";
   };

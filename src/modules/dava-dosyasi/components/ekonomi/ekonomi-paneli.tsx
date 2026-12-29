@@ -376,7 +376,7 @@ export async function EkonomiPaneli({
           {havuzBakiyesi !== undefined && havuzBakiyesi - ozet.paraBakiyesi > 0.005 && (
             <p className="mb-2 text-sm">
               <Link href={hrefYaz({ alt: String(paraNo) })} className="text-[#6db8ff] hover:underline">
-                Havuzda bekleyen <b className="font-medium tabular-nums">{para.format(havuzBakiyesi - ozet.paraBakiyesi)}</b> var · aktar →
+                Havuzda bekleyen <b className="font-medium tabular-nums">{para.format(havuzBakiyesi - ozet.paraBakiyesi)}</b> var · mahsup / virman yap →
               </Link>
             </p>
           )}
@@ -691,7 +691,7 @@ async function OzetSekmesi({
             </table>
           </div>
           <p className="mt-2 text-xs text-white/35">
-            Dosyaların para trafiği sütunu, müvekkil havuzundan o dosyaya aktarılıp henüz hesaplara dağıtılmamış parayı
+            Dosyaların para trafiği sütunu, müvekkil havuzundan o dosyaya virman yapılıp henüz hesaplara dağıtılmamış parayı
             gösterir. Dosyasız (havuzdaki) para yalnızca müvekkil toplamında görünür.
           </p>
         </div>
@@ -701,8 +701,8 @@ async function OzetSekmesi({
         <div className="mt-8">
           <h3 className="mb-1 text-sm font-semibold text-white">⇄ Dosyalar Arası Virman</h3>
           <p className="mb-2 text-xs text-white/45">
-            Bir dosyadaki fazla ödemeyi (ya da adliyede duran tutarı) aynı müvekkilin başka bir dosyasındaki hesaba aktarır.
-            Kaynakta borç, hedefte alacak olarak iki satır yazılır; kaynakta aktarılabilir tutarı aşamazsınız.
+            Bir dosyadaki artı bakiyeyi (ya da adliyede duran tutarı) aynı müvekkilin başka bir dosyasındaki hesaba virman yapar.
+            Kaynakta borç, hedefte alacak olarak iki satır yazılır; kaynaktaki artı bakiyeyi aşamazsınız.
           </p>
           <DosyalarArasiVirmanFormu
             action={dosyalarArasiVirmanSonuclu.bind(null, kapsam.musteriId, kapsam.grupId ?? null)}
@@ -1022,7 +1022,7 @@ async function HesapSekmesi({
           />
           <PanelBasligi
             baslik="⇄ Mahsup"
-            ipucu="Para trafiğindeki (henüz dağıtılmamış) parayı bir hesaba aktarır, ya da bir hesaptaki fazla ödemeyi başka hesaba taşır. Örn. müvekkilden gelen 5.000 TL'yi 105 - Harcama hesabına aktararak masrafı karşılarsınız. Para Nereden: 'Tüm dosyalar' müvekkilin bütün dosyalarındaki bekleyen parayı, 'Bu dosya' yalnızca bu dosyaya girilen parayı gösterir."
+            ipucu="Para trafiğindeki (henüz dağıtılmamış) parayı bir hesaba mahsup / virman yapar; bir hesaptaki artı bakiyeyi de başka hesaba virman yapar. Örn. müvekkilden gelen 5.000 TL'yi 105 - Harcama hesabına mahsup / virman yaparak masrafı karşılarsınız. Para Nereden: 'Tüm dosyalar' müvekkilin bütün dosyalarındaki bekleyen parayı, 'Bu dosya' yalnızca bu dosyaya girilen parayı gösterir."
           />
           <VirmanFormu
             action={virmanYapSonuclu.bind(null, karsiPara, kapsam.musteriId, kapsamDosyaId)}
