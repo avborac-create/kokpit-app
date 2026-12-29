@@ -119,13 +119,13 @@ export function GorunumMenusu() {
           <Baslik className="mt-4">Yazı boyutu</Baslik>
           <PuntoSecici punto={tercih.punto} sec={(punto) => degistir({ punto })} />
 
-          {yazi?.yonetici && (
+          {yazi?.yetkili && (
             <label className="mt-4 flex cursor-pointer items-center justify-between gap-3 border-t border-white/10 pt-3">
               <span>
                 <span className="block text-sm text-white/90">Geliştirici modu</span>
-                <span className="block text-xs text-white/50">Yönetici: ekrandaki yazıları yerinde değiştir</span>
+                <span className="block text-xs text-white/50">Yüzen kalemle ekrandaki yazıları değiştir</span>
               </span>
-              <input type="checkbox" checked={yazi.gelistirici} onChange={(e) => { yazi.gelistiriciDegistir(e.target.checked); if (e.target.checked) setAcik(false); }} className="h-5 w-5 accent-[#f4a07a]" />
+              <input type="checkbox" checked={yazi.gelistirici} onChange={(e) => { yazi.gelistiriciDegistir(e.target.checked); setAcik(false); }} className="h-5 w-5 accent-[#f4a07a]" />
             </label>
           )}
         </div>
