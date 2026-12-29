@@ -144,7 +144,7 @@ export function YerindeDuzenle({
             setVirmanModu(true);
             setAcik(true);
           }}
-          title="Bu paradan henüz virman yapılmamış kısmı bir hesaba (ör. Avans) aktarın"
+          title="Bu paradan henüz virman yapılmamış kısmı bir hesaba (ör. Avans) virman yapın"
           className="whitespace-nowrap rounded-md bg-[#6db8ff]/15 px-1.5 py-0.5 text-xs text-[#6db8ff] hover:bg-[#6db8ff]/25"
         >
           Virman yap
@@ -203,7 +203,7 @@ export function YerindeDuzenle({
               <h3 className="mb-1 text-base font-semibold text-white">{hedefOdak ? "Hedef Hesabı Değiştir" : virmanMi ? "Mahsubu Düzenle" : "Kaydı Düzenle"}</h3>
               <p className="mb-4 text-xs text-white/45">
                 {hedefOdak
-                  ? "Para yanlış hesaba aktarıldıysa doğru hesabı seçin. Tutar ve tarih değişmez; kayıt silinmez, değişiklik işlem günlüğüne yazılır."
+                  ? "Para yanlış hesaba virman yapıldıysa doğru hesabı seçin. Tutar ve tarih değişmez; kayıt silinmez, değişiklik işlem günlüğüne yazılır."
                   : virmanMi
                   ? "Hedef hesap, tarih, tutar ve not, mahsubun iki tarafındaki kayıtta birlikte değişir. Para Trafiği eksiye düşemez."
                   : "Tarih, tutar, açıklama, ödeme şekli ve para kaynağı düzeltilebilir. Para Trafiği, mahsupla kullanılmış tutarın altına indirilemez."}

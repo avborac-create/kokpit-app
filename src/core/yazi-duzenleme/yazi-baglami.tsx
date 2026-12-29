@@ -1,0 +1,226 @@
+"use client";
+
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { etiketleriKaydet } from "@/core/arayuz-etiketi/actions";
+import { yaziDurumu } from "./actions";
+
+// Geliştirici modu: yönetici, arayüz yazılarına yerinde müdahale eder (menü adı, başlık, kutu adı...).
+// Yalnız mod açıkken çalışır; kapalıyken ekran normaldir. Değişiklik yalnız görünen yazıyı etkiler
+// (etiket kaydı); kayıtlı veriye ve veritabanı alanlarına dokunmaz. Boş bırakmak ilk hâline döndürür.
+// Her değişiklik geri alınabilir / yinelenebilir. Kullanıcı modu (çalışırken veri düzeltme) ayrı bir sistemdir.
+
+type Gecmis = { k: string; onceki: string | undefined; sonraki: string | undefined };
+type Baglam = {
+  yonetici: boolean;
+  gelistirici: boolean;
+  gelistiriciDegistir: (acik: boolean) => void;
+  duzenleme: boolean;
+  etiketler: Record<string, string>;
+  kaydet: (k: string, metin: string) => void;
+  ac: (k: string, varsayilan: string) => void;
+  kaydi: (k: string, varsayilan: string) => void;
+};
+
+const Ctx = createContext<Baglam | null>(null);
+const DEPO = "kokpit-gelistirici-modu";
+const ONBELLEK = "kokpit-yazi-etiketleri";
+
+export const yaziAnahtari = (on: string, ad: string) =>
+  `${on}.${ad.toLocaleLowerCase("tr-TR").replace(/[^a-z0-9çğıöşü]+/gi, "-").replace(/^-+|-+$/g, "")}`.slice(0, 120);
+
+export function YaziDuzenlemeSaglayici({ children }: { children: React.ReactNode }) {
+  const [yonetici, setYonetici] = useState(false);
+  const [gelistirici, setGelistirici] = useState(false);
+  const [duzenleme, setDuzenleme] = useState(true);
+  const [etiketler, setEtiketler] = useState<Record<string, string>>({});
+  const [geri, setGeri] = useState<Gecmis[]>([]);
+  const [ileri, setIleri] = useState<Gecmis[]>([]);
+  const [acik, setAcik] = useState<{ k: string; varsayilan: string } | null>(null);
+  const [katalog, setKatalog] = useState<[string, string][] | null>(null);
+  const [mesaj, setMesaj] = useState("");
+  const kayitlar = useRef(new Map<string, string>());
+
+  useEffect(() => {
+    try {
+      const o = sessionStorage.getItem(ONBELLEK);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (o) setEtiketler(JSON.parse(o));
+      setGelistirici(localStorage.getItem(DEPO) === "1");
+    } catch {}
+    yaziDurumu().then((d) => {
+      setYonetici(d.yonetici);
+      setEtiketler(d.etiketler);
+      try {
+        sessionStorage.setItem(ONBELLEK, JSON.stringify(d.etiketler));
+      } catch {}
+    });
+  }, []);
+
+  const gelistiriciDegistir = useCallback((a: boolean) => {
+    setGelistirici(a);
+    setDuzenleme(true);
+    try {
+      localStorage.setItem(DEPO, a ? "1" : "0");
+    } catch {}
+  }, []);
+
+  const uygula = useCallback(async (k: string, metin: string | undefined) => {
+    setEtiketler((e) => {
+      const y = { ...e };
+      if (metin === undefined) delete y[k];
+      else y[k] = metin;
+      try {
+        sessionStorage.setItem(ONBELLEK, JSON.stringify(y));
+      } catch {}
+      return y;
+    });
+    try {
+      await etiketleriKaydet({ [k]: metin ?? "" });
+      setMesaj("");
+    } catch (e) {
+      setMesaj(e instanceof Error ? e.message : "Kaydedilemedi.");
+    }
+  }, []);
+
+  const kaydet = useCallback(
+    (k: string, ham: string) => {
+      const metin = ham.trim().slice(0, 120) || undefined;
+      const onceki = etiketler[k];
+      if (metin === onceki) return;
+      setGeri((g) => [...g, { k, onceki, sonraki: metin }]);
+      setIleri([]);
+      void uygula(k, metin);
+    },
+    [etiketler, uygula],
+  );
+
+  const geriAl = () => {
+    const son = geri[geri.length - 1];
+    if (!son) return;
+    setGeri(geri.slice(0, -1));
+    setIleri([...ileri, son]);
+    void uygula(son.k, son.onceki);
+  };
+  const yinele = () => {
+    const son = ileri[ileri.length - 1];
+    if (!son) return;
+    setIleri(ileri.slice(0, -1));
+    setGeri([...geri, son]);
+    void uygula(son.k, son.sonraki);
+  };
+
+  const deger = useMemo<Baglam>(
+    () => ({
+      yonetici,
+      gelistirici: yonetici && gelistirici,
+      gelistiriciDegistir,
+      duzenleme,
+      etiketler,
+      kaydet,
+      ac: (k, varsayilan) => setAcik({ k, varsayilan }),
+      kaydi: (k, v) => void kayitlar.current.set(k, v),
+    }),
+    [yonetici, gelistirici, gelistiriciDegistir, duzenleme, etiketler, kaydet],
+  );
+
+  const bar = yonetici && gelistirici;
+  const dugme = "rounded-full px-3 py-2 text-sm font-medium disabled:opacity-30";
+  return (
+    <Ctx.Provider value={deger}>
+      {children}
+      {bar && (
+        <div className="fixed bottom-20 left-1/2 z-[60] flex max-w-[calc(100vw-1rem)] -translate-x-1/2 flex-col items-center gap-2 md:bottom-6">
+          {mesaj && <p className="rounded-lg bg-[#3a1d1d] px-3 py-1.5 text-xs text-[#ff7a70]">{mesaj}</p>}
+          {duzenleme && <p className="rounded-xl bg-white px-3 py-1.5 text-xs text-[#14181f]">Değiştirmek istediğin yazıya dokun. Boş bırakırsan ilk hâline döner.</p>}
+          <div className="flex items-center gap-1 rounded-full border border-white/15 bg-[#1b1f28] p-1 text-white shadow-xl">
+            <button type="button" onClick={() => setDuzenleme((d) => !d)} aria-pressed={duzenleme} className={`${dugme} ${duzenleme ? "bg-[#f4a07a] text-[#1b1f28]" : "text-white/80"}`}>
+              ✎ {duzenleme ? "Düzenleme açık" : "Yazıları düzenle"}
+            </button>
+            <button type="button" onClick={geriAl} disabled={geri.length === 0} aria-label="Geri al" className={dugme}>↶</button>
+            <button type="button" onClick={yinele} disabled={ileri.length === 0} aria-label="Yinele" className={dugme}>↷</button>
+            <button type="button" onClick={() => setKatalog([...kayitlar.current.entries()])} className={dugme}>Katalog</button>
+            <button type="button" onClick={() => gelistiriciDegistir(false)} aria-label="Geliştirici modunu kapat" className={dugme}>✕</button>
+          </div>
+        </div>
+      )}
+      {bar && acik && <YaziDiyalogu {...acik} etiket={etiketler[acik.k]} kaydet={(m) => { kaydet(acik.k, m); setAcik(null); }} kapat={() => setAcik(null)} />}
+      {bar && katalog && (
+        <div className="fixed inset-0 z-[70] flex items-end bg-black/50 md:items-center md:justify-center" onClick={() => setKatalog(null)}>
+          <div className="max-h-[80vh] w-full overflow-y-auto rounded-t-2xl border border-white/10 bg-[#171a21] p-4 text-white md:max-w-lg md:rounded-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-lg font-semibold">Katalog: ekrandaki yazılar</h2>
+              <button type="button" onClick={() => setKatalog(null)} className="text-sm text-[#f4a07a]">Bitti</button>
+            </div>
+            <p className="mb-2 text-xs text-white/50">Bir yazıya dokun, değiştir. Değiştirilenler turuncu görünür; sıfırlamak için boş bırak.</p>
+            <ul className="divide-y divide-white/10">
+              {katalog.map(([k, v]) => (
+                <li key={k}>
+                  <button type="button" onClick={() => { setKatalog(null); setAcik({ k, varsayilan: v }); }} className="flex w-full items-center justify-between gap-3 py-2.5 text-left">
+                    <span className={etiketler[k] ? "text-[#f4a07a]" : ""}>{etiketler[k] ?? v}</span>
+                    {etiketler[k] && <span className="text-xs text-white/40">ilk: {v}</span>}
+                  </button>
+                </li>
+              ))}
+              {katalog.length === 0 && <li className="py-3 text-sm text-white/50">Bu ekranda düzenlenebilir yazı yok.</li>}
+            </ul>
+          </div>
+        </div>
+      )}
+    </Ctx.Provider>
+  );
+}
+
+function YaziDiyalogu({ k, varsayilan, etiket, kaydet, kapat }: { k: string; varsayilan: string; etiket: string | undefined; kaydet: (m: string) => void; kapat: () => void }) {
+  const [deger, setDeger] = useState(etiket ?? varsayilan);
+  return (
+    <div className="fixed inset-0 z-[80] flex items-end bg-black/50 md:items-center md:justify-center" onClick={kapat}>
+      <div className="w-full rounded-t-2xl border border-white/10 bg-[#171a21] p-4 text-white md:max-w-md md:rounded-2xl" onClick={(e) => e.stopPropagation()}>
+        <p className="mb-2 text-sm text-white/60">İlk hâli: <b className="text-white/90">{varsayilan}</b> <span className="text-white/30">({k})</span></p>
+        <input
+          autoFocus
+          value={deger}
+          maxLength={120}
+          onChange={(e) => setDeger(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && kaydet(deger)}
+          className="w-full rounded-lg border border-white/15 bg-white/[0.06] px-3 py-2 text-base outline-none focus:border-[#f4a07a]"
+          aria-label="Yazı"
+        />
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <button type="button" onClick={() => kaydet(deger)} className="rounded-lg bg-[#f4a07a] px-4 py-2 text-sm font-semibold text-[#1b1f28]">Kaydet</button>
+          <button type="button" onClick={() => kaydet("")} className="rounded-lg border border-white/15 px-3 py-2 text-sm">İlk hâline dön</button>
+          <button type="button" onClick={kapat} className="px-3 py-2 text-sm text-white/60">Vazgeç</button>
+        </div>
+        <p className="mt-2 text-xs text-white/40">Yalnız ekranda görünen yazı değişir; kayıtlı veriye dokunulmaz.</p>
+      </div>
+    </div>
+  );
+}
+
+// Arayüz yazısı: varsayılan metin kodda kalır, yönetici geliştirici modunda yerinde değiştirir.
+export function Yazi({ k, v }: { k: string; v: string }) {
+  const c = useContext(Ctx);
+  const kaydi = c?.kaydi;
+  useEffect(() => {
+    kaydi?.(k, v);
+  }, [kaydi, k, v]);
+  const metin = c?.etiketler[k] ?? v;
+  if (!c?.gelistirici || !c.duzenleme) return <>{metin}</>;
+  return (
+    <span
+      role="button"
+      tabIndex={0}
+      onClickCapture={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        c.ac(k, v);
+      }}
+      className="cursor-text rounded outline-dashed outline-1 outline-offset-2 outline-[#f4a07a]/80"
+    >
+      {metin}
+    </span>
+  );
+}
+
+export function useYaziDuzenleme() {
+  return useContext(Ctx);
+}

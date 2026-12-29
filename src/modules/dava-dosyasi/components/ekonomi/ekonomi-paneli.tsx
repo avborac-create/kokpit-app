@@ -224,7 +224,7 @@ export async function EkonomiPaneli({
       ozetSatiri: bolum("ozet300", "Dosya özeti", { no: 300 }),
       gruplar: [{ kod: "adliye", satirlar: [...(kapsam.dosyaId ? [bolum("adliye", "Adliye para trafiği")] : []), ...grupSatirlari("ADLIYE")] }],
     },
-    { baslik: "Karşı Taraf Hesapları", simge: "karsi", ozetSatiri: bolum("ozet200", "Dosya özeti", { no: 200 }), gruplar: [{ kod: "karsi", satirlar: grupSatirlari("BORCLU") }] },
+    { baslik: "Karşı Taraf Hesapları", simge: "karsi", ozetSatiri: bolum("ozet200", "Kapak Hesabı", { no: 200 }), gruplar: [{ kod: "karsi", satirlar: grupSatirlari("BORCLU") }] },
   ];
   const dosyaOzetiSatiri = bolum("ozet100", musteriDuzeyi ? "Müvekkil özeti" : "Dosya özeti", { no: 100 });
   // Her anlaşma menüde ayrı satır: "Anlaşma 1", "Anlaşma 2"…; iptal edilenler sayılmaz.
@@ -376,7 +376,7 @@ export async function EkonomiPaneli({
           {havuzBakiyesi !== undefined && havuzBakiyesi - ozet.paraBakiyesi > 0.005 && (
             <p className="mb-2 text-sm">
               <Link href={hrefYaz({ alt: String(paraNo) })} className="text-[#6db8ff] hover:underline">
-                Havuzda bekleyen <b className="font-medium tabular-nums">{para.format(havuzBakiyesi - ozet.paraBakiyesi)}</b> var · aktar →
+                Havuzda bekleyen <b className="font-medium tabular-nums">{para.format(havuzBakiyesi - ozet.paraBakiyesi)}</b> var · mahsup / virman yap →
               </Link>
             </p>
           )}
@@ -496,10 +496,13 @@ async function OzetSekmesi({
     .filter((k) => k.yon === "BORC" && !k.virmanId)
     .map((k) => ({ id: k.id, hesapId: k.hesapId, tutar: Number(k.tutar), aciklama: k.aciklama, tahsil: odemeler.get(k.id)?.tahsil ?? 0 }));
 
+  const musteriKaydi = await prisma.musteri.findUnique({ where: { id: kapsam.musteriId }, select: { adSoyadUnvan: true } });
   return (
     <div>
       <div className="max-w-xl">
         <DosyaOzetiNet
+          musteriAdi={musteriKaydi?.adSoyadUnvan ?? "Müvekkil"}
+          dagitimBekleyen={ozet.paraBakiyesi}
           baslik={kapsam.dosyaId ? "Dosya özeti" : "Müvekkil özeti"}
           anahtar={kapsam.dosyaId ?? kapsam.musteriId}
           hesaplar={ozetHesaplari.filter((h) => !h.paraHesabiMi).map((h) => ({ hesapId: h.hesapId, no: h.no, ad: h.ad, tur: h.tur, varlikTuru: h.varlikTuru, borc: h.borc, alacak: h.alacak }))}
@@ -688,7 +691,7 @@ async function OzetSekmesi({
             </table>
           </div>
           <p className="mt-2 text-xs text-white/35">
-            Dosyaların para trafiği sütunu, müvekkil havuzundan o dosyaya aktarılıp henüz hesaplara dağıtılmamış parayı
+            Dosyaların para trafiği sütunu, müvekkil havuzundan o dosyaya virman yapılıp henüz hesaplara dağıtılmamış parayı
             gösterir. Dosyasız (havuzdaki) para yalnızca müvekkil toplamında görünür.
           </p>
         </div>
@@ -698,8 +701,8 @@ async function OzetSekmesi({
         <div className="mt-8">
           <h3 className="mb-1 text-sm font-semibold text-white">⇄ Dosyalar Arası Virman</h3>
           <p className="mb-2 text-xs text-white/45">
-            Bir dosyadaki fazla ödemeyi (ya da adliyede duran tutarı) aynı müvekkilin başka bir dosyasındaki hesaba aktarır.
-            Kaynakta borç, hedefte alacak olarak iki satır yazılır; kaynakta aktarılabilir tutarı aşamazsınız.
+            Bir dosyadaki artı bakiyeyi (ya da adliyede duran tutarı) aynı müvekkilin başka bir dosyasındaki hesaba virman yapar.
+            Kaynakta borç, hedefte alacak olarak iki satır yazılır; kaynaktaki artı bakiyeyi aşamazsınız.
           </p>
           <DosyalarArasiVirmanFormu
             action={dosyalarArasiVirmanSonuclu.bind(null, kapsam.musteriId, kapsam.grupId ?? null)}
@@ -1019,7 +1022,7 @@ async function HesapSekmesi({
           />
           <PanelBasligi
             baslik="⇄ Mahsup"
-            ipucu="Para trafiğindeki (henüz dağıtılmamış) parayı bir hesaba aktarır, ya da bir hesaptaki fazla ödemeyi başka hesaba taşır. Örn. müvekkilden gelen 5.000 TL'yi 105 - Harcama hesabına aktararak masrafı karşılarsınız. Para Nereden: 'Tüm dosyalar' müvekkilin bütün dosyalarındaki bekleyen parayı, 'Bu dosya' yalnızca bu dosyaya girilen parayı gösterir."
+            ipucu="Para trafiğindeki (henüz dağıtılmamış) parayı bir hesaba mahsup / virman yapar; bir hesaptaki artı bakiyeyi de başka hesaba virman yapar. Örn. müvekkilden gelen 5.000 TL'yi 105 - Harcama hesabına mahsup / virman yaparak masrafı karşılarsınız. Para Nereden: 'Tüm dosyalar' müvekkilin bütün dosyalarındaki bekleyen parayı, 'Bu dosya' yalnızca bu dosyaya girilen parayı gösterir."
           />
           <VirmanFormu
             action={virmanYapSonuclu.bind(null, karsiPara, kapsam.musteriId, kapsamDosyaId)}
@@ -1052,6 +1055,22 @@ async function HesapSekmesi({
         </>
       ) : (
         <>
+          {aktarilabilir > 0.001 && kapsam.dosyaId && !cariSayfaHref && (
+            <div id="aktar" className="scroll-mt-20">
+              <PanelBasligi
+                baslik="⇄ Hesaplar Arası Mahsup / Virman"
+                ipucu={`Bu hesapta ${para.format(aktarilabilir)} artı bakiye var. Hedef hesabı seçip tutarı yazın. Hedef hesapta açık borç varsa MAHSUP, değilse VİRMAN olur: bu hesaba borç, hedef hesaba alacak olarak iki satır yazılır. Yanlış yaptıysanız defterdeki mahsup satırından Düzenle / Sil ile geri alırsınız; kim ne zaman yaptı işlem günlüğünde görünür.`}
+              />
+              <VirmanFormu
+                action={virmanYapSonuclu.bind(null, karsiPara, kapsam.musteriId, kapsamDosyaId)}
+                hedefler={hedefler.filter((h) => h.id !== hesap.id)}
+                dosyalar={dosyalar}
+                sabitDosyaId={kapsam.dosyaId}
+                mevcutBakiye={aktarilabilir}
+                kaynaklar={[{ deger: `hesap:${hesap.id}`, etiket: `${hesap.no} - ${hesap.ad} (artı bakiye)`, bakiye: aktarilabilir }]}
+              />
+            </div>
+          )}
           {hesap.iadeHesabiMi && (
             <>
               <h3 className="mb-1 mt-6 text-sm font-semibold text-white">↩ Müvekkile İade Edildi</h3>

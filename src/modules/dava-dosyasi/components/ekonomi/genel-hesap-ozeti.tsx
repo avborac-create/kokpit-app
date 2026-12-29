@@ -33,7 +33,7 @@ export function GenelHesapOzeti({
   const borclandirilan = yuvarla(borclananlar.reduce((t, h) => t + h.borc, 0));
   // Gerçek kalan mevcut formülle (para bakiyesi + hesap bakiyeleri) hesaplanır; tüm ekranlarla aynı rakamı verir.
   const toplam = yuvarla(borcHesaplari.reduce((t, h) => t - h.bakiye, 0) + ozet.paraBakiyesi);
-  // Gelen − borçlandırılan ile gerçek kalan arasındaki fark (ör. dosyalar arası aktarım, müvekkile iade): açıkça gösterilir.
+  // Gelen − borçlandırılan ile gerçek kalan arasındaki fark (ör. dosyalar arası virman, müvekkile iade): açıkça gösterilir.
   // Vezneye/adliyeye yatırılan para borç değildir ama eldeki paradan düşer: ayrı satır.
   const veznede = yuvarla(ozet.hesaplar.filter((h) => h.no >= 300 && h.tutulanHesapMi).reduce((t, h) => t + h.bakiye, 0));
   const diger = yuvarla(toplam - (gelen - borclandirilan - veznede));
@@ -122,7 +122,7 @@ export function GenelHesapOzeti({
         )}
         {Math.abs(diger) > 0.001 && (
           <p className="flex justify-between gap-3 text-white/60">
-            <span>Diğer hareketler (dosyalar arası aktarım, iade vb.)</span>
+            <span>Diğer hareketler (dosyalar arası virman, iade vb.)</span>
             <span className={`tabular-nums ${renk(diger)}`}>{isaretli(diger)}</span>
           </p>
         )}

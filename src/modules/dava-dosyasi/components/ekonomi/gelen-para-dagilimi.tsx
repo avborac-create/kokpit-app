@@ -63,7 +63,7 @@ export async function GelenParaDagilimi({
       <div className="mt-3 border-t border-white/10 pt-1.5 text-xs md:text-sm">
         {paylar.map((h) => satir(`${h.no} · ${h.ad}`, h.pay, hrefYaz({ alt: String(h.no) })))}
         {Math.abs(cikis) > 0.001 && satir("Para çıkışı (ödeme, iade vb.)", cikis, paraHref)}
-        {Math.abs(diger) > 0.001 && satir("Diğer (dosyalar arası aktarım vb.)", diger, paraHref, "text-white/60")}
+        {Math.abs(diger) > 0.001 && satir("Diğer (dosyalar arası virman vb.)", diger, paraHref, "text-white/60")}
         {bekleyen > 0.001 && satir("Henüz ayrılmadı", bekleyen, paraHref, "text-[#ffb340]")}
         <p className="flex justify-between gap-3 border-t-2 border-white/20 pt-1.5 text-sm font-semibold text-white">
           <span>TOPLAM</span>

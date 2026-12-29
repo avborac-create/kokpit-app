@@ -231,7 +231,7 @@ export function VirmanFormu({
   }
 
   return (
-    <HataliForm ref={formRef} action={action} onSubmit={gonderilirken} className={kutu}>
+    <HataliForm ref={formRef} action={action} onSubmit={gonderilirken} className="glass grid grid-cols-1 gap-3 rounded-2xl p-4">
       {sabitHedefId ? (
         <input type="hidden" name="hedefHesapId" value={sabitHedefId} />
       ) : (
@@ -287,7 +287,7 @@ export function VirmanFormu({
         <Etiket htmlFor="vf-tutar">
           Tutar{" "}
           {kaynakBakiyesi !== undefined && (
-            <span className="text-xs text-white/40">(aktarılabilir: {tl(kaynakBakiyesi)})</span>
+            <span className="text-xs text-white/40">(artı bakiye: {tl(kaynakBakiyesi)})</span>
           )}
         </Etiket>
         <ParaGirdisi
@@ -303,7 +303,7 @@ export function VirmanFormu({
             onClick={() => setDoldurulan({ sayac: (doldurulan?.sayac ?? 0) + 1, tutar: Math.round(kaynakBakiyesi * 100) / 100 })}
             className="mt-1 self-start text-xs text-[var(--accent)] hover:underline"
           >
-            Tamamını aktar (hesabı sıfırla)
+            Tamamını virman yap (hesabı sıfırla)
           </button>
         )}
       </Alan>
@@ -359,7 +359,7 @@ export function VirmanFormu({
         </div>
       )}
       <div className="flex items-end">
-        <GonderButonu>Mahsup Yap</GonderButonu>
+        <GonderButonu>Mahsup / Virman Yap</GonderButonu>
       </div>
     </HataliForm>
   );
@@ -473,7 +473,7 @@ export function DosyalarArasiVirmanFormu({
         <Girdi id="dav-aciklama" name="aciklama" placeholder="ör. avans dosyalar arası düzeltme" />
       </Alan>
       <div className="flex items-end">
-        <GonderButonu>Dosyalar Arası Aktar</GonderButonu>
+        <GonderButonu>Dosyalar Arası Virman Yap</GonderButonu>
       </div>
     </HataliForm>
   );

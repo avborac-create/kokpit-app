@@ -87,7 +87,7 @@ export function TopluSecim({ children, virmanHedefleri }: { children: ReactNode;
       .filter((k) => k.checked)
       .reduce((n, k) => n + (Number(k.dataset.tutar) || 0), 0);
     const tutar = Math.round(toplam * 100) / 100;
-    if (tutar <= 0) return setHata("Seçili kayıtların toplamı aktarılabilir bir tutar değil.");
+    if (tutar <= 0) return setHata("Seçili kayıtların toplamı mahsup / virman yapılabilir bir tutar değil.");
     setHata(null);
     window.dispatchEvent(new CustomEvent("virman-tutar-doldur", { detail: { tutar } }));
   }
@@ -163,7 +163,7 @@ export function TopluSecim({ children, virmanHedefleri }: { children: ReactNode;
                   ))}
                 </Secim>
                 <Dugme type="button" varyant="ikincil" boyut="kompakt" disabled={beklemede} onClick={virmanUygula}>
-                  ⇄ Seçilenleri hesaba aktar
+                  ⇄ Seçilenleri virman yap
                 </Dugme>
               </>
             )}

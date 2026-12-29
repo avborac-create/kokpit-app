@@ -209,7 +209,7 @@ export async function MusteriEkstresi({
 
       <p className="mt-2 text-xs text-white/40">
         Mahsup ve virman satırları ekstrede yer almaz; yalnız ilgili borçlandırmanın “ödenen”, gelen paranın “dağıtılan” bilgisini doldurur. Eski kayıtlarda eşleşme ekranda eskiden yeniye yapılır.
-        {Math.abs(fark) > 0.01 && ` Genel Özet'teki net bakiye ile ${tl.format(Math.abs(fark))} fark var (dosyalar arası aktarım, iade ya da adliyede tutulan para olabilir).`}
+        {Math.abs(fark) > 0.01 && ` Genel Özet'teki net bakiye ile ${tl.format(Math.abs(fark))} fark var (dosyalar arası virman, iade ya da adliyede tutulan para olabilir).`}
       </p>
     </section>
   );
