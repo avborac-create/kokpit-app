@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { Dugme } from "@/core/ui/button";
 import { kumeLideriniBelirle, kumeyeDosyaEkle, yeniKumeKur, yeniKumeyiGeriAl } from "@/modules/dava-dosyasi/lib/kume-actions";
 import type { KumeAdayi } from "@/modules/dava-dosyasi/lib/queries";
 
@@ -54,14 +55,14 @@ export function KumesizKart({ buDosyaId, buDosyaEtiketi, veri }: { buDosyaId: st
       <p className="mb-2 text-xs text-white/60">Bu dosya henüz bir olay kümesinde değil. Aynı olaya bağlı dosyalar tek kümede toplanır; kümede bir lider (gündemdeki) dosya olur.</p>
       {!acik && (
         <div className="flex flex-wrap gap-1.5">
-          <button type="button" onClick={() => setAcik(true)} className="rounded-full bg-amber-400 px-3 py-1 text-xs font-semibold text-black">Küme kur</button>
+          <Dugme type="button" boyut="kompakt" onClick={() => setAcik(true)}>+ Küme kur</Dugme>
           {veri.kumeler.length > 0 && (
             <select
               aria-label="Var olan kümeye ekle"
               value=""
               disabled={bekliyor}
               onChange={(e) => e.target.value && ekle(e.target.value)}
-              className="rounded-md border border-white/15 bg-transparent px-2 py-1 text-xs text-white/85"
+              className="rounded-full border border-white/15 bg-transparent px-2.5 py-1 text-xs text-white/85"
             >
               <option value="">Var olan kümeye ekle…</option>
               {veri.kumeler.map((k) => <option key={k.id} value={k.id} className="text-black">{k.ad}</option>)}
@@ -91,8 +92,8 @@ export function KumesizKart({ buDosyaId, buDosyaEtiketi, veri }: { buDosyaId: st
           ))}
           <label className="flex items-start gap-2 text-xs"><input type="radio" name="kumeLider" checked={lider === ""} onChange={() => setLider("")} className="mt-0.5" /> Sonra seçeceğim</label>
           <div className="flex gap-2">
-            <button type="button" disabled={bekliyor || secili.size === 0} onClick={kur} className="rounded-md bg-amber-400 px-3 py-1 text-xs font-semibold text-black disabled:opacity-40">Kümeyi kur</button>
-            <button type="button" onClick={() => setAcik(false)} className="rounded-md border border-white/15 px-3 py-1 text-xs text-white/80">Vazgeç</button>
+            <Dugme type="button" boyut="kompakt" disabled={bekliyor || secili.size === 0} onClick={kur}>Kümeyi kur</Dugme>
+            <Dugme type="button" varyant="ikincil" boyut="kompakt" onClick={() => setAcik(false)}>Vazgeç</Dugme>
           </div>
           {secili.size === 0 && <p className="text-xs text-white/45">Küme için bu dosya ile birlikte en az bir dosya daha seçin.</p>}
         </div>
