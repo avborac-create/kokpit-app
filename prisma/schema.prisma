@@ -3417,3 +3417,39 @@ model AcilisPartisi {
   @@index([dosyaId])
   @@map("acilis_partileri")
 }
+
+// Çizelgeler (Araçlar): haftalık nöbet/sorumlu çizelgeleri (ör. ofis kedisi kum temizliği).
+// Her satır bir hafta: sorumlu kişi + günler (Pzt-Cum ya da Pzt-Paz). Gün tarihleri
+// baslangic (pazartesi) + satır sırasından hesaplanır. İşaret tekrar tıklanınca geri alınır;
+// kim/ne zaman işaretledi hücrede durur.
+model Cizelge {
+  id               String           @id @default(cuid())
+  ad               String
+  baslangic        DateTime         @db.Date
+  gunSayisi        Int              @default(5)
+  satirlar         Json             @default("[]")
+  arsivde          Boolean          @default(false)
+  olusturanId      String?
+  olusturmaTarihi  DateTime         @default(now())
+  guncellemeTarihi DateTime         @default(now())
+  hucreler         CizelgeHucresi[]
+
+  @@index([arsivde, baslangic])
+  @@map("cizelgeler")
+}
+
+model CizelgeHucresi {
+  id            String   @id @default(cuid())
+  cizelgeId     String
+  cizelge       Cizelge  @relation(fields: [cizelgeId], references: [id], onDelete: Cascade)
+  satirId       String
+  // 0 = pazartesi ... 6 = pazar
+  gun           Int
+  // İşaretleyenin baş harfleri ("BÇ").
+  deger         String
+  isaretleyenAd String?
+  isaretTarihi  DateTime @default(now())
+
+  @@unique([cizelgeId, satirId, gun])
+  @@map("cizelge_hucreleri")
+}
