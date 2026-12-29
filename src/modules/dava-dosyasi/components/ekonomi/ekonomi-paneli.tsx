@@ -210,7 +210,10 @@ export async function EkonomiPaneli({
   // Müvekkil hesapları iki başlıkta: Müvekkil Varlıkları (para trafiği, avans, iade, tutulan) ve Borçlandırıcı Hesaplar.
   // Dosya özeti (100) hiçbir grubun içinde değil, menünün en üstünde durur.
   const muvekkilHesaplari = aktifHesaplar.filter((h) => h.grup === "MUVEKKIL");
-  const turu = (h: (typeof aktifHesaplar)[number]) => (h.paraHesabiMi ? 0 : h.tutulanHesapMi || /avans/i.test(h.ad) ? 1 : 2);
+  // Menü hesabın kayıtlı türünü (tur) izler: Müvekkil Varlığı seçilen her hesap (Bloke, Emanet, Hakediş...) varlıklar altındadır.
+  // Türü henüz seçilmemiş hesaplar eski kurala göre (tutulan / avans) yerleşir.
+  const turu = (h: (typeof aktifHesaplar)[number]) =>
+    h.paraHesabiMi ? 0 : h.tur === "MUVEKKIL_VARLIGI" ? 1 : h.tur ? 2 : h.tutulanHesapMi || /avans/i.test(h.ad) ? 1 : 2;
   const varliklar = muvekkilHesaplari.filter((h) => turu(h) < 2).sort((a, b) => turu(a) - turu(b) || a.no - b.no);
   const turGruplari = [
     { kod: "muvekkil-varlik", baslik: "Müvekkil Varlıkları", satirlar: varliklar.map(hesapSatiri) },
