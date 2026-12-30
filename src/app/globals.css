@@ -54,12 +54,18 @@
   --font-mono: var(--font-geist-mono);
 }
 
+/* Ekran olcegi: 27 inc / 1080p gibi ekranlarda (CSS genisligi 1920 ve alti) ayni punto daha buyuk gorunur.
+   Kullanici tercihi (punto) bu carpanin ustune uygulanir; tablet ve telefonda (1280 altinda) degismez. */
+:root { --ekran-olcegi: 1; }
+@media (min-width: 1281px) and (max-width: 1600px) { :root { --ekran-olcegi: 0.88; } }
+@media (min-width: 1601px) and (max-width: 1920px) { :root { --ekran-olcegi: 0.92; } }
+
 /* Yazi boyutu (kullanici tercihi): rem tabanli olculer birlikte buyur/kuculur */
-html[data-punto="kucuk"] { font-size: 91.125%; }
-html[data-punto="buyuk"] { font-size: 111.375%; }
-html[data-punto="cokbuyuk"] { font-size: 125%; }
+html[data-punto="kucuk"] { font-size: calc(91.125% * var(--ekran-olcegi)); }
+html[data-punto="buyuk"] { font-size: calc(111.375% * var(--ekran-olcegi)); }
+html[data-punto="cokbuyuk"] { font-size: calc(125% * var(--ekran-olcegi)); }
 /* Esnek secim: Gorunum menusundeki kaydirici --punto-yuzde degerini yazar (standardin %100-%140'i). */
-html[data-punto="ozel"] { font-size: calc(var(--punto-yuzde, 100%) * 1.0125); }
+html[data-punto="ozel"] { font-size: calc(var(--punto-yuzde, 100%) * 1.0125 * var(--ekran-olcegi)); }
 
 html {
   color-scheme: dark;
@@ -500,7 +506,7 @@ main table:not([data-serbest]) > tfoot > tr > td {
    punto %92'ye iner; Kucuk/Buyuk secimleri aynen calisir.
    ------------------------------------------------------------------ */
 /* 20 Ara 2026 kullanici karari: STANDART = %101,25 (eski kaydirici "%90" konumu); Kucuk/Buyuk bir kademe oteye. */
-html[data-palet="fluent"][data-punto="normal"] { font-size: 101.25%; }
+html[data-palet="fluent"][data-punto="normal"] { font-size: calc(101.25% * var(--ekran-olcegi)); }
 html[data-palet="fluent"][data-tema="koyu"] {
   --background: #26262a; --background-2: #323236; --yuzey: #323236;
   --foreground: #ffffff; --foreground-muted: #c8c8c8;
