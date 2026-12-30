@@ -1,11 +1,8 @@
 import { prisma } from "@/core/db/prisma";
 
-export { turAdi } from "./harcama-turu-adi";
+import { TUR_ELLE, TUR_YOK, YOK_ADI } from "./harcama-turu-ortak";
 
-// "Elle gir" ve "Açıklama yok" seçenekleri listede kayıtlı değildir: tür "Diğer"e bağlanır, ad turElle'de tutulur.
-export const TUR_ELLE = "__elle";
-export const TUR_YOK = "__yok";
-export const YOK_ADI = "Açıklama yok";
+export { TUR_ELLE, TUR_YOK, YOK_ADI, turAdi } from "./harcama-turu-ortak";
 
 export async function turAl(formData: FormData): Promise<{ turId: string; turElle: string | null }> {
   const secim = String(formData.get("turId") ?? "");
