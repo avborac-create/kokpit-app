@@ -35,6 +35,7 @@ export async function evrakYukle(cmkDosyasiId: string, formData: FormData, hedef
   const tarihMetni = String(formData.get("evrakTarihi") ?? "").trim();
   const dosyalar = formData.getAll("dosya").filter((d): d is File => d instanceof File && d.size > 0);
   if (dosyalar.length === 0) throw new Error("Bir dosya seçin.");
+  const eklenen: string[] = [];
 
   for (const dosya of dosyalar) {
     if (dosya.size > IZIN_VERILEN_BOYUT) {
@@ -43,7 +44,7 @@ export async function evrakYukle(cmkDosyasiId: string, formData: FormData, hedef
     const icerik = Buffer.from(await dosya.arrayBuffer());
     const hazir = await evrakHazirla(dosya.name, icerik, dosya.type);
     const tarih = tarihMetni ? new Date(`${tarihMetni}T12:00:00Z`) : adindanTarihBul(dosya.name);
-    await prisma.cMKEvrak.create({
+    const evrak = await prisma.cMKEvrak.create({
       data: {
         davaDosyasiId: cmkDosyasiId,
         ozelKullaniciId: ozel ? kullanici.kullaniciId : null,
@@ -64,8 +65,10 @@ export async function evrakYukle(cmkDosyasiId: string, formData: FormData, hedef
         },
       },
     });
+    eklenen.push(evrak.id);
   }
   revalidatePath(sayfaYolu(hedef, cmkDosyasiId));
+  return eklenen;
 }
 
 export async function evrakGuncelle(cmkDosyasiId: string, evrakId: string, formData: FormData, hedef: EvrakHedefi = "cmk") {
