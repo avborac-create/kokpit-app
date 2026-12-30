@@ -177,6 +177,6 @@ export class Motor {
 // Yazının yaklaşık genişliği (px, 14 px punto). Sütunlar içeriğe göre açılır, veri kesilmez.
 export function metinEni(m: string): number {
   let t = 0;
-  for (const h of m) t += /[mw]/.test(h) ? 12 : /[A-ZÇĞİÖŞÜMW@🟩🟦🟥🟨🟪]/u.test(h) ? 9.6 : /[0-9a-zçğöşü]/.test(h) ? 7.7 : 5;
+  for (const h of m) t += /[mwMW]/.test(h) ? 13 : /[A-ZÇĞİÖŞÜMW@🟩🟦🟥🟨🟪]/u.test(h) ? 10.4 : /[0-9a-zçğöşü]/.test(h) ? 7.7 : 5;
   return t;
 }
