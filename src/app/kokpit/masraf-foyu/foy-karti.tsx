@@ -155,7 +155,9 @@ export function FoyKartiEkrani({ donem, foy, satirlar, durum, avanslar, yetki, g
       <div className="mb-3 divide-y divide-white/10 overflow-hidden rounded-xl border border-white/10 text-sm">
         <p className="flex justify-between gap-2 px-3 py-2"><span className="text-white/60">Devreden avans</span><b className={durum.devreden < 0 ? "text-red-300" : ""}>{TL(durum.devreden)}</b></p>
         <AvansDokumu toplamTutar={durum.alinan} avanslar={avanslar} />
-        <p className="flex justify-between gap-2 px-3 py-2"><span className="text-white/60">Mevcut avans</span><b className={durum.mevcut < 0 ? "text-red-300" : ""}>{TL(durum.mevcut)}</b></p>
+        <p className="flex justify-between gap-2 px-3 py-2"><span className="text-white/60">Üzerindeki avans</span><b className={durum.mevcut < 0 ? "text-red-300" : ""}>{TL(durum.mevcut)}</b></p>
+        <p className="flex justify-between gap-2 px-3 py-2"><span className="text-white/60">Toplam harcama</span><b>{TL(durum.buFoy)}</b></p>
+        <p className="flex justify-between gap-2 bg-white/10 px-3 py-2"><span className="font-semibold">Harcama sonrası avans</span><b className={durum.bakiye < 0 ? "text-red-300" : "text-emerald-300"}>{TL(durum.bakiye)}</b></p>
       </div>
 
       {!sunuldu && yetki.sahip && (
@@ -276,10 +278,6 @@ export function FoyKartiEkrani({ donem, foy, satirlar, durum, avanslar, yetki, g
       {gorunum === "CEP" && gruplar((s) => (s.tarih ? new Date(s.tarih).toLocaleDateString("tr-TR", { day: "numeric", month: "long" }) : "Tarihsiz"))}
       {gorunum === "IS" && gruplar((s) => turBul(s.isTuru)?.ad ?? "Diğer")}
 
-      <div className="mt-2 divide-y divide-white/10 overflow-hidden rounded-xl border border-white/10 text-sm">
-        <p className="flex justify-between gap-2 px-3 py-2"><span className="text-white/60">Toplam harcama</span><b>{TL(durum.buFoy)}</b></p>
-        <p className="flex justify-between gap-2 px-3 py-2"><span className="text-white/60">Bakiye avans</span><b className={durum.bakiye < 0 ? "text-red-300" : "text-emerald-300"}>{TL(durum.bakiye)}</b></p>
-      </div>
 
       <label className="mt-2 flex items-center justify-end gap-2 text-xs text-white/45">
         Görünüm
