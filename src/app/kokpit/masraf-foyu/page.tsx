@@ -5,9 +5,11 @@ import { prisma } from "@/core/db/prisma";
 import { redirect } from "next/navigation";
 import { ekonomiDuzenleyebilirMi } from "@/core/auth/finans-yetki";
 import { TL, donemAdi, toplam } from "./hesap";
-import { kisiAvansDurumu } from "./veri";
+import { devirBul, kisiAvansDurumu } from "./veri";
 import { YeniFoy } from "./yeni-foy";
 import { AvansDokumu } from "./avans-dokumu";
+import { DonemSecici } from "./donem-secici";
+import { Kabuk } from "./kabuk";
 import { sayi } from "./hesap";
 
 // Araclar > Masraf Foyu Teslimi: aylik harcama foyleri. Avanslar ayri defterde (Avans Defteri).
@@ -17,16 +19,26 @@ export default async function MasrafFoyuSayfasi({ searchParams }: { searchParams
   // Menuden girince dogrudan kendi foyun acilir (donemler sekmede): satiri olan, henuz verilmemis en yeni foy.
   const { tum, kisi } = await searchParams;
   if (!tum) {
-    const hedef = kisi && kisi !== k.kullaniciId && (silebilirMi(k.rol) || (await ekonomiDuzenleyebilirMi())) ? kisi : k.kullaniciId;
+    const finans = await ekonomiDuzenleyebilirMi();
+    const hedef = kisi && kisi !== k.kullaniciId && (silebilirMi(k.rol) || finans) ? kisi : k.kullaniciId;
+    const kendisi = hedef === k.kullaniciId || silebilirMi(k.rol);
+    const devir = await devirBul(hedef);
     const onunkiler = await prisma.masrafFoyu.findMany({
       // Baskasinin foyunu yonetici degilse yalniz verilmis haliyle gorur.
-      where: { kisiId: hedef, ...(hedef === k.kullaniciId || silebilirMi(k.rol) ? {} : { durum: "TESLIM" }) },
+      where: { kisiId: hedef, ...(devir ? { donem: { gte: devir.donem } } : {}), ...(kendisi ? {} : { durum: "TESLIM" }) },
       orderBy: [{ donem: "desc" }, { olusturmaTarihi: "desc" }],
       select: { id: true, durum: true, _count: { select: { satirlar: { where: { iptalZamani: null } } } } },
     });
     // Kendi foyunde verilmeyi bekleyen, baskasinda verilmis en yeni foy acilir.
     const acilacak = onunkiler.find((f) => (hedef === k.kullaniciId ? f.durum !== "TESLIM" : f.durum === "TESLIM") && f._count.satirlar > 0) ?? onunkiler[0];
     if (acilacak) redirect(`/kokpit/masraf-foyu/${acilacak.id}`);
+    const simdi = new Date();
+    return (
+      <Kabuk k={k} kisiId={hedef} sekme="harcama" harcamaYolu={`/kokpit/masraf-foyu?kisi=${hedef}`} avansGorur={kendisi}>
+        <DonemSecici donemler={[]} acikId="" kisiId={hedef} bugunDonem={`${simdi.getFullYear()}-${String(simdi.getMonth() + 1).padStart(2, "0")}`} acabilir={kendisi} />
+        <p className="px-1 py-4 text-sm text-white/50">Açık föy yok.</p>
+      </Kabuk>
+    );
   }
   const yonetici = silebilirMi(k.rol);
   const finans = await ekonomiDuzenleyebilirMi();

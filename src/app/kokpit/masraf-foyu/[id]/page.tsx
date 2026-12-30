@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
 import { silebilirMi } from "@/core/auth/yetki";
@@ -6,9 +5,10 @@ import { prisma } from "@/core/db/prisma";
 import { ekonomiDuzenleyebilirMi } from "@/core/auth/finans-yetki";
 import { sayi, toplam } from "../hesap";
 import { GORUNUM_ANAHTARI, ISLEMCI_ANAHTARI, type Gorunum } from "../sabitler";
-import { foyDurumu } from "../veri";
+import { devirBul, foyDurumu } from "../veri";
 import { FoyKartiEkrani, type SatirKarti } from "../foy-karti";
-import { Sekmeler } from "../sekmeler";
+import { DonemSecici } from "../donem-secici";
+import { Kabuk } from "../kabuk";
 
 type Iz = { t: string; kim: string; ozet: string }[];
 
@@ -56,48 +56,22 @@ export default async function FoyKartiSayfasi({ params }: { params: Promise<{ id
       orderBy: [{ donem: "asc" }, { olusturmaTarihi: "asc" }],
     }),
   ]);
-  // Once "kimin foyu": yonetici herkesi, finans yetkilisi kendisine verilen foylerin sahiplerini secebilir.
-  const kisiFoyleri = silebilirMi(k.rol) || finans
-    ? await prisma.masrafFoyu.findMany({
-        where: silebilirMi(k.rol) ? {} : { OR: [{ kisiId: k.kullaniciId }, { durum: "TESLIM" }] },
-        distinct: ["kisiId"],
-        select: { kisiId: true, kisiAdi: true },
-        orderBy: { kisiAdi: "asc" },
-      })
-    : [];
-  const kisiSecimi = kisiFoyleri.flatMap((x) => (x.kisiId ? [{ id: x.kisiId, ad: x.kisiAdi }] : []))
-    .sort((a, b) => Number(b.id === k.kullaniciId) - Number(a.id === k.kullaniciId)); // once kendim
   const tercih = (a: string) => tercihler.find((t) => t.anahtar === a)?.deger ?? null;
   const simdi = new Date();
   const bugunDonem = `${simdi.getFullYear()}-${String(simdi.getMonth() + 1).padStart(2, "0")}`;
+  const devir = await devirBul(foy.kisiId);
+  const donemler = kardesler.filter((x) => !devir || x.donem >= devir.donem || x.id === foy.id);
   return (
-    <div className="pt-3">
-      <div className="mb-2 flex items-baseline justify-between gap-2">
-        <h1 className="text-xl font-semibold tracking-tight text-white">Masraf Föyü</h1>
-        <Link href="/kokpit/masraf-foyu?tum=1" className="whitespace-nowrap text-xs text-white/50 underline hover:text-white">Tüm föyler</Link>
-      </div>
-      {/* 1. kimin, 2. hangi donem */}
-      <div className="mb-2 flex flex-wrap gap-1.5" aria-label="Kimin föyü">
-        {(kisiSecimi.length > 1 ? kisiSecimi : [{ id: foy.kisiId ?? "", ad: foy.kisiAdi }]).map((x) => (
-          <Link
-            key={x.id}
-            href={x.id === foy.kisiId ? `/kokpit/masraf-foyu/${foy.id}` : `/kokpit/masraf-foyu?kisi=${x.id}`}
-            aria-current={x.id === foy.kisiId ? "true" : undefined}
-            className={`rounded-full border px-3 py-1.5 text-sm ${x.id === foy.kisiId ? "border-white/50 bg-white/15 font-semibold text-white" : "border-white/15 text-white/55 hover:text-white"}`}
-          >
-            {x.ad}
-          </Link>
-        ))}
-      </div>
-      <Sekmeler
-        sekmeler={kardesler.map((x) => ({ id: x.id, donem: x.donem, etiket: x.etiket, verildi: x.durum === "TESLIM" }))}
+    <Kabuk k={k} kisiId={foy.kisiId ?? ""} sekme="harcama" harcamaYolu={`/kokpit/masraf-foyu/${foy.id}`} avansGorur={sahip}>
+      <DonemSecici
+        donemler={donemler.map((x) => ({ id: x.id, donem: x.donem, etiket: x.etiket, verildi: x.durum === "TESLIM" }))}
         acikId={foy.id}
-        kisiId={foy.kisiId}
+        kisiId={foy.kisiId ?? ""}
         bugunDonem={bugunDonem}
         acabilir={sahip}
       />
-      <div className="rounded-xl bg-white/10 p-2 sm:p-3">
       <FoyKartiEkrani
+        donem={foy.donem}
         foy={{ id: foy.id, durum: foy.durum, kisiAdi: foy.kisiAdi, teslimAlan: foy.teslimAlan, teslimTarihi: foy.teslimTarihi?.toISOString() ?? null, teslimBaglanti: foy.teslimBaglanti, finansOnaylayan: foy.finansOnayZamani ? foy.finansOnaylayan : null, iz: (foy.iz as Iz) ?? [] }}
         satirlar={satirlar}
         durum={durum}
@@ -107,7 +81,6 @@ export default async function FoyKartiSayfasi({ params }: { params: Promise<{ id
         kisiler={kisiler.map((x) => ({ id: x.id, ad: x.adSoyad }))}
         varsayilanIslemci={foy.islemciId ?? tercih(ISLEMCI_ANAHTARI) ?? ""}
       />
-      </div>
-    </div>
+    </Kabuk>
   );
 }

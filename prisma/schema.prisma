@@ -3139,6 +3139,20 @@ model MasrafAvansi {
   @@map("masraf_avanslari")
 }
 
+// Devreden avans: bu donemden itibaren kisinin uzerindeki avans bu tutardan baslar; onceki kayitlar hesaba girmez.
+model MasrafDevri {
+  id               String   @id @default(cuid())
+  kisiId           String
+  donem            String // YYYY-AA
+  tutar            Decimal  @db.Decimal(14, 2) // eksi: buro kisiye borclu
+  iz               Json     @default("[]")
+  olusturmaTarihi  DateTime @default(now())
+  guncellemeTarihi DateTime @updatedAt
+
+  @@unique([kisiId, donem])
+  @@map("masraf_devirleri")
+}
+
 model MasrafFoyu {
   id             String    @id @default(cuid())
   kisiId         String?
