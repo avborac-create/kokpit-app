@@ -15,7 +15,7 @@ type DosyaDetay = NonNullable<Awaited<ReturnType<typeof davaDosyasiGetir>>>;
 type Masraf = Omit<DosyaDetay["masraflar"][number], "tutar"> & { tutar: number };
 
 // Elle girilen tür adı varsa o görünür.
-import { turAdi } from "@/modules/dava-dosyasi/lib/harcama-turu";
+import { turAdi } from "@/modules/dava-dosyasi/lib/harcama-turu-ortak";
 
 const YANSITMA_ETIKETLERI = { MUVEKKIL: "Müvekkil", BURO: "Büro", BORCLU: "Karşı Taraf" } as const;
 const paraFormatlayici = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" });
