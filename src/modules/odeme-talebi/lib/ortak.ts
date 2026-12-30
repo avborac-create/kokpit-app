@@ -14,6 +14,8 @@ export type TalepGirdisi = {
   karsiTaraf: string;
   konu: string;
   hesapMetni: string;
+  istenenKisi?: string; // müvekkil adına ilgilenen, paranın istendiği kişi
+  isteyenId?: string; // talebi yapan büro kullanıcısı
   kalemler: TalepKalemiGirdisi[];
 };
 

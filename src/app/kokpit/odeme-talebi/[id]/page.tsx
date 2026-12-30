@@ -42,6 +42,9 @@ export default async function OdemeTalebiDetaySayfasi({ params }: { params: Prom
       <div className="glass mb-4 rounded-2xl p-4">
         <p className="mb-3 text-sm text-white/60">
           Tarih: <b className="text-white/85">{tarihYaz(t.talepTarihi)}</b>
+          {t.istenenKisi && <> · Kimden istendi: <b className="text-white/85">{t.istenenKisi}</b></>}
+          {t.isteyenAdi && <> · Kim istedi: <b className="text-white/85">{t.isteyenAdi}</b></>}
+          {t.hatirlatmaTarihi && t.durum === "GONDERILDI" && <> · Hatırlatma: <b className="text-[#ffd60a]">{tarihYaz(t.hatirlatmaTarihi)}</b></>}
           {t.karsiTaraf && <> · Karşı taraf: <b className="text-white/85">{t.karsiTaraf}</b></>}
           {t.konu && <> · Konu: <b className="text-white/85">{t.konu}</b></>}
         </p>
@@ -61,7 +64,7 @@ export default async function OdemeTalebiDetaySayfasi({ params }: { params: Prom
         </table>
       </div>
 
-      <TalepTakibi id={id} durum={t.durum} metin={metin} />
+      <TalepTakibi id={id} durum={t.durum} metin={metin} hatirlatmaTarihi={t.hatirlatmaTarihi} />
 
       <div className="mt-6">
         <h2 className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-white/55">İşlem izi</h2>

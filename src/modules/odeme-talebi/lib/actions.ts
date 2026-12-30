@@ -51,6 +51,8 @@ export async function talepOlustur(g: TalepGirdisi): Promise<string> {
       karsiTaraf: g.karsiTaraf.trim() || null,
       konu: g.konu.trim() || null,
       hesapMetni: g.hesapMetni.trim() || null,
+      istenenKisi: g.istenenKisi?.trim() || null,
+      isteyenId: g.isteyenId || k.kullaniciId,
       olusturanId: k.kullaniciId,
       kalemler: { create: kalemVerisi(kalemler) },
     },
@@ -78,6 +80,8 @@ export async function talepDuzelt(id: string, g: TalepGirdisi): Promise<void> {
         karsiTaraf: g.karsiTaraf.trim() || null,
         konu: g.konu.trim() || null,
         hesapMetni: g.hesapMetni.trim() || null,
+        istenenKisi: g.istenenKisi?.trim() || null,
+        isteyenId: g.isteyenId || null,
         kalemler: { create: kalemVerisi(kalemler) },
       },
     }),
@@ -90,32 +94,49 @@ async function hatirlatmayiKapat(id: string) {
   await prisma.is.updateMany({ where: { kaynak: `odemetalebi:${id}`, durum: { not: "TAMAMLANDI" } }, data: { durum: "TAMAMLANDI", tamamlanmaTarihi: new Date() } });
 }
 
-export async function gonderildiIsaretle(id: string, tarih: string, yol: string, hatirlatmaGun: number | null): Promise<void> {
+// Hatırlatma görevi: kaynak "odemetalebi:<id>"; sorumlusu talebi isteyen kişi. Tarih boşsa görev açılmaz/kapanır.
+async function hatirlatmaGoreviniAyarla(id: string, tarih: string | null, kimlikId: string) {
+  await hatirlatmayiKapat(id);
+  if (!tarih) return;
+  const t = await prisma.odemeTalebi.findUnique({ where: { id }, select: { no: true, talepTarihi: true, isteyenId: true, gonderimYolu: true, musteri: { select: { adSoyadUnvan: true } }, kalemler: { select: { tutar: true } } } });
+  if (!t) return;
+  await prisma.is.create({
+    data: {
+      tur: "PARCA",
+      baslik: `Ödeme talebi takibi: ${t.musteri.adSoyadUnvan} — ${tlYaz(toplamHesapla(t.kalemler.map((x) => ({ tutar: Number(x.tutar) }))))} ₺`,
+      aciklama: `${talepNo(t.no, t.talepTarihi)} müvekkile gönderildi${t.gonderimYolu ? ` (${t.gonderimYolu})` : ""}; ödeme gelmediyse müvekkille görüşün. Para gelince ya da talep iptal edilince bu görev kendiliğinden kapanır.`,
+      kaynak: `odemetalebi:${id}`,
+      vade: gun(tarih),
+      sorumluId: t.isteyenId ?? kimlikId,
+      olusturanId: kimlikId,
+    },
+  });
+}
+
+export async function gonderildiIsaretle(id: string, tarih: string, yol: string, hatirlatmaTarihi: string | null): Promise<void> {
   const k = await girisli();
   if (!tarihOk(tarih)) throw new Error("Gönderim tarihini seçin.");
   if (!(YOL_SECENEKLERI as readonly string[]).includes(yol)) throw new Error("Hangi yoldan gönderildiğini seçin.");
-  const t = await prisma.odemeTalebi.findUnique({ where: { id }, select: { musteriId: true, no: true, talepTarihi: true, durum: true, musteri: { select: { adSoyadUnvan: true } }, kalemler: { select: { tutar: true } } } });
+  if (hatirlatmaTarihi && !tarihOk(hatirlatmaTarihi)) throw new Error("Geçerli bir hatırlatma tarihi seçin.");
+  const t = await prisma.odemeTalebi.findUnique({ where: { id }, select: { musteriId: true, durum: true } });
   if (!t) throw new Error("Talep bulunamadı.");
   if (t.durum === "IPTAL" || t.durum === "GELDI") throw new Error("Bu talep artık gönderildi olarak işaretlenemez.");
-  const gunSayisi = hatirlatmaGun && hatirlatmaGun > 0 ? Math.min(Math.round(hatirlatmaGun), 60) : null;
-  await prisma.odemeTalebi.update({ where: { id }, data: { durum: "GONDERILDI", gonderimTarihi: gun(tarih), gonderimYolu: yol, hatirlatmaGun: gunSayisi } });
-  await hatirlatmayiKapat(id);
-  if (gunSayisi) {
-    const vade = gun(tarih);
-    vade.setDate(vade.getDate() + gunSayisi);
-    await prisma.is.create({
-      data: {
-        tur: "PARCA",
-        baslik: `Ödeme talebi takibi: ${t.musteri.adSoyadUnvan} — ${tlYaz(toplamHesapla(t.kalemler.map((x) => ({ tutar: Number(x.tutar) }))))} ₺`,
-        aciklama: `${talepNo(t.no, t.talepTarihi)} müvekkile gönderildi (${yol}); ${gunSayisi} gün içinde ödeme gelmediyse müvekkille görüşün. Para gelince ya da talep iptal edilince bu görev kendiliğinden kapanır.`,
-        kaynak: `odemetalebi:${id}`,
-        vade,
-        sorumluId: k.kullaniciId,
-        olusturanId: k.kullaniciId,
-      },
-    });
-  }
-  await iz(id, k.adSoyad, `Müvekkile gönderildi (${yol}, ${tarih.split("-").reverse().join(".")})${gunSayisi ? `; ${gunSayisi} gün sonra hatırlatma` : ""}`);
+  await prisma.odemeTalebi.update({ where: { id }, data: { durum: "GONDERILDI", gonderimTarihi: gun(tarih), gonderimYolu: yol, hatirlatmaTarihi: hatirlatmaTarihi ? gun(hatirlatmaTarihi) : null } });
+  await hatirlatmaGoreviniAyarla(id, hatirlatmaTarihi, k.kullaniciId);
+  await iz(id, k.adSoyad, `Müvekkile gönderildi (${yol}, ${tarih.split("-").reverse().join(".")})${hatirlatmaTarihi ? `; hatırlatma ${hatirlatmaTarihi.split("-").reverse().join(".")}` : ""}`);
+  yenile(t.musteriId, id);
+}
+
+// Hatırlatma gününü değiştirir ya da kaldırır (boş tarih); görev buna göre güncellenir.
+export async function hatirlatmayiDegistir(id: string, tarih: string | null): Promise<void> {
+  const k = await girisli();
+  if (tarih && !tarihOk(tarih)) throw new Error("Geçerli bir hatırlatma tarihi seçin.");
+  const t = await prisma.odemeTalebi.findUnique({ where: { id }, select: { musteriId: true, durum: true } });
+  if (!t) throw new Error("Talep bulunamadı.");
+  if (t.durum !== "GONDERILDI") throw new Error("Hatırlatma yalnız gönderilmiş ve henüz gelmemiş talepte ayarlanır.");
+  await prisma.odemeTalebi.update({ where: { id }, data: { hatirlatmaTarihi: tarih ? gun(tarih) : null } });
+  await hatirlatmaGoreviniAyarla(id, tarih, k.kullaniciId);
+  await iz(id, k.adSoyad, tarih ? `Hatırlatma ${tarih.split("-").reverse().join(".")} olarak ayarlandı` : "Hatırlatma kaldırıldı");
   yenile(t.musteriId, id);
 }
 

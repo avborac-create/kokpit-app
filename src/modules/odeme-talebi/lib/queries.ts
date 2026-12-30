@@ -23,6 +23,7 @@ export async function talepGetir(id: string) {
     include: { musteri: { select: { id: true, adSoyadUnvan: true } }, kalemler: { orderBy: { sira: "asc" } }, izler: { orderBy: { tarih: "asc" } } },
   });
   if (!t) return null;
+  const isteyen = t.isteyenId ? await prisma.kullanici.findUnique({ where: { id: t.isteyenId }, select: { adSoyad: true } }) : null;
   return {
     id: t.id,
     no: t.no,
@@ -35,7 +36,10 @@ export async function talepGetir(id: string) {
     durum: t.durum,
     gonderimTarihi: t.gonderimTarihi?.toISOString().slice(0, 10) ?? null,
     gonderimYolu: t.gonderimYolu,
-    hatirlatmaGun: t.hatirlatmaGun,
+    istenenKisi: t.istenenKisi ?? "",
+    isteyenId: t.isteyenId ?? "",
+    isteyenAdi: isteyen?.adSoyad ?? "",
+    hatirlatmaTarihi: t.hatirlatmaTarihi?.toISOString().slice(0, 10) ?? null,
     geldiTarihi: t.geldiTarihi?.toISOString().slice(0, 10) ?? null,
     geldiBanka: t.geldiBanka,
     iptalNedeni: t.iptalNedeni,
