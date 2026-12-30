@@ -4,10 +4,11 @@ import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
 import { silebilirMi } from "@/core/auth/yetki";
 import { prisma } from "@/core/db/prisma";
 import { ekonomiDuzenleyebilirMi } from "@/core/auth/finans-yetki";
-import { donemAdi, sayi, toplam } from "../hesap";
+import { sayi, toplam } from "../hesap";
 import { GORUNUM_ANAHTARI, ISLEMCI_ANAHTARI, type Gorunum } from "../sabitler";
 import { foyDurumu } from "../veri";
 import { FoyKartiEkrani, type SatirKarti } from "../foy-karti";
+import { Sekmeler } from "../sekmeler";
 
 type Iz = { t: string; kim: string; ozet: string }[];
 
@@ -55,13 +56,47 @@ export default async function FoyKartiSayfasi({ params }: { params: Promise<{ id
       orderBy: [{ donem: "asc" }, { olusturmaTarihi: "asc" }],
     }),
   ]);
+  // Once "kimin foyu": yonetici herkesi, finans yetkilisi kendisine verilen foylerin sahiplerini secebilir.
+  const kisiFoyleri = silebilirMi(k.rol) || finans
+    ? await prisma.masrafFoyu.findMany({
+        where: silebilirMi(k.rol) ? {} : { OR: [{ kisiId: k.kullaniciId }, { durum: "TESLIM" }] },
+        distinct: ["kisiId"],
+        select: { kisiId: true, kisiAdi: true },
+        orderBy: { kisiAdi: "asc" },
+      })
+    : [];
+  const kisiSecimi = kisiFoyleri.flatMap((x) => (x.kisiId ? [{ id: x.kisiId, ad: x.kisiAdi }] : []))
+    .sort((a, b) => Number(b.id === k.kullaniciId) - Number(a.id === k.kullaniciId)); // once kendim
   const tercih = (a: string) => tercihler.find((t) => t.anahtar === a)?.deger ?? null;
+  const simdi = new Date();
+  const bugunDonem = `${simdi.getFullYear()}-${String(simdi.getMonth() + 1).padStart(2, "0")}`;
   return (
     <div className="pt-3">
-      <Link href="/kokpit/masraf-foyu" className="text-xs text-white/50 hover:text-white">← Masraf Föyü Teslimi</Link>
-      <h1 className="mb-1 mt-1 text-2xl font-semibold tracking-tight text-white">
-        {donemAdi(foy.donem, foy.etiket)} föyü <span className="text-base font-normal text-white/50">· {foy.kisiAdi}</span>
-      </h1>
+      <div className="mb-2 flex items-baseline justify-between gap-2">
+        <h1 className="text-xl font-semibold tracking-tight text-white">Masraf Föyü</h1>
+        <Link href="/kokpit/masraf-foyu?tum=1" className="whitespace-nowrap text-xs text-white/50 underline hover:text-white">Tüm föyler</Link>
+      </div>
+      {/* 1. kimin, 2. hangi donem */}
+      <div className="mb-2 flex flex-wrap gap-1.5" aria-label="Kimin föyü">
+        {(kisiSecimi.length > 1 ? kisiSecimi : [{ id: foy.kisiId ?? "", ad: foy.kisiAdi }]).map((x) => (
+          <Link
+            key={x.id}
+            href={x.id === foy.kisiId ? `/kokpit/masraf-foyu/${foy.id}` : `/kokpit/masraf-foyu?kisi=${x.id}`}
+            aria-current={x.id === foy.kisiId ? "true" : undefined}
+            className={`rounded-full border px-3 py-1.5 text-sm ${x.id === foy.kisiId ? "border-white/50 bg-white/15 font-semibold text-white" : "border-white/15 text-white/55 hover:text-white"}`}
+          >
+            {x.ad}
+          </Link>
+        ))}
+      </div>
+      <Sekmeler
+        sekmeler={kardesler.map((x) => ({ id: x.id, donem: x.donem, etiket: x.etiket, verildi: x.durum === "TESLIM" }))}
+        acikId={foy.id}
+        kisiId={foy.kisiId}
+        bugunDonem={bugunDonem}
+        acabilir={sahip}
+      />
+      <div className="rounded-xl bg-white/10 p-2 sm:p-3">
       <FoyKartiEkrani
         foy={{ id: foy.id, durum: foy.durum, kisiAdi: foy.kisiAdi, teslimAlan: foy.teslimAlan, teslimTarihi: foy.teslimTarihi?.toISOString() ?? null, teslimBaglanti: foy.teslimBaglanti, finansOnaylayan: foy.finansOnayZamani ? foy.finansOnaylayan : null, iz: (foy.iz as Iz) ?? [] }}
         satirlar={satirlar}
@@ -71,8 +106,8 @@ export default async function FoyKartiSayfasi({ params }: { params: Promise<{ id
         gorunum={(tercih(GORUNUM_ANAHTARI) as Gorunum | null) ?? "TABLO"}
         kisiler={kisiler.map((x) => ({ id: x.id, ad: x.adSoyad }))}
         varsayilanIslemci={foy.islemciId ?? tercih(ISLEMCI_ANAHTARI) ?? ""}
-        donemler={kardesler.map((x) => ({ id: x.id, ad: donemAdi(x.donem, x.etiket), teslim: x.durum === "TESLIM" }))}
       />
+      </div>
     </div>
   );
 }

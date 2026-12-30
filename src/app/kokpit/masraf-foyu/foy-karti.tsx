@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { finansOnayi, gorunumSec, satirDuzelt, satirEkle, teslimEt, teslimiGeriAl, tekrarEdenleriGetir, type SatirGirdisi } from "./actions";
 import { TL } from "./hesap";
 import { DUGME, DUGME_ANA, GIRDI, useEylem } from "./ortak";
@@ -71,7 +70,7 @@ function Rozetler({ s, sunuldu }: { s: SatirKarti; sunuldu: boolean }) {
   );
 }
 
-export function FoyKartiEkrani({ foy, satirlar, durum, avanslar, yetki, gorunum: ilkGorunum, kisiler, varsayilanIslemci, donemler }: {
+export function FoyKartiEkrani({ foy, satirlar, durum, avanslar, yetki, gorunum: ilkGorunum, kisiler, varsayilanIslemci }: {
   foy: FoyKarti;
   satirlar: SatirKarti[];
   durum: Durum;
@@ -80,7 +79,6 @@ export function FoyKartiEkrani({ foy, satirlar, durum, avanslar, yetki, gorunum:
   gorunum: Gorunum;
   kisiler: { id: string; ad: string }[];
   varsayilanIslemci: string;
-  donemler: { id: string; ad: string; teslim: boolean }[];
 }) {
   const { bekliyor, hata, calistir } = useEylem();
   const [gorunum, setGorunum] = useState<Gorunum>(ilkGorunum);
@@ -91,6 +89,7 @@ export function FoyKartiEkrani({ foy, satirlar, durum, avanslar, yetki, gorunum:
   const [islemci, setIslemci] = useState(varsayilanIslemci);
   const [baglanti, setBaglanti] = useState("");
   const [bilgi, setBilgi] = useState("");
+  const [turAcik, setTurAcik] = useState(false);
   const [panel, setPanel] = useState<PanelBaslangic | null>(null);
 
   const sunuldu = foy.durum === "TESLIM";
@@ -99,7 +98,7 @@ export function FoyKartiEkrani({ foy, satirlar, durum, avanslar, yetki, gorunum:
   const sorun = gecerli.filter((s) => s.finansSorunu).length;
   const secili = satirlar.find((s) => s.id === acikSatir);
   const duzeltilen = satirlar.find((s) => s.id === duzelt);
-  const adim = !sunuldu ? 1 : foy.finansOnaylayan ? 3 : 2;
+  const durumYazisi = !sunuldu ? null : sorun > 0 ? [`${sorun} kalemde sorun var`, "text-red-300"] : foy.finansOnaylayan ? ["Finans onayladı", "text-emerald-300"] : ["Verildi, finans onayı bekliyor", "text-sky-300"];
 
   function duzeltmeyiAc(s: SatirKarti) {
     setAcikSatir(null);
@@ -142,53 +141,92 @@ export function FoyKartiEkrani({ foy, satirlar, durum, avanslar, yetki, gorunum:
 
   return (
     <div>
-      {/* Foy basligi: Sheets'teki sira */}
-      <div className="glass mb-3 divide-y divide-white/10 overflow-hidden rounded-xl text-sm">
-        <p className="flex justify-between gap-2 px-3 py-2"><span className="text-white/60">Masrafı yapan</span><span>{foy.kisiAdi}</span></p>
-        <AvansDokumu toplamTutar={durum.avans} avanslar={avanslar} />
-        <p className="flex justify-between gap-2 px-3 py-2"><span className="text-white/60">Önceki föylerin harcaması</span><span>{TL(durum.onceki)}</span></p>
-        <p className="flex justify-between gap-2 px-3 py-2"><span className="text-white/60">Bu föyün harcaması</span><span>{TL(durum.buFoy)}</span></p>
-        <p className="flex justify-between gap-2 px-3 py-2.5"><span className="text-white/60">{sunuldu ? "Sunumdaki mevcut avans" : "Mevcut avans (anlık)"}</span><b className={`text-lg ${durum.bakiye < 0 ? "text-red-300" : "text-emerald-300"}`}>{TL(durum.bakiye)}</b></p>
+      <div className="mb-3 divide-y divide-white/10 overflow-hidden rounded-xl border border-white/10 text-sm">
+        <AvansDokumu toplamTutar={durum.avans} avanslar={avanslar} onceki={durum.onceki} />
+        <p className="flex justify-between gap-2 px-3 py-2"><span className="text-white/60">Bu föyün harcaması</span><b>{TL(durum.buFoy)}</b></p>
+        <p className="flex justify-between gap-2 px-3 py-2"><span className="text-white/60">Kalan avans</span><b className={durum.bakiye < 0 ? "text-red-300" : "text-emerald-300"}>{TL(durum.bakiye)}</b></p>
       </div>
-      {durum.bakiye < 0 && <p className="mb-3 text-xs text-red-200">Avans aşıldı: büro {TL(-durum.bakiye)} borçlu görünüyor.</p>}
 
-      <ol className="mb-3 flex flex-wrap items-center gap-1 text-xs">
-        {["Giriş", "Onay ve sunum", "Finans onayı"].map((a, i) => (
-          <li key={a} className={`rounded-full border px-2 py-1 ${i < adim ? "border-emerald-400/40 text-emerald-300" : i === adim ? "border-amber-400/60 text-amber-300" : "border-white/15 text-white/40"}`}>{i < adim ? "✓ " : `${i + 1} `}{a}</li>
-        ))}
-        {sorun > 0 && <li className="rounded-full border border-red-400/50 px-2 py-1 text-red-300">{sorun} kalemde sorun</li>}
-      </ol>
-      {sunuldu && (
-        <p className="mb-3 text-xs text-white/55">
-          Sunulan: {foy.teslimAlan} · {foy.teslimTarihi && trZaman(foy.teslimTarihi)}
-          {foy.finansOnaylayan && ` · Onaylayan: ${foy.finansOnaylayan}`}
-          {foy.teslimBaglanti && (
-            <>
-              {" · "}
-              <a href={foy.teslimBaglanti} target="_blank" rel="noreferrer" className="underline">teslim bağlantısı</a>
-            </>
-          )}
+      {!sunuldu && yetki.sahip && (
+        <div className="mb-2 flex flex-wrap items-center gap-2">
+          <button onClick={() => { setTeslimAcik(!teslimAcik); setTurAcik(false); }} disabled={gecerli.length === 0} className={`${DUGME_ANA} px-5 py-2.5`}>Föyümü ver</button>
+          <button onClick={() => { setTurAcik(!turAcik); setTeslimAcik(false); }} aria-expanded={turAcik} className={`${DUGME} py-2.5`}>+ Masraf</button>
+          {teyit > 0 && <span className="text-xs text-amber-300">{teyit} satırda tarih eksik (yine verebilirsiniz)</span>}
+        </div>
+      )}
+      {turAcik && !sunuldu && (
+        <div className="mb-2 flex flex-wrap gap-2 rounded-lg bg-white/5 p-2">
+          {IS_TURLERI.filter((t) => t.k !== "DIGER").map((t) => (
+            <button key={t.k} onClick={() => { setTurAcik(false); setPanel(yeniPanel(t.k)); }} className={DUGME}>{t.ad}</button>
+          ))}
+          <button onClick={() => { setTurAcik(false); setYeniAcik(true); }} className={DUGME}>Tek tutar</button>
+          <button
+            disabled={bekliyor}
+            onClick={() =>
+              calistir(async () => {
+                const s = await tekrarEdenleriGetir(foy.id);
+                setBilgi(s.hata ? "" : `${s.eklenen ?? 0} tekrar eden kalem getirildi (tarihleri teyit bekler).`);
+                if (!s.hata) setTurAcik(false);
+                return s;
+              })
+            }
+            className={DUGME}
+          >
+            Tekrar edenleri getir
+          </button>
+        </div>
+      )}
+      {teslimAcik && !sunuldu && (
+        <div className="mb-3 grid gap-2 rounded-xl border border-emerald-400/30 bg-emerald-500/10 p-3 sm:grid-cols-2">
+          <label className="text-xs text-white/70">Veri girişini kim yapacak?
+            <select value={islemci} onChange={(e) => setIslemci(e.target.value)} className={`${GIRDI} mt-1 block w-full`}>
+              <option value="" className="bg-slate-900">Seçin</option>
+              {kisiler.map((k) => (
+                <option key={k.id} value={k.id} className="bg-slate-900">{k.ad}</option>
+              ))}
+            </select>
+          </label>
+          <label className="text-xs text-white/70">Bağlantı (isteğe bağlı)
+            <input value={baglanti} onChange={(e) => setBaglanti(e.target.value)} placeholder="Telegram vb." className={`${GIRDI} mt-1 block w-full`} />
+          </label>
+          <div className="flex gap-2">
+            <button disabled={bekliyor || !islemci} onClick={() => calistir(() => teslimEt(foy.id, islemci, baglanti), () => setTeslimAcik(false))} className={DUGME_ANA}>Onaylıyorum, ver</button>
+            <button onClick={() => setTeslimAcik(false)} className={DUGME}>Vazgeç</button>
+          </div>
+        </div>
+      )}
+      {durumYazisi && (
+        <p className="mb-2 text-sm">
+          <b className={durumYazisi[1]}>{durumYazisi[0]}</b>
+          <span className="ml-2 text-xs text-white/50">
+            {foy.teslimAlan} · {foy.teslimTarihi && trZaman(foy.teslimTarihi)}
+            {foy.teslimBaglanti && (
+              <>
+                {" · "}
+                <a href={foy.teslimBaglanti} target="_blank" rel="noreferrer" className="underline">bağlantı</a>
+              </>
+            )}
+          </span>
         </p>
       )}
-
-      <div className="mb-2 flex gap-1" role="group" aria-label="Görünüm">
-        {GORUNUMLER.map((g) => (
-          <button
-            key={g.k}
-            aria-pressed={gorunum === g.k}
-            onClick={() => {
-              setGorunum(g.k);
-              void gorunumSec(g.k);
-            }}
-            className={`rounded-full border px-3 py-1.5 text-xs ${gorunum === g.k ? "border-white/50 bg-white/15 text-white" : "border-white/15 text-white/55"}`}
-          >
-            {g.ad}
-          </button>
-        ))}
-      </div>
+      {sunuldu && (
+        <div className="mb-2 flex flex-wrap gap-2">
+          {yetki.finans && !foy.finansOnaylayan && (
+            <button disabled={bekliyor || sorun > 0} onClick={() => calistir(() => finansOnayi(foy.id, true))} className={DUGME_ANA}>Finans onayı ver</button>
+          )}
+          {yetki.finans && foy.finansOnaylayan && (
+            <button disabled={bekliyor} onClick={() => calistir(() => finansOnayi(foy.id, false))} className={DUGME}>Onayı geri al</button>
+          )}
+          {(yetki.finans || (yetki.sahip && !foy.finansOnaylayan)) && (
+            <button disabled={bekliyor} onClick={() => window.confirm("Föy geri alınsın ve yeniden düzenlenebilsin mi?") && calistir(() => teslimiGeriAl(foy.id))} className={DUGME}>Geri al</button>
+          )}
+        </div>
+      )}
+      {bilgi && <p className="mb-2 text-xs text-emerald-300">{bilgi}</p>}
+      {hata && <p className="mb-2 text-sm text-red-300">{hata}</p>}
 
       {gorunum === "TABLO" && (
-        <div className="glass overflow-x-auto rounded-xl">
+        <div className="overflow-x-auto rounded-xl border border-white/10">
           <table className="w-full border-separate border-spacing-0 text-sm">
             <thead className="text-xs text-white/55">
               <tr>
@@ -225,53 +263,22 @@ export function FoyKartiEkrani({ foy, satirlar, durum, avanslar, yetki, gorunum:
       {gorunum === "CEP" && gruplar((s) => (s.tarih ? new Date(s.tarih).toLocaleDateString("tr-TR", { day: "numeric", month: "long" }) : "Tarihsiz"))}
       {gorunum === "IS" && gruplar((s) => turBul(s.isTuru)?.ad ?? "Diğer")}
 
-      {donemler.length > 1 && (
-        <nav className="mt-2 flex gap-1 overflow-x-auto pb-1 text-xs" aria-label="Dönemler">
-          {donemler.map((d) => (
-            <Link key={d.id} href={`/kokpit/masraf-foyu/${d.id}`} ref={d.id === foy.id ? (e) => e?.scrollIntoView({ block: "nearest", inline: "center" }) : undefined} className={`whitespace-nowrap rounded-b-lg border border-white/10 px-3 py-1.5 ${d.id === foy.id ? "border-b-2 border-b-emerald-400 bg-white/10 text-white" : "text-white/50"}`}>
-              {d.ad}{d.teslim ? " ✓" : ""}
-            </Link>
+      <label className="mt-2 flex items-center justify-end gap-2 text-xs text-white/45">
+        Görünüm
+        <select
+          value={gorunum}
+          onChange={(e) => {
+            const g = e.target.value as Gorunum;
+            setGorunum(g);
+            void gorunumSec(g);
+          }}
+          className={GIRDI}
+        >
+          {GORUNUMLER.map((g) => (
+            <option key={g.k} value={g.k} className="bg-slate-900">{g.ad}</option>
           ))}
-        </nav>
-      )}
-
-      {!sunuldu && yetki.sahip && (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          {IS_TURLERI.filter((t) => t.k !== "DIGER").map((t) => (
-            <button key={t.k} onClick={() => setPanel(yeniPanel(t.k))} className={DUGME}>+ {t.ad}</button>
-          ))}
-          <button onClick={() => setYeniAcik(!yeniAcik)} className={DUGME}>+ Tek tutar</button>
-          <button
-            disabled={bekliyor}
-            onClick={() =>
-              calistir(async () => {
-                const s = await tekrarEdenleriGetir(foy.id);
-                setBilgi(s.hata ? "" : `${s.eklenen ?? 0} tekrar eden kalem getirildi (tarihleri teyit bekler).`);
-                return s;
-              })
-            }
-            className={DUGME}
-          >
-            Tekrar edenleri getir
-          </button>
-          <button onClick={() => setTeslimAcik(!teslimAcik)} className={`${DUGME_ANA} w-full py-3 sm:w-auto sm:py-1.5`}>Onayla ve sun</button>
-        </div>
-      )}
-      {sunuldu && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          {yetki.finans && !foy.finansOnaylayan && (
-            <button disabled={bekliyor || sorun > 0} onClick={() => calistir(() => finansOnayi(foy.id, true))} className={DUGME_ANA}>Finans onayı ver</button>
-          )}
-          {yetki.finans && foy.finansOnaylayan && (
-            <button disabled={bekliyor} onClick={() => calistir(() => finansOnayi(foy.id, false))} className={DUGME}>Onayı geri al</button>
-          )}
-          {(yetki.finans || (yetki.sahip && !foy.finansOnaylayan)) && (
-            <button disabled={bekliyor} onClick={() => window.confirm("Sunum geri alınsın ve föy yeniden düzenlenebilsin mi?") && calistir(() => teslimiGeriAl(foy.id))} className={DUGME}>Sunumu geri al</button>
-          )}
-        </div>
-      )}
-      {bilgi && <p className="mt-2 text-xs text-emerald-300">{bilgi}</p>}
-      {hata && <p className="mt-2 text-sm text-red-300">{hata}</p>}
+        </select>
+      </label>
 
       {secili && <SatirAyrintisi key={secili.id} s={secili} sunuldu={sunuldu} yetki={yetki} duzelt={() => duzeltmeyiAc(secili)} kapat={() => setAcikSatir(null)} />}
       {panel && <MasrafPaneli key={panel.satirId ?? "yeni" + panel.tur.k} foyId={foy.id} baslangic={panel} kapat={() => setPanel(null)} />}
@@ -291,28 +298,6 @@ export function FoyKartiEkrani({ foy, satirlar, durum, avanslar, yetki, gorunum:
           <SatirFormu ilk={BOS} bekliyor={bekliyor} vazgec={() => setYeniAcik(false)} kaydet={(g) => calistir(() => satirEkle(foy.id, g), () => setYeniAcik(false))} />
         </div>
       )}
-      {teslimAcik && !sunuldu && (
-        <div className="glass mt-2 grid gap-2 rounded-xl p-3 sm:grid-cols-2">
-          <p className="text-sm text-white/80 sm:col-span-2">
-            Onayınızla föy sunulur; mevcut avans <b>{TL(durum.bakiye)}</b> olarak sabitlenir, finans yetkilisine onay görevi düşer. {teyit > 0 && <span className="text-amber-300">{teyit} satırın tarihi teyit bekliyor (yine sunulabilir).</span>}
-          </p>
-          <label className="text-xs text-white/60">Veri girişini yapacak kişi
-            <select value={islemci} onChange={(e) => setIslemci(e.target.value)} className={`${GIRDI} mt-1 block w-full`}>
-              <option value="" className="bg-slate-900">Seçin</option>
-              {kisiler.map((k) => (
-                <option key={k.id} value={k.id} className="bg-slate-900">{k.ad}</option>
-              ))}
-            </select>
-          </label>
-          <label className="text-xs text-white/60">Teslim bağlantısı (Telegram vb., isteğe bağlı)
-            <input value={baglanti} onChange={(e) => setBaglanti(e.target.value)} className={`${GIRDI} mt-1 block w-full`} />
-          </label>
-          <div>
-            <button disabled={bekliyor || !islemci} onClick={() => calistir(() => teslimEt(foy.id, islemci, baglanti), () => setTeslimAcik(false))} className={DUGME_ANA}>Onaylıyorum, sun</button>
-          </div>
-        </div>
-      )}
-
       <details className="mt-4 text-xs text-white/50">
         <summary className="cursor-pointer">Föy değişiklik izi</summary>
         {foy.iz.map((i, n) => (
