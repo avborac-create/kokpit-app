@@ -59,7 +59,10 @@ export function Kaynaklar({ kaynaklar, yetkili }: { kaynaklar: Kaynak[]; yetkili
                     : k.sonEsitleme
                       ? `son eşitleme ${new Date(k.sonEsitleme).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}`
                       : "henüz eşitlenmedi"}
-                  {k.aktif && arkada && " · yenileniyor…"}
+                  {k.aktif && arkada && " · yenileniyor…"} ·{" "}
+                  <a href={`https://docs.google.com/spreadsheets/d/${k.sheetId}/edit`} target="_blank" rel="noreferrer" className="text-[var(--link)] hover:underline">
+                    Sheet&apos;i aç
+                  </a>
                 </span>
                 {k.aktif && k.sonHata && <span className="block text-xs text-[#ff9b92]">Son eşitleme yapılamadı: {k.sonHata}</span>}
                 {k.uyarilar.length > 0 && (

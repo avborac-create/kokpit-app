@@ -23,7 +23,8 @@ export type SheetSatiri = {
 export type SheetSayfasi = { ad: string; donem: string | null; imza: string; satirlar: SheetSatiri[] };
 
 // Okuma kuralı değişince artırılır; bütün sayfalar bir kez yeniden aktarılır.
-const OKUYUCU_SURUMU = "1";
+// 2: "X" (gerekmez) ek sütunlarda korunur, aynı adlı iki sütun birbirinden ayrılır.
+const OKUYUCU_SURUMU = "2";
 const AYLAR = ["ocak", "subat", "mart", "nisan", "mayis", "haziran", "temmuz", "agustos", "eylul", "ekim", "kasim", "aralik"];
 
 // "ARALIK 2026" ya da "2024 EYLÜL" -> 2026-12
@@ -48,6 +49,8 @@ const BASLIKLAR: Record<Alan, RegExp> = {
   objekt: /^objekt/,
   cari: /^cari( hesa.*|ye)$/,
 };
+// Çekirdek alanların başlıkları (müvekkil, tutar, tarih…); ekranda ayrıca "ek sütun" olarak gösterilmez.
+export const cekirdekBaslikMi = (baslik: string) => Object.values(BASLIKLAR).some((r) => r.test(etiketSade(baslik)));
 const etiketSade = (h: Hucre) => sade(metin(h).replace(/[^\p{L}\p{N}]+/gu, " "));
 const BOS = /^(x+|✖|-|"|seçim yap|secim yap)$/i;
 
@@ -96,6 +99,13 @@ export function sayfayiOku(ad: string, tablo: Hucre[][]): SheetSayfasi | null {
     if (n >= 0) s.tur = n;
   }
   const donem = donemOku(ad);
+  const adlar: string[] = [];
+  for (let j = 0; j < Math.min(Math.max(0, ...tablo.map((r) => r?.length ?? 0)), 60); j++) {
+    const n = metin(tablo[b][j] ?? null) || `${j + 1}. sütun`;
+    const kacinci = adlar.filter((x) => x === n || x.startsWith(`${n} (`)).length;
+    adlar.push(kacinci ? `${n} (${kacinci + 1})` : n);
+  }
+  const ek = (h: Hucre) => dolu(h) ?? (/^(x+|✖)$/i.test(metin(h)) ? "X" : "");
   const al = (r: Hucre[], a: Alan) => (s[a] === undefined ? null : dolu(r[s[a]] ?? null));
   const satirlar: SheetSatiri[] = [];
   veri.forEach((r, i) => {
@@ -122,7 +132,7 @@ export function sayfayiOku(ad: string, tablo: Hucre[][]): SheetSayfasi | null {
       tur: al(r, "tur"),
       objekt: s.objekt === undefined ? null : isaretOku(r[s.objekt] ?? null),
       cari: s.cari === undefined ? null : isaretOku(r[s.cari] ?? null),
-      alanlar: Array.from({ length: Math.min(r.length, 60) }, (_, j) => [metin(tablo[b][j] ?? null) || `${j + 1}. sütun`, dolu(r[j] ?? null) ?? ""] as [string, string]).filter((x) => x[1]),
+      alanlar: Array.from({ length: Math.min(r.length, 60) }, (_, j) => [adlar[j], ek(r[j] ?? null)] as [string, string]).filter((x) => x[1]),
     });
   });
   return { ad, donem, imza: createHash("sha1").update(OKUYUCU_SURUMU + JSON.stringify(satirlar)).digest("hex"), satirlar };

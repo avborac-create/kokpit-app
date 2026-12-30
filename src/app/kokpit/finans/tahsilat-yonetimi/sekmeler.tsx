@@ -9,17 +9,21 @@ const SEKMELER = [
 export function TahsilatSekmeleri({ secili }: { secili: (typeof SEKMELER)[number]["k"] }) {
   return (
     <>
-      <Link href="/kokpit/finans" className="text-xs text-white/50 hover:underline">
-        ← Finans
-      </Link>
-      <h1 className="mb-3 text-2xl font-semibold tracking-tight text-white">Tahsilat Tablosu</h1>
-      <nav aria-label="Tahsilat Tablosu bölümleri" className="mb-4 flex flex-wrap gap-x-5 gap-y-1 border-b border-white/10">
+      <div className="mb-3 flex flex-wrap items-end gap-x-6 gap-y-1 border-b border-white/10">
+      <h1 className="pb-1.5 text-xl font-semibold tracking-tight text-white">
+        <Link href="/kokpit/finans" aria-label="Finans sayfasına dön" className="mr-2 font-normal text-white/60 hover:text-white">
+          ←
+        </Link>
+        Tahsilat Tablosu
+      </h1>
+      <nav aria-label="Tahsilat Tablosu bölümleri" className="flex flex-wrap gap-x-5 gap-y-1">
         {SEKMELER.map((s) => (
           <Link key={s.k} href={s.yol} aria-current={secili === s.k ? "page" : undefined} className={`-mb-px border-b-2 pb-2 text-sm ${secili === s.k ? "border-[var(--accent)] font-semibold text-white" : "border-transparent text-white/60 hover:text-white"}`}>
             {s.ad}
           </Link>
         ))}
       </nav>
+      </div>
     </>
   );
 }
