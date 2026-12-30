@@ -11,9 +11,23 @@ import { AvansDokumu } from "./avans-dokumu";
 import { sayi } from "./hesap";
 
 // Araclar > Masraf Foyu Teslimi: aylik harcama foyleri. Avanslar ayri defterde (Avans Defteri).
-export default async function MasrafFoyuSayfasi() {
+export default async function MasrafFoyuSayfasi({ searchParams }: { searchParams: Promise<{ tum?: string; kisi?: string }> }) {
   const k = await mevcutKullanici();
   if (!k) redirect("/kokpit");
+  // Menuden girince dogrudan kendi foyun acilir (donemler sekmede): satiri olan, henuz verilmemis en yeni foy.
+  const { tum, kisi } = await searchParams;
+  if (!tum) {
+    const hedef = kisi && kisi !== k.kullaniciId && (silebilirMi(k.rol) || (await ekonomiDuzenleyebilirMi())) ? kisi : k.kullaniciId;
+    const onunkiler = await prisma.masrafFoyu.findMany({
+      // Baskasinin foyunu yonetici degilse yalniz verilmis haliyle gorur.
+      where: { kisiId: hedef, ...(hedef === k.kullaniciId || silebilirMi(k.rol) ? {} : { durum: "TESLIM" }) },
+      orderBy: [{ donem: "desc" }, { olusturmaTarihi: "desc" }],
+      select: { id: true, durum: true, _count: { select: { satirlar: { where: { iptalZamani: null } } } } },
+    });
+    // Kendi foyunde verilmeyi bekleyen, baskasinda verilmis en yeni foy acilir.
+    const acilacak = onunkiler.find((f) => (hedef === k.kullaniciId ? f.durum !== "TESLIM" : f.durum === "TESLIM") && f._count.satirlar > 0) ?? onunkiler[0];
+    if (acilacak) redirect(`/kokpit/masraf-foyu/${acilacak.id}`);
+  }
   const yonetici = silebilirMi(k.rol);
   const finans = await ekonomiDuzenleyebilirMi();
   const foyler = await prisma.masrafFoyu.findMany({
@@ -33,7 +47,7 @@ export default async function MasrafFoyuSayfasi() {
 
   return (
     <div className="pt-3">
-      <h1 className="text-2xl font-semibold tracking-tight text-white">Masraf Föyü Teslimi</h1>
+      <h1 className="text-2xl font-semibold tracking-tight text-white">Masraf Föyü Teslimi · Tüm föyler</h1>
       <p className="mb-4 mt-1 text-sm text-white/55">Aylık harcama föyleri burada; alınan avanslar ayrı bir defterde tutulur, teslimde üzerimizdeki güncel avans otomatik hesaplanır.</p>
 
       <div className="mb-4 grid gap-3 sm:grid-cols-3">
