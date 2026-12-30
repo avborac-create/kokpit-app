@@ -1,0 +1,82 @@
+.app { --cz: color-mix(in srgb, var(--foreground) 16%, var(--background)); --bas: color-mix(in srgb, var(--foreground) 9%, var(--background)); --secili: color-mix(in srgb, var(--accent) 34%, var(--background)); --mut: color-mix(in srgb, var(--foreground) 74%, var(--background)); border: 1px solid var(--cz); border-radius: 0.6rem; overflow: hidden; background: var(--background); color: var(--foreground); }
+.app button, .app select, .app input { font: inherit; }
+.cubuk { display: flex; flex-wrap: wrap; gap: 0.35rem; padding: 0.45rem; align-items: center; background: var(--bas); border-bottom: 1px solid var(--cz); font-size: 0.8125rem; }
+.cubuk select { max-width: 9.5rem; }
+.cubuk button, .cubuk select, .cubuk input, .dugme { min-height: 2.1rem; border: 1px solid var(--cz); border-radius: 0.4rem; background: var(--background); padding: 0.2rem 0.6rem; color: inherit; }
+.cubuk button:hover:not(:disabled), .dugme:hover:not(:disabled) { border-color: var(--link); }
+.cubuk button:disabled, .dugme:disabled { opacity: 0.4; }
+.cubuk button[aria-pressed="true"], .aylar button[aria-pressed="true"], .aylar a[aria-current] { background: var(--secili); border-color: var(--link); }
+.cubuk input { flex: 1 1 8rem; min-width: 0; }
+.cubuk option, .hucreGirdi option { background: var(--yuzey); color: var(--foreground); }
+.fx { display: flex; border-bottom: 1px solid var(--cz); font-size: 0.875rem; }
+.fx b { flex: 0 0 4.5rem; text-align: center; padding: 0.35rem 0.2rem; border-right: 1px solid var(--cz); font-weight: 500; }
+.fx i { flex: 0 0 2.1rem; text-align: center; padding: 0.35rem 0; color: var(--mut); font-family: Georgia, serif; }
+.fx input { flex: 1; min-width: 0; background: none; border: 0; padding: 0.35rem 0.5rem; outline-offset: -2px; }
+.orta { display: flex; }
+.izgara { position: relative; flex: 1; min-width: 0; overflow: auto; height: max(20rem, calc(100dvh - 21.5rem)); outline: none; overscroll-behavior: contain; }
+.izgara:focus-visible { outline: none; }
+.tablo { table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 0.875rem; line-height: 1.2; }
+.tablo th, .tablo td { border-right: 1px solid var(--cz); border-bottom: 1px solid var(--cz); padding: 0 0.45rem; white-space: nowrap; overflow: hidden; text-align: left; }
+.tablo tbody td { white-space: normal; overflow-wrap: anywhere; }
+.tablo th { position: sticky; z-index: 3; background: var(--bas); font-weight: 500; }
+.ust th { top: 0; color: var(--mut); }
+.ust button { color: var(--link); padding: 0 0.3rem; }
+.alt th { padding: 0; }
+.alt div { display: flex; align-items: stretch; height: 100%; }
+.alt .harf { flex: none; padding: 0 0.3rem 0 0.45rem; color: var(--mut); }
+.alt .harf:hover { background: var(--secili); }
+.alt .ad { flex: 1; display: flex; justify-content: space-between; align-items: center; gap: 0.4rem; padding: 0 0.45rem 0 0.1rem; text-align: left; }
+.alt .ad[data-etkin="true"] { color: var(--link); font-weight: 600; }
+.tablo td.no, .tablo th.no { position: sticky; left: 0; z-index: 2; background: var(--bas); color: var(--mut); text-align: center; padding: 0; cursor: pointer; }
+.tablo th.no { z-index: 5; }
+.tablo td.ilk { position: sticky; z-index: 2; background: var(--background); }
+.tablo th.ilk { z-index: 5; }
+.tablo td { cursor: cell; user-select: none; -webkit-user-select: none; }
+.tablo td.sayi { white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+.tablo tbody td.tekSatir { white-space: nowrap; }
+.tablo td.kilitli { color: var(--mut); }
+.tablo td.kotu { color: color-mix(in srgb, var(--danger) 70%, var(--foreground)); }
+.tablo td.iyi { color: color-mix(in srgb, var(--success) 78%, var(--foreground)); }
+.tablo td.sec { background: var(--secili); }
+.tablo td.akt { box-shadow: inset 0 0 0 2px var(--link); }
+.tablo td.deg { background-image: linear-gradient(225deg, var(--link) 0.3rem, transparent 0.33rem); }
+.etiket { display: inline-block; border-radius: 0.25rem; padding: 0.05rem 0.35rem; background: color-mix(in srgb, var(--foreground) 13%, var(--background)); }
+.yesil { background: color-mix(in srgb, #2da65a 40%, var(--background)); }
+.mavi { background: color-mix(in srgb, #3f7fcb 42%, var(--background)); }
+.sari { background: color-mix(in srgb, #c99a1e 40%, var(--background)); }
+.kirmizi { background: color-mix(in srgb, #c94b42 40%, var(--background)); }
+.mor { background: color-mix(in srgb, #8b5cc9 42%, var(--background)); }
+.grup td { background: var(--bas); font-weight: 600; cursor: pointer; }
+.tablo .grup td.ilk { background: var(--bas); }
+.tablo tfoot td { position: sticky; bottom: 0; z-index: 3; background: var(--bas); font-weight: 600; cursor: default; border-top: 1px solid var(--cz); }
+.tablo tfoot td.no, .tablo tfoot td.ilk { z-index: 5; background: var(--bas); }
+.tutamac { position: absolute; right: 0; bottom: 0; width: 0.55rem; height: 0.55rem; background: var(--link); border: 1px solid var(--background); cursor: crosshair; }
+.gorece { position: relative; }
+.tablo td.ilk .tutamac { display: block; }
+.hucreGirdi { display: block; width: 100%; height: 100%; border: 0; padding: 0 0.2rem; background: #fff; color: #111; outline: none; }
+.app .tablo td.yaziliyor { padding: 0; box-shadow: inset 0 0 0 2px var(--link); overflow: visible; }
+.durum { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; padding: 0.4rem 0.7rem; border-top: 1px solid var(--cz); background: var(--bas); font-size: 0.875rem; color: var(--mut); min-height: 2.1rem; }
+.durum b { color: var(--foreground); font-weight: 600; font-variant-numeric: tabular-nums; }
+.durum button, .durum a { color: var(--link); text-decoration: underline; text-underline-offset: 2px; }
+.durum .hata { color: color-mix(in srgb, var(--danger) 70%, var(--foreground)); }
+.aylar { display: flex; gap: 0.3rem; padding: 0.35rem 0.45rem; border-top: 1px solid var(--cz); overflow-x: auto; font-size: 0.875rem; }
+.aylar a, .aylar select { flex: none; border: 1px solid var(--cz); border-radius: 0 0 0.4rem 0.4rem; padding: 0.25rem 0.65rem; background: var(--bas); color: inherit; white-space: nowrap; }
+.yan { flex: 0 0 18rem; border-left: 1px solid var(--cz); padding: 0.75rem; overflow: auto; height: max(20rem, calc(100dvh - 21.5rem)); font-size: 0.875rem; }
+.yan label { display: block; margin-top: 0.5rem; color: var(--mut); }
+.yan input { display: block; width: 100%; background: var(--bas); color: var(--foreground); border: 1px solid var(--cz); border-radius: 0.4rem; padding: 0.35rem 0.55rem; text-align: right; font-variant-numeric: tabular-nums; }
+.menu { position: fixed; z-index: 60; width: 16rem; max-width: calc(100vw - 1rem); background: var(--yuzey); color: var(--foreground); border: 1px solid var(--glass-border); border-radius: 0.6rem; padding: 0.5rem; box-shadow: 0 12px 32px var(--popover-golge); font-size: 0.875rem; }
+.menu > button { display: block; width: 100%; text-align: left; border-radius: 0.35rem; padding: 0.35rem 0.5rem; }
+.menu > button:hover { background: var(--accent-soft); }
+.menu input[type="search"] { width: 100%; margin: 0.35rem 0; border: 1px solid var(--glass-border); border-radius: 0.35rem; background: var(--background); padding: 0.35rem 0.5rem; }
+.menu label { display: flex; gap: 0.5rem; align-items: center; padding: 0.2rem 0.3rem; }
+.kaydir { max-height: 12rem; overflow: auto; }
+.pencere { background: var(--yuzey); border: 1px solid var(--glass-border); border-radius: 0.6rem; padding: 0.75rem; margin-top: 0.5rem; font-size: 0.875rem; }
+@media (max-width: 760px) {
+  .orta { display: block; }
+  .cubuk { flex-wrap: nowrap; overflow-x: auto; }
+  .cubuk > * { flex: none; }
+  .cubuk input { flex: none; width: 9.5rem; }
+  .yan { height: auto; border-left: 0; border-top: 1px solid var(--cz); }
+  .izgara { height: max(18rem, calc(100dvh - 25rem)); }
+  .tablo td.ilk { font-size: 0.8125rem; }
+}

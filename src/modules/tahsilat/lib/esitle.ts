@@ -2,6 +2,7 @@ import ExcelJS from "exceljs";
 import type { TahsilatKaynagi } from "@prisma/client";
 import { prisma } from "@/core/db/prisma";
 import { exceldenTablo } from "./excel";
+import { kimlikAl, kimlikAnahtari, satirlariEslestir, type Kimlik } from "./satir-eslestir";
 import { sayfayiOku, type SheetSayfasi } from "./sheet-oku";
 
 // Google Sheets -> Tahsilat Tablosu, tek yönlü. Sheet'e yazılmaz, cari hesaplara dokunulmaz.
@@ -46,6 +47,33 @@ export function kitabiOku(wb: ExcelJS.Workbook, tur: string): { sayfalar: SheetS
   return { sayfalar, atlanan };
 }
 
+// Satırı değişen, sayfası yeniden adlandırılan ya da listesi yeniden bağlanan düzeltmeler, özgün değerleri aynı olan
+// tek satır bulunursa ona bağlanır. Bulunamazsa düzeltme silinmez; ekranda "eşleşmeyen" olarak bekler.
+async function yetimleriBagla(k: TahsilatKaynagi) {
+  const duz = await prisma.tahsilatSatirDuzeltmesi.findMany({ where: { sheetId: k.sheetId }, select: { id: true, kayitId: true, sayfa: true, kimlik: true } });
+  if (duz.length === 0) return;
+  const satirlar = await prisma.tahsilatTabloSatiri.findMany({ where: { kaynakId: k.id }, omit: { alanlar: true } });
+  const var_ = new Set(satirlar.map((s) => `s:${s.id}`));
+  const yetim = duz.filter((d) => !var_.has(d.kayitId) && d.kimlik);
+  if (yetim.length === 0) return;
+  const dolu = new Set(duz.map((d) => d.kayitId));
+  const harita = new Map<string, { id: string; sayfa: string }[]>();
+  for (const s of satirlar) {
+    if (dolu.has(`s:${s.id}`)) continue;
+    const a = kimlikAnahtari({ ...s, tutar: s.tutar === null ? null : Number(s.tutar), tarih: s.tarih?.toISOString().slice(0, 10) ?? null });
+    harita.set(a, [...(harita.get(a) ?? []), s]);
+  }
+  for (const y of yetim) {
+    const a = kimlikAnahtari(kimlikAl(y.kimlik as unknown as Kimlik));
+    const adaylar = harita.get(a) ?? [];
+    const ayniSayfa = adaylar.filter((s) => s.sayfa === y.sayfa);
+    const es = ayniSayfa.length === 1 ? ayniSayfa[0] : adaylar.length === 1 ? adaylar[0] : null;
+    if (!es) continue;
+    harita.set(a, adaylar.filter((s) => s !== es));
+    await prisma.tahsilatSatirDuzeltmesi.update({ where: { id: y.id }, data: { kayitId: `s:${es.id}`, sayfa: es.sayfa } });
+  }
+}
+
 export type EsitlemeSonucu = { degisen: number; satir: number; uyarilar: string[]; atlanan: string[] };
 
 export async function kaynagiEsitle(k: TahsilatKaynagi, zorla = false): Promise<EsitlemeSonucu> {
@@ -74,10 +102,13 @@ export async function kaynagiEsitle(k: TahsilatKaynagi, zorla = false): Promise<
         yeni[s.ad] = { ...o, uyari: `Sheet'te ${o.satir} satırdan ${s.satirlar.length} satıra düştü` };
         continue;
       }
+      // Eşleşen satır kimliğini korur; Kokpit'te o satıra yazılan düzeltmeler böylece yerinde kalır.
+      const eski = (await prisma.tahsilatTabloSatiri.findMany({ where: { kaynakId: k.id, sayfa: s.ad }, omit: { alanlar: true } })).map((x) => ({ ...x, tutar: x.tutar === null ? null : Number(x.tutar), tarih: x.tarih?.toISOString().slice(0, 10) ?? null }));
+      const es = satirlariEslestir(eski, s.satirlar);
       await prisma.$transaction([
         prisma.tahsilatTabloSatiri.deleteMany({ where: { kaynakId: k.id, sayfa: s.ad } }),
         prisma.tahsilatTabloSatiri.createMany({
-          data: s.satirlar.map(({ tarih, ...x }) => ({ ...x, kaynakId: k.id, sayfa: s.ad, tarih: tarih ? new Date(tarih) : null })),
+          data: s.satirlar.map(({ tarih, ...x }, i) => ({ ...x, id: es.has(i) ? eski[es.get(i)!].id : undefined, kaynakId: k.id, sayfa: s.ad, tarih: tarih ? new Date(tarih) : null })),
         }),
       ]);
       degisen++;
@@ -90,6 +121,7 @@ export async function kaynagiEsitle(k: TahsilatKaynagi, zorla = false): Promise<
       if (zorla) await prisma.tahsilatTabloSatiri.deleteMany({ where: { kaynakId: k.id, sayfa: ad } });
       else yeni[ad] = { ...o, uyari: "Sayfa Sheet'te artık yok ya da adı değişmiş" };
     }
+    await yetimleriBagla(k);
     await prisma.tahsilatKaynagi.update({ where: { id: k.id }, data: { sayfalar: yeni, sonEsitleme: new Date(), sonHata: null } });
     return { degisen, satir: sayfalar.reduce((t, s) => t + s.satirlar.length, 0), uyarilar: Object.entries(yeni).flatMap(([ad, s]) => (s.uyari ? [`${ad}: ${s.uyari}`] : [])), atlanan };
   } catch (e) {

@@ -3313,6 +3313,29 @@ model TahsilatTabloSatiri {
   @@map("tahsilat_tablo_satirlari")
 }
 
+// Tahsilat Tablosu'nda Kokpit'te yapılan hücre düzeltmeleri ve Kokpit'te eklenen satırlar. Google Sheets kopyasının
+// üzerine biner; eşitleme bunları ezmez, düzeltme Sheet'e yazılmaz. alanlar: {sütun: değer}, gecmis: her değişikliğin izi.
+model TahsilatSatirDuzeltmesi {
+  id              String    @id @default(cuid())
+  // "s:<sheet satırı>", "b:/g:/h:/c:<kokpit kaydı>" ya da "y:<kokpit'te eklenen satır>"
+  kayitId         String    @unique
+  liste           String    @default("GENEL")
+  donem           String?
+  sheetId         String?
+  sayfa           String?
+  // Sheet satırının özgün değerleri; satır yer değiştirirse düzeltme buradan yeniden bulunur.
+  kimlik          Json?
+  alanlar         Json      @default("{}")
+  gecmis          Json      @default("[]")
+  kaldirilma      DateTime?
+  olusturanAdi    String?
+  olusturmaTarihi DateTime  @default(now())
+  guncelleme      DateTime  @default(now()) @updatedAt
+
+  @@index([sheetId])
+  @@map("tahsilat_satir_duzeltmeleri")
+}
+
 // Büro Gideri: aylık gider kalemleri ve tutarları (finans yetkilisinin Excel'inin karşılığı).
 // Kalem = satır adı (ör. "Personel yemek"), kayıt = o kalemin bir aydaki tutarı.
 model BuroGiderKalemi {
