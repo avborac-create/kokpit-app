@@ -4,11 +4,11 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Girdi, Secim } from "@/core/ui/form";
 import { Dugme } from "@/core/ui/button";
-import { geldiGeriAl, geldiIsaretle, geriAc, gonderildiIsaretle, iptalEt } from "../lib/actions";
+import { geldiGeriAl, geldiIsaretle, geriAc, gonderildiIsaretle, hatirlatmayiDegistir, iptalEt } from "../lib/actions";
 import { YOL_SECENEKLERI } from "../lib/ortak";
 
 // Talebin takip adımları: gönderildi → geldi, iptal / geri açma. Her adım izde görünür.
-export function TalepTakibi({ id, durum, metin }: { id: string; durum: string; metin: string }) {
+export function TalepTakibi({ id, durum, metin, hatirlatmaTarihi }: { id: string; durum: string; metin: string; hatirlatmaTarihi: string | null }) {
   const router = useRouter();
   const [bekliyor, basla] = useTransition();
   const [hata, setHata] = useState("");
@@ -16,7 +16,8 @@ export function TalepTakibi({ id, durum, metin }: { id: string; durum: string; m
   const bugun = new Date().toISOString().slice(0, 10);
   const [gTarih, setGTarih] = useState(bugun);
   const [yol, setYol] = useState("WhatsApp");
-  const [gun, setGun] = useState("3");
+  const [hTarih, setHTarih] = useState(() => { const d = new Date(); d.setDate(d.getDate() + 3); return d.toISOString().slice(0, 10); });
+  const [yeniHat, setYeniHat] = useState(hatirlatmaTarihi ?? "");
   const [bTarih, setBTarih] = useState(bugun);
   const [banka, setBanka] = useState("");
   const [neden, setNeden] = useState("");
@@ -58,9 +59,19 @@ export function TalepTakibi({ id, durum, metin }: { id: string; durum: string; m
               <div className="flex flex-wrap items-end gap-2">
                 <label className="text-xs text-white/55">Tarih<Girdi type="date" value={gTarih} onChange={(e) => setGTarih(e.target.value)} /></label>
                 <label className="text-xs text-white/55">Yol<Secim value={yol} onChange={(e) => setYol(e.target.value)}>{YOL_SECENEKLERI.map((y) => <option key={y}>{y}</option>)}</Secim></label>
-                <label className="text-xs text-white/55">Gelmezse hatırlat (gün)<Girdi type="number" min="0" max="60" value={gun} onChange={(e) => setGun(e.target.value)} className="w-28" /></label>
-                <Dugme type="button" disabled={bekliyor} onClick={() => calistir(() => gonderildiIsaretle(id, gTarih, yol, Number(gun) || null))}>Gönderdim ✓</Dugme>
+                <label className="text-xs text-white/55">Hatırlatma günü<Girdi type="date" value={hTarih} onChange={(e) => setHTarih(e.target.value)} /></label>
+                <Dugme type="button" disabled={bekliyor} onClick={() => calistir(() => gonderildiIsaretle(id, gTarih, yol, hTarih || null))}>Gönderdim ✓</Dugme>
               </div>
+            </div>
+          )}
+          {durum === "GONDERILDI" && (
+            <div>
+              <h3 className="mb-2 text-sm font-semibold text-white">Hatırlatıcı</h3>
+              <div className="flex flex-wrap items-end gap-2">
+                <label className="text-xs text-white/55">Hatırlatma günü<Girdi type="date" value={yeniHat} onChange={(e) => setYeniHat(e.target.value)} /></label>
+                <Dugme type="button" varyant="ikincil" disabled={bekliyor} onClick={() => calistir(() => hatirlatmayiDegistir(id, yeniHat || null))}>{yeniHat ? "Hatırlatmayı güncelle" : "Hatırlatmayı kaldır"}</Dugme>
+              </div>
+              <p className="mt-1 text-xs text-white/40">Seçilen günde, talebi isteyen kişiye görev düşer; para gelince kendiliğinden kapanır.</p>
             </div>
           )}
           {durum === "GONDERILDI" && (

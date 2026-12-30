@@ -2922,6 +2922,10 @@ model OdemeTalebi {
   gonderimYolu    String?
   // "Su kadar gun icinde gelmezse hatirlat": Is kaydi kaynak = "odemetalebi:<id>"
   hatirlatmaGun   Int?
+  // Kimden istendi (muvekkil adina ilgilenen kisi), kim istedi (buro kullanicisi), hatirlatma gunu.
+  istenenKisi     String?
+  isteyenId       String?
+  hatirlatmaTarihi DateTime? @db.Date
   geldiTarihi     DateTime? @db.Date
   geldiBanka      String?
   iptalNedeni     String?

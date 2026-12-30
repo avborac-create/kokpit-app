@@ -5,12 +5,14 @@ import { Alan, Etiket, Secim } from "@/core/ui/form";
 import { Dugme } from "@/core/ui/button";
 import { TalepFormu } from "@/modules/odeme-talebi/components/talep-formu";
 import { odemeHesapSecenekleri } from "@/modules/odeme-talebi/lib/hesaplar";
+import { formSecenekleri } from "@/modules/odeme-talebi/lib/form-verisi";
 
 export const dynamic = "force-dynamic";
 
 // Dosya açılmadan önce, dosyadan bağımsız Müvekkil Ödeme Talebi oluşturma.
 export default async function YeniOdemeTalebiSayfasi({ searchParams }: { searchParams: Promise<{ musteriId?: string }> }) {
-  if (!(await mevcutKullanici())) return null;
+  const kullanici = await mevcutKullanici();
+  if (!kullanici) return null;
   const { musteriId } = await searchParams;
   const musteri = musteriId ? await prisma.musteri.findUnique({ where: { id: musteriId }, select: { id: true, adSoyadUnvan: true } }) : null;
 
@@ -34,13 +36,13 @@ export default async function YeniOdemeTalebiSayfasi({ searchParams }: { searchP
     );
   }
 
-  const hesaplar = await odemeHesapSecenekleri();
+  const [hesaplar, secenekler] = await Promise.all([odemeHesapSecenekleri(), formSecenekleri(musteri.id)]);
   return (
     <div className="max-w-4xl pt-3">
       <Link href={`/kokpit/musteriler/${musteri.id}`} className="text-sm text-[#6db8ff] hover:underline">‹ {musteri.adSoyadUnvan}</Link>
       <h1 className="mb-1 mt-1 text-2xl font-semibold tracking-tight text-white">Müvekkil Ödeme Talebi</h1>
       <p className="mb-4 text-sm text-white/50">Dosya açılmadan önce, dosyadan bağımsız olarak müvekkilden para istemek için. Cari kayıtlara yazılmaz; yalnız takip edilir.</p>
-      <TalepFormu musteriId={musteri.id} musteriAdi={musteri.adSoyadUnvan} hesaplar={hesaplar} />
+      <TalepFormu musteriId={musteri.id} musteriAdi={musteri.adSoyadUnvan} hesaplar={hesaplar} kullanicilar={secenekler.kullanicilar} irtibatlar={secenekler.irtibatlar} varsayilanIsteyenId={kullanici.kullaniciId} />
     </div>
   );
 }
