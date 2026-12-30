@@ -24,7 +24,7 @@ export async function otopilotOnizle(formData: FormData): Promise<OnizlemeSonucu
   const dosya = formData.get("excel");
   if (!(dosya instanceof File) || dosya.size === 0) return { hata: "Bir Excel dosyası seçin." };
   if (dosya.size > EN_BUYUK_DOSYA) return { hata: "Dosya çok büyük (en çok 5 MB)." };
-  if (!/\.xlsx$/i.test(dosya.name)) return { hata: "Bu dosya türünü tanıyamadım. Şimdilik Excel (.xlsx) listeleri ve UYAP ekran görüntüleri okunuyor." };
+  if (!/\.xlsx$/i.test(dosya.name)) return { hata: "Bu dosya bir Excel (.xlsx) listesi değil." };
 
   const wb = new ExcelJS.Workbook();
   try {
@@ -347,3 +347,26 @@ export async function otopilotGeriAl(partiId: string): Promise<{ hata?: string; 
   return { mesaj: `Parti geri alındı (${silinenDosya} dava silindi).${nota ? ` ${nota}` : ""}` };
 }
 
+
+// Tarayıcı TIFF açamadığı için sayfalar sunucuda resme çevrilir; hiçbir şey kaydedilmez.
+export async function tiffSayfalari(formData: FormData): Promise<{ sayfalar: string[]; toplam: number } | { hata: string }> {
+  if (!(await mevcutKullanici())) return { hata: "Oturum bulunamadı." };
+  const dosya = formData.get("dosya");
+  if (!(dosya instanceof File) || dosya.size > 4 * 1024 * 1024) return { hata: "TIFF dosyası okunamadı (en çok 4 MB)." };
+  try {
+    const sharp = (await import("sharp")).default;
+    const veri = Buffer.from(await dosya.arrayBuffer());
+    const toplam = (await sharp(veri).metadata()).pages ?? 1;
+    const sayfalar: string[] = [];
+    let boyut = 0;
+    for (let i = 0; i < Math.min(toplam, 5); i++) {
+      const jpg = await sharp(veri, { page: i }).rotate().resize({ width: 1800, withoutEnlargement: true }).grayscale().jpeg({ quality: 75 }).toBuffer();
+      boyut += jpg.length * 1.4;
+      if (boyut > 3.5 * 1024 * 1024) break;
+      sayfalar.push(`data:image/jpeg;base64,${jpg.toString("base64")}`);
+    }
+    return { sayfalar, toplam };
+  } catch {
+    return { hata: "TIFF dosyası açılamadı." };
+  }
+}
