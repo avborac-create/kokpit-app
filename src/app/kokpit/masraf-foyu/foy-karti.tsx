@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { finansOnayi, gorunumSec, satirDuzelt, satirEkle, teslimEt, teslimiGeriAl, tekrarEdenleriGetir, type SatirGirdisi } from "./actions";
-import { TL } from "./hesap";
+import { aciklamadanTarih, AY_ADLARI, TL } from "./hesap";
 import { DUGME, DUGME_ANA, GIRDI, useEylem } from "./ortak";
 import { MasrafPaneli, yeniPanel, type PanelBaslangic } from "./masraf-paneli";
 import { SatirAyrintisi, trZaman } from "./satir-ayrintisi";
@@ -31,27 +31,32 @@ export type SatirKarti = {
 };
 export type Yetki = { sahip: boolean; finans: boolean; islemci: boolean };
 export type FoyKarti = { id: string; durum: string; kisiAdi: string; finansOnaylayan: string | null; teslimAlan: string | null; teslimTarihi: string | null; teslimBaglanti: string | null; iz: { t: string; kim: string; ozet: string }[] };
-export type Durum = { avans: number; onceki: number; buFoy: number; bakiye: number; donduruldu: boolean };
+export type Durum = { devreden: number; alinan: number; mevcut: number; buFoy: number; bakiye: number; donduruldu: boolean };
 
 const BOS: SatirGirdisi = { aciklama: "", tutar: "", tarih: "", siklik: "TEK", isKonusu: "", muvekkil: "", karsiTaraf: "", dosyaBilgisi: "" };
 const gun = (t: string | null) => (t ? new Date(t).toLocaleDateString("tr-TR", { day: "2-digit", month: "2-digit" }) : "—");
 
+// Excel foyundeki sutun sirasiyla, alt alta.
 function SatirFormu({ ilk, kaydet, vazgec, bekliyor }: { ilk: SatirGirdisi; kaydet: (g: SatirGirdisi) => void; vazgec?: () => void; bekliyor: boolean }) {
   const [g, setG] = useState<SatirGirdisi>(ilk);
   const al = (k: keyof SatirGirdisi) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setG({ ...g, [k]: e.target.value });
+  const alan = `${GIRDI} mt-1 block w-full`;
+  const ET = "text-xs text-white/60";
   return (
-    <div className="grid gap-2 rounded-lg bg-white/5 p-2 sm:grid-cols-4">
-      <input type="date" value={g.tarih ?? ""} onChange={al("tarih")} className={GIRDI} title="Boş bırakırsanız satır 'teyit gerekli' olur" />
-      <input value={g.aciklama} onChange={al("aciklama")} placeholder="Masraf çeşidi / açıklama" className={`${GIRDI} sm:col-span-2`} />
-      <input inputMode="decimal" value={g.tutar} onChange={al("tutar")} placeholder="Tutar (₺)" className={GIRDI} />
-      <select value={g.siklik ?? "TEK"} onChange={al("siklik")} className={GIRDI}>
-        <option value="TEK" className="bg-slate-900">Tek seferlik</option>
-        <option value="TEKRAR" className="bg-slate-900">Tekrar eden</option>
-      </select>
-      <input value={g.isKonusu ?? ""} onChange={al("isKonusu")} placeholder="İşin konusu" className={GIRDI} />
-      <input value={g.muvekkil ?? ""} onChange={al("muvekkil")} placeholder="Müvekkil" className={GIRDI} />
-      <input value={g.karsiTaraf ?? ""} onChange={al("karsiTaraf")} placeholder="Karşı taraf" className={GIRDI} />
-      <input value={g.dosyaBilgisi ?? ""} onChange={al("dosyaBilgisi")} placeholder="Dosya bilgisi (esas/talimat)" className={`${GIRDI} sm:col-span-3`} />
+    <div className="grid gap-2 rounded-lg bg-white/5 p-3 sm:max-w-md">
+      <label className={ET}>Masraf tarihi<input type="date" value={g.tarih ?? ""} onChange={al("tarih")} className={alan} /></label>
+      <label className={ET}>Masraf miktarı (₺)<input inputMode="decimal" value={g.tutar} onChange={al("tutar")} className={alan} /></label>
+      <label className={ET}>Masraf çeşidi<input value={g.aciklama} onChange={al("aciklama")} className={alan} /></label>
+      <label className={ET}>Masraf sıklığı
+        <select value={g.siklik ?? "TEK"} onChange={al("siklik")} className={alan}>
+          <option value="TEK" className="bg-slate-900">Tek seferlik</option>
+          <option value="TEKRAR" className="bg-slate-900">Tekrar eden</option>
+        </select>
+      </label>
+      <label className={ET}>İşin konusu<input value={g.isKonusu ?? ""} onChange={al("isKonusu")} className={alan} /></label>
+      <label className={ET}>Müvekkil<input value={g.muvekkil ?? ""} onChange={al("muvekkil")} className={alan} /></label>
+      <label className={ET}>Karşı taraf<input value={g.karsiTaraf ?? ""} onChange={al("karsiTaraf")} className={alan} /></label>
+      <label className={ET}>Dosya bilgisi (esas / talimat no)<input value={g.dosyaBilgisi ?? ""} onChange={al("dosyaBilgisi")} className={alan} /></label>
       <div className="flex gap-2">
         <button disabled={bekliyor} onClick={() => kaydet(g)} className={DUGME_ANA}>Kaydet</button>
         {vazgec && <button onClick={vazgec} className={DUGME}>Vazgeç</button>}
@@ -63,14 +68,15 @@ function SatirFormu({ ilk, kaydet, vazgec, bekliyor }: { ilk: SatirGirdisi; kayd
 function Rozetler({ s, sunuldu }: { s: SatirKarti; sunuldu: boolean }) {
   return (
     <>
-      {s.teyitGerekli && !s.iptal && <span className="rounded-full border border-amber-400/50 px-1.5 text-[10px] text-amber-300">teyit</span>}
+      {s.teyitGerekli && s.tarih && !s.iptal && <span className="rounded-full border border-amber-400/50 px-1.5 text-[10px] text-amber-300">teyit</span>}
       {s.finansSorunu && !s.iptal && <span className="rounded-full border border-red-400/50 px-1.5 text-[10px] text-red-300">finans: sorun</span>}
       {sunuldu && !s.iptal && s.islendiEden && <span className="rounded-full border border-emerald-400/50 px-1.5 text-[10px] text-emerald-300">girildi</span>}
     </>
   );
 }
 
-export function FoyKartiEkrani({ foy, satirlar, durum, avanslar, yetki, gorunum: ilkGorunum, kisiler, varsayilanIslemci }: {
+export function FoyKartiEkrani({ donem, foy, satirlar, durum, avanslar, yetki, gorunum: ilkGorunum, kisiler, varsayilanIslemci }: {
+  donem: string;
   foy: FoyKarti;
   satirlar: SatirKarti[];
   durum: Durum;
@@ -94,7 +100,12 @@ export function FoyKartiEkrani({ foy, satirlar, durum, avanslar, yetki, gorunum:
 
   const sunuldu = foy.durum === "TESLIM";
   const gecerli = satirlar.filter((s) => !s.iptal);
-  const teyit = gecerli.filter((s) => s.teyitGerekli).length;
+  // Excel'de gunu yazili olmayan (aylik tekrar eden) kalemlerde foyun ayi gosterilir.
+  const ayKisa = `${AY_ADLARI[Number(donem.slice(5)) - 1].slice(0, 3)} ${donem.slice(2, 4)}`;
+  const tarihYazisi = (s: SatirKarti) => {
+    const t = s.tarih ?? aciklamadanTarih(s.aciklama);
+    return t ? gun(t) : ayKisa;
+  };
   const sorun = gecerli.filter((s) => s.finansSorunu).length;
   const secili = satirlar.find((s) => s.id === acikSatir);
   const duzeltilen = satirlar.find((s) => s.id === duzelt);
@@ -142,16 +153,23 @@ export function FoyKartiEkrani({ foy, satirlar, durum, avanslar, yetki, gorunum:
   return (
     <div>
       <div className="mb-3 divide-y divide-white/10 overflow-hidden rounded-xl border border-white/10 text-sm">
-        <AvansDokumu toplamTutar={durum.avans} avanslar={avanslar} onceki={durum.onceki} />
-        <p className="flex justify-between gap-2 px-3 py-2"><span className="text-white/60">Bu föyün harcaması</span><b>{TL(durum.buFoy)}</b></p>
-        <p className="flex justify-between gap-2 px-3 py-2"><span className="text-white/60">Kalan avans</span><b className={durum.bakiye < 0 ? "text-red-300" : "text-emerald-300"}>{TL(durum.bakiye)}</b></p>
+        <p className="flex justify-between gap-2 px-3 py-2"><span className="text-white/60">Devreden avans</span><b className={durum.devreden < 0 ? "text-red-300" : ""}>{TL(durum.devreden)}</b></p>
+        <AvansDokumu toplamTutar={durum.alinan} avanslar={avanslar} />
+        <p className="flex justify-between gap-2 px-3 py-2"><span className="text-white/60">Üzerindeki avans</span><b className={durum.mevcut < 0 ? "text-red-300" : ""}>{TL(durum.mevcut)}</b></p>
+        <p className="flex justify-between gap-2 px-3 py-2"><span className="text-white/60">Toplam harcama</span><b>{TL(durum.buFoy)}</b></p>
+        <p className="flex justify-between gap-2 bg-white/10 px-3 py-2"><span className="font-semibold">Harcama sonrası avans</span><b className={durum.bakiye < 0 ? "text-red-300" : "text-emerald-300"}>{TL(durum.bakiye)}</b></p>
       </div>
 
       {!sunuldu && yetki.sahip && (
         <div className="mb-2 flex flex-wrap items-center gap-2">
-          <button onClick={() => { setTeslimAcik(!teslimAcik); setTurAcik(false); }} disabled={gecerli.length === 0} className={`${DUGME_ANA} px-5 py-2.5`}>Föyümü ver</button>
-          <button onClick={() => { setTurAcik(!turAcik); setTeslimAcik(false); }} aria-expanded={turAcik} className={`${DUGME} py-2.5`}>+ Masraf</button>
-          {teyit > 0 && <span className="text-xs text-amber-300">{teyit} satırda tarih eksik (yine verebilirsiniz)</span>}
+          <button onClick={() => { setTeslimAcik(!teslimAcik); setTurAcik(false); setYeniAcik(false); }} disabled={gecerli.length === 0} className={`${DUGME_ANA} px-5 py-2.5`}>Föyümü ver</button>
+          <button onClick={() => { setYeniAcik(!yeniAcik); setTurAcik(false); setTeslimAcik(false); }} aria-expanded={yeniAcik} className={`${DUGME} py-2.5`}>+ Harcama ekle</button>
+        </div>
+      )}
+      {yeniAcik && !sunuldu && (
+        <div className="mb-3">
+          <SatirFormu ilk={{ ...BOS, tarih: new Date().toLocaleDateString("sv-SE") }} bekliyor={bekliyor} vazgec={() => setYeniAcik(false)} kaydet={(g) => calistir(() => satirEkle(foy.id, g), () => setYeniAcik(false))} />
+          <button onClick={() => { setYeniAcik(false); setTurAcik(true); }} className="mt-2 text-xs text-sky-300">Duruşma, haciz, saha ya da büro masrafını kalem kalem gir / tekrar edenleri getir</button>
         </div>
       )}
       {turAcik && !sunuldu && (
@@ -159,7 +177,6 @@ export function FoyKartiEkrani({ foy, satirlar, durum, avanslar, yetki, gorunum:
           {IS_TURLERI.filter((t) => t.k !== "DIGER").map((t) => (
             <button key={t.k} onClick={() => { setTurAcik(false); setPanel(yeniPanel(t.k)); }} className={DUGME}>{t.ad}</button>
           ))}
-          <button onClick={() => { setTurAcik(false); setYeniAcik(true); }} className={DUGME}>Tek tutar</button>
           <button
             disabled={bekliyor}
             onClick={() =>
@@ -230,8 +247,7 @@ export function FoyKartiEkrani({ foy, satirlar, durum, avanslar, yetki, gorunum:
           <table className="w-full border-separate border-spacing-0 text-sm">
             <thead className="text-xs text-white/55">
               <tr>
-                <th className={`${TH} sticky left-0 z-10 bg-slate-900`}>Tarih · Tutar</th>
-                {["Masraf çeşidi", "İşin konusu", "Müvekkil", "Karşı taraf", "Esas / talimat", "Durum"].map((b) => (
+                {["Tarih", "Miktar", "Masraf çeşidi", "Sıklık", "İşin konusu", "Müvekkil", "Karşı taraf", "Dosya bilgisi", ""].map((b) => (
                   <th key={b} className={TH}>{b}</th>
                 ))}
               </tr>
@@ -239,13 +255,12 @@ export function FoyKartiEkrani({ foy, satirlar, durum, avanslar, yetki, gorunum:
             <tbody>
               {satirlar.map((s) => (
                 <tr key={s.id} onClick={() => setAcikSatir(s.id)} className={`cursor-pointer hover:bg-white/5 ${s.iptal ? "opacity-45 line-through" : ""}`}>
-                  <td className={`${TD} sticky left-0 z-10 bg-slate-900`}>
-                    <button className="flex gap-2" aria-label={`${s.aciklama} ayrıntısı`}>
-                      <span className="text-white/55">{gun(s.tarih)}</span>
-                      <b>{TL(s.tutar)}</b>
-                    </button>
+                  <td className={`${TD} text-white/60`}>{tarihYazisi(s)}</td>
+                  <td className={`${TD} text-right font-semibold`}>
+                    <button aria-label={`${s.aciklama} ayrıntısı`}>{TL(s.tutar)}</button>
                   </td>
-                  <td className={TD}>{s.aciklama}</td>
+                  <td className="min-w-40 border-b border-r border-white/10 px-2 py-2.5">{s.aciklama}</td>
+                  <td className={TD}>{s.siklik === "TEKRAR" ? "Tekrar eden" : s.siklik === "TEK" ? "Tek seferlik" : ""}</td>
                   <td className={TD}>{s.isKonusu ?? turBul(s.isTuru)?.ad}</td>
                   <td className={TD}>{s.muvekkil}</td>
                   <td className={TD}>{s.karsiTaraf}</td>
@@ -254,7 +269,7 @@ export function FoyKartiEkrani({ foy, satirlar, durum, avanslar, yetki, gorunum:
                 </tr>
               ))}
               {satirlar.length === 0 && (
-                <tr><td colSpan={7} className="px-3 py-6 text-white/45">Henüz harcama satırı yok.</td></tr>
+                <tr><td colSpan={9} className="px-3 py-6 text-white/45">Henüz harcama satırı yok.</td></tr>
               )}
             </tbody>
           </table>
@@ -262,6 +277,7 @@ export function FoyKartiEkrani({ foy, satirlar, durum, avanslar, yetki, gorunum:
       )}
       {gorunum === "CEP" && gruplar((s) => (s.tarih ? new Date(s.tarih).toLocaleDateString("tr-TR", { day: "numeric", month: "long" }) : "Tarihsiz"))}
       {gorunum === "IS" && gruplar((s) => turBul(s.isTuru)?.ad ?? "Diğer")}
+
 
       <label className="mt-2 flex items-center justify-end gap-2 text-xs text-white/45">
         Görünüm
@@ -291,11 +307,6 @@ export function FoyKartiEkrani({ foy, satirlar, durum, avanslar, yetki, gorunum:
             vazgec={() => setDuzelt(null)}
             kaydet={(g) => calistir(() => satirDuzelt(duzeltilen.id, g), () => setDuzelt(null))}
           />
-        </div>
-      )}
-      {yeniAcik && !sunuldu && (
-        <div className="mt-2">
-          <SatirFormu ilk={BOS} bekliyor={bekliyor} vazgec={() => setYeniAcik(false)} kaydet={(g) => calistir(() => satirEkle(foy.id, g), () => setYeniAcik(false))} />
         </div>
       )}
       <details className="mt-4 text-xs text-white/50">
