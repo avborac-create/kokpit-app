@@ -82,7 +82,7 @@ function SatirFormu({ ilk, kaydet, benzeriIcinKaydet, vazgec, bekliyor, turler, 
       <label className={ET}>Masraf çeşidi / açıklama (boşsa tür yazılır)<input value={g.aciklama} onChange={al("aciklama")} className={alan} /></label>
       <label className={ET}>Masraf sıklığı
         <select value={g.siklik ?? "TEK"} onChange={al("siklik")} className={alan}>
-          <option value="TEK" className="bg-slate-900">Tek seferlik</option>
+          <option value="TEK" className="bg-slate-900">Tek sefer</option>
           <option value="TEKRAR" className="bg-slate-900">Tekrar eden</option>
         </select>
       </label>
@@ -334,7 +334,7 @@ export function FoyKartiEkrani({ turler, turDuzenleyici, donem, foy, satirlar, d
                     {s.anaTur && !(s.anaTur === s.aciklama && !s.altTur) && <span className="block text-[11px] text-sky-300">{[s.anaTur, s.altTur].filter((x) => x && x !== s.aciklama).join(" › ")}</span>}
                     {s.aciklama}
                   </td>
-                  <td className={TD}>{s.siklik === "TEKRAR" ? "Tekrar eden" : s.siklik === "TEK" ? "Tek seferlik" : ""}</td>
+                  <td className={TD}>{s.siklik === "TEKRAR" ? "Tekrar eden" : s.siklik === "TEK" ? "Tek sefer" : ""}</td>
                   <td className={TD}>{s.isKonusu ?? turBul(s.isTuru)?.ad}</td>
                   <td className={TD}>{s.muvekkil}</td>
                   <td className={TD}>{s.karsiTaraf}</td>
