@@ -70,7 +70,7 @@ export function DosyaFiltre({ arama, durum, musteri, grup, cmk, cati, catilar, d
         name="durum"
         value={durumSecimi}
         onChange={(e) => setDurumSecimi(e.target.value)}
-        className={`max-w-[10rem] max-md:!h-9 max-md:min-w-0 max-md:flex-1 max-md:!py-0 max-md:!text-sm ${durumAktif ? "!border-[var(--accent)] ring-2 ring-[var(--accent)]/40" : ""}`}
+        className={`max-w-[10rem] max-md:!h-9 max-md:min-w-fit max-md:flex-none max-md:!py-0 max-md:!text-sm ${durumAktif ? "!border-[var(--accent)] ring-2 ring-[var(--accent)]/40" : ""}`}
       >
         <option value="">Tüm durumlar</option>
         {durumlar.map((d) => (
@@ -84,7 +84,7 @@ export function DosyaFiltre({ arama, durum, musteri, grup, cmk, cati, catilar, d
         value={catiSecimi}
         onChange={(e) => setCatiSecimi(e.target.value)}
         aria-label="Çatı Kavram"
-        className={`max-w-[14rem] max-md:!h-9 max-md:min-w-0 max-md:flex-1 max-md:!py-0 max-md:!text-sm ${catiSecimi ? "!border-[var(--accent)] ring-2 ring-[var(--accent)]/40" : ""}`}
+        className={`max-w-[14rem] max-md:!h-9 max-md:min-w-fit max-md:max-w-full max-md:flex-1 max-md:!py-0 max-md:!text-sm ${catiSecimi ? "!border-[var(--accent)] ring-2 ring-[var(--accent)]/40" : ""}`}
       >
         <option value="">Çatı Kavram: tümü</option>
         {catilar.map((c) => (

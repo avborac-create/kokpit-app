@@ -1,6 +1,6 @@
 "use client";
 
-import { birimAdiniKisalt } from "@/modules/dava-dosyasi/lib/birim-kisaltma";
+import { birimAdiniKisalt, useKisaltmaAyari } from "@/modules/dava-dosyasi/lib/birim-kisaltma";
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { dosyaBaglantisiniKaldir, dosyalariBagla, anaDosyaBagla } from "@/modules/dava-dosyasi/lib/actions";
@@ -45,6 +45,7 @@ export function DosyaBaglayici({
   bagliOlduguDosya: { id: string; etiket: string } | null;
   adaylar: AnaDosyaAdayi[];
 }) {
+  useKisaltmaAyari(); // birim adı kısaltması açıksa ekranı yeniden çizer
   const [adim, setAdim] = useState<"kapali" | "sec" | "rol">("kapali");
   const [secili, setSecili] = useState("");
   const [arama, setArama] = useState("");

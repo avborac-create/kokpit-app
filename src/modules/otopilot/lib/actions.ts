@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/core/db/prisma";
 import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
 import { ekonomiDuzenleyebilirMi } from "@/core/auth/finans-yetki";
+import { pushGonder } from "@/core/bildirim/push";
 import { secenekleriGetir } from "@/core/secenek/secenek-service";
 import { adliBirimEkle } from "@/modules/dava-dosyasi/lib/adli-birim";
 import { ADLIYELER, BIRIM_TURLERI } from "@/modules/dava-dosyasi/lib/adli-birim-sabitleri";
@@ -14,7 +15,7 @@ import { type DosyaPlani, type KalemTuru, type OtopilotAyarlari, type OtopilotDo
 
 export type OnizlemeSonucu =
   | { hata: string }
-  | { dosyaAdi: string; atlananSatir: number; planlar: DosyaPlani[] };
+  | { dosyaAdi: string; atlananSatir: number; planlar: DosyaPlani[]; taslakId?: string };
 
 const EN_BUYUK_DOSYA = 5 * 1024 * 1024;
 
@@ -59,7 +60,75 @@ export async function otopilotOnizle(formData: FormData): Promise<OnizlemeSonucu
 
   const { dosyalar, atlanan } = dosyalaraTopla(satirlar);
   if (dosyalar.length === 0) return { hata: "Okunabilir satır bulunamadı." };
-  return { dosyaAdi: dosya.name, atlananSatir: atlanan, planlar: await planOlustur(dosyalar) };
+  const planlar = await planOlustur(dosyalar);
+  const taslakId = planlar.some(onayBekliyorMu) ? await taslakKaydet(dosya.name, dosyalar) : undefined;
+  return { dosyaAdi: dosya.name, atlananSatir: atlanan, planlar, taslakId };
+}
+
+// Girilecek bir şeyi olan plan: yeni dava ya da kayıtlı davada eksik masraf kalemi.
+function onayBekliyorMu(p: DosyaPlani) {
+  return p.karar === "YENI" || (p.karar === "MEVCUT" && p.kalemler.some((k) => k.durum === "YENI"));
+}
+
+const onayGorevKaynagi = (id: string) => `otopilot-onay:${id}`;
+
+async function onayGoreviniKapat(id: string) {
+  await prisma.bekleyenGorev.updateMany({ where: { kaynak: onayGorevKaynagi(id), tamamlandiMi: false }, data: { tamamlandiMi: true, tamamlanmaTarihi: new Date() } });
+}
+
+// Okunan liste onay bekleyen olarak saklanır (dava/masraf yazılmaz); yükleyene ve yöneticilere
+// görev ve cihaz bildirimi gider. Aynı liste yeniden bırakılırsa ikinci kez bildirim gitmez.
+async function taslakKaydet(dosyaAdi: string, dosyalar: OtopilotDosya[]): Promise<string | undefined> {
+  const kullanici = await mevcutKullanici();
+  if (!kullanici) return undefined;
+  const iz = (d: OtopilotDosya[]) => d.map((x) => `${x.anahtar}:${x.kalemler.length}`).sort().join("|");
+  const bekleyenler = await prisma.otopilotPartisi.findMany({ where: { durum: "ONAY_BEKLIYOR" }, select: { id: true, kayitlar: true } });
+  const ayni = bekleyenler.find((b) => iz((b.kayitlar as unknown as { dosyalar: OtopilotDosya[] }).dosyalar) === iz(dosyalar));
+  if (ayni) return ayni.id;
+
+  const davaSayisi = dosyalar.filter((d) => d.davaMi).length;
+  const ozet = `${davaSayisi} dava onay bekliyor`;
+  const taslak = await prisma.otopilotPartisi.create({
+    data: { kullaniciId: kullanici.kullaniciId, kullaniciAdi: kullanici.adSoyad, dosyaAdi, ozet, durum: "ONAY_BEKLIYOR", kayitlar: { dosyalar } },
+  });
+  const yoneticiler = await prisma.kullanici.findMany({ where: { rol: "YONETICI", aktifMi: true }, select: { id: true } });
+  await prisma.bekleyenGorev.create({
+    data: {
+      baslik: `Otopilot: ${ozet}`,
+      aciklama: "Otopilot ekranında tek düğmeyle onaylayabilirsiniz. Onaylanınca ya da vazgeçilince bu görev kapanır.",
+      kaynak: onayGorevKaynagi(taslak.id),
+      olusturanId: kullanici.kullaniciId,
+      sorumluId: kullanici.kullaniciId,
+    },
+  });
+  await pushGonder([...new Set([kullanici.kullaniciId, ...yoneticiler.map((y) => y.id)])], {
+    baslik: "Otopilot onayınızı bekliyor",
+    metin: `${davaSayisi} dava hazır; tek düğmeyle onaylayın.`,
+    url: "/kokpit/otopilot",
+    etiket: `otopilot-${taslak.id}`,
+  });
+  revalidatePath("/kokpit/otopilot");
+  return taslak.id;
+}
+
+export async function otopilotTaslakAc(id: string): Promise<OnizlemeSonucu> {
+  if (!(await mevcutKullanici())) return { hata: "Oturum bulunamadı." };
+  const t = await prisma.otopilotPartisi.findUnique({ where: { id } });
+  if (!t || t.durum !== "ONAY_BEKLIYOR") return { hata: "Bu liste artık onay beklemiyor." };
+  const { dosyalar } = t.kayitlar as unknown as { dosyalar: OtopilotDosya[] };
+  return { dosyaAdi: t.dosyaAdi ?? "Liste", atlananSatir: 0, planlar: await planOlustur(dosyalar), taslakId: t.id };
+}
+
+export async function otopilotTaslakVazgec(id: string): Promise<{ hata?: string }> {
+  const kullanici = await mevcutKullanici();
+  if (!kullanici) return { hata: "Oturum bulunamadı." };
+  await prisma.otopilotPartisi.updateMany({
+    where: { id, durum: "ONAY_BEKLIYOR" },
+    data: { durum: "VAZGECILDI", geriAlmaNotu: `${kullanici.adSoyad} vazgeçti.`, geriAlmaTarihi: new Date() },
+  });
+  await onayGoreviniKapat(id);
+  revalidatePath("/kokpit/otopilot");
+  return {};
 }
 
 export type BulunanDosya = { id: string; etiket: string; muvekkiller: string[] };
@@ -93,6 +162,8 @@ export type UygulamaGirdisi = {
   ayarlar: OtopilotAyarlari;
   // Para çıkışı (masraf) ayrıca onaylanır; kapalıysa yalnız müvekkil ve dava kartı açılır.
   masrafYaz: boolean;
+  // Onay bekleyen listeden geliniyorsa; girilecek bir şey kalmayınca liste ve görevi kapanır.
+  taslakId?: string;
 };
 
 export type UygulamaSonucu = { hata: string } | { partiId: string | null; ozet: string; ayrintilar: string[] };
@@ -276,6 +347,10 @@ export async function otopilotUygula(girdi: UygulamaGirdisi): Promise<UygulamaSo
     });
     partiId = parti.id;
   }
+  if (girdi.taslakId && !(await planOlustur(girdi.dosyalar)).some(onayBekliyorMu)) {
+    await prisma.otopilotPartisi.deleteMany({ where: { id: girdi.taslakId, durum: "ONAY_BEKLIYOR" } });
+    await onayGoreviniKapat(girdi.taslakId);
+  }
   revalidatePath("/kokpit/dava-dosyalari");
   revalidatePath("/kokpit/musteriler");
   revalidatePath("/kokpit/otopilot");
@@ -291,6 +366,7 @@ export async function otopilotGeriAl(partiId: string): Promise<{ hata?: string; 
   const parti = await prisma.otopilotPartisi.findUnique({ where: { id: partiId } });
   if (!parti) return { hata: "Parti bulunamadı." };
   if (parti.durum === "GERI_ALINDI") return { hata: "Bu parti zaten geri alınmış." };
+  if (parti.durum !== "UYGULANDI") return { hata: "Bu liste uygulanmamış; geri alınacak kayıt yok." };
   if (parti.kullaniciId !== kullanici.kullaniciId && !(await ekonomiDuzenleyebilirMi())) {
     return { hata: "Partiyi yalnız yükleyen kişi ya da finans yetkilisi geri alabilir." };
   }

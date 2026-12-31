@@ -65,7 +65,7 @@ export async function iadeGorevleriniGuncelle(kapsam?: Kapsam, bildir = false): 
         baslik: `Müvekkile iade edilecek: ${etiket}`,
         aciklama:
           `${etiket} dosyasında müvekkile iade edilecek ${para.format(bekleyen)} var (103 - İade Edilecek Tutarlar).\n` +
-          `Parayı müvekkile gönderince dosyanın Ekonomi sekmesinde 109 hesabına "İade Edildi" kaydı girin; görev kendiliğinden kapanır.\n` +
+          `Parayı müvekkile gönderince dosyanın Ekonomi sekmesinde 103 hesabına "İade Edildi" kaydı girin; görev kendiliğinden kapanır.\n` +
           `Dosya: /kokpit/dava-dosyalari/${c.dosyaId}?sekme=ekonomi`,
         tur: "PARCA",
         kaynak,

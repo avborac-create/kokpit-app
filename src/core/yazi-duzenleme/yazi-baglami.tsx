@@ -135,7 +135,7 @@ export function YaziDuzenlemeSaglayici({ children }: { children: React.ReactNode
           onClick={() => setDuzenleme(true)}
           aria-label="Yazıları düzenle"
           title="Yazıları düzenle"
-          className="fixed bottom-24 right-4 z-[60] grid h-12 w-12 place-items-center rounded-full bg-[#f4a07a] text-xl text-[#1b1f28] shadow-xl md:bottom-6"
+          className="fixed bottom-[calc(8.75rem+env(safe-area-inset-bottom,0px))] right-3 z-[60] grid h-12 w-12 place-items-center rounded-full bg-[#f4a07a] text-xl text-[#1b1f28] shadow-xl md:bottom-6"
         >
           ✎
         </button>
