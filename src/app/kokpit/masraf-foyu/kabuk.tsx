@@ -25,7 +25,7 @@ export async function Kabuk({ k, kisiId, sekme, harcamaYolu, avansGorur, childre
         <h1 className="text-xl font-semibold tracking-tight text-white">Masraf Föyü</h1>
         <Link href="/kokpit/masraf-foyu?tum=1" className="whitespace-nowrap text-xs text-white/50 underline hover:text-white">Eski föyler</Link>
       </div>
-      <KisiSekmeleri kisiler={kisiler} acikId={kisiId} digerleri={yonetici ? hepsi.filter((x) => !gorunen.has(x.id)) : []} />
+      <KisiSekmeleri kisiler={kisiler} acikId={kisiId} digerleri={yonetici ? hepsi.filter((x) => !gorunen.has(x.id)) : []} benimId={k.kullaniciId} benimAd={k.adSoyad} />
       <div className="rounded-xl bg-white/10 p-2 sm:p-3">
         {avansGorur && (
           <div className="mb-3 flex gap-1 rounded-xl bg-black/20 p-1">
