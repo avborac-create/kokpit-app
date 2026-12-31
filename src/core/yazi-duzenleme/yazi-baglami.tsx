@@ -135,7 +135,7 @@ export function YaziDuzenlemeSaglayici({ children }: { children: React.ReactNode
           onClick={() => setDuzenleme(true)}
           aria-label="Yazıları düzenle"
           title="Yazıları düzenle"
-          className="fixed bottom-24 right-4 z-[60] grid h-12 w-12 place-items-center rounded-full bg-[#f4a07a] text-xl text-[#1b1f28] shadow-xl md:bottom-6"
+          className="fixed bottom-[calc(8.75rem+env(safe-area-inset-bottom,0px))] right-3 z-[60] grid h-12 w-12 place-items-center rounded-full bg-[#f4a07a] text-xl text-[#1b1f28] shadow-xl md:bottom-6"
         >
           ✎
         </button>
@@ -207,14 +207,37 @@ function YaziDiyalogu({ k, varsayilan, etiket, kaydet, kapat }: { k: string; var
 }
 
 // Arayüz yazısı: varsayılan metin kodda kalır, yönetici geliştirici modunda yerinde değiştirir.
+// Geliştirici modu açıkken yazıya dokununca aynı yerde kutu açılır; Enter ya da dışarı tıklayınca kaydeder, Esc vazgeçer.
 export function Yazi({ k, v }: { k: string; v: string }) {
   const c = useContext(Ctx);
   const kaydi = c?.kaydi;
+  const [duzen, setDuzen] = useState<string | null>(null);
   useEffect(() => {
     kaydi?.(k, v);
   }, [kaydi, k, v]);
   const metin = c?.etiketler[k] ?? v;
   if (!c?.gelistirici || !c.duzenleme) return <>{metin}</>;
+  if (duzen !== null) {
+    const bitir = (kaydet: boolean) => {
+      if (kaydet && duzen !== metin) c.kaydet(k, duzen);
+      setDuzen(null);
+    };
+    return (
+      <input
+        autoFocus
+        value={duzen}
+        onChange={(e) => setDuzen(e.target.value)}
+        onBlur={() => bitir(true)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") { e.preventDefault(); bitir(true); }
+          if (e.key === "Escape") { e.preventDefault(); bitir(false); }
+        }}
+        aria-label={`${v} yazısını düzenle`}
+        className="w-full min-w-0 rounded border border-dashed border-[#f4a07a] bg-[#1b1f28] px-1 text-inherit outline-none"
+        style={{ font: "inherit", color: "inherit" }}
+      />
+    );
+  }
   return (
     <span
       role="button"
@@ -222,7 +245,7 @@ export function Yazi({ k, v }: { k: string; v: string }) {
       onClickCapture={(e) => {
         e.preventDefault();
         e.stopPropagation();
-        c.ac(k, v);
+        setDuzen(metin);
       }}
       className="cursor-text rounded outline-dashed outline-1 outline-offset-2 outline-[#f4a07a]/80"
     >

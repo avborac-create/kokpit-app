@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Dugme } from "@/core/ui/button";
-import { otopilotOnizle, otopilotUygula, type OnizlemeSonucu } from "@/modules/otopilot/lib/actions";
+import { otopilotOnizle, otopilotTaslakAc, otopilotTaslakVazgec, otopilotUygula, type OnizlemeSonucu } from "@/modules/otopilot/lib/actions";
 import { BelgeYolu } from "./belge-yolu";
 import { KALEM_ETIKETI, VARSAYILAN_DAVA_KONUSU, type DosyaPlani, type KalemTuru } from "@/modules/otopilot/lib/tipler";
 
@@ -45,7 +45,9 @@ function Rozet({ p }: { p: DosyaPlani }) {
   return <span className={`${stil} bg-[rgba(10,132,255,0.18)] text-[#6db8ff]`}>Yeni dava</span>;
 }
 
-export function OtopilotEkrani() {
+type Taslak = { id: string; ozet: string; dosyaAdi: string | null; kullaniciAdi: string; tarih: string };
+
+export function OtopilotEkrani({ taslaklar }: { taslaklar: Taslak[] }) {
   const router = useRouter();
   const [bekliyor, basla] = useTransition();
   const [sonuc, setSonuc] = useState<Extract<OnizlemeSonucu, { planlar: DosyaPlani[] }> | null>(null);
@@ -54,7 +56,8 @@ export function OtopilotEkrani() {
   // Görünüm tercihi bu cihazda hatırlanır; varsayılan Tablo.
   const gorunum = useSyncExternalStore(gorunumAboneligi, gorunumuOku, () => "tablo" as Gorunum);
   const [davaKonusu, setDavaKonusu] = useState(VARSAYILAN_DAVA_KONUSU);
-  const [masrafYaz, setMasrafYaz] = useState(false);
+  const [masrafYaz, setMasrafYaz] = useState(true);
+  const [topluOnay, setTopluOnay] = useState(0);
   const [bitti, setBitti] = useState<{ ozet: string; ayrintilar: string[] } | null>(null);
 
   function gorunumSec(g: Gorunum) {
@@ -79,16 +82,32 @@ export function OtopilotEkrani() {
     const veri = new FormData();
     veri.set("excel", excel);
     basla(async () => {
-      const s = await otopilotOnizle(veri);
-      if ("hata" in s) {
-        setHata(s.hata);
-        belgeEkle([excel]);
-        return;
-      }
-      setSonuc(s);
-      setSecili(new Set(s.planlar.filter(islenebilirMi).map((p) => p.dosya.anahtar)));
+      if (!goster(await otopilotOnizle(veri))) belgeEkle([excel]);
     });
   }
+
+  function goster(s: OnizlemeSonucu) {
+    if ("hata" in s) {
+      setHata(s.hata);
+      return false;
+    }
+    setSonuc(s);
+    setSecili(new Set(s.planlar.filter(islenebilirMi).map((p) => p.dosya.anahtar)));
+    return true;
+  }
+  const taslakAc = (id: string) => {
+    setHata(null);
+    setBitti(null);
+    basla(async () => void goster(await otopilotTaslakAc(id)));
+  };
+
+  // Bildirimden gelindiğinde tek düğme yeter: en yeni onay bekleyen liste kendiliğinden açılır.
+  const acildi = useRef(false);
+  useEffect(() => {
+    if (acildi.current || taslaklar.length === 0) return;
+    acildi.current = true;
+    queueMicrotask(() => taslakAc(taslaklar[0].id));
+  });
 
   const planlar = useMemo(() => sonuc?.planlar ?? [], [sonuc]);
   const secilenPlanlar = useMemo(() => planlar.filter((p) => secili.has(p.dosya.anahtar)), [planlar, secili]);
@@ -113,6 +132,7 @@ export function OtopilotEkrani() {
         secilenler: [...secili],
         ayarlar: { davaKonusu },
         masrafYaz,
+        taslakId: sonuc.taslakId,
       });
       if ("hata" in s) {
         setHata(s.hata);
@@ -168,7 +188,46 @@ export function OtopilotEkrani() {
         <p className="mt-2 text-xs text-white/45">Okuma adımında hiçbir şey kaydedilmez.</p>
       </div>
 
-      {belgeler.map((b) => <BelgeYolu key={b.no} belge={b.dosya} />)}
+      {belgeler.length > 1 && (
+        <div className="mt-3">
+          <Dugme type="button" onClick={() => setTopluOnay((n) => n + 1)}>Tespit edilenlerin tümünü onayla</Dugme>
+          <p className="mt-1 text-xs text-white/50">Tek dosya tespit edilen belgeler dosyanın evrakına eklenir; ödeme ekranlarında satırlar hazırlanır.</p>
+        </div>
+      )}
+      {belgeler.map((b) => <BelgeYolu key={b.no} belge={b.dosya} topluOnay={topluOnay} />)}
+
+      {taslaklar.length > 0 && (
+        <div className="mt-3 glass rounded-2xl p-4 text-sm">
+          <div className="mb-1 font-medium text-[#f2b84b]">Onayınızı bekleyen listeler</div>
+          {taslaklar.map((t) => (
+            <div key={t.id} className="flex flex-wrap items-center justify-between gap-2 py-1 text-white/80">
+              <span>
+                {t.ozet}
+                <span className="text-xs text-white/50"> · {t.kullaniciAdi} · {new Date(t.tarih).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" })}</span>
+              </span>
+              <span className="flex gap-2">
+                <Dugme type="button" boyut="kompakt" disabled={bekliyor} onClick={() => taslakAc(t.id)}>Aç</Dugme>
+                <Dugme
+                  type="button"
+                  boyut="kompakt"
+                  varyant="ikincil"
+                  disabled={bekliyor}
+                  onClick={() =>
+                    basla(async () => {
+                      const s = await otopilotTaslakVazgec(t.id);
+                      if (s.hata) setHata(s.hata);
+                      if (sonuc?.taslakId === t.id) setSonuc(null);
+                      router.refresh();
+                    })
+                  }
+                >
+                  Vazgeç
+                </Dugme>
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
       {sonuc && <p className="mt-3 text-sm text-[#5fd38d]">Tanıdım: UYAP &quot;Ödeme İşlemlerim&quot; listesi.</p>}
 
       {hata && <p role="alert" className="mt-3 rounded-lg bg-[var(--danger-soft)] px-3 py-2 text-sm text-[#ff7a70]">{hata}</p>}
@@ -277,12 +336,12 @@ export function OtopilotEkrani() {
               <input type="checkbox" checked={masrafYaz} onChange={(e) => setMasrafYaz(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#0a84ff]" />
               <span>
                 <b>Para çıkışlarını da yaz:</b> yeni harç/masraf kalemleri ({tl(toplamTutar)}) dosyaya masraf olarak girilir ve müvekkile yansıtılır.
-                <span className="block text-xs text-white/50">İşaretlemezseniz yalnız müvekkil ve dava kartı açılır; masrafı sonra tekrar yükleyerek ekleyebilirsiniz.</span>
+                <span className="block text-xs text-white/50">İşareti kaldırırsanız yalnız müvekkil ve dava kartı açılır; liste, masraflar girilene kadar onay bekleyenlerde kalır.</span>
               </span>
             </label>
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <Dugme onClick={onayla} disabled={bekliyor || secili.size === 0 || !davaKonusu.trim()}>
-                {bekliyor ? "Giriliyor…" : `Onayla ve gir (${secili.size} dosya)`}
+                {bekliyor ? "Giriliyor…" : `Tümünü onayla ve gir (${secili.size} dosya${masrafYaz && toplamTutar > 0 ? `, ${tl(toplamTutar)} masraf` : ""})`}
               </Dugme>
               <Dugme varyant="ikincil" onClick={() => setSonuc(null)} disabled={bekliyor}>Vazgeç</Dugme>
               <span className="text-xs text-white/50">Aynı Excel&apos;i tekrar yüklemek çift kayıt açmaz.</span>

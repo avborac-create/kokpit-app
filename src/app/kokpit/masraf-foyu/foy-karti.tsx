@@ -8,6 +8,7 @@ import { MasrafPaneli, yeniPanel, type PanelBaslangic } from "./masraf-paneli";
 import { SatirAyrintisi, trZaman } from "./satir-ayrintisi";
 import { GORUNUMLER, IS_TURLERI, turBul, type Gorunum } from "./sabitler";
 import { AvansDokumu, type AvansSatiri } from "./avans-dokumu";
+import { Yazi } from "@/core/yazi-duzenleme/yazi-baglami";
 
 export type SatirKarti = {
   id: string;
@@ -210,11 +211,11 @@ export function FoyKartiEkrani({ turler, turDuzenleyici, donem, foy, satirlar, d
   return (
     <div>
       <div className="mb-3 divide-y divide-white/10 overflow-hidden rounded-xl border border-white/10 text-sm">
-        <p className="flex justify-between gap-2 px-3 py-2"><span className="text-white/60">Devreden avans</span><b className={durum.devreden < 0 ? "text-red-300" : ""}>{TL(durum.devreden)}</b></p>
+        <p className="flex justify-between gap-2 px-3 py-2"><span className="text-white/60"><Yazi k="masraf.devreden" v="Devreden avans" /></span><b className={durum.devreden < 0 ? "text-red-300" : ""}>{TL(durum.devreden)}</b></p>
         <AvansDokumu toplamTutar={durum.alinan} avanslar={avanslar} />
-        <p className="flex justify-between gap-2 px-3 py-2"><span className="text-white/60">Üzerindeki avans</span><b className={durum.mevcut < 0 ? "text-red-300" : ""}>{TL(durum.mevcut)}</b></p>
-        <p className="flex justify-between gap-2 px-3 py-2"><span className="text-white/60">Toplam harcama</span><b>{TL(durum.buFoy)}</b></p>
-        <p className="flex justify-between gap-2 bg-white/10 px-3 py-2"><span className="font-semibold">Harcama sonrası avans</span><b className={durum.bakiye < 0 ? "text-red-300" : "text-emerald-300"}>{TL(durum.bakiye)}</b></p>
+        <p className="flex justify-between gap-2 px-3 py-2"><span className="text-white/60"><Yazi k="masraf.uzerinde" v="Üzerindeki avans" /></span><b className={durum.mevcut < 0 ? "text-red-300" : ""}>{TL(durum.mevcut)}</b></p>
+        <p className="flex justify-between gap-2 px-3 py-2"><span className="text-white/60"><Yazi k="masraf.toplam" v="Toplam harcama" /></span><b>{TL(durum.buFoy)}</b></p>
+        <p className="flex justify-between gap-2 bg-white/10 px-3 py-2"><span className="font-semibold"><Yazi k="masraf.sonrasi" v="Harcama sonrası avans" /></span><b className={durum.bakiye < 0 ? "text-red-300" : "text-emerald-300"}>{TL(durum.bakiye)}</b></p>
       </div>
 
       {!sunuldu && yetki.sahip && (

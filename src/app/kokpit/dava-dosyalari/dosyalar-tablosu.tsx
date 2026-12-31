@@ -22,7 +22,7 @@ import { SifatHucresi, type SifatSecenegi } from "./sifat-hucresi";
 import { TopluIslemCubugu } from "./toplu-islem-cubugu";
 import { torbaKumeMi } from "@/modules/dava-dosyasi/lib/kume-torba";
 import { kumeLideriniBelirle } from "@/modules/dava-dosyasi/lib/kume-actions";
-import { birimAdiniKisalt } from "@/modules/dava-dosyasi/lib/birim-kisaltma";
+import { birimAdiniKisalt, useKisaltmaAyari } from "@/modules/dava-dosyasi/lib/birim-kisaltma";
 import { CMKDurumSecici } from "@/modules/cmk-dosyalari/components/cmk-durum-secici";
 import { BOS_FILTRE, SutunFiltresi, filtreleriAbone, filtreleriOku, filtreleriYaz } from "./sutun-filtresi";
 
@@ -123,7 +123,7 @@ const SUTUN_HUCRELERI: Record<string, (dosya: Dosya, sifatlar: SifatSecenegi[], 
     const metin = borcluIcra ? "Borçlu İcra" : turMetni(dosya);
     return <span className="truncate">{metin}</span>;
   },
-  // Görünüm kısaltması ("Mahkemesi" → "Mah."): kayıtlı ad, arama ve süzgeç değerleri aynen kalır.
+  // Birim adı kısaltılmadan, tam gösterilir.
   birimAdi: (dosya) => (dosya.birimAdi ? birimAdiniKisalt(dosya.birimAdi) : "—"),
   // Listede yalnız ilk kaydedilen karşı taraf; fazlası "+N" ile, tamamı imleç üstüne gelince.
   karsiTaraflar: (dosya) => {
@@ -285,12 +285,6 @@ function gizlileriYaz(liste: string[]) {
 }
 
 // Kisiye ozel sutun sirasi (basliklari surukleyerek ya da Sutunlar menusundeki oklarla); tarayicida saklanir.
-const TELEFON_BASLANGIC_SIRASI = ["sifat", "muvekkiller", "karsiTaraflar", "tur", "dosyaNo", "dosyaTipi", "birimAdi", "durum", "asama", "davaKonusu", "kayitNo"];
-function darEkranAbone(cb: () => void) {
-  const m = window.matchMedia("(max-width: 767px)");
-  m.addEventListener("change", cb);
-  return () => m.removeEventListener("change", cb);
-}
 // Liste tasarımı adayları (A/B/C/D): satır yüksekliği ve yazı sıkılığı; yalnız bu cihazda saklanır, veriye dokunmaz.
 const LISTE_TASARIMLARI = [
   { kod: "A", ad: "A · Rahat", ipucu: "Bugünkü geniş satırlar" },
@@ -681,6 +675,7 @@ export function DosyalarTablosu({
   avukatlar: { id: string; adSoyad: string }[];
   sifatlar: SifatSecenegi[];
 }) {
+  useKisaltmaAyari(); // birim adı kısaltması açıksa ekranı yeniden çizer
   const durumSec: DurumSecenekleri = {
     durumKodlari: durumlar.map((d) => ({ deger: d.id, etiket: d.etiket })),
     asamalar: asamalar.map((d) => ({ deger: d.id, etiket: d.etiket })),
@@ -736,9 +731,7 @@ export function DosyalarTablosu({
   const gizliSutunlar = useSyncExternalStore(gizlileriAbone, gizlileriOku, () => BOS_LISTE);
   // Kisiye ozel sira (varsa) yonetici sirasinin ustune biner; listede olmayan sutunlar sona eklenir.
   const kayitliKisiSirasi = useSyncExternalStore(siraAbone, siraOku, () => BOS_LISTE);
-  // Telefonda (dar ekran) kişisel sıra yoksa aday tablodaki "Kimlik önce" sırası başlangıç olur: Sıfat ve Müvekkil solda görünür.
-  const darEkran = useSyncExternalStore(darEkranAbone, () => window.matchMedia("(max-width: 767px)").matches, () => false);
-  const kisiSirasi = kayitliKisiSirasi.length === 0 && darEkran ? TELEFON_BASLANGIC_SIRASI : kayitliKisiSirasi;
+  const kisiSirasi = kayitliKisiSirasi;
   const siraliSutunlar = [...kisiSirasi.filter((a) => tumSutunlar.includes(a)), ...tumSutunlar.filter((a) => !kisiSirasi.includes(a))];
   const gorunurSutunlar = siraliSutunlar.filter((a) => !gizliSutunlar.includes(a));
   const [suruklenenSutun, setSuruklenenSutun] = useState<string | null>(null);
