@@ -10,6 +10,10 @@ import { GonderButonu } from "@/core/ui/gonder-butonu";
 import { HataliForm, type FormEylemi } from "@/modules/dava-dosyasi/components/ekonomi/hatali-form";
 import { secenekleriGetir } from "@/core/secenek/secenek-service";
 import { MasrafYansitmaSecici } from "@/modules/dava-dosyasi/components/masraf-yansitma-secici";
+import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
+import { silebilirMi } from "@/core/auth/yetki";
+import { secenekListesiTumDegerlerle } from "@/modules/dava-dosyasi/lib/cari-sistem";
+import { SecenekDuzenleyiciPenceresi } from "@/core/secenek/secenek-duzenleyici-penceresi";
 import { MasrafTuruTutarAlani } from "@/modules/dava-dosyasi/components/masraf-turu-tutar-alani";
 
 const VARSAYILAN_MECRALAR = ["UYAP", "Haciz esnası", "Adliye vezne", "İcra dairesi", "PTT", "Banka"];
@@ -61,11 +65,18 @@ export async function MasrafFormu({
   // "Karsi Tarafa / Borcluya" secilince opsiyonel secilebilecek karsi taraflar.
   karsiTaraflar?: { id: string; ad: string }[];
 }) {
-  const [hesaplar, cariKodlar, turler] = await Promise.all([
+  const kullanici = await mevcutKullanici();
+  const yonetici = Boolean(kullanici && silebilirMi(kullanici.rol));
+  const [hesaplar, cariKodlar, turler, turListesi] = await Promise.all([
     aktifHesaplar(),
     cariKodSecenekleri(duzenlemeVerisi?.cariKodId),
     secenekleriGetir("masraf_turu"),
+    yonetici && !turDuzenleyici ? secenekListesiTumDegerlerle("masraf_turu") : Promise.resolve(null),
   ]);
+  // Yalniz yonetici: tur listesini bu formdan ayrilmadan duzenleme (ekle/ad duzelt/sirala/pasife al).
+  const turDuzenleyiciSon =
+    turDuzenleyici ??
+    (turListesi ? <SecenekDuzenleyiciPenceresi listeId={turListesi.id} baslik="Masraf Türü" degerler={turListesi.degerler} /> : undefined);
 
   const bugun = new Date().toISOString().slice(0, 10);
   const [kisiler, eskiMecralar] = await Promise.all([
@@ -188,7 +199,7 @@ export async function MasrafFormu({
         defaultTurId={duzenlemeVerisi?.turId}
         defaultTurElle={duzenlemeVerisi?.turElle}
         defaultTutar={duzenlemeVerisi?.tutar}
-        turDuzenleyici={turDuzenleyici}
+        turDuzenleyici={turDuzenleyiciSon}
         idOnEki={idOnEki}
       />
       {(
