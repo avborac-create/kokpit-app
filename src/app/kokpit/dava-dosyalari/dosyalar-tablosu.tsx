@@ -22,7 +22,7 @@ import { SifatHucresi, type SifatSecenegi } from "./sifat-hucresi";
 import { TopluIslemCubugu } from "./toplu-islem-cubugu";
 import { torbaKumeMi } from "@/modules/dava-dosyasi/lib/kume-torba";
 import { kumeLideriniBelirle } from "@/modules/dava-dosyasi/lib/kume-actions";
-import { birimAdiniKisalt } from "@/modules/dava-dosyasi/lib/birim-kisaltma";
+import { birimAdiniKisalt, useKisaltmaAyari } from "@/modules/dava-dosyasi/lib/birim-kisaltma";
 import { CMKDurumSecici } from "@/modules/cmk-dosyalari/components/cmk-durum-secici";
 import { BOS_FILTRE, SutunFiltresi, filtreleriAbone, filtreleriOku, filtreleriYaz } from "./sutun-filtresi";
 
@@ -681,6 +681,7 @@ export function DosyalarTablosu({
   avukatlar: { id: string; adSoyad: string }[];
   sifatlar: SifatSecenegi[];
 }) {
+  useKisaltmaAyari(); // birim adı kısaltması açıksa ekranı yeniden çizer
   const durumSec: DurumSecenekleri = {
     durumKodlari: durumlar.map((d) => ({ deger: d.id, etiket: d.etiket })),
     asamalar: asamalar.map((d) => ({ deger: d.id, etiket: d.etiket })),
