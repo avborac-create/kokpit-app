@@ -330,7 +330,7 @@ export function FoyKartiEkrani({ turler, turDuzenleyici, donem, foy, satirlar, d
                     <button aria-label={`${s.aciklama} ayrıntısı`}>{TL(s.tutar)}</button>
                   </td>
                   <td className="min-w-40 border-b border-r border-white/10 px-2 py-2.5">
-                    {s.anaTur && <span className="block text-[11px] text-sky-300">{[s.anaTur, s.altTur].filter(Boolean).join(" › ")}</span>}
+                    {s.anaTur && !(s.anaTur === s.aciklama && !s.altTur) && <span className="block text-[11px] text-sky-300">{[s.anaTur, s.altTur].filter((x) => x && x !== s.aciklama).join(" › ")}</span>}
                     {s.aciklama}
                   </td>
                   <td className={TD}>{s.siklik === "TEKRAR" ? "Tekrar eden" : s.siklik === "TEK" ? "Tek seferlik" : ""}</td>
