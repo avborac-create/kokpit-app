@@ -2,7 +2,7 @@
 
 import { LISTE_SIMGESI } from "@/core/hizli-dosya/liste-simgesi";
 import { CantaDeposuYazici } from "@/core/hizli-dosya/canta-deposu";
-import { useEffect, useSyncExternalStore } from "react";
+import { Fragment, useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cikisYap } from "@/core/auth/actions";
@@ -10,6 +10,8 @@ import type { BuroRolu, KullaniciRolu } from "@prisma/client";
 import { cantaDegistir } from "@/core/hizli-dosya/actions";
 import { Yazi, yaziAnahtari } from "@/core/yazi-duzenleme/yazi-baglami";
 import { FINANS_MENUSU } from "@/core/finans-menusu";
+import { MENU_OGE_ADLARI, klasorMu, menuDuzeniniUygula, type MenuDuzeni } from "@/core/menu/kisisel-duzen";
+import { MenuDuzenleyici } from "./menu-duzenleyici";
 import { MODUL_KAYIT_DEFTERI, type ModulTanimi } from "@/core/modul-kayit-defteri";
 import {
   AnaSayfaIkonu,
@@ -68,7 +70,13 @@ export function KenarCubugu({
   oneriSayisi = 0,
   mesajSayisi = 0,
   hizliDosyalar = [],
+  menuKisiselDuzeni,
+  kisiselDuzenVar = false,
+  varsayilanAtanmis = false,
 }: {
+  menuKisiselDuzeni: MenuDuzeni;
+  kisiselDuzenVar?: boolean;
+  varsayilanAtanmis?: boolean;
   kullaniciRol?: KullaniciRolu;
   buroRolu?: BuroRolu;
   // Yonetici disindaki kullaniciya ayrica acilan modul anahtarlari (Ayarlar > Kullanicilar > Menu izni).
@@ -122,6 +130,116 @@ export function KenarCubugu({
   const ekipBasligiVar = gorunurMu("personel-izin") || gorunurMu("avukat") || gorunurMu("mesajlar");
   const yolda = (...onekler: string[]) => onekler.some((onek) => yol.startsWith(onek));
 
+  const [duzenleniyor, setDuzenleniyor] = useState(false);
+  const ogeAktifMi = (id: string) => {
+    switch (id) {
+      case "ana-sayfa": return yol === "/kokpit";
+      case "hizli-veri-girisi": return yolda("/kokpit/hizli-veri-girisi");
+      case "takvim": return yolda("/kokpit/takvim", "/kokpit/durusma-listesi");
+      case "isler": return yolda("/kokpit/isler");
+      case "musteriler": return yolda("/kokpit/musteriler");
+      case "dosyalar": return yolda("/kokpit/dava-dosyalari", "/kokpit/cmk-dosyalari");
+      case "ekip": return yolda("/kokpit/personel-izin", "/kokpit/avukat", "/kokpit/haciz-artcilari", "/kokpit/mesajlar");
+      case "finans": return yolda("/kokpit/finans");
+      default: return yolda(`/kokpit/${id}`);
+    }
+  };
+  const ogeVarMi = (id: string): boolean => {
+    switch (id) {
+      case "takvim": return gorunurMu("buro-takvimi");
+      case "dosyalar": return dosyaOgesiVar;
+      case "ekip": return ekipBasligiVar;
+      default: return gorunurMu(id);
+    }
+  };
+  const gorunurOgeler = new Set(Object.keys(MENU_OGE_ADLARI).filter(ogeVarMi));
+  const duzen = menuDuzeniniUygula(menuKisiselDuzeni, gorunurOgeler);
+  // Araclar klasoru ici: kutu icinde, ust duzey boyutta (eski "Araclar" gorunumu).
+  function ogeCiz(id: string, klasorIcinde: boolean): React.ReactNode {
+    if (!ogeVarMi(id)) return null;
+    const m = (anahtar: string) => modulHaritasi.get(anahtar)!;
+    switch (id) {
+      case "ana-sayfa":
+        return <MenuBagi modul={anaSayfa} ikon={AnaSayfaIkonu} renk="#3b82f6" seciliMi={yol === "/kokpit"} telefondaSoluk telefondaGizli />;
+      case "hizli-veri-girisi":
+        return <MenuBagi modul={m("hizli-veri-girisi")} ikon={HizliGirisIkonu} renk="#10b981" seciliMi={yolda("/kokpit/hizli-veri-girisi")} />;
+      case "takvim":
+        return (
+          <AnaBaslik ad="Takvim" ikon={TakvimGrubuIkonu} renk="#c026d3" aktif={ogeAktifMi("takvim")}>
+            <MenuBagi alt modul={m("buro-takvimi")} ikon={TakvimIkonu} renk="#f97316" seciliMi={yolda("/kokpit/takvim")} />
+            <MenuBagi alt modul={{ anahtar: "buro-takvimi", ad: "Duruşma Listeleri", yol: "/kokpit/durusma-listesi", aktif: true }} ikon={DurusmaListesiIkonu} renk="#6366f1" seciliMi={yolda("/kokpit/durusma-listesi")} />
+          </AnaBaslik>
+        );
+      case "isler":
+        return <MenuBagi modul={m("isler")} ikon={GorevlerIkonu} renk="#14b8c4" seciliMi={yolda("/kokpit/isler")} rozetSayisi={isSayisi} notrRozet telefondaGizli />;
+      case "musteriler":
+        return <MenuBagi modul={m("musteriler")} ikon={MuvekkillerIkonu} renk="#8b6cf0" seciliMi={yolda("/kokpit/musteriler")} />;
+      case "dosyalar":
+        return (
+          <AnaBaslik ad="Dosyalar" ikon={DosyalarIkonu} renk="#e8a33d" aktif={ogeAktifMi("dosyalar")} rozetSayisi={gorunurMu("cmk-dosyalari") ? cmkDikkatSayisi : 0}>
+            {gorunurMu("dava-dosyalari") && <MenuBagi alt modul={m("dava-dosyalari")} ikon={YargiDosyalariIkonu} renk="#e8a33d" seciliMi={yolda("/kokpit/dava-dosyalari")} />}
+            {gorunurMu("cmk-dosyalari") && <MenuBagi alt modul={m("cmk-dosyalari")} ikon={CezaDosyalariIkonu} renk="#e5373d" seciliMi={yolda("/kokpit/cmk-dosyalari")} rozetSayisi={cmkDikkatSayisi} />}
+          </AnaBaslik>
+        );
+      case "ekip":
+        return (
+          <AnaBaslik ad="Ekip / Personel" ikon={PersonelIzinIkonu} renk="#d4a373" aktif={ogeAktifMi("ekip")} rozetSayisi={gorunurMu("mesajlar") ? mesajSayisi : 0}>
+            {gorunurMu("mesajlar") && (
+              <>
+                <AltBaslik>Herkes</AltBaslik>
+                <MenuBagi alt modul={m("mesajlar")} ikon={MesajlarIkonu} renk="#e0745a" seciliMi={yolda("/kokpit/mesajlar")} rozetSayisi={mesajSayisi} />
+              </>
+            )}
+            {gorunurMu("personel-izin") && (
+              <>
+                {!gorunurMu("mesajlar") && <AltBaslik>Herkes</AltBaslik>}
+                <MenuBagi alt modul={m("personel-izin")} ikon={PersonelIzinIkonu} renk="#d4a373" seciliMi={yolda("/kokpit/personel-izin")} />
+              </>
+            )}
+            {gorunurMu("avukat") && (
+              <>
+                <AltBaslik>Avukat</AltBaslik>
+                {AVUKAT_BAGLARI.map((bag) => (
+                  <MenuBagi key={bag.yol} alt modul={{ anahtar: "avukat", ad: bag.ad, yol: bag.yol, aktif: true }} ikon={AvukatIkonu} renk="#4a6fd6" seciliMi={bag.tam ? yol === bag.yol : yolda(bag.yol, ...(bag.ekYollar ?? []))} />
+                ))}
+              </>
+            )}
+          </AnaBaslik>
+        );
+      case "finans":
+        return (
+          <AnaBaslik ad="Finans" ikon={FinansIkonu} renk="#7fae2e" aktif={ogeAktifMi("finans")}>
+            {FINANS_MENUSU.filter((x) => x.aktif && (!x.yalnizYonetici || kullaniciRol === "YONETICI")).map((x) => (
+              <MenuBagi key={x.yol} alt modul={{ anahtar: "finans", ad: x.ad, yol: x.yol, aktif: true }} ikon={FinansIkonu} renk="#7fae2e" seciliMi={yolda(x.yol)} />
+            ))}
+            <MenuBagi alt modul={{ anahtar: "finans", ad: "Tüm finans ekranları", yol: "/kokpit/finans", aktif: true }} ikon={FinansIkonu} renk="#7a8597" seciliMi={yol === "/kokpit/finans"} />
+          </AnaBaslik>
+        );
+      case "receteler": return <MenuBagi modul={m(id)} ikon={ReceteIkonu} renk="#e0a93d" seciliMi={yolda("/kokpit/receteler")} />;
+      case "cizelgeler": return <MenuBagi modul={m(id)} ikon={CizelgeIkonu} renk="#5fc98a" seciliMi={yolda("/kokpit/cizelgeler")} />;
+      case "otopilot": return <MenuBagi modul={m(id)} ikon={OtopilotIkonu} renk="#3dc2b0" seciliMi={yolda("/kokpit/otopilot")} />;
+      case "smm-hesapla": return <MenuBagi modul={m(id)} ikon={SmmIkonu} renk="#8f7ae0" seciliMi={yolda("/kokpit/smm-hesapla")} />;
+      case "masraf-foyu": return <MenuBagi modul={m(id)} ikon={MasrafFoyuIkonu} renk="#e0734d" seciliMi={yolda("/kokpit/masraf-foyu")} />;
+      case "infaz-hesaplama": return <MenuBagi modul={m(id)} ikon={InfazHesaplamaIkonu} renk="#6aa8ff" seciliMi={yolda("/kokpit/infaz-hesaplama")} />;
+      default: return klasorIcinde ? null : null;
+    }
+  }
+
+  if (duzenleniyor) {
+    return (
+      <div className="flex min-h-0 flex-1 flex-col">
+        <MenuDuzenleyici
+          baslangic={menuKisiselDuzeni}
+          gorunur={gorunurOgeler}
+          yonetici={kullaniciRol === "YONETICI"}
+          kisiselDuzenVar={kisiselDuzenVar}
+          varsayilanAtanmis={varsayilanAtanmis}
+          kapat={() => setDuzenleniyor(false)}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <nav className="sol-panel-nav flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-3">
@@ -135,114 +253,18 @@ export function KenarCubugu({
             <div role="separator" className="mx-3 h-px bg-white/15" />
           </div>
         )}
-        {/* Kullanici kurali: menu her zaman az sayida ana baslik altinda toplanir; yeni modul uygun basliga girer. */}
-        <Grup>
-          <MenuBagi modul={anaSayfa} ikon={AnaSayfaIkonu} renk="#3b82f6" seciliMi={yol === "/kokpit"} telefondaSoluk telefondaGizli />
-          {gorunurMu("hizli-veri-girisi") && (
-            <MenuBagi modul={modulHaritasi.get("hizli-veri-girisi")!} ikon={HizliGirisIkonu} renk="#10b981" seciliMi={yolda("/kokpit/hizli-veri-girisi")} />
+        {/* Kullanici istegi (31 Ara): ana menu surukle-birak siralanir, kisisel klasorlere konur; yonetici varsayilan atar. */}
+        <div className="flex flex-col gap-0.5">
+          {duzen.ogeler.map((k) =>
+            klasorMu(k) ? (
+              <KlasorKutusu key={k.id} klasor={k} aktif={k.ogeler.some((o) => ogeAktifMi(o))}>
+                <Grup>{k.ogeler.map((o) => <Fragment key={o}>{ogeCiz(o, true)}</Fragment>)}</Grup>
+              </KlasorKutusu>
+            ) : (
+              <Fragment key={k}>{ogeCiz(k, false)}</Fragment>
+            ),
           )}
-
-          {/* Kullanici istegi (28 Ara): "Takvim" basligi altinda Buro Takvimi ve Duruşma Listeleri. Gorevler ayri ana ogedir. */}
-          {gorunurMu("buro-takvimi") && (
-            <AnaBaslik ad="Takvim" ikon={TakvimGrubuIkonu} renk="#c026d3" aktif={yolda("/kokpit/takvim", "/kokpit/durusma-listesi")}>
-              <MenuBagi alt modul={modulHaritasi.get("buro-takvimi")!} ikon={TakvimIkonu} renk="#f97316" seciliMi={yolda("/kokpit/takvim")} />
-              <MenuBagi alt modul={{ anahtar: "buro-takvimi", ad: "Duruşma Listeleri", yol: "/kokpit/durusma-listesi", aktif: true }} ikon={DurusmaListesiIkonu} renk="#6366f1" seciliMi={yolda("/kokpit/durusma-listesi")} />
-            </AnaBaslik>
-          )}
-          {gorunurMu("isler") && (
-            <MenuBagi modul={modulHaritasi.get("isler")!} ikon={GorevlerIkonu} renk="#14b8c4" seciliMi={yolda("/kokpit/isler")} rozetSayisi={isSayisi} notrRozet telefondaGizli />
-          )}
-
-          {gorunurMu("musteriler") && (
-            <MenuBagi modul={modulHaritasi.get("musteriler")!} ikon={MuvekkillerIkonu} renk="#8b6cf0" seciliMi={yolda("/kokpit/musteriler")} />
-          )}
-
-          {dosyaOgesiVar && (
-            <AnaBaslik ad="Dosyalar" ikon={DosyalarIkonu} renk="#e8a33d" aktif={yolda("/kokpit/dava-dosyalari", "/kokpit/cmk-dosyalari")} rozetSayisi={gorunurMu("cmk-dosyalari") ? cmkDikkatSayisi : 0}>
-              {gorunurMu("dava-dosyalari") && (
-                <MenuBagi alt modul={modulHaritasi.get("dava-dosyalari")!} ikon={YargiDosyalariIkonu} renk="#e8a33d" seciliMi={yolda("/kokpit/dava-dosyalari")} />
-              )}
-              {gorunurMu("cmk-dosyalari") && (
-                <MenuBagi alt modul={modulHaritasi.get("cmk-dosyalari")!} ikon={CezaDosyalariIkonu} renk="#e5373d" seciliMi={yolda("/kokpit/cmk-dosyalari")} rozetSayisi={cmkDikkatSayisi} />
-              )}
-            </AnaBaslik>
-          )}
-
-          {ekipBasligiVar && (
-            <AnaBaslik ad="Ekip / Personel" ikon={PersonelIzinIkonu} renk="#d4a373" aktif={yolda("/kokpit/personel-izin", "/kokpit/avukat", "/kokpit/haciz-artcilari", "/kokpit/mesajlar")} rozetSayisi={gorunurMu("mesajlar") ? mesajSayisi : 0}>
-              {gorunurMu("mesajlar") && (
-                <>
-                  <AltBaslik>Herkes</AltBaslik>
-                  <MenuBagi alt modul={modulHaritasi.get("mesajlar")!} ikon={MesajlarIkonu} renk="#e0745a" seciliMi={yolda("/kokpit/mesajlar")} rozetSayisi={mesajSayisi} />
-                </>
-              )}
-              {gorunurMu("personel-izin") && (
-                <>
-                  {!gorunurMu("mesajlar") && <AltBaslik>Herkes</AltBaslik>}
-                  <MenuBagi alt modul={modulHaritasi.get("personel-izin")!} ikon={PersonelIzinIkonu} renk="#d4a373" seciliMi={yolda("/kokpit/personel-izin")} />
-                </>
-              )}
-              {gorunurMu("avukat") && (
-                <>
-                  <AltBaslik>Avukat</AltBaslik>
-                  {AVUKAT_BAGLARI.map((bag) => (
-                    <MenuBagi
-                      key={bag.yol}
-                      alt
-                      modul={{ anahtar: "avukat", ad: bag.ad, yol: bag.yol, aktif: true }}
-                      ikon={AvukatIkonu}
-                      renk="#4a6fd6"
-                      seciliMi={bag.tam ? yol === bag.yol : yolda(bag.yol, ...(bag.ekYollar ?? []))}
-                    />
-                  ))}
-                </>
-              )}
-            </AnaBaslik>
-          )}
-
-          {gorunurMu("finans") && (
-            <AnaBaslik ad="Finans" ikon={FinansIkonu} renk="#7fae2e" aktif={yolda("/kokpit/finans")}>
-              {FINANS_MENUSU.filter((m) => m.aktif && (!m.yalnizYonetici || kullaniciRol === "YONETICI")).map((m) => (
-                <MenuBagi key={m.yol} alt modul={{ anahtar: "finans", ad: m.ad, yol: m.yol, aktif: true }} ikon={FinansIkonu} renk="#7fae2e" seciliMi={yolda(m.yol)} />
-              ))}
-              <MenuBagi alt modul={{ anahtar: "finans", ad: "Tüm finans ekranları", yol: "/kokpit/finans", aktif: true }} ikon={FinansIkonu} renk="#7a8597" seciliMi={yol === "/kokpit/finans"} />
-            </AnaBaslik>
-          )}
-        </Grup>
-
-        {gorunurMu("receteler") && (
-          <div className="flex flex-col gap-3">
-            {/* Kullanici istegi (21 Ara): Araclar bolumu ana menuden ayracla ayrilir (Canta ayraciyla ayni cizgi). */}
-            <div role="separator" className="mx-3 h-px bg-white/15" />
-            {/* Kullanici istegi (23 Ara): Araclar katlanabilir; arac sayisi artinca yer kaplamaz. Etkin arac varsa acik gelir. */}
-            <details key={String(yolda("/kokpit/receteler"))} open className="group/araclar">
-              <summary className="flex cursor-pointer list-none items-center gap-1 px-3 text-xs font-semibold text-white/45 hover:text-white/70 md:group-data-[dar=true]/menu:hidden [&::-webkit-details-marker]:hidden">
-                <OkKirilimIkonu className="h-3 w-3 shrink-0 transition-transform group-open/araclar:rotate-90" />
-                <span className="flex-1">Araçlar</span>
-              </summary>
-              <div className="mt-1.5 rounded-lg bg-white/[0.04] py-1.5">
-                <Grup>
-                  <MenuBagi modul={modulHaritasi.get("receteler")!} ikon={ReceteIkonu} renk="#e0a93d" seciliMi={yolda("/kokpit/receteler")} />
-                  {gorunurMu("cizelgeler") && (
-                    <MenuBagi modul={modulHaritasi.get("cizelgeler")!} ikon={CizelgeIkonu} renk="#5fc98a" seciliMi={yol.startsWith("/kokpit/cizelgeler")} />
-                  )}
-                  {gorunurMu("otopilot") && (
-                    <MenuBagi modul={modulHaritasi.get("otopilot")!} ikon={OtopilotIkonu} renk="#3dc2b0" seciliMi={yol.startsWith("/kokpit/otopilot")} />
-                  )}
-                  {gorunurMu("smm-hesapla") && (
-                    <MenuBagi modul={modulHaritasi.get("smm-hesapla")!} ikon={SmmIkonu} renk="#8f7ae0" seciliMi={yol.startsWith("/kokpit/smm-hesapla")} />
-                  )}
-                  {gorunurMu("masraf-foyu") && (
-                    <MenuBagi modul={modulHaritasi.get("masraf-foyu")!} ikon={MasrafFoyuIkonu} renk="#e0734d" seciliMi={yol.startsWith("/kokpit/masraf-foyu")} />
-                  )}
-                  {gorunurMu("infaz-hesaplama") && (
-                    <MenuBagi modul={modulHaritasi.get("infaz-hesaplama")!} ikon={InfazHesaplamaIkonu} renk="#6aa8ff" seciliMi={yol.startsWith("/kokpit/infaz-hesaplama")} />
-                  )}
-                </Grup>
-              </div>
-            </details>
-          </div>
-        )}
+        </div>
 
         {gorunurMu("oneriler") && (
           <div className="flex flex-col gap-1.5">
@@ -255,6 +277,14 @@ export function KenarCubugu({
             </Grup>
           </div>
         )}
+        <button
+          type="button"
+          onClick={() => setDuzenleniyor(true)}
+          className="mx-3 mt-1 flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs text-white/45 hover:bg-white/[0.06] hover:text-white/80 md:group-data-[dar=true]/menu:hidden"
+        >
+          <span aria-hidden="true">⠿</span>
+          <span>Menüyü düzenle</span>
+        </button>
       </nav>
 
       <div className={`sol-panel-nav p-3 pt-0 ${ayarlar ? "" : "md:hidden"}`}>
@@ -274,6 +304,19 @@ export function KenarCubugu({
         </form>
       </div>
     </div>
+  );
+}
+
+// Kisisel / yonetici klasoru: Araclar'in eski gorunumu (kucuk baslik + hafif kutu). Etkin oge varsa acik gelir.
+function KlasorKutusu({ klasor, aktif, children }: { klasor: { id: string; ad: string }; aktif: boolean; children: React.ReactNode }) {
+  return (
+    <details key={String(aktif)} open className="group/klasor mt-2">
+      <summary className="flex cursor-pointer list-none items-center gap-1 px-3 py-1 text-xs font-semibold text-white/45 hover:text-white/70 md:group-data-[dar=true]/menu:hidden [&::-webkit-details-marker]:hidden">
+        <OkKirilimIkonu className="h-3 w-3 shrink-0 transition-transform group-open/klasor:rotate-90" />
+        <span className="flex-1 truncate">{klasor.ad}</span>
+      </summary>
+      <div className="mt-1 rounded-lg bg-white/[0.04] py-1.5">{children}</div>
+    </details>
   );
 }
 
