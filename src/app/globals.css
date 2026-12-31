@@ -643,3 +643,5 @@ html:not([data-sol="normal"]) .eko-grup { padding: 0.5rem 0.375rem 0.125rem; fon
 [data-liste="C"] table td, [data-liste="D"] table td { padding-top: 0 !important; padding-bottom: 0 !important; }
 [data-liste="C"] table th, [data-liste="D"] table th { padding-top: 0.25rem; padding-bottom: 0.25rem; }
 [data-liste="D"] table th:first-child, [data-liste="D"] table td:first-child { position: sticky; left: 0; z-index: 2; background: var(--yuzey, #1c2432); }
+/* Başlık satırı donukken köşe hücresi diğer başlıkların (z 20) üstünde kalır. */
+@media (min-width: 768px) { [data-liste="D"] table th:first-child { z-index: 30; } }
