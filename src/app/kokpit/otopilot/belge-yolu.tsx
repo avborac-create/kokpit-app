@@ -14,7 +14,7 @@ const EN_BUYUK_EVRAK = 4 * 1024 * 1024;
 
 // Belge yolu: her tür belge okunur, ilgili dosya tespit edilir ve KULLANICI ONAYLAYINCA işlem yapılır.
 // UYAP ödeme ekranıysa masraf satırları mevcut okuyucuyla, değilse belge dosyanın evrakına eklenir.
-export function BelgeYolu({ belge }: { belge: File }) {
+export function BelgeYolu({ belge, topluOnay }: { belge: File; topluOnay: number }) {
   const [okuma, setOkuma] = useState<BelgeOkuma | null>(null);
   const [ilerleme, setIlerleme] = useState("Okunuyor…");
   const [dosyalar, setDosyalar] = useState<BulunanDosya[]>([]);
@@ -89,6 +89,18 @@ export function BelgeYolu({ belge }: { belge: File }) {
       }
     });
   }
+
+  // "Tümünü onayla": yalnız tek dosya tespit edilmiş (ya da seçilmiş) belgeler onaylanır.
+  const gorulenOnay = useRef(topluOnay);
+  useEffect(() => {
+    if (gorulenOnay.current === topluOnay) return;
+    gorulenOnay.current = topluOnay;
+    if (!okuma || !secilen) return;
+    queueMicrotask(() => {
+      setOnayli(true);
+      if (!odemeEkrani && eklenen.length === 0 && belge.size <= EN_BUYUK_EVRAK) evrakaEkle();
+    });
+  });
 
   const dugme = "rounded-full border border-white/15 px-3 py-1.5 hover:bg-white/10";
 
