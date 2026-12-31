@@ -6,7 +6,7 @@ import { UyusmazlikTuruSecici } from "./uyusmazlik-turu-secici";
 type Secenek = { id: string; etiket: string; kod: string };
 
 // Dosyanin "Tür" (Dava / İcra / Arabuluculuk…), Dava ise "Yargı Kolu"
-// (Hukuk / Ceza / İdari) ve "Müvekkil Sıfatı" (Alacaklı / Borçlu) secimi.
+// (Hukuk / Ceza / İdari) ve "Müvekkil Sıfatı" secimi.
 // Yargi kolu yalnizca Dava turunde sorulur.
 export function DosyaSinifiAlanlari({
   turler,
@@ -42,7 +42,7 @@ export function DosyaSinifiAlanlari({
   const CEZA_SIFATLARI = ["magdur", "musteki", "sanik"];
   const gorunenSifatlar = cezaMi
     ? sifatlar.filter((s) => CEZA_SIFATLARI.includes(s.kod))
-    : (!icraMi ? sifatlar.filter((s) => s.kod !== "borclu") : sifatlar).filter((s) => !CEZA_SIFATLARI.includes(s.kod));
+    : (!icraMi ? sifatlar.filter((s) => s.kod !== "borclu" && s.kod !== "alacakli") : sifatlar).filter((s) => !CEZA_SIFATLARI.includes(s.kod));
 
   const turGoster = bolum !== "sifat";
   const sifatGoster = bolum !== "tur";
@@ -80,7 +80,7 @@ export function DosyaSinifiAlanlari({
       <UyusmazlikTuruSecici
         key={cezaMi ? "ceza" : icraMi ? "icra" : "diger"}
         etiket="Müvekkil Sıfatı"
-        // "Borçlu" yalnizca icra dosyasinda; Magdur/Musteki/Sanik yalnizca ceza davasinda secilebilir.
+        // "Alacaklı" / "Borçlu" yalnizca icra dosyasinda; Magdur/Musteki/Sanik yalnizca ceza davasinda secilebilir.
         turler={gorunenSifatlar}
         varsayilanId={gorunenSifatlar.some((s) => s.id === varsayilanSifatId) ? varsayilanSifatId : ""}
         varsayilanYeniEtiket={varsayilanYeniSifatEtiketi}

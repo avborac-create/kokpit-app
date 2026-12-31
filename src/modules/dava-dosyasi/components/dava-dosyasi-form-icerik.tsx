@@ -297,7 +297,6 @@ export function DavaDosyasiFormIcerik({
     varsayilanSifatId:
       g?.muvekkilSifatiId ??
       dosya?.muvekkilSifatiId ??
-      muvekkilSifatlari.find((x) => x.kod === "alacakli")?.id ??
       "",
     varsayilanYeniSifatEtiketi: g?.yeniMuvekkilSifatiEtiketi,
     yoneticiMi,
