@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
-import { silebilirMi } from "@/core/auth/yetki";
+import { ekonomiDuzenleyebilirMi } from "@/core/auth/finans-yetki";
 import { prisma } from "@/core/db/prisma";
 import { sayi } from "../hesap";
 import { devirBul, kisiAvansDurumu } from "../veri";
@@ -14,7 +14,7 @@ export default async function AvansDefteriSayfasi({ searchParams }: { searchPara
   const { kisi } = await searchParams;
   const k = await mevcutKullanici();
   if (!k) redirect("/kokpit");
-  const yonetici = silebilirMi(k.rol);
+  const yonetici = await ekonomiDuzenleyebilirMi();
   const hedef = yonetici && kisi ? kisi : k.kullaniciId;
   if (kisi && kisi !== hedef) redirect("/kokpit/masraf-foyu/avanslar");
   const [kayitlar, devir, durum] = await Promise.all([

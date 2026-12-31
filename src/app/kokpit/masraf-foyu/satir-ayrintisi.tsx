@@ -10,12 +10,14 @@ import type { SatirKarti, Yetki } from "./foy-karti";
 export const trZaman = (t: string) => new Date(t).toLocaleString("tr-TR", { dateStyle: "short", timeStyle: "short" });
 
 // Satira dokununca acilan sayfa (telefonda alttan, genis ekranda sagdan): dokum, duzeltme, finans islemleri, iz.
-export function SatirAyrintisi({ s, sunuldu, yetki, duzelt, kapat }: { s: SatirKarti; sunuldu: boolean; yetki: Yetki; duzelt: () => void; kapat: () => void }) {
+export function SatirAyrintisi({ s, sunuldu, yetki, duzelt, benzeri, kapat }: { s: SatirKarti; sunuldu: boolean; yetki: Yetki; duzelt: () => void; benzeri: () => void; kapat: () => void }) {
   const { bekliyor, hata, calistir } = useEylem();
   const [tarih, setTarih] = useState(s.tarih ?? "");
   const [sorun, setSorun] = useState(s.finansSorunu ?? "");
   const degisir = yetki.sahip && (!sunuldu || !!s.finansSorunu);
   const bilgiler = [
+    ["Ana tür", s.anaTur],
+    ["Alt tür", s.altTur],
     ["İşin konusu", s.isKonusu],
     ["Müvekkil", s.muvekkil],
     ["Karşı taraf", s.karsiTaraf],
@@ -54,6 +56,9 @@ export function SatirAyrintisi({ s, sunuldu, yetki, duzelt, kapat }: { s: SatirK
             <input type="date" value={tarih} onChange={(e) => setTarih(e.target.value)} className={GIRDI} aria-label="Masrafın tarihi" />
             <button disabled={bekliyor || !tarih} onClick={() => calistir(() => teyitTamamla(s.id, tarih), kapat)} className={DUGME}>Tarihi teyit et</button>
           </div>
+        )}
+        {yetki.sahip && !sunuldu && !s.iptal && (
+          <button onClick={benzeri} className={`${DUGME_ANA} mt-3 w-full`}>Benzerini gir (kopyala)</button>
         )}
         {degisir && (
           <div className="mt-3 flex flex-wrap gap-2">

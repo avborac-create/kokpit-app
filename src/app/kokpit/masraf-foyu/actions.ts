@@ -3,7 +3,6 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/core/db/prisma";
 import { mevcutKullanici, gercekKullanici } from "@/core/auth/mevcut-kullanici";
-import { silebilirMi } from "@/core/auth/yetki";
 import { ekonomiDuzenleyebilirMi } from "@/core/auth/finans-yetki";
 import { foyGorevleriniGuncelle } from "./gorev";
 import { GORUNUMLER, GORUNUM_ANAHTARI, ISLEMCI_ANAHTARI } from "./sabitler";
@@ -20,7 +19,8 @@ async function kim() {
   if (!k) throw new Error("Oturum gerekli.");
   const g = await gercekKullanici();
   const ad = g && g.kullaniciId !== k.kullaniciId ? `${g.adSoyad} (${k.adSoyad} adına)` : k.adSoyad;
-  return { id: k.kullaniciId, ad, yonetici: silebilirMi(k.rol) };
+  // Masraf foyu yoneticisi: sistem yoneticisi ya da finans yetkilisi; herkesin foyunu gorur ve isler.
+  return { id: k.kullaniciId, ad, yonetici: await ekonomiDuzenleyebilirMi() };
 }
 
 // sahipGerekli=false: sunulmus foyde finans yetkilisi ve veri girisi yapacak kisi de erisir.
@@ -94,6 +94,8 @@ export type SatirGirdisi = {
   siklik?: string;
   isTuru?: string;
   dokum?: { kalem: string; tutar: string; not?: string }[];
+  anaTur?: string;
+  altTur?: string;
   isKonusu?: string;
   muvekkil?: string;
   karsiTaraf?: string;
@@ -102,7 +104,9 @@ export type SatirGirdisi = {
 };
 
 function satirVerisi(g: SatirGirdisi) {
-  if (!g.aciklama.trim()) throw new Error("Açıklama yazın.");
+  // Aciklama bos birakilirsa secilen tur aciklama olur (ayni bilgiyi iki kez yazdirmamak icin).
+  const aciklama = g.aciklama.trim() || g.altTur?.trim() || g.anaTur?.trim();
+  if (!aciklama) throw new Error("Ana tür seçin ya da masraf çeşidini yazın.");
   // Tarih bilinmiyorsa satir yine girilir; "teyit gerekli" isaretlenir (sonradan tamamlanir).
   const tarih = g.tarih ? new Date(g.tarih) : null;
   if (tarih && Number.isNaN(tarih.getTime())) throw new Error("Tarih geçersiz.");
@@ -114,7 +118,9 @@ function satirVerisi(g: SatirGirdisi) {
   const isTuru = ["DURUSMA", "HACIZ", "SAHA", "BURO", "DIGER"].includes(g.isTuru ?? "") ? g.isTuru! : null;
   return {
     tarih,
-    aciklama: g.aciklama.trim().slice(0, 500),
+    aciklama: aciklama.slice(0, 500),
+    // Turu gondermeyen giris (dokum paneli) kayitli turu silmez.
+    ...(g.anaTur === undefined ? {} : { anaTur: kes(g.anaTur, 80), altTur: kes(g.altTur, 80) }),
     isTuru,
     dokum,
     tutar: dokum.length ? Math.round(dokum.reduce((a, d) => a + d.tutar, 0) * 100) / 100 : tutarOku(g.tutar),
@@ -211,7 +217,7 @@ export async function tekrarEdenleriGetir(foyId: string): Promise<Sonuc & { ekle
     if (!yeniler.length) return { eklenen: 0 };
     await prisma.masrafFoyuSatiri.createMany({
       data: yeniler.map((s, i) => ({
-        foyId, aciklama: s.aciklama, tutar: s.tutar, siklik: "TEKRAR", teyitGerekli: false,
+        foyId, aciklama: s.aciklama, anaTur: s.anaTur, altTur: s.altTur, tutar: s.tutar, siklik: "TEKRAR", teyitGerekli: false,
         tarih: null, sira: foy.satirlar.length + i, iz: [iz(u.ad, "Önceki ayın tekrar eden kaleminden getirildi")],
       })),
     });

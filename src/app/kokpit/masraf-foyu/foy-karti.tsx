@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { finansOnayi, gorunumSec, satirDuzelt, satirEkle, teslimEt, teslimiGeriAl, tekrarEdenleriGetir, type SatirGirdisi } from "./actions";
 import { aciklamadanTarih, AY_ADLARI, TL } from "./hesap";
 import { DUGME, DUGME_ANA, GIRDI, useEylem } from "./ortak";
@@ -17,6 +17,8 @@ export type SatirKarti = {
   siklik: string | null;
   isTuru: string | null;
   dokum: { kalem: string; tutar: number; not: string | null }[];
+  anaTur: string | null;
+  altTur: string | null;
   isKonusu: string | null;
   muvekkil: string | null;
   karsiTaraf: string | null;
@@ -33,20 +35,50 @@ export type Yetki = { sahip: boolean; finans: boolean; islemci: boolean };
 export type FoyKarti = { id: string; durum: string; kisiAdi: string; finansOnaylayan: string | null; teslimAlan: string | null; teslimTarihi: string | null; teslimBaglanti: string | null; iz: { t: string; kim: string; ozet: string }[] };
 export type Durum = { devreden: number; alinan: number; mevcut: number; buFoy: number; bakiye: number; donduruldu: boolean };
 
-const BOS: SatirGirdisi = { aciklama: "", tutar: "", tarih: "", siklik: "TEK", isKonusu: "", muvekkil: "", karsiTaraf: "", dosyaBilgisi: "" };
+export type Tur = { id: string; ad: string; ustId: string | null };
+const BOS: SatirGirdisi = { aciklama: "", tutar: "", tarih: "", siklik: "TEK", anaTur: "", altTur: "", isKonusu: "", muvekkil: "", karsiTaraf: "", dosyaBilgisi: "" };
 const gun = (t: string | null) => (t ? new Date(t).toLocaleDateString("tr-TR", { day: "2-digit", month: "2-digit" }) : "—");
 
-// Excel foyundeki sutun sirasiyla, alt alta.
-function SatirFormu({ ilk, kaydet, vazgec, bekliyor }: { ilk: SatirGirdisi; kaydet: (g: SatirGirdisi) => void; vazgec?: () => void; bekliyor: boolean }) {
-  const [g, setG] = useState<SatirGirdisi>(ilk);
-  const al = (k: keyof SatirGirdisi) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setG({ ...g, [k]: e.target.value });
+// Acilir listeden secilir; listede yoksa "Elle yaz" ile yazilir.
+function TurAlani({ etiket, deger, secenekler, degistir }: { etiket: string; deger: string; secenekler: string[]; degistir: (v: string) => void }) {
+  const [elle, setElle] = useState(false);
   const alan = `${GIRDI} mt-1 block w-full`;
-  const ET = "text-xs text-white/60";
+  const yaziyor = elle || secenekler.length === 0;
   return (
-    <div className="grid gap-2 rounded-lg bg-white/5 p-3 sm:max-w-md">
-      <label className={ET}>Masraf tarihi<input type="date" value={g.tarih ?? ""} onChange={al("tarih")} className={alan} /></label>
-      <label className={ET}>Masraf miktarı (₺)<input inputMode="decimal" value={g.tutar} onChange={al("tutar")} className={alan} /></label>
-      <label className={ET}>Masraf çeşidi<input value={g.aciklama} onChange={al("aciklama")} className={alan} /></label>
+    <label className="text-xs text-white/60">
+      {etiket}
+      {yaziyor ? (
+        <input value={deger} onChange={(e) => degistir(e.target.value)} className={alan} />
+      ) : (
+        <select value={deger} onChange={(e) => (e.target.value === "__elle" ? (setElle(true), degistir("")) : degistir(e.target.value))} className={alan}>
+          <option value="" className="bg-slate-900">Seçin</option>
+          {(deger && !secenekler.includes(deger) ? [deger, ...secenekler] : secenekler).map((x) => (
+            <option key={x} value={x} className="bg-slate-900">{x}</option>
+          ))}
+          <option value="__elle" className="bg-slate-900">Elle yaz…</option>
+        </select>
+      )}
+    </label>
+  );
+}
+
+// Excel foyundeki sutun sirasiyla, alt alta. "Kaydet ve benzerini gir" alanlari korur, yalniz tutari bosaltir.
+function SatirFormu({ ilk, kaydet, benzeriIcinKaydet, vazgec, bekliyor, turler, turDuzenleyici }: { ilk: SatirGirdisi; kaydet: (g: SatirGirdisi) => void; benzeriIcinKaydet?: (g: SatirGirdisi, sonra: () => void) => void; vazgec?: () => void; bekliyor: boolean; turler: Tur[]; turDuzenleyici?: React.ReactNode }) {
+  const [g, setG] = useState<SatirGirdisi>(ilk);
+  const tutarKutusu = useRef<HTMLInputElement>(null);
+  const al = (k: keyof SatirGirdisi) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setG({ ...g, [k]: e.target.value });
+  const alan = `${GIRDI} mt-1 block w-full min-w-0`;
+  const ET = "min-w-0 text-xs text-white/60";
+  const analar = turler.filter((t) => !t.ustId);
+  const seciliAna = analar.find((t) => t.ad === g.anaTur);
+  return (
+    <div className="grid grid-cols-1 gap-2 rounded-lg bg-white/5 p-3 sm:max-w-md">
+      <label className={ET}>Masraf tarihi<input type="date" value={g.tarih ?? ""} onChange={al("tarih")} className={`${alan} appearance-none`} /></label>
+      <label className={ET}>Masraf miktarı (₺)<input ref={tutarKutusu} inputMode="decimal" value={g.tutar} onChange={al("tutar")} className={alan} /></label>
+      <TurAlani key={`ana-${analar.length}`} etiket="Masraf ana türü" deger={g.anaTur ?? ""} secenekler={analar.map((t) => t.ad)} degistir={(v) => setG((x) => ({ ...x, anaTur: v, altTur: "" }))} />
+      <TurAlani key={`alt-${seciliAna?.id ?? "elle"}`} etiket="Masraf alt türü" deger={g.altTur ?? ""} secenekler={turler.filter((t) => seciliAna && t.ustId === seciliAna.id).map((t) => t.ad)} degistir={(v) => setG((x) => ({ ...x, altTur: v }))} />
+      {turDuzenleyici}
+      <label className={ET}>Masraf çeşidi / açıklama (boşsa tür yazılır)<input value={g.aciklama} onChange={al("aciklama")} className={alan} /></label>
       <label className={ET}>Masraf sıklığı
         <select value={g.siklik ?? "TEK"} onChange={al("siklik")} className={alan}>
           <option value="TEK" className="bg-slate-900">Tek seferlik</option>
@@ -57,9 +89,18 @@ function SatirFormu({ ilk, kaydet, vazgec, bekliyor }: { ilk: SatirGirdisi; kayd
       <label className={ET}>Müvekkil<input value={g.muvekkil ?? ""} onChange={al("muvekkil")} className={alan} /></label>
       <label className={ET}>Karşı taraf<input value={g.karsiTaraf ?? ""} onChange={al("karsiTaraf")} className={alan} /></label>
       <label className={ET}>Dosya bilgisi (esas / talimat no)<input value={g.dosyaBilgisi ?? ""} onChange={al("dosyaBilgisi")} className={alan} /></label>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <button disabled={bekliyor} onClick={() => kaydet(g)} className={DUGME_ANA}>Kaydet</button>
-        {vazgec && <button onClick={vazgec} className={DUGME}>Vazgeç</button>}
+        {benzeriIcinKaydet && (
+          <button
+            disabled={bekliyor}
+            onClick={() => benzeriIcinKaydet(g, () => { setG((x) => ({ ...x, tutar: "" })); tutarKutusu.current?.focus(); })}
+            className={DUGME_ANA}
+          >
+            Kaydet ve benzerini gir
+          </button>
+        )}
+        {vazgec && <button onClick={vazgec} className={DUGME}>Kapat</button>}
       </div>
     </div>
   );
@@ -75,7 +116,9 @@ function Rozetler({ s, sunuldu }: { s: SatirKarti; sunuldu: boolean }) {
   );
 }
 
-export function FoyKartiEkrani({ donem, foy, satirlar, durum, avanslar, yetki, gorunum: ilkGorunum, kisiler, varsayilanIslemci }: {
+export function FoyKartiEkrani({ turler, turDuzenleyici, donem, foy, satirlar, durum, avanslar, yetki, gorunum: ilkGorunum, kisiler, varsayilanIslemci }: {
+  turler: Tur[];
+  turDuzenleyici?: React.ReactNode;
   donem: string;
   foy: FoyKarti;
   satirlar: SatirKarti[];
@@ -90,7 +133,10 @@ export function FoyKartiEkrani({ donem, foy, satirlar, durum, avanslar, yetki, g
   const [gorunum, setGorunum] = useState<Gorunum>(ilkGorunum);
   const [acikSatir, setAcikSatir] = useState<string | null>(null);
   const [duzelt, setDuzelt] = useState<string | null>(null);
-  const [yeniAcik, setYeniAcik] = useState(false);
+  // Acik ekleme formunun ilk degerleri (null = kapali); "Benzerini gir" mevcut satirdan doldurur.
+  const [yeni, setYeni] = useState<{ no: number; ilk: SatirGirdisi } | null>(null);
+  const [eklenen, setEklenen] = useState(0);
+  const [eskiden, setEskiden] = useState(true); // tarih sirasi: eskiden yeniye (yakin tarihli altta)
   const [teslimAcik, setTeslimAcik] = useState(false);
   const [islemci, setIslemci] = useState(varsayilanIslemci);
   const [baglanti, setBaglanti] = useState("");
@@ -105,6 +151,17 @@ export function FoyKartiEkrani({ donem, foy, satirlar, durum, avanslar, yetki, g
   const tarihYazisi = (s: SatirKarti) => {
     const t = s.tarih ?? aciklamadanTarih(s.aciklama);
     return t ? gun(t) : ayKisa;
+  };
+  // Gunu yazili olmayan aylik kalem, ayin basinda sayilir.
+  const siraTarihi = (s: SatirKarti) => s.tarih ?? aciklamadanTarih(s.aciklama) ?? `${donem}-00`;
+  const sirali = [...satirlar].sort((a, b) => (eskiden ? 1 : -1) * siraTarihi(a).localeCompare(siraTarihi(b)));
+  const bugun = () => new Date().toLocaleDateString("sv-SE");
+  const benzeriniAc = (s: SatirKarti) => {
+    setAcikSatir(null);
+    setTurAcik(false);
+    setTeslimAcik(false);
+    setEklenen(0);
+    setYeni((y) => ({ no: (y?.no ?? 0) + 1, ilk: { aciklama: s.aciklama, tutar: String(s.tutar).replace(".", ","), tarih: s.tarih ?? bugun(), siklik: s.siklik ?? "TEK", anaTur: s.anaTur ?? "", altTur: s.altTur ?? "", isKonusu: s.isKonusu ?? "", muvekkil: s.muvekkil ?? "", karsiTaraf: s.karsiTaraf ?? "", dosyaBilgisi: s.dosyaBilgisi ?? "" } }));
   };
   const sorun = gecerli.filter((s) => s.finansSorunu).length;
   const secili = satirlar.find((s) => s.id === acikSatir);
@@ -135,7 +192,7 @@ export function FoyKartiEkrani({ donem, foy, satirlar, durum, avanslar, yetki, g
   // Cep Foyu: gunlere gore; Is Kartlari: is turune gore, grup toplamiyla.
   const gruplar = (anahtar: (s: SatirKarti) => string) => {
     const m = new Map<string, SatirKarti[]>();
-    for (const s of satirlar) m.set(anahtar(s), [...(m.get(anahtar(s)) ?? []), s]);
+    for (const s of sirali) m.set(anahtar(s), [...(m.get(anahtar(s)) ?? []), s]);
     return [...m].map(([ad, l]) => (
       <section key={ad}>
         <h3 className="mb-1 mt-3 flex justify-between px-1 text-xs uppercase tracking-wide text-white/45">
@@ -162,14 +219,24 @@ export function FoyKartiEkrani({ donem, foy, satirlar, durum, avanslar, yetki, g
 
       {!sunuldu && yetki.sahip && (
         <div className="mb-2 flex flex-wrap items-center gap-2">
-          <button onClick={() => { setTeslimAcik(!teslimAcik); setTurAcik(false); setYeniAcik(false); }} disabled={gecerli.length === 0} className={`${DUGME_ANA} px-5 py-2.5`}>Föyümü ver</button>
-          <button onClick={() => { setYeniAcik(!yeniAcik); setTurAcik(false); setTeslimAcik(false); }} aria-expanded={yeniAcik} className={`${DUGME} py-2.5`}>+ Harcama ekle</button>
+          <button onClick={() => { setTeslimAcik(!teslimAcik); setTurAcik(false); setYeni(null); }} disabled={gecerli.length === 0} className={`${DUGME_ANA} px-5 py-2.5`}>Föyümü ver</button>
+          <button onClick={() => { setYeni(yeni ? null : { no: 0, ilk: { ...BOS, tarih: bugun() } }); setEklenen(0); setTurAcik(false); setTeslimAcik(false); }} aria-expanded={!!yeni} className={`${DUGME} py-2.5`}>+ Harcama ekle</button>
         </div>
       )}
-      {yeniAcik && !sunuldu && (
-        <div className="mb-3">
-          <SatirFormu ilk={{ ...BOS, tarih: new Date().toLocaleDateString("sv-SE") }} bekliyor={bekliyor} vazgec={() => setYeniAcik(false)} kaydet={(g) => calistir(() => satirEkle(foy.id, g), () => setYeniAcik(false))} />
-          <button onClick={() => { setYeniAcik(false); setTurAcik(true); }} className="mt-2 text-xs text-sky-300">Duruşma, haciz, saha ya da büro masrafını kalem kalem gir / tekrar edenleri getir</button>
+      {yeni && !sunuldu && (
+        <div className="mb-3" ref={(e) => { if (e && yeni.no > 0 && !e.dataset.kaydi) { e.dataset.kaydi = "1"; e.scrollIntoView({ block: "start" }); } }}>
+          {eklenen > 0 && <p className="mb-1 text-xs text-emerald-300">{eklenen} masraf kaydedildi. Değişen alanı yazıp yine kaydedin.</p>}
+          <SatirFormu
+            key={yeni.no}
+            ilk={yeni.ilk}
+            turler={turler}
+            turDuzenleyici={turDuzenleyici}
+            bekliyor={bekliyor}
+            vazgec={() => setYeni(null)}
+            kaydet={(g) => calistir(() => satirEkle(foy.id, g), () => setYeni(null))}
+            benzeriIcinKaydet={(g, sonra) => calistir(() => satirEkle(foy.id, g), () => { setEklenen((n) => n + 1); sonra(); })}
+          />
+          <button onClick={() => { setYeni(null); setTurAcik(true); }} className="mt-2 text-xs text-sky-300">Duruşma, haciz, saha ya da büro masrafını kalem kalem gir / tekrar edenleri getir</button>
         </div>
       )}
       {turAcik && !sunuldu && (
@@ -247,19 +314,25 @@ export function FoyKartiEkrani({ donem, foy, satirlar, durum, avanslar, yetki, g
           <table className="w-full border-separate border-spacing-0 text-sm">
             <thead className="text-xs text-white/55">
               <tr>
-                {["Tarih", "Miktar", "Masraf çeşidi", "Sıklık", "İşin konusu", "Müvekkil", "Karşı taraf", "Dosya bilgisi", ""].map((b) => (
+                <th className={TH}>
+                  <button onClick={() => setEskiden(!eskiden)} className="whitespace-nowrap" title={eskiden ? "Eskiden yeniye (çevirmek için dokunun)" : "Yeniden eskiye (çevirmek için dokunun)"}>Tarih {eskiden ? "↑" : "↓"}</button>
+                </th>
+                {["Miktar", "Masraf çeşidi", "Sıklık", "İşin konusu", "Müvekkil", "Karşı taraf", "Dosya bilgisi", ""].map((b) => (
                   <th key={b} className={TH}>{b}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {satirlar.map((s) => (
+              {sirali.map((s) => (
                 <tr key={s.id} onClick={() => setAcikSatir(s.id)} className={`cursor-pointer hover:bg-white/5 ${s.iptal ? "opacity-45 line-through" : ""}`}>
                   <td className={`${TD} text-white/60`}>{tarihYazisi(s)}</td>
                   <td className={`${TD} text-right font-semibold`}>
                     <button aria-label={`${s.aciklama} ayrıntısı`}>{TL(s.tutar)}</button>
                   </td>
-                  <td className="min-w-40 border-b border-r border-white/10 px-2 py-2.5">{s.aciklama}</td>
+                  <td className="min-w-40 border-b border-r border-white/10 px-2 py-2.5">
+                    {s.anaTur && <span className="block text-[11px] text-sky-300">{[s.anaTur, s.altTur].filter(Boolean).join(" › ")}</span>}
+                    {s.aciklama}
+                  </td>
                   <td className={TD}>{s.siklik === "TEKRAR" ? "Tekrar eden" : s.siklik === "TEK" ? "Tek seferlik" : ""}</td>
                   <td className={TD}>{s.isKonusu ?? turBul(s.isTuru)?.ad}</td>
                   <td className={TD}>{s.muvekkil}</td>
@@ -296,13 +369,15 @@ export function FoyKartiEkrani({ donem, foy, satirlar, durum, avanslar, yetki, g
         </select>
       </label>
 
-      {secili && <SatirAyrintisi key={secili.id} s={secili} sunuldu={sunuldu} yetki={yetki} duzelt={() => duzeltmeyiAc(secili)} kapat={() => setAcikSatir(null)} />}
+      {secili && <SatirAyrintisi key={secili.id} s={secili} sunuldu={sunuldu} yetki={yetki} duzelt={() => duzeltmeyiAc(secili)} benzeri={() => benzeriniAc(secili)} kapat={() => setAcikSatir(null)} />}
       {panel && <MasrafPaneli key={panel.satirId ?? "yeni" + panel.tur.k} foyId={foy.id} baslangic={panel} kapat={() => setPanel(null)} />}
       {duzeltilen && (
         <div className="mt-2" ref={(e) => e?.scrollIntoView({ block: "nearest" })}>
           <SatirFormu
             key={duzeltilen.id}
-            ilk={{ aciklama: duzeltilen.aciklama, tutar: String(duzeltilen.tutar).replace(".", ","), tarih: duzeltilen.tarih ?? "", siklik: duzeltilen.siklik ?? "TEK", isKonusu: duzeltilen.isKonusu ?? "", muvekkil: duzeltilen.muvekkil ?? "", karsiTaraf: duzeltilen.karsiTaraf ?? "", dosyaBilgisi: duzeltilen.dosyaBilgisi ?? "" }}
+            ilk={{ aciklama: duzeltilen.aciklama, tutar: String(duzeltilen.tutar).replace(".", ","), tarih: duzeltilen.tarih ?? "", siklik: duzeltilen.siklik ?? "TEK", anaTur: duzeltilen.anaTur ?? "", altTur: duzeltilen.altTur ?? "", isKonusu: duzeltilen.isKonusu ?? "", muvekkil: duzeltilen.muvekkil ?? "", karsiTaraf: duzeltilen.karsiTaraf ?? "", dosyaBilgisi: duzeltilen.dosyaBilgisi ?? "" }}
+            turler={turler}
+            turDuzenleyici={turDuzenleyici}
             bekliyor={bekliyor}
             vazgec={() => setDuzelt(null)}
             kaydet={(g) => calistir(() => satirDuzelt(duzeltilen.id, g), () => setDuzelt(null))}
