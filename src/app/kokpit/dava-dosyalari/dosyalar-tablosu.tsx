@@ -123,7 +123,7 @@ const SUTUN_HUCRELERI: Record<string, (dosya: Dosya, sifatlar: SifatSecenegi[], 
     const metin = borcluIcra ? "Borçlu İcra" : turMetni(dosya);
     return <span className="truncate">{metin}</span>;
   },
-  // Görünüm kısaltması ("Mahkemesi" → "Mah."): kayıtlı ad, arama ve süzgeç değerleri aynen kalır.
+  // Birim adı kısaltılmadan, tam gösterilir.
   birimAdi: (dosya) => (dosya.birimAdi ? birimAdiniKisalt(dosya.birimAdi) : "—"),
   // Listede yalnız ilk kaydedilen karşı taraf; fazlası "+N" ile, tamamı imleç üstüne gelince.
   karsiTaraflar: (dosya) => {
