@@ -3194,6 +3194,9 @@ model MasrafFoyuSatiri {
   // (dokum: [{kalem, tutar, not}]); satir tutari dokumun toplamidir.
   isTuru      String?
   dokum       Json       @default("[]")
+  // Ana tur / alt tur (Harcama Ekle ile ortak "masraf_turu" listesinden secilen ad ya da elle yazilan)
+  anaTur      String?
+  altTur      String?
   isKonusu    String?
   muvekkil    String?
   karsiTaraf  String?

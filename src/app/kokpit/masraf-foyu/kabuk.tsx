@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { silebilirMi } from "@/core/auth/yetki";
+import type { silebilirMi } from "@/core/auth/yetki";
 import { ekonomiDuzenleyebilirMi } from "@/core/auth/finans-yetki";
 import { prisma } from "@/core/db/prisma";
 import { KisiSekmeleri } from "./kisi-sekmeleri";
@@ -8,11 +8,11 @@ type Kullanan = { kullaniciId: string; adSoyad: string; rol: Parameters<typeof s
 
 // Ekranin iskeleti: kisi sekmeleri, altinda "Harcama girisi" / "Masraf avansi girisi".
 export async function Kabuk({ k, kisiId, sekme, harcamaYolu, avansGorur, children }: { k: Kullanan; kisiId: string; sekme: "harcama" | "avans"; harcamaYolu: string; avansGorur: boolean; children: React.ReactNode }) {
-  const yonetici = silebilirMi(k.rol);
-  const finans = await ekonomiDuzenleyebilirMi();
+  // Yoneticiler herkesin sekmesini gorur; digerleri yalniz kendisininkini.
+  const yonetici = await ekonomiDuzenleyebilirMi();
   const [personel, foylu, avansli] = await Promise.all([
     prisma.kullanici.findMany({ where: { aktifMi: true }, select: { id: true, adSoyad: true }, orderBy: { adSoyad: "asc" } }),
-    prisma.masrafFoyu.findMany({ where: yonetici ? {} : finans ? { durum: "TESLIM" } : { kisiId: k.kullaniciId }, distinct: ["kisiId"], select: { kisiId: true } }),
+    yonetici ? prisma.masrafFoyu.findMany({ distinct: ["kisiId"], select: { kisiId: true } }) : [],
     yonetici ? prisma.masrafAvansi.findMany({ distinct: ["kisiId"], select: { kisiId: true } }) : [],
   ]);
   const gorunen = new Set([k.kullaniciId, kisiId, ...[...foylu, ...avansli].map((x) => x.kisiId)]);

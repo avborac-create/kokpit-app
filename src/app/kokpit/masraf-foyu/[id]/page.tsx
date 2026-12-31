@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
-import { silebilirMi } from "@/core/auth/yetki";
+import { masrafTuruDuzenleyici } from "@/modules/dava-dosyasi/components/masraf-turu-duzenleyici";
+import { secenekleriGetir } from "@/core/secenek/secenek-service";
 import { prisma } from "@/core/db/prisma";
 import { ekonomiDuzenleyebilirMi } from "@/core/auth/finans-yetki";
 import { sayi, toplam } from "../hesap";
@@ -19,8 +20,8 @@ export default async function FoyKartiSayfasi({ params }: { params: Promise<{ id
   const foy = await prisma.masrafFoyu.findUnique({ where: { id }, include: { satirlar: { orderBy: [{ tarih: "asc" }, { sira: "asc" }] } } });
   if (!foy) notFound();
   const finans = await ekonomiDuzenleyebilirMi();
-  const sahip = silebilirMi(k.rol) || foy.kisiId === k.kullaniciId;
-  if (!sahip && !finans && foy.islemciId !== k.kullaniciId) notFound();
+  const sahip = finans || foy.kisiId === k.kullaniciId;
+  if (!sahip && foy.islemciId !== k.kullaniciId) notFound();
   const durum = await foyDurumu(foy, toplam(foy.satirlar));
   const satirlar: SatirKarti[] = foy.satirlar.map((s) => ({
     id: s.id,
@@ -30,6 +31,8 @@ export default async function FoyKartiSayfasi({ params }: { params: Promise<{ id
     siklik: s.siklik,
     isTuru: s.isTuru,
     dokum: Array.isArray(s.dokum) ? (s.dokum as { kalem: string; tutar: number; not: string | null }[]) : [],
+    anaTur: s.anaTur,
+    altTur: s.altTur,
     isKonusu: s.isKonusu,
     muvekkil: s.muvekkil,
     karsiTaraf: s.karsiTaraf,
@@ -51,11 +54,13 @@ export default async function FoyKartiSayfasi({ params }: { params: Promise<{ id
     prisma.ekranTercihi.findMany({ where: { sahip: k.kullaniciId, anahtar: { in: [GORUNUM_ANAHTARI, ISLEMCI_ANAHTARI] } } }),
     prisma.kullanici.findMany({ where: { aktifMi: true }, select: { id: true, adSoyad: true }, orderBy: { adSoyad: "asc" } }),
     prisma.masrafFoyu.findMany({
-      where: { kisiId: foy.kisiId, ...(sahip || finans ? {} : { islemciId: k.kullaniciId }) },
+      where: { kisiId: foy.kisiId, ...(sahip ? {} : { islemciId: k.kullaniciId }) },
       select: { id: true, donem: true, etiket: true, durum: true },
       orderBy: [{ donem: "asc" }, { olusturmaTarihi: "asc" }],
     }),
   ]);
+  const turler = (await secenekleriGetir("masraf_turu")).map((t) => ({ id: t.id, ad: t.etiket, ustId: t.ustId ?? null }));
+  const turDuzenleyici = await masrafTuruDuzenleyici();
   const tercih = (a: string) => tercihler.find((t) => t.anahtar === a)?.deger ?? null;
   const simdi = new Date();
   const bugunDonem = `${simdi.getFullYear()}-${String(simdi.getMonth() + 1).padStart(2, "0")}`;
@@ -72,6 +77,8 @@ export default async function FoyKartiSayfasi({ params }: { params: Promise<{ id
       />
       <FoyKartiEkrani
         donem={foy.donem}
+        turler={turler}
+        turDuzenleyici={turDuzenleyici}
         foy={{ id: foy.id, durum: foy.durum, kisiAdi: foy.kisiAdi, teslimAlan: foy.teslimAlan, teslimTarihi: foy.teslimTarihi?.toISOString() ?? null, teslimBaglanti: foy.teslimBaglanti, finansOnaylayan: foy.finansOnayZamani ? foy.finansOnaylayan : null, iz: (foy.iz as Iz) ?? [] }}
         satirlar={satirlar}
         durum={durum}
