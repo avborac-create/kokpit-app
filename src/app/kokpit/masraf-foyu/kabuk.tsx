@@ -3,6 +3,7 @@ import type { silebilirMi } from "@/core/auth/yetki";
 import { ekonomiDuzenleyebilirMi } from "@/core/auth/finans-yetki";
 import { prisma } from "@/core/db/prisma";
 import { KisiSekmeleri } from "./kisi-sekmeleri";
+import { Yazi } from "@/core/yazi-duzenleme/yazi-baglami";
 
 type Kullanan = { kullaniciId: string; adSoyad: string; rol: Parameters<typeof silebilirMi>[0] };
 
@@ -22,8 +23,8 @@ export async function Kabuk({ k, kisiId, sekme, harcamaYolu, avansGorur, childre
   return (
     <div className="pt-3">
       <div className="mb-2 flex items-baseline justify-between gap-2">
-        <h1 className="text-xl font-semibold tracking-tight text-white">Masraf Föyü</h1>
-        <Link href="/kokpit/masraf-foyu?tum=1" className="whitespace-nowrap text-xs text-white/50 underline hover:text-white">Eski föyler</Link>
+        <h1 className="text-xl font-semibold tracking-tight text-white"><Yazi k="masraf.baslik" v="Masraf Föyü" /></h1>
+        <Link href="/kokpit/masraf-foyu?tum=1" className="whitespace-nowrap text-xs text-white/50 underline hover:text-white"><Yazi k="masraf.eski" v="Eski föyler" /></Link>
       </div>
       <KisiSekmeleri kisiler={kisiler} acikId={kisiId} digerleri={yonetici ? hepsi.filter((x) => !gorunen.has(x.id)) : []} benimId={k.kullaniciId} benimAd={k.adSoyad} />
       <div className="rounded-xl bg-white/10 p-2 sm:p-3">
