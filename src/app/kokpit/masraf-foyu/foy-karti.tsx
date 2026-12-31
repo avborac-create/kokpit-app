@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { finansOnayi, gorunumSec, satirDuzelt, satirEkle, teslimEt, teslimiGeriAl, tekrarEdenleriGetir, type SatirGirdisi } from "./actions";
-import { aciklamadanTarih, AY_ADLARI, TL } from "./hesap";
+import { aciklamadanTarih, TL } from "./hesap";
 import { DUGME, DUGME_ANA, GIRDI, useEylem } from "./ortak";
 import { MasrafPaneli, yeniPanel, type PanelBaslangic } from "./masraf-paneli";
 import { SatirAyrintisi, trZaman } from "./satir-ayrintisi";
@@ -82,7 +82,7 @@ function SatirFormu({ ilk, kaydet, benzeriIcinKaydet, vazgec, bekliyor, turler, 
       <label className={ET}>Masraf çeşidi / açıklama (boşsa tür yazılır)<input value={g.aciklama} onChange={al("aciklama")} className={alan} /></label>
       <label className={ET}>Masraf sıklığı
         <select value={g.siklik ?? "TEK"} onChange={al("siklik")} className={alan}>
-          <option value="TEK" className="bg-slate-900">Tek seferlik</option>
+          <option value="TEK" className="bg-slate-900">Tek sefer</option>
           <option value="TEKRAR" className="bg-slate-900">Tekrar eden</option>
         </select>
       </label>
@@ -148,10 +148,10 @@ export function FoyKartiEkrani({ turler, turDuzenleyici, donem, foy, satirlar, d
   const sunuldu = foy.durum === "TESLIM";
   const gecerli = satirlar.filter((s) => !s.iptal);
   // Excel'de gunu yazili olmayan (aylik tekrar eden) kalemlerde foyun ayi gosterilir.
-  const ayKisa = `${AY_ADLARI[Number(donem.slice(5)) - 1].slice(0, 3)} ${donem.slice(2, 4)}`;
   const tarihYazisi = (s: SatirKarti) => {
     const t = s.tarih ?? aciklamadanTarih(s.aciklama);
-    return t ? gun(t) : ayKisa;
+    // Tek biçim: gg.aa.yy. Günü yazılı olmayan aylık kalemde gün yerine "--" yazılır.
+    return t ? `${t.slice(8, 10)}.${t.slice(5, 7)}.${t.slice(2, 4)}` : `--.${donem.slice(5, 7)}.${donem.slice(2, 4)}`;
   };
   // Gunu yazili olmayan aylik kalem, ayin basinda sayilir.
   const siraTarihi = (s: SatirKarti) => s.tarih ?? aciklamadanTarih(s.aciklama) ?? `${donem}-00`;
@@ -214,8 +214,6 @@ export function FoyKartiEkrani({ turler, turDuzenleyici, donem, foy, satirlar, d
         <p className="flex justify-between gap-2 px-3 py-2"><span className="text-white/60"><Yazi k="masraf.devreden" v="Devreden avans" /></span><b className={durum.devreden < 0 ? "text-red-300" : ""}>{TL(durum.devreden)}</b></p>
         <AvansDokumu toplamTutar={durum.alinan} avanslar={avanslar} />
         <p className="flex justify-between gap-2 px-3 py-2"><span className="text-white/60"><Yazi k="masraf.uzerinde" v="Üzerindeki avans" /></span><b className={durum.mevcut < 0 ? "text-red-300" : ""}>{TL(durum.mevcut)}</b></p>
-        <p className="flex justify-between gap-2 px-3 py-2"><span className="text-white/60"><Yazi k="masraf.toplam" v="Toplam harcama" /></span><b>{TL(durum.buFoy)}</b></p>
-        <p className="flex justify-between gap-2 bg-white/10 px-3 py-2"><span className="font-semibold"><Yazi k="masraf.sonrasi" v="Harcama sonrası avans" /></span><b className={durum.bakiye < 0 ? "text-red-300" : "text-emerald-300"}>{TL(durum.bakiye)}</b></p>
       </div>
 
       {!sunuldu && yetki.sahip && (
@@ -334,7 +332,7 @@ export function FoyKartiEkrani({ turler, turDuzenleyici, donem, foy, satirlar, d
                     {s.anaTur && !(s.anaTur === s.aciklama && !s.altTur) && <span className="block text-[11px] text-sky-300">{[s.anaTur, s.altTur].filter((x) => x && x !== s.aciklama).join(" › ")}</span>}
                     {s.aciklama}
                   </td>
-                  <td className={TD}>{s.siklik === "TEKRAR" ? "Tekrar eden" : s.siklik === "TEK" ? "Tek seferlik" : ""}</td>
+                  <td className={TD}>{s.siklik === "TEKRAR" ? "Tekrar eden" : s.siklik === "TEK" ? "Tek sefer" : ""}</td>
                   <td className={TD}>{s.isKonusu ?? turBul(s.isTuru)?.ad}</td>
                   <td className={TD}>{s.muvekkil}</td>
                   <td className={TD}>{s.karsiTaraf}</td>
@@ -349,6 +347,11 @@ export function FoyKartiEkrani({ turler, turDuzenleyici, donem, foy, satirlar, d
           </table>
         </div>
       )}
+      {/* Toplama çıkarma düzeni: üzerindeki avanstan harcama düşülür, kalan harcama sonrası avans olur. */}
+      <div className="mt-3 divide-y divide-white/10 overflow-hidden rounded-xl border border-white/10 text-sm">
+        <p className="flex justify-between gap-2 px-3 py-2"><span className="text-white/60">− <Yazi k="masraf.toplam" v="Toplam harcama" /></span><b>{TL(durum.buFoy)}</b></p>
+        <p className="flex justify-between gap-2 bg-white/10 px-3 py-2"><span className="font-semibold">= <Yazi k="masraf.sonrasi" v="Harcama sonrası avans" /></span><b className={durum.bakiye < 0 ? "text-red-300" : "text-emerald-300"}>{TL(durum.bakiye)}</b></p>
+      </div>
       {gorunum === "CEP" && gruplar((s) => (s.tarih ? new Date(s.tarih).toLocaleDateString("tr-TR", { day: "numeric", month: "long" }) : "Tarihsiz"))}
       {gorunum === "IS" && gruplar((s) => turBul(s.isTuru)?.ad ?? "Diğer")}
 
