@@ -3499,3 +3499,14 @@ model CizelgeHucresi {
   @@unique([cizelgeId, satirId, gun])
   @@map("cizelge_hucreleri")
 }
+
+// Sol menu kisisel duzeni ("Menü Düzeni" sürükle-bırak + kişisel klasörler).
+// anahtar = "VARSAYILAN" (yönetici standardı) ya da "K:<kullaniciId>" (kişisel). duzen = JSON.
+model MenuKisiselDuzen {
+  anahtar          String   @id
+  duzen            String
+  guncelleyenId    String?
+  guncellemeTarihi DateTime @updatedAt
+
+  @@map("menu_kisisel_duzenleri")
+}

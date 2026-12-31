@@ -9,6 +9,7 @@ import { kullaniciModulIzinleri } from "@/core/auth/modul-izni";
 import { silebilirMi } from "@/core/auth/yetki";
 import { islenmemisOneriSayisi } from "@/core/oneri/queries";
 import { hizliDosyalariGetir } from "@/core/hizli-dosya/queries";
+import { menuDuzeniniCoz, VARSAYILAN_MENU_DUZENI } from "@/core/menu/kisisel-duzen";
 import { KenarCubugu } from "./kenar-cubugu";
 import { UstBilgiRozeti } from "./ust-bilgi-rozeti";
 
@@ -33,8 +34,18 @@ export async function KenarCubuguVerisi() {
   const hizliDosyalar = kullanici ? await hizliDosyalariGetir(kullanici.kullaniciId) : [];
   const mesajSayisi = kullanici ? await okunmamisMesajSayisi(kullanici.kullaniciId) : 0;
 
+  const duzenSatirlari = await prisma.menuKisiselDuzen.findMany({
+    where: { anahtar: { in: ["VARSAYILAN", `K:${kullanici?.kullaniciId ?? "-"}`] } },
+  });
+  const atananVarsayilan = menuDuzeniniCoz(duzenSatirlari.find((d) => d.anahtar === "VARSAYILAN")?.duzen);
+  const kisisel = menuDuzeniniCoz(duzenSatirlari.find((d) => d.anahtar !== "VARSAYILAN")?.duzen);
+  const varsayilanDuzen = atananVarsayilan ?? VARSAYILAN_MENU_DUZENI;
+
   return (
     <KenarCubugu
+      menuKisiselDuzeni={kisisel ?? varsayilanDuzen}
+      kisiselDuzenVar={!!kisisel}
+      varsayilanAtanmis={!!atananVarsayilan}
       kullaniciRol={kullanici?.rol}
       buroRolu={kullanici?.buroRolu}
       ekIzinler={ekIzinler}
