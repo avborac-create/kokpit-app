@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { davaDosyalariniListele } from "@/modules/dava-dosyasi/lib/queries";
 import { Dugme } from "@/core/ui/button";
-import { birimAdiniKisalt } from "@/modules/dava-dosyasi/lib/birim-kisaltma";
+import { birimAdiniKisalt, useKisaltmaAyari } from "@/modules/dava-dosyasi/lib/birim-kisaltma";
 import { DavaDosyasiSilmeButonu } from "./dava-dosyasi-silme-butonu";
 
 type Dosya = Awaited<ReturnType<typeof davaDosyalariniListele>>[number];
@@ -217,6 +217,7 @@ export function DavaDosyalariTablosu({
   dosyalar: Dosya[];
   silmeYetkisiVar: boolean;
 }) {
+  useKisaltmaAyari(); // birim adı kısaltması açıksa ekranı yeniden çizer
   // Kalici siralama SADECE localStorage'da tutulur (useSyncExternalStore -
   // SSR'da ve ilk client render'inda hep null donup hydration uyumsuzlugu
   // engellenir, bkz. kenar-cubugu.tsx'teki ayni desen). Surukleme SIRASINDA

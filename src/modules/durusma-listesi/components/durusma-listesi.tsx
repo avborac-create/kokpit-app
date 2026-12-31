@@ -3,7 +3,7 @@
 import { Fragment, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { birimAdiniKisalt } from "@/modules/dava-dosyasi/lib/birim-kisaltma";
+import { birimAdiniKisalt, useKisaltmaAyari } from "@/modules/dava-dosyasi/lib/birim-kisaltma";
 import { durusmaEksiginiGoreveGonder, durusmaHazirligiGeriAl, durusmaHazirligiKaydet } from "../lib/actions";
 import { DILEKCE_GEREKSIZ, DILEKCE_TURLERI, eksikler, gunBasligi, sekilAdi, type Hazirlik, type Satir } from "../lib/ortak";
 
@@ -20,6 +20,7 @@ const secim = (on: boolean) =>
   `rounded-lg border px-3 py-1.5 text-sm ${on ? "border-transparent bg-[var(--accent)] text-white" : "border-white/15 text-white/70 hover:bg-white/10"}`;
 
 export function DurusmaListesi({ gunler, satirlar, kisiler, ekTurler }: Props) {
+  useKisaltmaAyari(); // birim adı kısaltması açıksa ekranı yeniden çizer
   const [acik, setAcik] = useState<string | null>(null);
   const adBul = (id: string | null) => kisiler.find((k) => k.id === id)?.ad ?? (id ? "Eski kullanıcı" : "");
 

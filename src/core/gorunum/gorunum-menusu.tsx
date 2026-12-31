@@ -19,6 +19,7 @@ import {
   type GorunumTercihi,
   type PuntoKademesi,
 } from "./sabitler";
+import { kisaltmaAyariniYaz, useKisaltmaAyari, VARSAYILAN_KISALTMALAR, kisaltmaUygula } from "@/modules/dava-dosyasi/lib/birim-kisaltma";
 import { useYaziDuzenleme } from "@/core/yazi-duzenleme/yazi-baglami";
 import { cookieGorunumunuOku, gorunumCookiesiniYaz, gorunumuUygula } from "./gorunum-uygulayici";
 
@@ -119,6 +120,8 @@ export function GorunumMenusu() {
           <Baslik className="mt-4">Yazı boyutu</Baslik>
           <PuntoSecici punto={tercih.punto} sec={(punto) => degistir({ punto })} />
 
+          <KisaltmaBolumu />
+
           {yazi?.yetkili && (
             <label className="mt-4 flex cursor-pointer items-center justify-between gap-3 border-t border-white/10 pt-3">
               <span>
@@ -199,6 +202,54 @@ function PuntoSecici({ punto, sec }: { punto: PuntoKademesi; sec: (p: PuntoKadem
         secili={hizli as SabitPunto}
         sec={(k) => sec(k)}
       />
+    </div>
+  );
+}
+
+// "Birim isimleri için kısaltma kullan" ayarı + "Kısaltma rehberi". Yalnız görünümü etkiler;
+// kayıtlı birim adlarına dokunmaz. Geri dönüş: kapatmak tam adı döndürür, "Varsayılana dön" rehberi sıfırlar.
+function KisaltmaBolumu() {
+  const ayar = useKisaltmaAyari();
+  const [tam, setTam] = useState("");
+  const [kisa, setKisa] = useState("");
+  const yaz = (yeni: Partial<typeof ayar>) => kisaltmaAyariniYaz({ ...ayar, ...yeni });
+  const girdi = "min-w-0 flex-1 rounded-lg border border-white/10 bg-transparent px-2 py-1 text-xs text-white outline-none focus:border-[var(--accent)]";
+  const ekle = () => {
+    if (!tam.trim() || !kisa.trim()) return;
+    yaz({ liste: [...ayar.liste, { tam: tam.trim(), kisa: kisa.trim() }] });
+    setTam("");
+    setKisa("");
+  };
+  return (
+    <div className="mt-4 border-t border-white/10 pt-3">
+      <label className="flex cursor-pointer items-center justify-between gap-3">
+        <span>
+          <span className="block text-sm text-white/90">Birim isimleri için kısaltma kullan</span>
+          <span className="block text-xs text-white/50">Kapalıyken birim adları tam görünür</span>
+        </span>
+        <input type="checkbox" checked={ayar.acik} onChange={(e) => yaz({ acik: e.target.checked })} className="h-5 w-5 accent-[var(--accent)]" />
+      </label>
+      <details className="mt-2">
+        <summary className="cursor-pointer text-xs text-[var(--link,#6db8ff)]">Kısaltma rehberi ({ayar.liste.length})</summary>
+        <div className="mt-2 space-y-1.5">
+          {ayar.liste.map((k, i) => (
+            <div key={i} className="flex items-center gap-1.5">
+              <input value={k.tam} aria-label="Tam ad" onChange={(e) => yaz({ liste: ayar.liste.map((x, j) => (j === i ? { ...x, tam: e.target.value } : x)) })} className={girdi} />
+              <span className="text-white/40">→</span>
+              <input value={k.kisa} aria-label="Kısaltma" onChange={(e) => yaz({ liste: ayar.liste.map((x, j) => (j === i ? { ...x, kisa: e.target.value } : x)) })} className={`${girdi} max-w-[5.5rem]`} />
+              <button type="button" aria-label="Kısaltmayı sil" title="Sil" onClick={() => yaz({ liste: ayar.liste.filter((_, j) => j !== i) })} className="rounded-full px-1.5 text-white/60 hover:bg-white/10 hover:text-white">✕</button>
+            </div>
+          ))}
+          <div className="flex items-center gap-1.5">
+            <input value={tam} onChange={(e) => setTam(e.target.value)} placeholder="Tam ad" aria-label="Yeni tam ad" className={girdi} />
+            <span className="text-white/40">→</span>
+            <input value={kisa} onChange={(e) => setKisa(e.target.value)} onKeyDown={(e) => e.key === "Enter" && ekle()} placeholder="Kısaltma" aria-label="Yeni kısaltma" className={`${girdi} max-w-[5.5rem]`} />
+            <button type="button" onClick={ekle} className="rounded-full border border-white/10 px-2 py-0.5 text-xs text-white/80 hover:bg-white/[0.06]">Ekle</button>
+          </div>
+          <p className="text-xs text-white/50">Örnek: {kisaltmaUygula("İstanbul 16. İdare Mahkemesi", { acik: true, liste: ayar.liste })}</p>
+          <button type="button" onClick={() => yaz({ liste: VARSAYILAN_KISALTMALAR })} className="text-xs text-white/60 underline hover:text-white">Varsayılana dön</button>
+        </div>
+      </details>
     </div>
   );
 }

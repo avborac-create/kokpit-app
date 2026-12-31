@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import type { CmkDurumSecenegi } from "@/modules/cmk-dosyalari/lib/sabitler";
-import { birimAdiniKisalt } from "@/modules/dava-dosyasi/lib/birim-kisaltma";
+import { birimAdiniKisalt, useKisaltmaAyari } from "@/modules/dava-dosyasi/lib/birim-kisaltma";
 import { CMKDurumSecici } from "@/modules/cmk-dosyalari/components/cmk-durum-secici";
 
 export type CMKSatiri = {
@@ -115,6 +115,7 @@ function durusmayaGoreSirala(satirlar: CMKSatiri[], sira: DurusmaSirasi, simdi: 
 }
 
 export function CMKDosyalarTablosu({ satirlar: gelenSatirlar, simdiMs, durumKodlari, asamalar }: { satirlar: CMKSatiri[]; simdiMs: number; durumKodlari: CmkDurumSecenegi[]; asamalar: CmkDurumSecenegi[] }) {
+  useKisaltmaAyari(); // birim adı kısaltması açıksa ekranı yeniden çizer
   const router = useRouter();
   const [aktifId, setAktifId] = useState<string | null>(null);
   const [sira, setSira] = useState<DurusmaSirasi>("yakin");
