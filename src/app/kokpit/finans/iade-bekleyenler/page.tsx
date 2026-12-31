@@ -48,7 +48,7 @@ export default async function IadeBekleyenlerSayfasi() {
       <h1 className="mb-1 mt-1 text-2xl font-semibold tracking-tight text-white">İadesi Bekleyen Tutarlar</h1>
       <p className="mb-5 max-w-2xl text-sm text-white/50">
         Dosyalarda artan ve müvekkile geri ödenmesi gereken paralar (103 - İade Edilecek Tutarlar). Parayı gönderince dosyanın Ekonomi sekmesinde
-        109 hesabına <b>İade Edildi</b> kaydı girin; satır buradan düşer.
+        103 hesabına <b>İade Edildi</b> kaydı girin; satır buradan düşer.
       </p>
 
       <div className="mb-6 grid gap-3 sm:grid-cols-2">
