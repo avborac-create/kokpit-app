@@ -55,6 +55,7 @@ export async function secenekDegeriEkle(listeId: string, formData: FormData) {
   });
 
   const ustId = String(formData.get("ustId") ?? "").trim() || null;
+  await ikiKademeDenetle(null, ustId);
 
   await prisma.secenekDegeri.create({
     data: {
@@ -68,6 +69,16 @@ export async function secenekDegeriEkle(listeId: string, formData: FormData) {
 
   revalidatePath(AYARLAR_YOLU);
   updateTag("secenek-listeleri");
+}
+
+// Harcama tipleri gibi iki kademeli listelerde (Ana tip > Alt tip) üçüncü kademe oluşmasın:
+// üst seçilecekse kendisi bir alt değer olamaz, altı olan değer başkasının altına konamaz.
+async function ikiKademeDenetle(id: string | null, ustId: string | null) {
+  if (!ustId) return;
+  const ust = await prisma.secenekDegeri.findUnique({ where: { id: ustId }, select: { ustId: true, liste: { select: { anahtar: true } } } });
+  if (ust?.liste.anahtar !== "masraf_turu") return;
+  if (ust.ustId) throw new Error("Alt tipin altına yeni kademe eklenemez; önce ana tipi seçin.");
+  if (id && (await prisma.secenekDegeri.count({ where: { ustId: id } })) > 0) throw new Error("Altında tip olan bir ana tip başka bir ana tipin altına taşınamaz.");
 }
 
 // Dosya formundaki yerinde duzenleme paneli icin: liste anahtariyla ekler.
@@ -84,6 +95,7 @@ export async function secenekDegeriEkleAnahtarla(listeAnahtari: string, etiket: 
 // Bir degerin bagli oldugu ust degeri (ör. konunun hukuk dali) degistirir; null = hicbir dala bagli degil.
 export async function secenekDegeriUstDegistir(id: string, ustId: string | null) {
   await yetkiKontrolEt();
+  await ikiKademeDenetle(id, ustId);
   await prisma.secenekDegeri.update({ where: { id }, data: { ustId } });
   revalidatePath(AYARLAR_YOLU);
   updateTag("secenek-listeleri");
@@ -143,6 +155,26 @@ export async function secenekDegeriSiraDegistir(id: string, yon: "yukari" | "asa
     prisma.secenekDegeri.update({ where: { id: komsu.id }, data: { siraNo: deger.siraNo } }),
   ]);
 
+  revalidatePath(AYARLAR_YOLU);
+  updateTag("secenek-listeleri");
+}
+
+// Kodda sabit olan bir listeyi ilk duzenlemede veritabanina kurar (yalniz eksikse; var olana dokunmaz).
+export async function secenekListesiniHazirla(listeAnahtari: string, ad: string, etiketler: string[]) {
+  await yetkiKontrolEt();
+  const temiz = etiketler.map((e) => e.trim()).filter(Boolean).slice(0, 100);
+  const mevcut = await prisma.secenekListesi.findUnique({ where: { anahtar: listeAnahtari }, include: { _count: { select: { degerler: true } } } });
+  if (mevcut && mevcut._count.degerler > 0) return;
+  const liste = mevcut ?? (await prisma.secenekListesi.create({ data: { anahtar: listeAnahtari, ad } }));
+  const kullanilan = new Set<string>();
+  await prisma.secenekDegeri.createMany({
+    data: temiz.map((etiket, i) => {
+      let kod = etiketiKoduDonustur(etiket);
+      while (kullanilan.has(kod)) kod += "_";
+      kullanilan.add(kod);
+      return { listeId: liste.id, kod, etiket, siraNo: i };
+    }),
+  });
   revalidatePath(AYARLAR_YOLU);
   updateTag("secenek-listeleri");
 }

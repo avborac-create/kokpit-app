@@ -8,7 +8,7 @@ import { mecraAdi } from "./sabitler";
 export type AvansSatiri = { id: string; tur: string; tarih: string; tutar: number; mecra: string | null; aciklama: string | null };
 
 // Alinan avans toplami; dokununca tarih, mecra ve tutar dokumu acilir.
-export function AvansDokumu({ toplamTutar, avanslar, baslik = "Alınan avans" }: { toplamTutar: number; avanslar: AvansSatiri[]; baslik?: string }) {
+export function AvansDokumu({ toplamTutar, avanslar, baslik = "Alınan avans", onceki }: { toplamTutar: number; avanslar: AvansSatiri[]; baslik?: string; onceki?: number }) {
   const [acik, setAcik] = useState(false);
   const ad = (a: AvansSatiri) => (a.tur === "ACILIS" ? "Açılış / düzeltme" : mecraAdi(a.mecra));
   const mecralar = new Map<string, number>();
@@ -31,6 +31,7 @@ export function AvansDokumu({ toplamTutar, avanslar, baslik = "Alınan avans" }:
               <span className="whitespace-nowrap">{TL(a.tutar)}</span>
             </p>
           ))}
+          {onceki != null && <p className="mt-1 flex justify-between gap-2 border-t border-white/10 pt-1 text-white/60"><span>Önceki föylerin harcaması</span><span className="whitespace-nowrap">{TL(onceki)}</span></p>}
           {avanslar.length === 0 && <p className="text-white/45">Avans kaydı yok.</p>}
           <Link href="/kokpit/masraf-foyu/avanslar" className="mt-1 inline-block underline">Avans ekle / düzelt (Avans Defteri) →</Link>
         </div>

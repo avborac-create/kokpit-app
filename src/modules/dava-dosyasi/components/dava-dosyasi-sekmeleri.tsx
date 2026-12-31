@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { Yazi, yaziAnahtari } from "@/core/yazi-duzenleme/yazi-baglami";
 import { Fragment, useEffect, useRef, useState } from "react";
 
-export type DosyaSekmesi = "genel" | "evrak" | "gorevler" | "tebligat" | "notlar" | "ekonomi" | "harcamalar" | "receteler";
+export type DosyaSekmesi = "genel" | "evrak" | "gorevler" | "tebligat" | "notlar" | "ekonomi" | "harcamalar" | "receteler" | "smm";
 
 // Sayfanin ustunde sekme cubugu (BMW stili: keskin bloklar, aktif sekme dolgulu ve altinda kirmizi serit);
 // sekmeler searchParams (?sekme=) ile calisir. Dort kisa baslik tek satira sigar, yana kayma olmaz.
@@ -26,6 +27,7 @@ export function DavaDosyasiSekmeleri({ dosyaId, aktif, kimlik, taraflar, eylemle
     { anahtar: "tebligat", etiket: "Tebligatlar" },
     { anahtar: "notlar", etiket: "Notlar" },
     { anahtar: "receteler", etiket: "Reçeteler" },
+    { anahtar: "smm", etiket: "SMM Hesapları" },
     { anahtar: "ekonomi", etiket: "Dosya Ekonomisi" },
     { anahtar: "harcamalar", etiket: "Harcamalar" },
   ];
@@ -66,7 +68,7 @@ export function DavaDosyasiSekmeleri({ dosyaId, aktif, kimlik, taraflar, eylemle
             <Fragment key={sekme.anahtar}>
               {sira > 0 && <Ayrac />}
               <div role="tab" aria-selected={aktifMi} ref={aktifMi ? aktifSekme : undefined} className={siniflar}>
-                {sekme.etiket}
+                <Yazi k={yaziAnahtari("sekme", sekme.etiket)} v={sekme.etiket} />
               </div>
             </Fragment>
           );
@@ -81,7 +83,7 @@ export function DavaDosyasiSekmeleri({ dosyaId, aktif, kimlik, taraflar, eylemle
             href={sekme.anahtar === "genel" ? `/kokpit/dava-dosyalari/${dosyaId}` : `/kokpit/dava-dosyalari/${dosyaId}?sekme=${sekme.anahtar}`}
             className={siniflar}
           >
-            {sekme.etiket}
+            <Yazi k={yaziAnahtari("sekme", sekme.etiket)} v={sekme.etiket} />
           </Link>
           </Fragment>
         );

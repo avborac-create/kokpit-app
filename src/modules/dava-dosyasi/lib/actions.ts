@@ -5,6 +5,7 @@ import { zorunluGorevleriniEsitle, zorunluIlerlemeHatasi } from "@/modules/dava-
 import { hesapIdAl } from "@/core/hesap/hesaplar";
 import { dekontGoreviniEsitle, harcamaGorevleriniKapat, izSatiri, karsiKararGoreviniEsitle, karsiTahsilAl } from "@/modules/dava-dosyasi/lib/harcama-takip";
 import { asamaKisaltmasi, asamaMi } from "@/modules/dava-dosyasi/lib/odeme-asamasi";
+import { regulasyonluMasrafEngeli } from "@/modules/dava-dosyasi/lib/acilis-paketi";
 import { turAl, YOK_ADI } from "@/modules/dava-dosyasi/lib/harcama-turu";
 import { silmeSifresiniDogrula } from "@/core/auth/silme-dogrulama";
 import { revalidatePath, updateTag } from "next/cache";
@@ -22,6 +23,7 @@ import { EK_NUMARA_ANAHTARI, ekNumaralariniOku, ekNumaraHatasi } from "./ek-numa
 import { ekNumaralariniYaz } from "./ek-numaralar-yaz";
 import { birimKatalogHatasi } from "./adli-birim";
 import { KISA_UNVAN_UYARISI, unvanKisaMi } from "@/core/unvan/unvan-kontrol";
+import { musterileriListele } from "@/modules/musteri/lib/queries";
 import { unvanGoreviOlustur } from "@/core/unvan/unvan-gorevi";
 
 function metinYaAlNull(formData: FormData, alan: string): string | null {
@@ -719,6 +721,88 @@ export async function muvekkilSifatiniAyarla(dosyaId: string, secimId: string, y
   revalidatePath("/kokpit/dava-dosyalari");
 }
 
+// Dosya Kapağı'ndan yalnız karşı tarafların yerinde düzenlenmesi (ana formla aynı çözümleme).
+// Kaldırılan karşı tarafın kaydı silinmez, yalnız bu dosyayla bağı kalkar.
+export async function dosyaKarsiTaraflariniAyarla(dosyaId: string, formData: FormData): Promise<{ hata?: string; onceki?: string[] }> {
+  try {
+    if (!(await mevcutKullanici())) throw new Error("Bu işlem için yetkiniz yok.");
+    const dosya = await prisma.davaDosyasi.findUniqueOrThrow({
+      where: { id: dosyaId },
+      select: { muvekkiller: { select: { musteriId: true } }, karsiTaraflar: { select: { karsiTarafId: true } } },
+    });
+    if (formData.has("yeniKarsiTarafAdlari") && dosya.muvekkiller.length === 0) {
+      throw new Error("Yeni karşı taraf eklemek için önce dosyaya müvekkil bağlayın.");
+    }
+    const idler = await karsiTarafIdleriniCozumle(formData, dosya.muvekkiller.map((m) => m.musteriId));
+    await prisma.$transaction(async (tx) => {
+      await tx.dosyaKarsiTarafi.deleteMany({ where: { dosyaId, karsiTarafId: { notIn: idler } } });
+      for (const karsiTarafId of idler) {
+        await tx.dosyaKarsiTarafi.upsert({
+          where: { dosyaId_karsiTarafId: { dosyaId, karsiTarafId } },
+          update: {},
+          create: { dosyaId, karsiTarafId },
+        });
+      }
+      await tx.davaDosyasi.update({ where: { id: dosyaId }, data: { surum: { increment: 1 } } });
+    });
+    revalidatePath("/kokpit/dava-dosyalari");
+    revalidatePath(`/kokpit/dava-dosyalari/${dosyaId}`);
+    return { onceki: dosya.karsiTaraflar.map((k) => k.karsiTarafId) };
+  } catch (e) {
+    return { hata: e instanceof Error ? e.message : "Kaydedilemedi." };
+  }
+}
+
+// Dosya Kapağı'ndan yalnız müvekkillerin yerinde değiştirilmesi.
+// Dosyada para kaydı varsa mevcut müvekkil çıkarılamaz: kayıtlar sahipsiz kalır ya da başka müvekkile kayar.
+export async function dosyaMuvekkilleriniAyarla(dosyaId: string, musteriIdleri: string[]): Promise<{ hata?: string; onceki?: string[] }> {
+  try {
+    if (!(await mevcutKullanici())) throw new Error("Bu işlem için yetkiniz yok.");
+    const idler = [...new Set(musteriIdleri.filter(Boolean))];
+    const dosya = await prisma.davaDosyasi.findUniqueOrThrow({
+      where: { id: dosyaId },
+      select: {
+        muvekkiller: { select: { musteriId: true } },
+        cmkEki: { select: { muvekkilAdi: true } },
+        _count: {
+          select: {
+            cariHareketleri: true, masraflar: true, paraGirisleri: true, paraTrafigiKayitlari: true,
+            cariTahakkuklari: true, cariDagitimlari: true, paraTrafigiDagitimlari: true,
+            anlasmalar: true, karsiTarafAlacaklari: true, finansHareketleri: true,
+          },
+        },
+      },
+    });
+    if (idler.length === 0 && !dosya.cmkEki) throw new Error("En az bir müvekkil seçilmelidir.");
+    const onceki = dosya.muvekkiller.map((m) => m.musteriId);
+    if (onceki.some((id) => !idler.includes(id)) && Object.values(dosya._count).some((n) => n > 0)) {
+      throw new Error("Bu dosyada para kaydı var; mevcut müvekkil buradan çıkarılamaz. Yeni müvekkil ekleyebilirsiniz.");
+    }
+    await prisma.$transaction(async (tx) => {
+      await tx.dosyaMuvekkili.deleteMany({ where: { dosyaId, musteriId: { notIn: idler } } });
+      for (const musteriId of idler) {
+        await tx.dosyaMuvekkili.upsert({
+          where: { dosyaId_musteriId: { dosyaId, musteriId } },
+          update: {},
+          create: { dosyaId, musteriId },
+        });
+      }
+      await tx.davaDosyasi.update({ where: { id: dosyaId }, data: { surum: { increment: 1 } } });
+    });
+    revalidatePath("/kokpit/dava-dosyalari");
+    revalidatePath(`/kokpit/dava-dosyalari/${dosyaId}`);
+    return { onceki };
+  } catch (e) {
+    return { hata: e instanceof Error ? e.message : "Kaydedilemedi." };
+  }
+}
+
+// Seçim listesi yalnız düzenleme açılınca yüklenir.
+export async function muvekkilSecenekleriGetir(): Promise<{ id: string; adSoyadUnvan: string }[]> {
+  if (!(await mevcutKullanici())) throw new Error("Bu işlem için yetkiniz yok.");
+  return (await musterileriListele()).map((m) => ({ id: m.id, adSoyadUnvan: m.adSoyadUnvan }));
+}
+
 export async function dosyaAlanlariniGuncelle(dosyaId: string, degerler: Record<string, string>) {
   const kullanici = await mevcutKullanici();
   if (!kullanici) throw new Error("Bu işlem için yetkiniz yok.");
@@ -1074,6 +1158,7 @@ export async function dosyaMasrafiGuncelle(dosyaId: string, masrafId: string, fo
     throw new Error("Tarih, cari kod, tür, açıklama ve tutar alanları zorunludur.");
   }
 
+  await regulasyonluMasrafEngeli(masrafId);
   await prisma.dosyaMasrafi.update({
     where: { id: masrafId },
     data: {
@@ -1103,6 +1188,7 @@ export async function dosyaMasrafiGuncelle(dosyaId: string, masrafId: string, fo
 // Listeden tek tikla "kime yansitilsin" degistirme (Muvekkil / Buro / Borclu).
 export async function dosyaMasrafiYansitmaDegistir(id: string, dosyaId: string, hedef: MasrafYansitmaHedefi) {
   if (!GECERLI_YANSITMA_HEDEFLERI.includes(hedef)) throw new Error("Geçerli bir yansıtma hedefi seçin.");
+  await regulasyonluMasrafEngeli(id);
   const kim = (await mevcutKullanici())?.adSoyad ?? "?";
   await prisma.dosyaMasrafi.update({
     where: { id },
@@ -1189,6 +1275,7 @@ export async function dosyaMasrafiSil(id: string, dosyaId: string, sifre?: strin
   await silmeSifresiniDogrula(sifre);
   await ekonomiYetkisiniDogrula();
 
+  await regulasyonluMasrafEngeli(id);
   await prisma.dosyaMasrafi.delete({ where: { id } });
   await harcamaGorevleriniKapat(id);
   revalidatePath(`/kokpit/dava-dosyalari/${dosyaId}`);
@@ -1357,6 +1444,7 @@ export async function karsiTarafAlacagiSil(id: string, dosyaId: string, sifre?: 
 // dahil edilmez (cariHesapOzetiHesapla'nin masrafWhere'i durumu
 // "iptal_edildi" olanlari disliyor).
 export async function dosyaMasrafiDurumDegistir(id: string, dosyaId: string, durumKodu: "odendi" | "iptal_edildi") {
+  await regulasyonluMasrafEngeli(id);
   const durum = await prisma.secenekDegeri.findFirst({
     where: { kod: durumKodu, liste: { anahtar: "masraf_durumu" } },
   });

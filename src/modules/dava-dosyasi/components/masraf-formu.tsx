@@ -94,6 +94,21 @@ export async function MasrafFormu({
     </Alan>
   );
 
+  // Para normalde büro hesabından çıkar: hesap sorulmaz, varsayılan hesap yazılır. İstisna için kapalı satır;
+  // kayıtta başka bir hesap seçiliyse açık gelir.
+  const varsayilanHesapId = (hesaplar.find((h) => h.varsayilanMi) ?? hesaplar[0])?.id;
+  const hesapAlani = (baslik: string) => (
+    <details className="col-span-1 basis-full sm:col-span-2 md:col-span-4" open={Boolean(duzenlemeVerisi?.hesapId && duzenlemeVerisi.hesapId !== varsayilanHesapId)}>
+      <summary className="cursor-pointer text-xs text-white/55">{baslik}</summary>
+      <div className="mt-2 max-w-sm">
+        <Alan>
+          <Etiket htmlFor={`${idOnEki}hesapId`}>Paranın çıktığı hesap</Etiket>
+          <HesapSecici id={`${idOnEki}hesapId`} hesaplar={hesaplar} defaultValue={duzenlemeVerisi?.hesapId} />
+        </Alan>
+      </div>
+    </details>
+  );
+
   if (satir) {
     const cariKod = cariKodlar.find((k) => k.kod === varsayilanCariKod) ?? cariKodlar[0];
     return (
@@ -110,12 +125,6 @@ export async function MasrafFormu({
           </Alan>
         </div>
         <GonderButonu>Para Çıkışı Ekle</GonderButonu>
-        <div className="w-64">
-          <Alan>
-            <Etiket htmlFor={`${idOnEki}hesapId`}>Parayı kim ödedi? (hesap)</Etiket>
-            <HesapSecici id={`${idOnEki}hesapId`} hesaplar={hesaplar} />
-          </Alan>
-        </div>
         <div className="basis-full">
           <MasrafYansitmaSecici idOnEki={idOnEki} zorunlu varsayilanHedef="MUVEKKIL" karsiTaraflar={karsiTaraflar} />
         </div>
@@ -133,6 +142,7 @@ export async function MasrafFormu({
             </Alan>
           </div>
         </details>
+        {hesapAlani("Büro dışı biri cebinden ödediyse")}
         <div className="basis-full">
           <TarihTeyitKutusu />
         </div>
@@ -141,7 +151,7 @@ export async function MasrafFormu({
   }
 
   return (
-    <HataliForm action={action} className={kompakt ? "flex w-full min-w-0 flex-col gap-1 [&>*]:min-w-0 [&_.col-span-1]:w-full" : "glass grid grid-cols-1 gap-3 rounded-2xl p-4 sm:grid-cols-2 md:grid-cols-4"}>
+    <HataliForm action={action} className={kompakt ? "flex w-full min-w-0 flex-col gap-1 [&>*]:min-w-0 [&_.col-span-1]:w-full" : "glass flex w-full max-w-2xl flex-col gap-3 rounded-2xl p-4 [&>*]:min-w-0"}>
       {dosyaSecimi?.sabitDosyaId && <input type="hidden" name="dosyaId" value={dosyaSecimi.sabitDosyaId} />}
       {dosyaSecimi && !dosyaSecimi.sabitDosyaId && (
         <Alan>
@@ -181,7 +191,7 @@ export async function MasrafFormu({
         turDuzenleyici={turDuzenleyici}
         idOnEki={idOnEki}
       />
-      {!sade && (
+      {(
         <>
           <MasrafYansitmaSecici
             idOnEki={idOnEki}
@@ -190,10 +200,7 @@ export async function MasrafFormu({
             varsayilanKarsiTarafId={duzenlemeVerisi?.karsiTarafId}
             varsayilanKarsiTahsil={duzenlemeVerisi ? (duzenlemeVerisi.karsiTahsil ?? null) : undefined}
           />
-          <Alan>
-            <Etiket htmlFor={`${idOnEki}hesapId`}>Masraf hangi hesaptan çıktı?</Etiket>
-            <HesapSecici id={`${idOnEki}hesapId`} hesaplar={hesaplar} defaultValue={duzenlemeVerisi?.hesapId} />
-          </Alan>
+          {!sade && hesapAlani("Büro dışı biri cebinden ödediyse")}
         </>
       )}
       {!sade && mecraAlani}
@@ -204,8 +211,19 @@ export async function MasrafFormu({
           <MetinAlani id={`${idOnEki}aciklama`} name="aciklama" rows={sade ? 1 : 2} required={duzenlemeVerisi?.turElle !== "Açıklama yok"} defaultValue={duzenlemeVerisi?.aciklama ?? ""} />
         </Alan>
       </div>
+      {sade && (
+        <>
+          <details className="col-span-1" open={false}>
+            <summary className="cursor-pointer text-xs text-white/55">Ayrıntılar: mecra, personel (isteğe bağlı)</summary>
+            <div className="mt-2 flex flex-col gap-3">{mecraAlani}{personelAlani}</div>
+          </details>
+          <label className="flex items-center gap-2 text-sm text-white/70">
+            <input type="checkbox" name="dekontBekleniyor" value="1" /> Dekont sonra eklenecek (görev açılır, dekont yüklenince kapanır)
+          </label>
+        </>
+      )}
       <div className="col-span-1 sm:col-span-2 md:col-span-4">
-        <GonderButonu>{duzenlemeVerisi ? "Para Çıkışını Güncelle" : sade ? "Masraf Ekle" : "Para Çıkışı Ekle"}</GonderButonu>
+        <GonderButonu>{duzenlemeVerisi ? "Para Çıkışını Güncelle" : sade ? "Harcama Ekle" : "Para Çıkışı Ekle"}</GonderButonu>
       </div>
     </HataliForm>
   );

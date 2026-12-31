@@ -4,8 +4,8 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Alan, Etiket, Girdi, Secim } from "@/core/ui/form";
 import { Dugme } from "@/core/ui/button";
-import { talepDuzelt, talepOlustur } from "../lib/actions";
-import { KALEM_ONERILERI, tlYaz, toplamHesapla, type TalepGirdisi, type TalepKalemiGirdisi } from "../lib/ortak";
+import { gonderildiIsaretle, talepDuzelt, talepOlustur } from "../lib/actions";
+import { KALEM_ONERILERI, YOL_SECENEKLERI, tlYaz, toplamHesapla, type TalepGirdisi, type TalepKalemiGirdisi } from "../lib/ortak";
 
 export type HesapSecenegi = { id: string; etiket: string; metin: string };
 
@@ -16,11 +16,17 @@ export function TalepFormu({
   musteriId,
   musteriAdi,
   hesaplar,
+  kullanicilar,
+  irtibatlar,
+  varsayilanIsteyenId,
   duzeltilecek,
 }: {
   musteriId: string;
   musteriAdi: string;
   hesaplar: HesapSecenegi[];
+  kullanicilar: { id: string; ad: string }[];
+  irtibatlar: string[];
+  varsayilanIsteyenId: string;
   duzeltilecek?: { id: string; deger: Omit<TalepGirdisi, "musteriId"> };
 }) {
   const router = useRouter();
@@ -29,6 +35,12 @@ export function TalepFormu({
   const [tarih, setTarih] = useState(duzeltilecek?.deger.talepTarihi ?? new Date().toISOString().slice(0, 10));
   const [karsiTaraf, setKarsiTaraf] = useState(duzeltilecek?.deger.karsiTaraf ?? "");
   const [konu, setKonu] = useState(duzeltilecek?.deger.konu ?? "");
+  const [istenenKisi, setIstenenKisi] = useState(duzeltilecek?.deger.istenenKisi ?? "");
+  const [isteyenId, setIsteyenId] = useState(duzeltilecek?.deger.isteyenId || varsayilanIsteyenId);
+  const [zatenGonderildi, setZatenGonderildi] = useState(false);
+  const [gTarih, setGTarih] = useState(new Date().toISOString().slice(0, 10));
+  const [yol, setYol] = useState<string>("WhatsApp");
+  const [hTarih, setHTarih] = useState(() => { const d = new Date(); d.setDate(d.getDate() + 3); return d.toISOString().slice(0, 10); });
   const [hesapMetni, setHesapMetni] = useState(duzeltilecek?.deger.hesapMetni ?? hesaplar[0]?.metin ?? "");
   const [kalemler, setKalemler] = useState<TalepKalemiGirdisi[]>(duzeltilecek?.deger.kalemler.length ? duzeltilecek.deger.kalemler : [bos()]);
 
@@ -37,10 +49,11 @@ export function TalepFormu({
 
   function kaydet() {
     setHata("");
-    const girdi: TalepGirdisi = { musteriId, talepTarihi: tarih, karsiTaraf, konu, hesapMetni, kalemler };
+    const girdi: TalepGirdisi = { musteriId, talepTarihi: tarih, karsiTaraf, konu, hesapMetni, istenenKisi, isteyenId, kalemler };
     basla(async () => {
       try {
         const id = duzeltilecek ? (await talepDuzelt(duzeltilecek.id, girdi), duzeltilecek.id) : await talepOlustur(girdi);
+        if (!duzeltilecek && zatenGonderildi) await gonderildiIsaretle(id, gTarih, yol, hTarih || null);
         router.push(`/kokpit/odeme-talebi/${id}`);
         router.refresh();
       } catch (e) {
@@ -55,6 +68,19 @@ export function TalepFormu({
         <Alan><Etiket>Müvekkil</Etiket><Girdi value={musteriAdi} readOnly /></Alan>
         <Alan><Etiket htmlFor="ot-tarih">Talep tarihi</Etiket><Girdi id="ot-tarih" type="date" value={tarih} onChange={(e) => setTarih(e.target.value)} /></Alan>
         <Alan><Etiket htmlFor="ot-karsi">Karşı taraf(lar)</Etiket><Girdi id="ot-karsi" value={karsiTaraf} onChange={(e) => setKarsiTaraf(e.target.value)} placeholder="Birden fazlaysa virgülle ayırın" /></Alan>
+      </div>
+      <div className="grid gap-x-4 sm:grid-cols-2">
+        <Alan>
+          <Etiket htmlFor="ot-kisi">Kimden istendi (müvekkil adına ilgilenen kişi)</Etiket>
+          <Girdi id="ot-kisi" list="ot-irtibat" value={istenenKisi} onChange={(e) => setIstenenKisi(e.target.value)} placeholder="Ör. müvekkilin yetkilisi ya da muhasebe sorumlusu" />
+          <datalist id="ot-irtibat">{irtibatlar.map((x) => <option key={x} value={x} />)}</datalist>
+        </Alan>
+        <Alan>
+          <Etiket htmlFor="ot-isteyen">Kim istiyor (büro)</Etiket>
+          <Secim id="ot-isteyen" value={isteyenId} onChange={(e) => setIsteyenId(e.target.value)}>
+            {kullanicilar.map((k) => <option key={k.id} value={k.id}>{k.ad}</option>)}
+          </Secim>
+        </Alan>
       </div>
       <div className="grid gap-x-4 sm:grid-cols-2">
         <Alan><Etiket htmlFor="ot-konu">Konu (dekont açıklamasına da gider)</Etiket><Girdi id="ot-konu" value={konu} onChange={(e) => setKonu(e.target.value)} placeholder="Ör. 108.000 TL bedelli çekin karşılıksız çek dava masrafı" /></Alan>
@@ -106,6 +132,21 @@ export function TalepFormu({
         <p className="text-sm text-white/70">YEKÜN: <b className="text-base text-white">{tlYaz(yekun)} ₺</b></p>
       </div>
 
+      {!duzeltilecek && (
+        <div className="mt-4 rounded-xl border border-white/10 p-3">
+          <label className="flex items-center gap-2 text-sm text-white/80">
+            <input type="checkbox" checked={zatenGonderildi} onChange={(e) => setZatenGonderildi(e.target.checked)} />
+            Müvekkile zaten gönderdim (geçmiş kaydı)
+          </label>
+          {zatenGonderildi && (
+            <div className="mt-2 grid gap-x-4 sm:grid-cols-3">
+              <Alan><Etiket htmlFor="ot-g-tarih">Gönderim tarihi</Etiket><Girdi id="ot-g-tarih" type="date" value={gTarih} onChange={(e) => setGTarih(e.target.value)} /></Alan>
+              <Alan><Etiket htmlFor="ot-yol">Yol</Etiket><Secim id="ot-yol" value={yol} onChange={(e) => setYol(e.target.value)}>{YOL_SECENEKLERI.map((y) => <option key={y}>{y}</option>)}</Secim></Alan>
+              <Alan><Etiket htmlFor="ot-h-tarih">Hatırlatma günü</Etiket><Girdi id="ot-h-tarih" type="date" value={hTarih} onChange={(e) => setHTarih(e.target.value)} /></Alan>
+            </div>
+          )}
+        </div>
+      )}
       {hata && <p className="mt-3 text-sm text-[#ff7a70]">{hata}</p>}
       <div className="mt-4 flex justify-end gap-2">
         <Dugme type="button" varyant="ikincil" onClick={() => router.back()}>Vazgeç</Dugme>

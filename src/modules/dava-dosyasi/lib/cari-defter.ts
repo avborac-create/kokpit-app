@@ -48,7 +48,7 @@ export async function muvekkilDefteri(dosyaId: string): Promise<DefterSatiri[]> 
     }),
     prisma.dosyaMasrafi.findMany({
       where: { dosyaId, yansitmaHedefi: "MUVEKKIL" },
-      include: { tur: true },
+      include: { tur: { include: { ust: true } } },
     }),
     prisma.dosyaAvansAktarimi.findMany({
       where: { hedefDosyaId: dosyaId },
@@ -148,7 +148,7 @@ export async function adliyeDefteri(dosyaId: string): Promise<DefterSatiri[]> {
 export async function borcluDefteri(dosyaId: string): Promise<DefterSatiri[]> {
   const [alacaklar, masraflar] = await Promise.all([
     prisma.karsiTarafAlacagi.findMany({ where: { dosyaId } }),
-    prisma.dosyaMasrafi.findMany({ where: { dosyaId, yansitmaHedefi: "BORCLU" }, include: { tur: true } }),
+    prisma.dosyaMasrafi.findMany({ where: { dosyaId, yansitmaHedefi: "BORCLU" }, include: { tur: { include: { ust: true } } } }),
   ]);
   const satirlar: DefterSatiri[] = [];
   for (const a of alacaklar) {

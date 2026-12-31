@@ -15,6 +15,8 @@ const cmkInclude = {
   durum: { select: { id: true, kod: true, etiket: true } },
   durumKodu: { select: { id: true, kod: true, etiket: true } },
   muvekkiller: { orderBy: { olusturmaTarihi: "asc" as const }, include: { musteri: { select: { id: true, adSoyadUnvan: true, telefon: true } } } },
+  // UYAP vekil kaydi (dosya kartindaki Vekil paneli onay kutulari) - listedeki "Vekil" sutunu icin.
+  uyapVekilleri: { select: { kullanici: { select: { adSoyad: true } }, calisilanAvukat: { select: { adSoyad: true } } } },
 } satisfies Prisma.DavaDosyasiInclude;
 
 type CmkKayit = Prisma.DavaDosyasiGetPayload<{ include: typeof cmkInclude }>;
@@ -30,8 +32,10 @@ export function cmkDuzles(d: CmkKayit) {
     telefon: e?.telefon ?? m?.telefon ?? null,
     tckn: e?.tckn ?? null,
     smsGonderilebilirMi: e?.smsGonderilebilirMi ?? false,
+    atamaTarihi: e?.atamaTarihi ?? null,
     cmkGorevlendirmeVarMi: e?.cmkGorevlendirmeVarMi ?? true,
     suc: d.konu,
+    vekilAdlari: d.uyapVekilleri.flatMap((v) => { const ad = v.kullanici?.adSoyad ?? v.calisilanAvukat?.adSoyad; return ad ? [ad] : []; }),
     birim: d.birimAdi ?? "",
     dosyaNo: d.dosyaNo ?? "",
     durusmaTarihi: d.durusmaTarihi,

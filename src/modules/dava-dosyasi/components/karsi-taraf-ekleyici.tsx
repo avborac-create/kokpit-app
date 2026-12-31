@@ -122,6 +122,7 @@ export function KarsiTarafEkleyici({
           {cipler.map((cip, i) => (
             <span
               key={`${cip.mevcutMu ? "m" : "y"}-${cip.id}-${i}`}
+              data-cip={cip.ad}
               className="flex items-center gap-1.5 rounded-full bg-white/[0.08] px-4 py-1.5 text-base font-semibold text-white"
             >
               {cip.mevcutMu ? (

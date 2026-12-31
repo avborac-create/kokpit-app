@@ -1,24 +1,48 @@
 import Link from "next/link";
 import { mevcutKullanici } from "@/core/auth/mevcut-kullanici";
-import { silebilirMi } from "@/core/auth/yetki";
 import { prisma } from "@/core/db/prisma";
 import { redirect } from "next/navigation";
 import { ekonomiDuzenleyebilirMi } from "@/core/auth/finans-yetki";
 import { TL, donemAdi, toplam } from "./hesap";
-import { kisiAvansDurumu } from "./veri";
+import { devirBul, kisiAvansDurumu } from "./veri";
 import { YeniFoy } from "./yeni-foy";
 import { AvansDokumu } from "./avans-dokumu";
+import { DonemSecici } from "./donem-secici";
+import { Kabuk } from "./kabuk";
 import { sayi } from "./hesap";
 
 // Araclar > Masraf Foyu Teslimi: aylik harcama foyleri. Avanslar ayri defterde (Avans Defteri).
-export default async function MasrafFoyuSayfasi() {
+export default async function MasrafFoyuSayfasi({ searchParams }: { searchParams: Promise<{ tum?: string; kisi?: string }> }) {
   const k = await mevcutKullanici();
   if (!k) redirect("/kokpit");
-  const yonetici = silebilirMi(k.rol);
-  const finans = await ekonomiDuzenleyebilirMi();
+  // Menuden girince dogrudan kendi foyun acilir (donemler sekmede): satiri olan, henuz verilmemis en yeni foy.
+  const { tum, kisi } = await searchParams;
+  if (!tum) {
+    const yonetir = await ekonomiDuzenleyebilirMi();
+    const hedef = kisi && yonetir ? kisi : k.kullaniciId;
+    const kendisi = hedef === k.kullaniciId || yonetir;
+    const devir = await devirBul(hedef);
+    const onunkiler = await prisma.masrafFoyu.findMany({
+      // Baskasinin foyunu yonetici degilse yalniz verilmis haliyle gorur.
+      where: { kisiId: hedef, ...(devir ? { donem: { gte: devir.donem } } : {}), ...(kendisi ? {} : { durum: "TESLIM" }) },
+      orderBy: [{ donem: "desc" }, { olusturmaTarihi: "desc" }],
+      select: { id: true, durum: true, _count: { select: { satirlar: { where: { iptalZamani: null } } } } },
+    });
+    // Kendi foyunde verilmeyi bekleyen, baskasinda verilmis en yeni foy acilir.
+    const acilacak = onunkiler.find((f) => (hedef === k.kullaniciId ? f.durum !== "TESLIM" : f.durum === "TESLIM") && f._count.satirlar > 0) ?? onunkiler[0];
+    if (acilacak) redirect(`/kokpit/masraf-foyu/${acilacak.id}`);
+    const simdi = new Date();
+    return (
+      <Kabuk k={k} kisiId={hedef} sekme="harcama" harcamaYolu={`/kokpit/masraf-foyu?kisi=${hedef}`} avansGorur={kendisi}>
+        <DonemSecici donemler={[]} acikId="" kisiId={hedef} bugunDonem={`${simdi.getFullYear()}-${String(simdi.getMonth() + 1).padStart(2, "0")}`} acabilir={kendisi} />
+        <p className="px-1 py-4 text-sm text-white/50">Açık föy yok.</p>
+      </Kabuk>
+    );
+  }
+  const yonetici = await ekonomiDuzenleyebilirMi();
   const foyler = await prisma.masrafFoyu.findMany({
     // Finans yetkilisi sunulan tum foyleri, veri girisi yapan kendisine sunulanlari da gorur.
-    where: yonetici ? {} : { OR: [{ kisiId: k.kullaniciId }, finans ? { durum: "TESLIM" } : { islemciId: k.kullaniciId, durum: "TESLIM" }] },
+    where: yonetici ? {} : { OR: [{ kisiId: k.kullaniciId }, { islemciId: k.kullaniciId, durum: "TESLIM" }] },
     orderBy: [{ donem: "desc" }, { olusturmaTarihi: "desc" }],
     include: { satirlar: { select: { tutar: true, iptalZamani: true, teyitGerekli: true, finansSorunu: true } } },
     take: 120,
@@ -33,7 +57,7 @@ export default async function MasrafFoyuSayfasi() {
 
   return (
     <div className="pt-3">
-      <h1 className="text-2xl font-semibold tracking-tight text-white">Masraf Föyü Teslimi</h1>
+      <h1 className="text-2xl font-semibold tracking-tight text-white">Masraf Föyü Teslimi · Tüm föyler</h1>
       <p className="mb-4 mt-1 text-sm text-white/55">Aylık harcama föyleri burada; alınan avanslar ayrı bir defterde tutulur, teslimde üzerimizdeki güncel avans otomatik hesaplanır.</p>
 
       <div className="mb-4 grid gap-3 sm:grid-cols-3">
@@ -57,7 +81,7 @@ export default async function MasrafFoyuSayfasi() {
           <thead className="text-left text-xs text-white/50">
             <tr>
               <th className="px-3 py-2">Dönem</th>
-              {(yonetici || finans) && <th className="px-3 py-2">Masrafı yapan</th>}
+              {yonetici && <th className="px-3 py-2">Masrafı yapan</th>}
               <th className="px-3 py-2 text-right">Harcama</th>
               <th className="px-3 py-2 text-right">Güncel avans (teslimde)</th>
               <th className="px-3 py-2">Durum</th>
@@ -79,7 +103,7 @@ export default async function MasrafFoyuSayfasi() {
                       {donemAdi(f.donem, f.etiket)}
                     </Link>
                   </td>
-                  {(yonetici || finans) && <td className="px-3 py-2 text-white/70">{f.kisiAdi}</td>}
+                  {yonetici && <td className="px-3 py-2 text-white/70">{f.kisiAdi}</td>}
                   <td className="px-3 py-2 text-right">{TL(toplam(f.satirlar))}</td>
                   <td className="px-3 py-2 text-right text-white/70">{f.teslimBakiye != null ? TL(Number(f.teslimBakiye)) : "—"}</td>
                   <td className="px-3 py-2">

@@ -156,6 +156,10 @@ export function CMKFormu({
       </Alan>
 
       <Alan>
+        <Etiket htmlFor="atamaTarihi">Atama (SMS) Tarihi</Etiket>
+        <Girdi id="atamaTarihi" name="atamaTarihi" type="datetime-local" defaultValue={datetimeLocalDegeri(dosya?.atamaTarihi)} />
+      </Alan>
+      <Alan>
         <Etiket htmlFor="durusmaTarihi">Duruşma Tarihi</Etiket>
         <Girdi
           id="durusmaTarihi"

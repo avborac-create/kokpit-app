@@ -19,6 +19,7 @@ import {
   type GorunumTercihi,
   type PuntoKademesi,
 } from "./sabitler";
+import { useYaziDuzenleme } from "@/core/yazi-duzenleme/yazi-baglami";
 import { cookieGorunumunuOku, gorunumCookiesiniYaz, gorunumuUygula } from "./gorunum-uygulayici";
 
 // Üst çubuktaki "Görünüm" düğmesi: mod (açık/koyu/sistem), renk paleti ve cam
@@ -29,6 +30,7 @@ export function GorunumMenusu() {
   const [tercih, setTercih] = useState<GorunumTercihi>(VARSAYILAN_GORUNUM);
   const [, baslat] = useTransition();
   const kapsayici = useRef<HTMLDivElement>(null);
+  const yazi = useYaziDuzenleme();
 
   useEffect(() => {
     // Cookie yalnızca tarayıcıda okunabilir; ilk render sunucuyla aynı kalsın diye mount'ta alınır.
@@ -116,6 +118,16 @@ export function GorunumMenusu() {
 
           <Baslik className="mt-4">Yazı boyutu</Baslik>
           <PuntoSecici punto={tercih.punto} sec={(punto) => degistir({ punto })} />
+
+          {yazi?.yetkili && (
+            <label className="mt-4 flex cursor-pointer items-center justify-between gap-3 border-t border-white/10 pt-3">
+              <span>
+                <span className="block text-sm text-white/90">Geliştirici modu</span>
+                <span className="block text-xs text-white/50">Yüzen kalemle ekrandaki yazıları değiştir</span>
+              </span>
+              <input type="checkbox" checked={yazi.gelistirici} onChange={(e) => { yazi.gelistiriciDegistir(e.target.checked); setAcik(false); }} className="h-5 w-5 accent-[#f4a07a]" />
+            </label>
+          )}
         </div>
       )}
     </div>

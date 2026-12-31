@@ -1,221 +1,273 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { Alan, Etiket, Girdi, Secim } from "@/core/ui/form";
 import { ParaGirdisi } from "@/core/ui/para-girdisi";
 import { Dugme } from "@/core/ui/button";
-import { OnayliButon } from "@/core/ui/onayli-buton";
-import { kasaHareketiEkle, kasaHareketiGuncelle, kasaHareketiSil, kasaSayimiEkle } from "./actions";
+import { elleDuzelt, elleEkle, elleSatiriSil } from "@/modules/tahsilat/lib/actions";
+import { kasaHareketiEkle, kasaHareketiGuncelle, kasaHareketiIptal, kasaSayimiEkle, kasaSayimiIptal } from "./actions";
 
-type Kod = { id: string; no: number; ad: string; yon: "GIRIS" | "CIKIS"; personelMi: boolean };
-type Kisi = { id: string; adSoyad: string };
+export type Kod = { id: string; no: number; ad: string; yon: "GIRIS" | "CIKIS"; personelMi: boolean };
+export type Kisi = { id: string; adSoyad: string };
+type Tur = "TAHSILAT" | "PERSONEL" | "CIKIS" | "GIRIS" | "SAYIM";
+type Sonuc = { hata?: string; mesaj?: string };
+export type HareketIlk = { kodId: string; tarih: string; tutar: number; aciklama: string; personelId: string; belge: string };
+export type TahsilatIlk = { tarih: string; tutar: number; gonderen: string; aciklama: string };
 
-function HareketAlanlari({ kodlar, kisiler, ilk }: { kodlar: Kod[]; kisiler: Kisi[]; ilk?: { kodId: string; tarih: string; tutar: number; aciklama: string; personelId: string } }) {
-  const [yon, setYon] = useState<"GIRIS" | "CIKIS">(() => kodlar.find((k) => k.id === ilk?.kodId)?.yon ?? "CIKIS");
-  const liste = kodlar.filter((k) => k.yon === yon);
-  const [kodId, setKodId] = useState(ilk?.kodId ?? "");
-  const kod = kodlar.find((k) => k.id === kodId && k.yon === yon);
-  const bugun = new Date().toISOString().slice(0, 10);
+const TURLER: { k: Tur; ad: string }[] = [
+  { k: "TAHSILAT", ad: "Nakit geldi" },
+  { k: "PERSONEL", ad: "Personele verildi" },
+  { k: "CIKIS", ad: "Başka çıkış" },
+  { k: "GIRIS", ad: "Başka giriş" },
+  { k: "SAYIM", ad: "Kasayı say" },
+];
+const kodUyar = (t: Tur) => (k: Kod) => (t === "PERSONEL" ? k.yon === "CIKIS" && k.personelMi : t === "CIKIS" ? k.yon === "CIKIS" && !k.personelMi : k.yon === "GIRIS");
+// Büronun günü: gece yarısından sonra UTC bir önceki günü verir.
+const bugun = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" });
+
+function HareketAlanlari({ kodlar, kisiler, ilk, on }: { kodlar: Kod[]; kisiler: Kisi[]; ilk?: HareketIlk; on: string }) {
+  const [kodId, setKodId] = useState(ilk?.kodId ?? (kodlar.length === 1 ? kodlar[0].id : ""));
+  const kod = kodlar.find((k) => k.id === kodId);
   return (
     <>
-      <div className="mb-3 flex gap-2">
-        {(["CIKIS", "GIRIS"] as const).map((y) => (
-          <button
-            key={y}
-            type="button"
-            onClick={() => {
-              setYon(y);
-              setKodId("");
-            }}
-            className={`flex-1 border px-3 py-2 text-sm font-medium ${yon === y ? (y === "GIRIS" ? "border-[#32d74b] bg-[#32d74b]/20 text-white" : "border-[#ff7a70] bg-[#ff7a70]/20 text-white") : "border-white/15 text-white/60 hover:bg-white/10"}`}
-          >
-            {y === "GIRIS" ? "Kasaya nakit girişi" : "Kasadan nakit çıkışı"}
-          </button>
-        ))}
-      </div>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <Alan>
-          <Etiket htmlFor="ks-kod">Kasa kodu</Etiket>
-          <Secim id="ks-kod" name="kodId" required value={kodId} onChange={(e) => setKodId(e.target.value)}>
-            <option value="" disabled>
-              Seçiniz…
+      <Alan>
+        <Etiket htmlFor={`${on}-kod`}>Ne için</Etiket>
+        <Secim id={`${on}-kod`} name="kodId" required value={kodId} onChange={(e) => setKodId(e.target.value)}>
+          <option value="" disabled>
+            Seçin
+          </option>
+          {kodlar.map((k) => (
+            <option key={k.id} value={k.id}>
+              {k.ad}
             </option>
-            {liste.map((k) => (
+          ))}
+        </Secim>
+      </Alan>
+      {kod?.personelMi && (
+        <Alan>
+          <Etiket htmlFor={`${on}-personel`}>Personel</Etiket>
+          <Secim id={`${on}-personel`} name="personelId" required defaultValue={ilk?.personelId ?? ""}>
+            <option value="" disabled>
+              Seçin
+            </option>
+            {kisiler.map((k) => (
               <option key={k.id} value={k.id}>
-                {k.no} - {k.ad}
+                {k.adSoyad}
               </option>
             ))}
           </Secim>
         </Alan>
-        <Alan>
-          <Etiket htmlFor="ks-tarih">Tarih</Etiket>
-          <Girdi id="ks-tarih" name="tarih" type="date" required defaultValue={ilk?.tarih ?? bugun} />
-        </Alan>
-        <Alan>
-          <Etiket htmlFor="ks-tutar">Tutar</Etiket>
-          <ParaGirdisi id="ks-tutar" name="tutar" required defaultValue={ilk?.tutar} />
-        </Alan>
-        {kod?.personelMi && (
-          <Alan>
-            <Etiket htmlFor="ks-personel">Personel</Etiket>
-            <Secim id="ks-personel" name="personelId" required defaultValue={ilk?.personelId ?? ""}>
-              <option value="" disabled>
-                Seçiniz…
-              </option>
-              {kisiler.map((k) => (
-                <option key={k.id} value={k.id}>
-                  {k.adSoyad}
-                </option>
-              ))}
-            </Secim>
-          </Alan>
-        )}
-        <div className="sm:col-span-2">
-          <Alan>
-            <Etiket htmlFor="ks-aciklama">Açıklama</Etiket>
-            <Girdi id="ks-aciklama" name="aciklama" defaultValue={ilk?.aciklama ?? ""} />
-          </Alan>
-        </div>
-      </div>
+      )}
+      <Alan>
+        <Etiket htmlFor={`${on}-tarih`}>Tarih</Etiket>
+        <Girdi id={`${on}-tarih`} name="tarih" type="date" required defaultValue={ilk?.tarih ?? bugun()} />
+      </Alan>
+      <Alan>
+        <Etiket htmlFor={`${on}-tutar`}>Tutar</Etiket>
+        <ParaGirdisi id={`${on}-tutar`} name="tutar" required defaultValue={ilk?.tutar} />
+      </Alan>
+      <Alan>
+        <Etiket htmlFor={`${on}-aciklama`}>Açıklama</Etiket>
+        <Girdi id={`${on}-aciklama`} name="aciklama" maxLength={1000} defaultValue={ilk?.aciklama ?? ""} />
+      </Alan>
+      <Alan>
+        <Etiket htmlFor={`${on}-belge`}>Fiş / fatura (varsa)</Etiket>
+        <Girdi id={`${on}-belge`} name="belge" list={`${on}-belgeler`} maxLength={100} defaultValue={ilk?.belge ?? ""} />
+        <datalist id={`${on}-belgeler`}>
+          {["Fiş", "Fatura", "Makbuz", "Belgesiz"].map((b) => (
+            <option key={b} value={b} />
+          ))}
+        </datalist>
+      </Alan>
     </>
   );
 }
 
-export function YeniKasaHareketi({ kodlar, kisiler }: { kodlar: Kod[]; kisiler: Kisi[] }) {
-  const router = useRouter();
-  const [hata, setHata] = useState("");
-  const [bekliyor, basla] = useTransition();
-  const [anahtar, setAnahtar] = useState(0);
+function TahsilatAlanlari({ hesapId, ilk, on }: { hesapId: string; ilk?: TahsilatIlk; on: string }) {
   return (
-    <form
-      key={anahtar}
-      action={(fd) => {
-        setHata("");
-        basla(async () => {
-          const s = await kasaHareketiEkle(fd);
-          if (s.hata) setHata(s.hata);
-          else {
-            setAnahtar((a) => a + 1);
-            router.refresh();
-          }
-        });
-      }}
-      className="glass mb-5 rounded-2xl p-4"
-    >
-      <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-white/60">Yeni kasa hareketi</h2>
-      <HareketAlanlari kodlar={kodlar} kisiler={kisiler} />
-      {hata && <p className="mt-2 text-sm text-red-300">{hata}</p>}
-      <div className="mt-3">
-        <Dugme type="submit" disabled={bekliyor}>
-          {bekliyor ? "Kaydediliyor…" : "Kaydet"}
-        </Dugme>
-      </div>
-    </form>
+    <>
+      <input type="hidden" name="hesapId" value={hesapId} />
+      <Alan>
+        <Etiket htmlFor={`${on}-gonderen`}>Kimden geldi</Etiket>
+        <Girdi id={`${on}-gonderen`} name="gonderen" required maxLength={200} defaultValue={ilk?.gonderen} />
+      </Alan>
+      <Alan>
+        <Etiket htmlFor={`${on}-tarih`}>Tarih</Etiket>
+        <Girdi id={`${on}-tarih`} name="tarih" type="date" required defaultValue={ilk?.tarih ?? bugun()} />
+      </Alan>
+      <Alan>
+        <Etiket htmlFor={`${on}-tutar`}>Tutar</Etiket>
+        <ParaGirdisi id={`${on}-tutar`} name="tutar" required defaultValue={ilk?.tutar} />
+      </Alan>
+      <Alan>
+        <Etiket htmlFor={`${on}-aciklama`}>Açıklama (ne için)</Etiket>
+        <Girdi id={`${on}-aciklama`} name="aciklama" maxLength={1000} defaultValue={ilk?.aciklama} />
+      </Alan>
+    </>
   );
 }
 
-export function KasaSatirIslemleri({ id, kodlar, kisiler, ilk }: { id: string; kodlar: Kod[]; kisiler: Kisi[]; ilk: { kodId: string; tarih: string; tutar: number; aciklama: string; personelId: string } }) {
+export function KasaGirisi({ kodlar, kisiler, nakitHesapId, bakiye, sayimVar }: { kodlar: Kod[]; kisiler: Kisi[]; nakitHesapId: string | null; bakiye: number; sayimVar: boolean }) {
+  const router = useRouter();
+  const [tur, setTur] = useState<Tur | null>(null);
+  const [sonuc, setSonuc] = useState<Sonuc | null>(null);
+  const [bekliyor, basla] = useTransition();
+  return (
+    <section className="mb-4">
+      <div className="flex flex-wrap gap-2">
+        {TURLER.filter((t) => t.k !== "TAHSILAT" || nakitHesapId).map((t) => (
+          <Dugme
+            key={t.k}
+            type="button"
+            varyant={tur === t.k || (t.k === "SAYIM" && !sayimVar && !tur) ? "birincil" : "ikincil"}
+            aria-expanded={tur === t.k}
+            onClick={() => {
+              setSonuc(null);
+              setTur(tur === t.k ? null : t.k);
+            }}
+          >
+            {t.ad}
+          </Dugme>
+        ))}
+      </div>
+      {sonuc?.mesaj && (
+        <p role="status" className="mt-2 text-sm text-[#5fd97a]">
+          {sonuc.mesaj}
+        </p>
+      )}
+      {tur && (
+        <form
+          key={tur}
+          className="glass mt-3 rounded-2xl p-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const fd = new FormData(e.currentTarget);
+            basla(async () => {
+              const s = await (tur === "TAHSILAT" ? elleEkle(fd) : tur === "SAYIM" ? kasaSayimiEkle(fd) : kasaHareketiEkle(fd));
+              setSonuc(s.hata ? s : { mesaj: tur === "TAHSILAT" ? "Nakit eklendi. Tahsilat Tablosu'nda da görünüyor; dosyasına Gelen Paralar'dan işlenir." : s.mesaj });
+              if (!s.hata) {
+                setTur(null);
+                router.refresh();
+              }
+            });
+          }}
+        >
+          <div className="max-w-md">
+            {tur === "TAHSILAT" && nakitHesapId && <TahsilatAlanlari hesapId={nakitHesapId} on="kg" />}
+            {(tur === "PERSONEL" || tur === "CIKIS" || tur === "GIRIS") && <HareketAlanlari kodlar={kodlar.filter(kodUyar(tur))} kisiler={kisiler} on="kg" />}
+            {tur === "SAYIM" && (
+              <>
+                <p className="mb-3 text-sm text-white/65">
+                  {sayimVar ? `Kasada ${bakiye.toLocaleString("tr-TR")} TL olmalı. Sayıp elinizdeki tutarı yazın; fark kaydedilir.` : "Kasadaki nakdi sayıp yazın. Bakiye bu sayımdan yürümeye başlar."}
+                </p>
+                <Alan>
+                  <Etiket htmlFor="kg-tarih">Tarih</Etiket>
+                  <Girdi id="kg-tarih" name="tarih" type="date" required defaultValue={bugun()} />
+                </Alan>
+                <Alan>
+                  <Etiket htmlFor="kg-sayilan">Sayılan nakit</Etiket>
+                  <ParaGirdisi id="kg-sayilan" name="sayilan" required />
+                </Alan>
+                <Alan>
+                  <Etiket htmlFor="kg-not">Not</Etiket>
+                  <Girdi id="kg-not" name="aciklama" maxLength={500} />
+                </Alan>
+              </>
+            )}
+          </div>
+          {sonuc?.hata && (
+            <p role="alert" className="mb-3 text-sm text-[#ff9b92]">
+              {sonuc.hata}
+            </p>
+          )}
+          <div className="flex gap-2">
+            <Dugme disabled={bekliyor}>{bekliyor ? "Kaydediliyor…" : "Kaydet"}</Dugme>
+            <Dugme type="button" varyant="ikincil" onClick={() => setTur(null)}>
+              Vazgeç
+            </Dugme>
+          </div>
+        </form>
+      )}
+    </section>
+  );
+}
+
+// Satırın altında açılan düzeltme/silme. Tahsilat satırı Tahsilat Tablosu'ndaki kaydı, diğerleri kasa hareketini değiştirir.
+export function SatirDuzelt({ id, kodlar, kisiler, hareket, tahsilat, hesapId }: { id: string; kodlar?: Kod[]; kisiler?: Kisi[]; hareket?: HareketIlk; tahsilat?: TahsilatIlk; hesapId?: string }) {
   const router = useRouter();
   const [acik, setAcik] = useState(false);
+  const [onay, setOnay] = useState(false);
   const [hata, setHata] = useState("");
   const [bekliyor, basla] = useTransition();
-  return (
-    <div className="flex flex-wrap items-center justify-end gap-2">
-      <button type="button" onClick={() => setAcik(true)} className="rounded-md border border-white/20 px-2.5 py-1 text-xs text-[#6db8ff] hover:bg-white/10">
-        Düzenle
+  const calistir = (is: () => Promise<Sonuc>) =>
+    basla(async () => {
+      const s = await is();
+      setHata(s.hata ?? "");
+      if (!s.hata) {
+        setAcik(false);
+        router.refresh();
+      }
+    });
+  if (!acik)
+    return (
+      <button type="button" className="text-xs text-[#6db8ff] hover:underline" onClick={() => setAcik(true)}>
+        Düzelt
       </button>
-      <OnayliButon
-        sifreIste
-        mesaj="Bu kasa kaydı silinsin mi?"
-        boyut="kompakt"
-        eylem={async (sifre) => {
-          return await kasaHareketiSil(id, sifre);
-        }}
-      >
-        Sil
-      </OnayliButon>
-      {acik &&
-        createPortal(
-          <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 p-4" onClick={() => setAcik(false)}>
-            <form
-              className="popover max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl p-5"
-              onClick={(e) => e.stopPropagation()}
-              action={(fd) => {
-                setHata("");
-                basla(async () => {
-                  const s = await kasaHareketiGuncelle(id, fd);
-                  if (s.hata) setHata(s.hata);
-                  else {
-                    setAcik(false);
-                    router.refresh();
-                  }
-                });
-              }}
-            >
-              <h3 className="mb-3 text-base font-semibold text-white">Kasa kaydını düzenle</h3>
-              <HareketAlanlari kodlar={kodlar} kisiler={kisiler} ilk={ilk} />
-              {hata && <p className="mt-2 text-sm text-[#ff7a70]">{hata}</p>}
-              <div className="mt-4 flex justify-end gap-2">
-                <Dugme type="button" varyant="ikincil" onClick={() => setAcik(false)}>
-                  Vazgeç
-                </Dugme>
-                <Dugme type="submit" disabled={bekliyor}>
-                  {bekliyor ? "Kaydediliyor…" : "Kaydet"}
-                </Dugme>
-              </div>
-            </form>
-          </div>,
-          document.body,
-        )}
-    </div>
-  );
-}
-
-export function SayimFormu({ beklenen }: { beklenen: number }) {
-  const router = useRouter();
-  const [hata, setHata] = useState("");
-  const [bekliyor, basla] = useTransition();
-  const [anahtar, setAnahtar] = useState(0);
+    );
+  const kod = hareket && kodlar?.find((k) => k.id === hareket.kodId);
   return (
     <form
-      key={anahtar}
-      action={(fd) => {
-        setHata("");
-        basla(async () => {
-          const s = await kasaSayimiEkle(fd);
-          if (s.hata) setHata(s.hata);
-          else {
-            setAnahtar((a) => a + 1);
-            router.refresh();
-          }
-        });
+      className="mt-2 max-w-md rounded-xl border border-white/15 p-3 text-left"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const fd = new FormData(e.currentTarget);
+        calistir(() => (tahsilat ? elleDuzelt(id, fd) : kasaHareketiGuncelle(id, fd)));
       }}
-      className="glass rounded-2xl p-4"
     >
-      <h2 className="mb-1 text-sm font-semibold uppercase tracking-wider text-white/60">Gün sonu sayımı</h2>
-      <p className="mb-3 text-xs text-white/50">Kasadaki nakdi sayıp yazın; sistemin beklediği tutarla farkı kaydedilir. Sistem şu an {new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" }).format(beklenen)} bekliyor.</p>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Alan>
-          <Etiket htmlFor="sy-tarih">Tarih</Etiket>
-          <Girdi id="sy-tarih" name="tarih" type="date" required defaultValue={new Date().toISOString().slice(0, 10)} />
-        </Alan>
-        <Alan>
-          <Etiket htmlFor="sy-sayilan">Sayılan nakit</Etiket>
-          <ParaGirdisi id="sy-sayilan" name="sayilan" required />
-        </Alan>
-        <Alan>
-          <Etiket htmlFor="sy-not">Not</Etiket>
-          <Girdi id="sy-not" name="aciklama" />
-        </Alan>
-      </div>
-      {hata && <p className="mt-2 text-sm text-red-300">{hata}</p>}
-      <div className="mt-3">
-        <Dugme type="submit" disabled={bekliyor}>
-          {bekliyor ? "Kaydediliyor…" : "Sayımı kaydet"}
+      {tahsilat && hesapId && <TahsilatAlanlari hesapId={hesapId} ilk={tahsilat} on={`d${id}`} />}
+      {hareket && <HareketAlanlari kodlar={(kodlar ?? []).filter((k) => !kod || k.yon === kod.yon)} kisiler={kisiler ?? []} ilk={hareket} on={`d${id}`} />}
+      {hata && (
+        <p role="alert" className="mb-2 text-sm text-[#ff9b92]">
+          {hata}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Dugme boyut="kompakt" disabled={bekliyor}>
+          {bekliyor ? "Bekleyin…" : "Kaydet"}
+        </Dugme>
+        <Dugme boyut="kompakt" type="button" varyant="ikincil" onClick={() => setAcik(false)}>
+          Vazgeç
+        </Dugme>
+        <Dugme boyut="kompakt" type="button" varyant={onay ? "tehlike" : "ikincil"} disabled={bekliyor} onBlur={() => setOnay(false)} onClick={() => (onay ? calistir(() => (tahsilat ? elleSatiriSil(id) : kasaHareketiIptal(id, true))) : setOnay(true))}>
+          {onay ? "Silinsin mi? Evet" : "Sil"}
         </Dugme>
       </div>
     </form>
+  );
+}
+
+export function GeriAlDugmesi({ id, tur, iptalMi }: { id: string; tur: "HAREKET" | "SAYIM"; iptalMi: boolean }) {
+  const router = useRouter();
+  const [hata, setHata] = useState("");
+  const [bekliyor, basla] = useTransition();
+  return (
+    <>
+      <button
+        type="button"
+        disabled={bekliyor}
+        className="text-xs text-[#6db8ff] hover:underline disabled:opacity-50"
+        onClick={() =>
+          basla(async () => {
+            const s = await (tur === "SAYIM" ? kasaSayimiIptal(id, !iptalMi) : kasaHareketiIptal(id, !iptalMi));
+            setHata(s.hata ?? "");
+            router.refresh();
+          })
+        }
+      >
+        {tur === "HAREKET" ? "Geri getir" : iptalMi ? "Yeniden geçerli yap" : "Sayımı geri al"}
+      </button>
+      {hata && <span className="ml-2 text-xs text-[#ff9b92]">{hata}</span>}
+    </>
   );
 }

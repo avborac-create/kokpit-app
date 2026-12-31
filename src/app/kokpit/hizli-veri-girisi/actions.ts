@@ -8,6 +8,7 @@ import { silebilirMi } from "@/core/auth/yetki";
 import { pushGonder } from "@/core/bildirim/push";
 import { duzeltmeOnaylayabilirMi } from "./duzeltme-onay";
 import { hesapIdAl } from "@/core/hesap/hesaplar";
+import { odemeyiHesabaYaz, odemeyiHesaptanGeriCek } from "@/modules/tahsilat/lib/hesaba-yaz";
 
 const yuvarla = (n: number) => Math.round(n * 100) / 100;
 
@@ -234,43 +235,15 @@ export async function gelenOdemeTeyitEt(id: string, musteriIdSecimi = ""): Promi
     if (!o.aciklama?.trim()) throw new Error("Paranın geliş sebebi yazılmamış; önce “Düzelt” ile sebebi yazın.");
     if (!o.hesapId) throw new Error("Paranın hangi hesaba geldiği belirtilmemiş; önce “Hesabı değiştir” ile hesabı seçin.");
 
-    await prisma.$transaction(async (tx) => {
-      let cariHareketId: string | null = null;
-      let havuzGirisiId: string | null = null;
-      const aciklama = `GELEN ÖDEME (teyitli)${o.odeyenAdi ? ` — ${o.odeyenAdi}` : ""}${o.aciklama ? ` — ${o.aciklama}` : ""}`;
-      if (o.dosyaId) {
-        const musteriId = o.musteriId ?? (musteriIdSecimi || null);
-        if (!musteriId) throw new Error("Bu dosyanın birden fazla müvekkili var; teyitte müvekkili seçin.");
-        if ((await tx.dosyaMuvekkili.count({ where: { dosyaId: o.dosyaId, musteriId } })) === 0) throw new Error("Seçilen müvekkil bu dosyaya ait değil.");
-        const para = await tx.cariHesap.findFirst({ where: { paraHesabiMi: true, grup: "MUVEKKIL" } });
-        if (!para) throw new Error("Para Trafiği hesabı bulunamadı.");
-        const h = await tx.cariHareketi.create({
-          data: { musteriId, dosyaId: o.dosyaId, hesapId: para.id, yon: "ALACAK", tarih: o.tarih, tutar: o.tutar, aciklama },
-        });
-        cariHareketId = h.id;
-      } else {
-        const g = await tx.paraHavuzuGirisi.create({
-          data: { tarih: o.tarih, tutar: o.tutar, kaynak: o.odeyenAdi, aciklama: o.aciklama, hesapId: o.hesapId, olusturanId: k.kullaniciId },
-        });
-        havuzGirisiId = g.id;
-      }
-      await tx.gelenOdemeKaydi.update({
-        where: { id },
-        data: {
-          durum: "TEYIT_EDILDI",
-          teyitEdenId: k.kullaniciId,
-          teyitZamani: new Date(),
-          incelemeyeAlanId: null,
-          incelemeZamani: null,
-          cariHareketId,
-          havuzGirisiId,
-          ...(yoneticiKendiKaydi
-            ? { teyitNotu: [o.teyitNotu, `Yönetici kendi girdiği kaydı teyit etti (${k.adSoyad ?? k.kullaniciId}, ${new Date().toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" })}); muhasebe geri çekebilir.`].filter(Boolean).join("\n") }
-            : {}),
-          ...(musteriIdSecimi && !o.musteriId ? { musteriId: musteriIdSecimi } : {}),
-        },
-      });
-    });
+    await prisma.$transaction((tx) =>
+      odemeyiHesabaYaz(tx, o, {
+        kullaniciId: k.kullaniciId,
+        musteriIdSecimi,
+        not: yoneticiKendiKaydi
+          ? `Yönetici kendi girdiği kaydı teyit etti (${k.adSoyad ?? k.kullaniciId}, ${new Date().toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" })}); muhasebe geri çekebilir.`
+          : undefined,
+      }),
+    );
     if (yoneticiKendiKaydi) {
       const muhasebe = (await prisma.kullanici.findMany({ where: { aktifMi: true, finansYetkilisiMi: true, id: { not: k.kullaniciId } }, select: { id: true } })).map((x) => x.id);
       if (muhasebe.length > 0) {
@@ -308,23 +281,8 @@ export async function gelenOdemeTeyidiGeriCek(id: string, neden: string): Promis
     if (o.durum !== "TEYIT_EDILDI") throw new Error("Bu kayıt teyitli değil.");
     const sebep = neden.trim().slice(0, 500);
     if (!sebep) throw new Error("Geri çekme sebebini yazın.");
-    if (o.havuzGirisiId) {
-      const dagitilan = await prisma.paraHavuzuDagitimi.count({ where: { girisId: o.havuzGirisiId } });
-      if (dagitilan > 0) throw new Error("Bu para Para Havuzu'ndan dağıtılmış; önce dağıtımı geri alın.");
-    }
     const iz = `Teyit geri çekildi (${k.adSoyad ?? k.kullaniciId}, ${new Date().toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" })}): ${sebep}`;
-    await prisma.$transaction(async (tx) => {
-      await tx.gelenOdemeKaydi.update({
-        where: { id },
-        data: { durum: "TEYIT_BEKLIYOR", teyitEdenId: null, teyitZamani: null, cariHareketId: null, havuzGirisiId: null, teyitNotu: [o.teyitNotu, iz].filter(Boolean).join("\n") },
-      });
-      if (o.cariHareketId) await tx.cariHareketi.delete({ where: { id: o.cariHareketId } });
-      if (o.havuzGirisiId) await tx.paraHavuzuGirisi.delete({ where: { id: o.havuzGirisiId } });
-      await tx.gelenOdemeDuzeltmeTalebi.updateMany({
-        where: { kayitId: id, durum: "BEKLIYOR" },
-        data: { durum: "REDDEDILDI", kararVerenId: k.kullaniciId, kararZamani: new Date(), kararNotu: "Teyit geri çekildi" },
-      });
-    });
+    await prisma.$transaction((tx) => odemeyiHesaptanGeriCek(tx, o, k.kullaniciId, iz));
     const bildirilecek = [o.olusturanId, o.teyitEdenId].filter((x): x is string => !!x && x !== k.kullaniciId);
     if (bildirilecek.length > 0) {
       await pushGonder(bildirilecek, {
@@ -532,7 +490,10 @@ export async function gelenOdemeSil(id: string): Promise<{ hata?: string }> {
     if (!o) return {};
     if (o.durum === "TEYIT_EDILDI") throw new Error("Teyit edilmiş kayıt silinemez.");
     if (o.olusturanId !== k.kullaniciId && !(await ekonomiDuzenleyebilirMi())) throw new Error("Bu kaydı silme yetkiniz yok.");
-    await prisma.gelenOdemeKaydi.delete({ where: { id } });
+    await prisma.$transaction([
+      prisma.gelenOdemeKaydi.delete({ where: { id } }),
+      prisma.bankaSatiri.updateMany({ where: { gelenOdemeId: id }, data: { gelenOdemeId: null, kayitAcildi: false } }),
+    ]);
     yenile(o.dosyaId);
     return {};
   } catch (e) {

@@ -44,7 +44,7 @@ function turBul(turler: Tur[], ad: string): string {
 }
 
 // `baslangicGoruntusu`: görüntü başka bir ekranda (Otopilot) seçildiyse doğrudan okunur.
-export function UyapOkuyucu({ dosyaId, hedef, turler, muvekkiller, baslangicGoruntusu }: { dosyaId: string; hedef: EvrakHedefi; turler: Tur[]; muvekkiller: string[]; baslangicGoruntusu?: File }) {
+export function UyapOkuyucu({ dosyaId, hedef, turler, muvekkiller, baslangicGoruntusu, baslangicMetni }: { dosyaId: string; hedef: EvrakHedefi; turler: Tur[]; muvekkiller: string[]; baslangicGoruntusu?: File; baslangicMetni?: string }) {
   const router = useRouter();
   const [satirlar, setSatirlar] = useState<Satir[] | null>(null);
   const [durum, setDurum] = useState<{ yazi: string; idler?: string[] } | null>(null);
@@ -53,13 +53,14 @@ export function UyapOkuyucu({ dosyaId, hedef, turler, muvekkiller, baslangicGoru
   const [goruntu, setGoruntu] = useState<File | null>(null);
   const [bekliyor, basla] = useTransition();
 
-  async function oku(dosya: File) {
+  // `hazirMetin`: belge (PDF vb.) başka yerde okunduysa yeniden okunmaz.
+  async function oku(dosya: File, hazirMetin?: string) {
     setOkunuyor(true);
     setDurum(null);
     setSatirlar(null);
     setUyari("");
     try {
-      const { satirlar: bulunan, toplamHarc } = uyapMetniniCoz(await goruntudenMetin(dosya));
+      const { satirlar: bulunan, toplamHarc } = uyapMetniniCoz(hazirMetin ?? (await goruntudenMetin(dosya)));
       if (bulunan.length === 0) return setDurum({ yazi: "Ödeme satırı okunamadı. UYAP “Tah./Red. Bilgileri” ekranının net görüntüsünü deneyin." });
       const harc = bulunan.filter((s) => !s.avansMi).reduce((t, s) => t + s.tutar, 0);
       if (toplamHarc !== null && Math.abs(harc - toplamHarc) > 0.001) setUyari("Okunan harçlar ekrandaki toplamla tutmuyor; tutarları kontrol edin.");
@@ -78,7 +79,7 @@ export function UyapOkuyucu({ dosyaId, hedef, turler, muvekkiller, baslangicGoru
   useEffect(() => {
     if (!baslangicGoruntusu || okunanRef.current === baslangicGoruntusu) return;
     okunanRef.current = baslangicGoruntusu;
-    queueMicrotask(() => void oku(baslangicGoruntusu));
+    queueMicrotask(() => void oku(baslangicGoruntusu, baslangicMetni));
   });
 
   const degis = (i: number, yama: Partial<Satir>) => setSatirlar((l) => l && l.map((s, j) => (j === i ? { ...s, ...yama } : s)));
