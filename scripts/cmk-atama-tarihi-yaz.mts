@@ -25,6 +25,12 @@ const SMSLER: [string, string, string][] = [
   ["27. ASLIYE CEZA", "2026/961", "2026-12-22T08:34"],
 ];
 
+// Kullanıcı onaylı elle eşleştirme (SMS'teki esas no -> Kokpit'teki kayıtlı dosya no).
+const TAKMA: Record<string, string> = {
+  "79. ASLIYE CEZA|2026/879": "2026/876", // SMS 879, Kokpit kaydı 876
+  "2. AGIR CEZA|2026/569": "2026/569 Talimat", // Kokpit'te "Talimat" ekiyle kayıtlı
+};
+
 const yaz = process.argv.includes("--yaz");
 const sade = (s: string) =>
   s.toLocaleUpperCase("tr-TR").replaceAll("Ğ", "G").replaceAll("Ü", "U").replaceAll("Ş", "S").replaceAll("İ", "I").replaceAll("I", "I").replaceAll("Ö", "O").replaceAll("Ç", "C").replace(/\s+/g, " ");
@@ -41,7 +47,7 @@ for (const [mahkeme, esas, tarih] of SMSLER) {
   const adaylar = dosyalar.filter((d) => {
     const b = sade(d.birimAdi ?? "");
     const no = (d.dosyaNo ?? "").replace(/E$/i, "").trim();
-    return b.includes(mahkeme) && no === esas;
+    return b.includes(mahkeme) && no === (TAKMA[`${mahkeme}|${esas}`] ?? esas);
   });
   if (adaylar.length !== 1) {
     eslesmeyen.push(`${mahkeme} ${esas} -> ${adaylar.length === 0 ? "Kokpit'te yok" : "birden çok eşleşme"} (${tarih})`);
