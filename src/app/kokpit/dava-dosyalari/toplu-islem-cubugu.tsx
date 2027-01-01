@@ -95,6 +95,7 @@ export function TopluIslemCubugu({
             <button type="button" disabled={beklemede || !kumeAd.trim()} onClick={kumeKur} className="bg-amber-400 px-3 py-1 text-xs font-semibold text-black disabled:opacity-40">Kümeyi kur</button>
             <button type="button" onClick={() => setKumeAcik(false)} className="border border-white/20 px-3 py-1 text-xs text-white/80">Vazgeç</button>
           </div>
+          {mesaj && <p role="alert" className="border border-red-400/40 bg-red-500/10 px-2 py-1 text-xs text-red-200">{mesaj}</p>}
         </div>
       )}
 
@@ -161,7 +162,7 @@ export function TopluIslemCubugu({
       <button type="button" onClick={temizle} className="px-3 py-1.5 text-sm uppercase tracking-wide text-white/70 hover:bg-white/10 hover:text-white">
         Seçimi temizle
       </button>
-      {mesaj && <span className="basis-full text-xs text-white/70">{mesaj}</span>}
+      {mesaj && !kumeAcik && <span className="basis-full text-xs text-white/70">{mesaj}</span>}
     </div>
   );
 }

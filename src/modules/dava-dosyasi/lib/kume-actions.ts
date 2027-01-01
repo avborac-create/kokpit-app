@@ -58,12 +58,12 @@ export async function kumeyeDosyaEkle(
   if (!kullanici) return { ok: false, hata: "Oturum bulunamadı." };
   const [grup, dosya] = await Promise.all([
     prisma.uyusmazlikGrubu.findUnique({ where: { id: grupId }, select: { id: true, musteriId: true, liderDosyaId: true } }),
-    prisma.davaDosyasi.findUnique({ where: { id: dosyaId }, select: { uyusmazlikGrubuId: true, muvekkiller: { select: { musteriId: true } } } }),
+    prisma.davaDosyasi.findUnique({ where: { id: dosyaId }, select: { uyusmazlikGrubuId: true, muvekkiller: { select: { musteriId: true } }, ilgiliKisiler: { where: { kaldirmaTarihi: null }, select: { musteriId: true } } } }),
   ]);
   if (!grup || !dosya) return { ok: false, hata: "Küme ya da dosya bulunamadı." };
   if (dosya.uyusmazlikGrubuId === grupId) return { ok: true, eskiGrupId: grupId };
-  if (!dosya.muvekkiller.some((m) => m.musteriId === grup.musteriId)) {
-    return { ok: false, hata: "Bu dosya kümenin müvekkiline ait değil." };
+  if (!dosya.muvekkiller.some((m) => m.musteriId === grup.musteriId) && !dosya.ilgiliKisiler.some((k) => k.musteriId === grup.musteriId)) {
+    return { ok: false, hata: "Bu dosyada kümenin sahibi kişi müvekkil ya da ilgili kişi olarak yok." };
   }
   const eski = dosya.uyusmazlikGrubuId
     ? await prisma.uyusmazlikGrubu.findUnique({ where: { id: dosya.uyusmazlikGrubuId }, select: { id: true, liderDosyaId: true } })
@@ -162,15 +162,25 @@ export async function yeniKumeKur(input: {
 
   const dosyalar = await prisma.davaDosyasi.findMany({
     where: { id: { in: idler } },
-    select: { id: true, kayitNo: true, altSiraNo: true, uyusmazlikGrubuId: true, anaDosya: { select: { kayitNo: true } }, muvekkiller: { select: { musteriId: true } } },
+    select: {
+      id: true, kayitNo: true, altSiraNo: true, uyusmazlikGrubuId: true, anaDosya: { select: { kayitNo: true } },
+      muvekkiller: { select: { musteriId: true } },
+      ilgiliKisiler: { where: { kaldirmaTarihi: null }, select: { musteriId: true } },
+    },
   });
   if (dosyalar.length !== idler.length) return { ok: false, hata: "Bazı dosyalar bulunamadı." };
-  const ortak = dosyalar.map((d) => d.muvekkiller.map((m) => m.musteriId)).reduce((a, b) => a.filter((x) => b.includes(x)));
-  if (ortak.length === 0) return { ok: false, hata: "Seçilen dosyaların ortak müvekkili yok; küme aynı müvekkilin dosyalarından kurulur." };
+  // Küme sahibi: tüm dosyalarda ortak olan kişi. Önce ortak müvekkil aranır; yoksa dosyalardaki müvekkil VEYA ilgili kişi
+  // kayıtlarından ortak olan biri (ör. bir dosyada müvekkil, diğerinde müvekkilin şirketi ilgili kişi) sahip olur.
+  const ortakMuvekkil = dosyalar.map((d) => d.muvekkiller.map((m) => m.musteriId)).reduce((a, b) => a.filter((x) => b.includes(x)));
+  const ortakIlgili = dosyalar
+    .map((d) => [...d.muvekkiller.map((m) => m.musteriId), ...d.ilgiliKisiler.map((k) => k.musteriId)])
+    .reduce((a, b) => a.filter((x) => b.includes(x)));
+  const sahipId = ortakMuvekkil[0] ?? ortakIlgili[0];
+  if (!sahipId) return { ok: false, hata: "Seçilen dosyaların ortak müvekkili ya da ortak ilgili kişisi yok. Küme kurmak için dosyalarda ortak bir kişi (müvekkil veya ilgili kişi) bulunmalı; gerekirse dosyaya ilgili kişi ekleyin." };
 
   const eskiler: Record<string, string | null> = Object.fromEntries(dosyalar.map((d) => [d.id, d.uyusmazlikGrubuId]));
   const yeni = await prisma.uyusmazlikGrubu.create({
-    data: { musteriId: ortak[0], ad, liderDosyaId: input.liderId, ekonomiModu: input.ekonomiModu ?? "MUNFERIT" },
+    data: { musteriId: sahipId, ad, liderDosyaId: input.liderId, ekonomiModu: input.ekonomiModu ?? "MUNFERIT" },
   });
   const etiket = (d: (typeof dosyalar)[number]) => kokpitNoGoster(d);
   await prisma.$transaction([
