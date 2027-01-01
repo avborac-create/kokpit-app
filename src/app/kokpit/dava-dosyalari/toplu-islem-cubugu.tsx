@@ -35,16 +35,23 @@ export function TopluIslemCubugu({
   const [kumeAcik, setKumeAcik] = useState(false);
   const [kumeAd, setKumeAd] = useState(kumeOnerisi);
   const [lider, setLider] = useState("");
+  const [kumeHata, setKumeHata] = useState("");
   const [geri, setGeri] = useState<{ kumeId: string; eskiler: Record<string, string | null> } | null>(null);
   function kumeKur() {
     setMesaj("");
+    setKumeHata("");
     basla(async () => {
-      const s = await yeniKumeKur({ dosyaIdleri: idler, ad: kumeAd, liderId: lider || null });
-      if (!s.ok) return setMesaj(s.hata);
-      setGeri({ kumeId: s.kumeId, eskiler: s.eskiler });
-      setKumeAcik(false);
-      setMesaj("Küme kuruldu.");
-      router.refresh();
+      try {
+        const s = await yeniKumeKur({ dosyaIdleri: idler, ad: kumeAd, liderId: lider || null });
+        if (!s.ok) return setKumeHata(s.hata);
+        setGeri({ kumeId: s.kumeId, eskiler: s.eskiler });
+        setKumeAcik(false);
+        setMesaj("Küme kuruldu.");
+        router.refresh();
+      } catch {
+        // Sunucu hatasında sessizce kalmasın: paneldeki hata alanında göster.
+        setKumeHata("Küme kurulamadı. Lütfen tekrar deneyin; sorun sürerse sistem yöneticisine bildirin.");
+      }
     });
   }
   function kumeGeriAl() {
@@ -91,9 +98,12 @@ export function TopluIslemCubugu({
             ))}
             <label className="flex items-center gap-1.5 text-xs text-white/85"><input type="radio" name="topluKumeLider" checked={lider === ""} onChange={() => setLider("")} /> Sonra seçeceğim</label>
           </div>
+          {kumeHata && (
+            <p role="alert" className="border border-red-400/60 bg-red-500/15 px-2 py-1 text-xs text-red-200">{kumeHata}</p>
+          )}
           <div className="flex gap-2">
             <button type="button" disabled={beklemede || !kumeAd.trim()} onClick={kumeKur} className="bg-amber-400 px-3 py-1 text-xs font-semibold text-black disabled:opacity-40">Kümeyi kur</button>
-            <button type="button" onClick={() => setKumeAcik(false)} className="border border-white/20 px-3 py-1 text-xs text-white/80">Vazgeç</button>
+            <button type="button" onClick={() => { setKumeAcik(false); setKumeHata(""); }} className="border border-white/20 px-3 py-1 text-xs text-white/80">Vazgeç</button>
           </div>
         </div>
       )}
